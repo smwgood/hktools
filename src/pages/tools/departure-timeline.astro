@@ -1,0 +1,336 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="departure-timeline">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">最遲要開始準備</div>
+    <div class="result-hero-value" id="dtEarliest">07:20</div>
+    <p class="result-hero-sub" id="dtSub">共4個步驟・最遲出門08:30(提前70分鐘)</p>
+    <ul id="dtTimeline" class="dt-timeline"></ul>
+    <button id="dtCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
+      📋一鍵複製倒推時間軸
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="dt-grid2">
+      <div class="field">
+        <label for="dtLabel">行程名稱(選填)</label>
+        <input id="dtLabel" type="text" placeholder="例如：返工/去機場" />
+      </div>
+      <div class="field">
+        <label for="dtTarget">最遲出門/出發(HH:MM)</label>
+        <input id="dtTarget" type="time" value="08:30" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="dt-heading">準備步驟(LocalStorage自動儲存)</h2>
+    <ul id="dtSteps" class="dt-steps"></ul>
+    <button id="dtAddBtn" type="button" class="btn btn-block">＋新增準備步驟</button>
+  </section>
+
+  <script>
+    import {
+      buildDepartureText,
+      calcDepartureTimeline,
+      DEFAULT_PREP_STEPS,
+      type PrepStep,
+    } from '../../lib/calc-departure-timeline';
+
+    const STORE_KEY = 'hktools:departure-timeline';
+
+    const earliestEl = document.getElementById('dtEarliest')!;
+    const subEl = document.getElementById('dtSub')!;
+    const timelineEl = document.getElementById('dtTimeline')!;
+    const copyBtn = document.getElementById('dtCopyBtn') as HTMLButtonElement;
+    const labelEl = document.getElementById('dtLabel') as HTMLInputElement;
+    const targetEl = document.getElementById('dtTarget') as HTMLInputElement;
+    const stepsEl = document.getElementById('dtSteps')!;
+    const addBtn = document.getElementById('dtAddBtn')!;
+    const toast = document.getElementById('toast')!;
+
+    let steps: PrepStep[] = DEFAULT_PREP_STEPS.map((s) => ({ ...s }));
+    let lastText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.label === 'string') labelEl.value = data.label;
+        if (typeof data.target === 'string') targetEl.value = data.target;
+        if (Array.isArray(data.steps) && data.steps.length > 0) steps = data.steps;
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({ label: labelEl.value, target: targetEl.value, steps })
+        );
+      } catch {}
+    }
+
+    function renderSummary() {
+      const res = calcDepartureTimeline(targetEl.value, steps);
+      timelineEl.innerHTML = '';
+
+      if (!res.valid) {
+        earliestEl.textContent = '--:--';
+        subEl.textContent = '請輸入出發時間及最少1個準備步驟';
+        copyBtn.disabled = true;
+        lastText = '';
+        return;
+      }
+
+      earliestEl.textContent = `${res.earliestPrevDay ? '前一日' : ''}${res.earliestTime}`;
+      subEl.textContent = `共${res.steps.length}個步驟・最遲出門${res.targetTime}(提前${res.totalLeadMinutes}分鐘)`;
+      lastText = buildDepartureText(labelEl.value, res);
+      copyBtn.disabled = false;
+
+      for (const s of res.steps) {
+        const li = document.createElement('li');
+        li.className = 'dt-tl-row';
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'dt-tl-time';
+        timeSpan.textContent = `${s.prevDay ? '前一日' : ''}${s.timeStr}`;
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'dt-tl-name';
+        nameSpan.textContent = s.title.trim() || '準備步驟';
+        const leadSpan = document.createElement('span');
+        leadSpan.className = 'dt-tl-lead';
+        leadSpan.textContent = `-${s.minutesBefore}分鐘`;
+        li.append(timeSpan, nameSpan, leadSpan);
+        timelineEl.appendChild(li);
+      }
+
+      const endLi = document.createElement('li');
+      endLi.className = 'dt-tl-row is-target';
+      const endTime = document.createElement('span');
+      endTime.className = 'dt-tl-time';
+      endTime.textContent = res.targetTime;
+      const endName = document.createElement('span');
+      endName.className = 'dt-tl-name';
+      endName.textContent = '最遲出門/出發';
+      const endLead = document.createElement('span');
+      endLead.className = 'dt-tl-lead';
+      endLead.textContent = '出發';
+      endLi.append(endTime, endName, endLead);
+      timelineEl.appendChild(endLi);
+    }
+
+    function renderStepInputs() {
+      stepsEl.innerHTML = '';
+      steps.forEach((step, idx) => {
+        const li = document.createElement('li');
+        li.className = 'dt-step-row';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = step.title;
+        nameInput.placeholder = `步驟${idx + 1}`;
+        nameInput.className = 'dt-input-name';
+        nameInput.addEventListener('input', () => {
+          step.title = nameInput.value;
+          save();
+          renderSummary();
+        });
+
+        const bottom = document.createElement('div');
+        bottom.className = 'dt-step-bottom';
+
+        const leadWrap = document.createElement('div');
+        leadWrap.className = 'dt-lead-wrap';
+        const prefix = document.createElement('span');
+        prefix.className = 'dt-unit';
+        prefix.textContent = '出門前';
+        const minInput = document.createElement('input');
+        minInput.type = 'number';
+        minInput.inputMode = 'numeric';
+        minInput.min = '0';
+        minInput.value = String(step.minutesBefore);
+        minInput.className = 'dt-input-min';
+        minInput.addEventListener('input', () => {
+          const parsed = Number(minInput.value);
+          step.minutesBefore = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+          save();
+          renderSummary();
+        });
+        const suffix = document.createElement('span');
+        suffix.className = 'dt-unit';
+        suffix.textContent = '分鐘';
+        leadWrap.append(prefix, minInput, suffix);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'dt-del-btn';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          steps = steps.filter((s) => s.id !== step.id);
+          save();
+          renderStepInputs();
+        });
+
+        bottom.append(leadWrap, delBtn);
+        li.append(nameInput, bottom);
+        stepsEl.appendChild(li);
+      });
+
+      renderSummary();
+    }
+
+    load();
+    renderStepInputs();
+
+    labelEl.addEventListener('input', () => {
+      save();
+      renderSummary();
+    });
+    targetEl.addEventListener('input', () => {
+      save();
+      renderSummary();
+    });
+    addBtn.addEventListener('click', () => {
+      steps.push({
+        id: `d${Date.now()}`,
+        title: `新步驟${steps.length + 1}`,
+        minutesBefore: 15,
+      });
+      save();
+      renderStepInputs();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastText) return;
+      try {
+        await navigator.clipboard.writeText(lastText);
+        showToast('已複製倒推時間軸');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+  </script>
+
+  <style is:global>
+    .dt-timeline {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dt-tl-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+    .dt-tl-row.is-target {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      font-weight: 700;
+    }
+    .dt-tl-time {
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .dt-tl-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .dt-tl-lead {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .dt-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .dt-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .dt-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dt-step-row {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dt-input-name,
+    .dt-input-min {
+      min-height: 44px;
+      font-size: 16px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .dt-input-name {
+      width: 100%;
+    }
+    .dt-input-min {
+      width: 78px;
+    }
+    .dt-step-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dt-lead-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dt-unit {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .dt-del-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #b91c1c;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</ToolLayout>

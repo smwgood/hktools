@@ -1,0 +1,244 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="list-diff-checker">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">差異核對結果(純本地處理，絕不上傳)</div>
+    <div class="ld-stats">
+      <div class="ld-stat">
+        <span class="ld-stat-lbl">兩份皆有</span>
+        <strong class="ld-stat-val" id="ldBothCount">0</strong>
+      </div>
+      <div class="ld-stat">
+        <span class="ld-stat-lbl">只在A</span>
+        <strong class="ld-stat-val ld-a" id="ldOnlyACount">0</strong>
+      </div>
+      <div class="ld-stat">
+        <span class="ld-stat-lbl">只在B</span>
+        <strong class="ld-stat-val ld-b" id="ldOnlyBCount">0</strong>
+      </div>
+    </div>
+
+    <div class="ld-groups">
+      <div class="ld-group">
+        <div class="ld-group-head">
+          <span>兩份皆有(<span id="ldBothHdr">0</span>)</span>
+          <button type="button" class="ld-copy-btn" data-copy="both">複製</button>
+        </div>
+        <pre class="ld-pre" id="ldBothList">—</pre>
+      </div>
+      <div class="ld-group">
+        <div class="ld-group-head">
+          <span>只在A(B未有，<span id="ldOnlyAHdr">0</span>)</span>
+          <button type="button" class="ld-copy-btn" data-copy="onlyA">複製</button>
+        </div>
+        <pre class="ld-pre" id="ldOnlyAList">—</pre>
+      </div>
+      <div class="ld-group">
+        <div class="ld-group-head">
+          <span>只在B(A未有，<span id="ldOnlyBHdr">0</span>)</span>
+          <button type="button" class="ld-copy-btn" data-copy="onlyB">複製</button>
+        </div>
+        <pre class="ld-pre" id="ldOnlyBList">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="ld-checks">
+      <label class="ld-check">
+        <input type="checkbox" id="ldIgnoreCase" checked />
+        <span>忽略大小寫</span>
+      </label>
+      <label class="ld-check">
+        <input type="checkbox" id="ldTrim" checked />
+        <span>去除前後空白</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label for="ldTextA">清單A(每行1項)</label>
+      <textarea id="ldTextA" rows="5" class="ld-textarea" placeholder="貼上清單A，例如：&#10;護照&#10;充電線&#10;雨遮"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="ldTextB">清單B(每行1項)</label>
+      <textarea id="ldTextB" rows="5" class="ld-textarea" placeholder="貼上清單B，例如：&#10;護照&#10;雨遮&#10;外套"></textarea>
+    </div>
+  </section>
+
+  <script>
+    import { calcListDiff, type ListDiffResult } from '../../lib/calc-list-diff';
+
+    const textAEl = document.getElementById('ldTextA') as HTMLTextAreaElement;
+    const textBEl = document.getElementById('ldTextB') as HTMLTextAreaElement;
+    const ignoreCaseEl = document.getElementById('ldIgnoreCase') as HTMLInputElement;
+    const trimEl = document.getElementById('ldTrim') as HTMLInputElement;
+
+    const bothCountEl = document.getElementById('ldBothCount')!;
+    const onlyACountEl = document.getElementById('ldOnlyACount')!;
+    const onlyBCountEl = document.getElementById('ldOnlyBCount')!;
+    const bothHdrEl = document.getElementById('ldBothHdr')!;
+    const onlyAHdrEl = document.getElementById('ldOnlyAHdr')!;
+    const onlyBHdrEl = document.getElementById('ldOnlyBHdr')!;
+    const bothListEl = document.getElementById('ldBothList')!;
+    const onlyAListEl = document.getElementById('ldOnlyAList')!;
+    const onlyBListEl = document.getElementById('ldOnlyBList')!;
+    const toast = document.getElementById('toast')!;
+
+    let lastRes: ListDiffResult = { both: [], onlyA: [], onlyB: [], countA: 0, countB: 0 };
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function render() {
+      lastRes = calcListDiff(textAEl.value, textBEl.value, {
+        ignoreCase: ignoreCaseEl.checked,
+        trimWhitespace: trimEl.checked,
+      });
+      bothCountEl.textContent = String(lastRes.both.length);
+      onlyACountEl.textContent = String(lastRes.onlyA.length);
+      onlyBCountEl.textContent = String(lastRes.onlyB.length);
+      bothHdrEl.textContent = String(lastRes.both.length);
+      onlyAHdrEl.textContent = String(lastRes.onlyA.length);
+      onlyBHdrEl.textContent = String(lastRes.onlyB.length);
+
+      bothListEl.textContent = lastRes.both.length > 0 ? lastRes.both.join('\n') : '—';
+      onlyAListEl.textContent = lastRes.onlyA.length > 0 ? lastRes.onlyA.join('\n') : '—';
+      onlyBListEl.textContent = lastRes.onlyB.length > 0 ? lastRes.onlyB.join('\n') : '—';
+    }
+
+    [textAEl, textBEl].forEach((el) => el.addEventListener('input', render));
+    [ignoreCaseEl, trimEl].forEach((el) => el.addEventListener('change', render));
+
+    document.querySelectorAll<HTMLButtonElement>('.ld-copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.copy as 'both' | 'onlyA' | 'onlyB';
+        const arr = lastRes[key];
+        if (!arr || arr.length === 0) {
+          showToast('此區未有項目可複製');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(arr.join('\n'));
+          showToast(`已複製${arr.length}項`);
+        } catch {
+          showToast('複製失敗，請手動選取');
+        }
+      });
+    });
+
+    render();
+  </script>
+
+  <style>
+    .ld-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ld-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .ld-stat-lbl {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .ld-stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .ld-stat-val.ld-a {
+      color: #b45309;
+    }
+    .ld-stat-val.ld-b {
+      color: var(--accent);
+    }
+    .ld-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ld-group {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .ld-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .ld-copy-btn {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ld-pre {
+      margin: 0;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .ld-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .ld-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ld-check input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    .ld-textarea {
+      width: 100%;
+      font-size: 16px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+    }
+  </style>
+</ToolLayout>

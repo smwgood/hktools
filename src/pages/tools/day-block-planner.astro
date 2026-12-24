@@ -1,0 +1,385 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="day-block-planner">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">當日時間塊分佈</div>
+    <div class="db-summary" id="dbSummary">已安排5段・空檔120分鐘</div>
+    <div class="db-alert" id="dbAlert" hidden></div>
+    <div class="db-cat-bar" id="dbCatBar"></div>
+    <div class="db-timeline" id="dbTimeline"></div>
+    <button id="dbCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
+      📋一鍵複製當日時間安排
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <h2 class="db-heading">時間段區塊(LocalStorage自動儲存)</h2>
+    <ul id="dbList" class="db-list"></ul>
+    <button id="dbAddBtn" type="button" class="btn btn-block">＋新增時間區塊</button>
+  </section>
+
+  <script>
+    import {
+      analyzeDayBlocks,
+      BLOCK_CATEGORY_META,
+      buildDayBlockText,
+      DEFAULT_DAY_BLOCKS,
+      type BlockCategory,
+      type DayBlock,
+    } from '../../lib/calc-day-block';
+
+    const STORE_KEY = 'hktools:day-block-planner';
+
+    const summaryEl = document.getElementById('dbSummary')!;
+    const alertEl = document.getElementById('dbAlert')!;
+    const catBarEl = document.getElementById('dbCatBar')!;
+    const timelineEl = document.getElementById('dbTimeline')!;
+    const copyBtn = document.getElementById('dbCopyBtn') as HTMLButtonElement;
+    const listEl = document.getElementById('dbList')!;
+    const addBtn = document.getElementById('dbAddBtn')!;
+    const toast = document.getElementById('toast')!;
+
+    let blocks: DayBlock[] = DEFAULT_DAY_BLOCKS.map((b) => ({ ...b }));
+    let lastText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function fmtDur(min: number): string {
+      if (min < 60) return `${min}分鐘`;
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return m === 0 ? `${h}小時` : `${h}小時${m}分鐘`;
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data) && data.length > 0) blocks = data;
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(blocks));
+      } catch {}
+    }
+
+    function renderAnalysis() {
+      const res = analyzeDayBlocks(blocks);
+      summaryEl.textContent = `已安排${fmtDur(res.totalScheduledMin)}・空檔${fmtDur(res.totalFreeMin)}`;
+      lastText = buildDayBlockText(res);
+      copyBtn.disabled = res.blocks.length === 0;
+
+      const warns: string[] = [];
+      if (res.overlapPairs.length > 0) warns.push(`偵測到${res.overlapPairs.length}組時間重疊`);
+      if (res.invalidIds.length > 0) warns.push(`${res.invalidIds.length}項結束時間早於或等於開始時間`);
+      if (warns.length > 0) {
+        alertEl.textContent = warns.join('・');
+        alertEl.hidden = false;
+      } else {
+        alertEl.hidden = true;
+      }
+
+      // Category summary chips
+      catBarEl.innerHTML = '';
+      (Object.keys(BLOCK_CATEGORY_META) as BlockCategory[]).forEach((cat) => {
+        const mins = res.byCategory[cat];
+        if (mins <= 0) return;
+        const chip = document.createElement('span');
+        chip.className = 'db-cat-chip';
+        chip.style.borderColor = BLOCK_CATEGORY_META[cat].color;
+        chip.style.color = BLOCK_CATEGORY_META[cat].color;
+        chip.textContent = `${BLOCK_CATEGORY_META[cat].label}${fmtDur(mins)}`;
+        catBarEl.appendChild(chip);
+      });
+
+      // Visual chronological strip (blocks + free slots)
+      timelineEl.innerHTML = '';
+      type Entry = { start: string; end: string; startMin: number; label: string; color: string; dur: number; isFree: boolean; overlap: boolean };
+      const entries: Entry[] = res.blocks.map((b) => ({
+        start: b.start,
+        end: b.end,
+        startMin: b.startMin,
+        label: b.label || '未命名',
+        color: BLOCK_CATEGORY_META[b.category].color,
+        dur: b.durationMin,
+        isFree: false,
+        overlap: b.hasOverlap,
+      }));
+      for (const f of res.freeSlots) {
+        const [fh, fm] = f.start.split(':').map(Number);
+        entries.push({
+          start: f.start,
+          end: f.end,
+          startMin: fh * 60 + fm,
+          label: '空檔時段',
+          color: '#94a3b8',
+          dur: f.durationMin,
+          isFree: true,
+          overlap: false,
+        });
+      }
+      entries.sort((a, b) => a.startMin - b.startMin);
+
+      for (const e of entries) {
+        const row = document.createElement('div');
+        row.className = `db-tl-row${e.isFree ? ' is-free' : ''}${e.overlap ? ' is-overlap' : ''}`;
+        row.style.borderLeftColor = e.overlap ? '#dc2626' : e.color;
+
+        const t = document.createElement('span');
+        t.className = 'db-tl-time';
+        t.textContent = `${e.start}-${e.end}`;
+
+        const lbl = document.createElement('span');
+        lbl.className = 'db-tl-lbl';
+        lbl.textContent = e.overlap ? `${e.label}(重疊)` : e.label;
+
+        const dur = document.createElement('span');
+        dur.className = 'db-tl-dur';
+        dur.textContent = fmtDur(e.dur);
+
+        row.append(t, lbl, dur);
+        timelineEl.appendChild(row);
+      }
+    }
+
+    function renderInputs() {
+      listEl.innerHTML = '';
+      blocks.forEach((b, idx) => {
+        const li = document.createElement('li');
+        li.className = 'db-row';
+
+        const top = document.createElement('div');
+        top.className = 'db-row-top';
+
+        const lblInput = document.createElement('input');
+        lblInput.type = 'text';
+        lblInput.value = b.label;
+        lblInput.placeholder = `區塊${idx + 1}`;
+        lblInput.className = 'db-input-lbl';
+        lblInput.addEventListener('input', () => {
+          b.label = lblInput.value;
+          save();
+          renderAnalysis();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'db-del-btn';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          blocks = blocks.filter((item) => item.id !== b.id);
+          save();
+          renderInputs();
+        });
+
+        top.append(lblInput, delBtn);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'db-row-bottom';
+
+        const sInput = document.createElement('input');
+        sInput.type = 'time';
+        sInput.value = b.start;
+        sInput.className = 'db-input-time';
+        sInput.addEventListener('input', () => {
+          b.start = sInput.value;
+          save();
+          renderAnalysis();
+        });
+
+        const eInput = document.createElement('input');
+        eInput.type = 'time';
+        eInput.value = b.end;
+        eInput.className = 'db-input-time';
+        eInput.addEventListener('input', () => {
+          b.end = eInput.value;
+          save();
+          renderAnalysis();
+        });
+
+        const catSel = document.createElement('select');
+        catSel.className = 'db-input-cat';
+        (Object.keys(BLOCK_CATEGORY_META) as BlockCategory[]).forEach((cat) => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = BLOCK_CATEGORY_META[cat].label;
+          catSel.appendChild(opt);
+        });
+        catSel.value = b.category;
+        catSel.addEventListener('change', () => {
+          b.category = catSel.value as BlockCategory;
+          save();
+          renderAnalysis();
+        });
+
+        bottom.append(sInput, eInput, catSel);
+        li.append(top, bottom);
+        listEl.appendChild(li);
+      });
+
+      renderAnalysis();
+    }
+
+    load();
+    renderInputs();
+
+    addBtn.addEventListener('click', () => {
+      blocks.push({
+        id: `b${Date.now()}`,
+        label: `新安排${blocks.length + 1}`,
+        start: '18:00',
+        end: '19:00',
+        category: 'life',
+      });
+      save();
+      renderInputs();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastText) return;
+      try {
+        await navigator.clipboard.writeText(lastText);
+        showToast('已複製當日時間安排');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+  </script>
+
+  <style is:global>
+    .db-summary {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .db-alert {
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: color-mix(in srgb, #dc2626 14%, transparent);
+      color: #b91c1c;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .db-cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .db-cat-chip {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .db-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .db-tl-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      background: var(--surface);
+      font-size: 0.86rem;
+    }
+    .db-tl-row.is-free {
+      background: var(--bg);
+      color: var(--text-muted);
+      border-style: dashed;
+      border-left-style: solid;
+    }
+    .db-tl-row.is-overlap {
+      background: color-mix(in srgb, #dc2626 8%, var(--surface));
+    }
+    .db-tl-time {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .db-tl-lbl {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .db-tl-dur {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .db-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .db-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .db-row {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .db-row-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .db-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 82px;
+      gap: 6px;
+    }
+    .db-input-lbl,
+    .db-input-time,
+    .db-input-cat {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .db-del-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #b91c1c;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</ToolLayout>

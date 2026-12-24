@@ -1,0 +1,257 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="gear-decision-card">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">建議攜帶物品清單</div>
+    <div class="gd-progress" id="gdProgress">已執齊0/5項</div>
+    <ul id="gdList" class="gd-list"></ul>
+    <button id="gdCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
+      📋一鍵複製裝備清單
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="gd-section">
+      <div class="gd-title">天氣預測</div>
+      <div class="gd-opts" data-group="weather">
+        <button type="button" class="gd-btn active" data-val="sunny">晴朗</button>
+        <button type="button" class="gd-btn" data-val="showers">偶爾驟雨</button>
+        <button type="button" class="gd-btn" data-val="rain">持續落雨</button>
+      </div>
+    </div>
+
+    <div class="gd-section">
+      <div class="gd-title">體感/室溫</div>
+      <div class="gd-opts" data-group="temp">
+        <button type="button" class="gd-btn" data-val="cold-ac">冷氣大</button>
+        <button type="button" class="gd-btn active" data-val="cool">微涼</button>
+        <button type="button" class="gd-btn" data-val="hot">炎熱</button>
+      </div>
+    </div>
+
+    <div class="gd-section">
+      <div class="gd-title">行程環境</div>
+      <div class="gd-opts" data-group="setting">
+        <button type="button" class="gd-btn active" data-val="indoor">室內為主</button>
+        <button type="button" class="gd-btn" data-val="mixed">半戶外</button>
+        <button type="button" class="gd-btn" data-val="outdoor">長時間戶外</button>
+      </div>
+    </div>
+
+    <label class="gd-check-row">
+      <input type="checkbox" id="gdOvernight" />
+      <span>需要過夜或很晚先返</span>
+    </label>
+  </section>
+
+  <script>
+    import {
+      decideGearList,
+      type GearDecisionInput,
+      type GearItem,
+      type SettingChoice,
+      type TempChoice,
+      type WeatherChoice,
+    } from '../../lib/calc-gear-decision';
+
+    const listEl = document.getElementById('gdList')!;
+    const progressEl = document.getElementById('gdProgress')!;
+    const copyBtn = document.getElementById('gdCopyBtn') as HTMLButtonElement;
+    const overnightEl = document.getElementById('gdOvernight') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    const state: GearDecisionInput = {
+      weather: 'sunny',
+      temp: 'cool',
+      setting: 'indoor',
+      overnight: false,
+    };
+    const checkedIds = new Set<string>();
+    let currentItems: GearItem[] = [];
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function updateProgress() {
+      const doneCount = currentItems.filter((i) => checkedIds.has(i.id)).length;
+      progressEl.textContent = `已執齊${doneCount}/${currentItems.length}項`;
+    }
+
+    function render() {
+      currentItems = decideGearList(state);
+      listEl.innerHTML = '';
+
+      for (const item of currentItems) {
+        const li = document.createElement('li');
+        li.className = `gd-item${checkedIds.has(item.id) ? ' done' : ''}`;
+
+        const lbl = document.createElement('label');
+        lbl.className = 'gd-item-lbl';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = checkedIds.has(item.id);
+        cb.addEventListener('change', () => {
+          if (cb.checked) checkedIds.add(item.id);
+          else checkedIds.delete(item.id);
+          li.classList.toggle('done', cb.checked);
+          updateProgress();
+        });
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'gd-item-text';
+        textSpan.textContent = item.label;
+
+        const grpSpan = document.createElement('span');
+        grpSpan.className = 'gd-item-grp';
+        grpSpan.textContent = item.group;
+
+        lbl.append(cb, textSpan, grpSpan);
+        li.appendChild(lbl);
+        listEl.appendChild(li);
+      }
+
+      updateProgress();
+    }
+
+    document.querySelectorAll<HTMLElement>('.gd-opts').forEach((groupEl) => {
+      const group = groupEl.dataset.group as 'weather' | 'temp' | 'setting';
+      groupEl.querySelectorAll<HTMLButtonElement>('.gd-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          groupEl.querySelectorAll('.gd-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (group === 'weather') state.weather = btn.dataset.val as WeatherChoice;
+          if (group === 'temp') state.temp = btn.dataset.val as TempChoice;
+          if (group === 'setting') state.setting = btn.dataset.val as SettingChoice;
+          render();
+        });
+      });
+    });
+
+    overnightEl.addEventListener('change', () => {
+      state.overnight = overnightEl.checked;
+      render();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const lines = ['【出門裝備建議清單】'];
+      for (const item of currentItems) {
+        const mark = checkedIds.has(item.id) ? '[✓]' : '[ ]';
+        lines.push(`${mark} ${item.label}`);
+      }
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        showToast('已複製裝備清單');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    render();
+  </script>
+
+  <style is:global>
+    .gd-progress {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .gd-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .gd-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .gd-item.done {
+      opacity: 0.6;
+    }
+    .gd-item.done .gd-item-text {
+      text-decoration: line-through;
+    }
+    .gd-item-lbl {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .gd-item-lbl input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    .gd-item-text {
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    .gd-item-grp {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .gd-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .gd-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .gd-opts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .gd-btn {
+      min-height: 44px;
+      padding: 0 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gd-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .gd-check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gd-check-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+  </style>
+</ToolLayout>
