@@ -9,56 +9,56 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="pePanel" aria-live="polite">
     <div class="result-hero-label" id="peLabel">預計每月電費</div>
-    <div class="result-hero-value" id="peHero">$90.00</div>
-    <p class="result-hero-sub" id="peSub">每月用電 60 kWh · 每日約 $3.00</p>
+    <div class="result-hero-value" id="peHero">$225.00</div>
+    <p class="result-hero-sub" id="peSub">每月用電 150 度（kWh）</p>
     <div class="result-metrics" id="peMetrics">
       <div class="metric">
         <span class="metric-label">每日用電</span>
-        <span class="metric-value" id="peDailyKwh">2 kWh</span>
+        <span class="metric-value" id="peDailyKwh">5 kWh</span>
       </div>
       <div class="metric">
-        <span class="metric-label">每月用電</span>
-        <span class="metric-value" id="peMonthlyKwh">60 kWh</span>
+        <span class="metric-label">每日電費</span>
+        <span class="metric-value" id="peDailyCost">$7.50</span>
       </div>
     </div>
   </section>
 
   <section class="card form-stack">
-    <div class="field">
-      <label>計算模式</label>
-      <div class="segmented" role="radiogroup" aria-label="用電計算模式">
-        <button type="button" class="seg-btn active" data-pe-mode="appliance" aria-pressed="true">
-          電器耗電估算
-        </button>
-        <button type="button" class="seg-btn" data-pe-mode="meter" aria-pressed="false">
-          抄錶度數相減
-        </button>
-      </div>
+    <div class="segmented" role="radiogroup" aria-label="估算模式">
+      <button type="button" class="seg-btn active" data-pe-mode="appliance" aria-pressed="true">
+        電器耗電估算
+      </button>
+      <button type="button" class="seg-btn" data-pe-mode="meter" aria-pressed="false">
+        抄錶度數相減
+      </button>
     </div>
 
-    <div id="peApplianceBox" class="form-stack">
+    <!-- Appliance mode -->
+    <div id="peApplianceWrap" class="form-stack">
       <div class="field-row-2">
         <div class="field">
           <label for="peWatts">電器功率 (W)</label>
           <input id="peWatts" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
         </div>
         <div class="field">
-          <label for="peHours">每日使用（小時）</label>
-          <input id="peHours" type="number" inputmode="decimal" min="0" step="any" value="2" placeholder="2" />
+          <label for="peHours">每日使用 (小時)</label>
+          <input id="peHours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="5" placeholder="5" />
         </div>
       </div>
       <div class="chip-row" aria-label="常見電器功率快選">
-        <button type="button" class="chip" data-watts="750">3/4 匹冷氣 (~750W)</button>
-        <button type="button" class="chip" data-watts="1000">1 匹冷氣 (~1000W)</button>
-        <button type="button" class="chip" data-watts="1500">抽濕機/電暖爐</button>
+        <button type="button" class="chip" data-watts="750">1匹冷氣 750W</button>
+        <button type="button" class="chip" data-watts="1100">1.5匹 1100W</button>
+        <button type="button" class="chip" data-watts="300">抽濕機 300W</button>
+        <button type="button" class="chip" data-watts="1500">暖爐 1500W</button>
       </div>
       <div class="field">
         <label for="peDays">每月使用日數</label>
-        <input id="peDays" type="number" inputmode="numeric" min="1" step="1" value="30" placeholder="30" />
+        <input id="peDays" type="number" inputmode="numeric" min="1" max="31" step="1" value="30" placeholder="30" />
       </div>
     </div>
 
-    <div id="peMeterBox" class="form-stack" hidden>
+    <!-- Meter reading mode -->
+    <div id="peMeterWrap" class="form-stack" hidden>
       <div class="field-row-2">
         <div class="field">
           <label for="pePrev">上期度數 (kWh)</label>
@@ -78,7 +78,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
-    import { calcAppliancePower, calcMeterReading } from '../../lib/calc-power-estimator';
+    import { calcAppliancePower, calcMeterDiff } from '../../lib/calc-power-estimator';
 
     const panel = document.getElementById('pePanel')!;
     const labelEl = document.getElementById('peLabel')!;
@@ -86,11 +86,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const subEl = document.getElementById('peSub')!;
     const metricsEl = document.getElementById('peMetrics')!;
     const dailyKwhEl = document.getElementById('peDailyKwh')!;
-    const monthlyKwhEl = document.getElementById('peMonthlyKwh')!;
+    const dailyCostEl = document.getElementById('peDailyCost')!;
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pe-mode]');
-    const appBox = document.getElementById('peApplianceBox')!;
-    const meterBox = document.getElementById('peMeterBox')!;
+    const appWrap = document.getElementById('peApplianceWrap')!;
+    const meterWrap = document.getElementById('peMeterWrap')!;
 
     const wattsEl = document.getElementById('peWatts') as HTMLInputElement;
     const hoursEl = document.getElementById('peHours') as HTMLInputElement;
@@ -102,8 +102,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     let mode: 'appliance' | 'meter' = 'appliance';
 
     function update() {
-      const rate = parseFloat(rateEl.value);
       panel.classList.remove('is-warn');
+      const rate = parseFloat(rateEl.value);
 
       if (mode === 'appliance') {
         const res = calcAppliancePower({
@@ -115,20 +115,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         metricsEl.hidden = false;
         if (!res.valid) {
           panel.classList.add('is-warn');
-          labelEl.textContent = '等待輸入';
+          labelEl.textContent = '預計每月電費';
           heroEl.textContent = '—';
-          subEl.textContent = '請輸入大於 0 嘅功率與每日使用時數';
+          subEl.textContent = '請輸入大於 0 嘅功率同使用時數';
           dailyKwhEl.textContent = '—';
-          monthlyKwhEl.textContent = '—';
+          dailyCostEl.textContent = '—';
           return;
         }
         labelEl.textContent = '預計每月電費';
         heroEl.textContent = `$${res.monthlyCost.toFixed(2)}`;
-        subEl.textContent = `每月用電 ${res.monthlyKwh} kWh · 每日約 $${res.dailyCost.toFixed(2)}`;
+        subEl.textContent = `每月用電 ${res.monthlyKwh} 度（kWh）`;
         dailyKwhEl.textContent = `${res.dailyKwh} kWh`;
-        monthlyKwhEl.textContent = `${res.monthlyKwh} kWh`;
+        dailyCostEl.textContent = `$${res.dailyCost.toFixed(2)}`;
       } else {
-        const res = calcMeterReading({
+        const res = calcMeterDiff({
           previousReading: parseFloat(prevEl.value),
           currentReading: parseFloat(currEl.value),
           ratePerKwh: rate,
@@ -136,22 +136,22 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         metricsEl.hidden = true;
         if (!res.valid) {
           panel.classList.add('is-warn');
-          labelEl.textContent = '請檢查度數';
+          labelEl.textContent = '度數輸入有誤';
           heroEl.textContent = '—';
-          subEl.textContent = res.error || '請輸入有效度數';
+          subEl.textContent = res.error || '請檢查上期及本期度數';
           return;
         }
-        labelEl.textContent = '實際用電度數';
-        heroEl.textContent = `${res.usedKwh} kWh`;
-        subEl.textContent = `估算電費約 $${res.estimatedCost.toFixed(2)}`;
+        labelEl.textContent = '估算期內電費';
+        heroEl.textContent = `$${res.estimatedCost.toFixed(2)}`;
+        subEl.textContent = `實際用電 ${res.usedKwh} 度（kWh）`;
       }
     }
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         mode = btn.dataset.peMode === 'meter' ? 'meter' : 'appliance';
-        appBox.hidden = mode !== 'appliance';
-        meterBox.hidden = mode !== 'meter';
+        appWrap.hidden = mode !== 'appliance';
+        meterWrap.hidden = mode !== 'meter';
         modeBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);

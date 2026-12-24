@@ -1,26 +1,28 @@
-export interface TripExpenseItem {
+export interface ExpenseItem {
   id: string;
-  label: string;
-  amountHkd: number;
+  title: string;
+  amount: number; // 港元
 }
 
 export interface TripBudgetInput {
-  totalBudgetHkd: number;
-  fixedCostHkd: number;
-  days: number;
-  hkdToForeignRate: number; // 1 HKD 兌幾多外幣（如 19.2 JPY）
-  expenses: TripExpenseItem[];
+  totalBudget: number; // 總預算 (HKD)
+  fixedCost: number; // 固定開支如機票住宿 (HKD)
+  days: number; // 旅程日數
+  hkdToForeignRate: number; // 1 港元兌幾多外幣（0 代表唔換算）
+  expenses: ExpenseItem[]; // 額外紀錄嘅使費 (HKD)
 }
 
 export interface TripBudgetResult {
   valid: boolean;
-  isOverFixed: boolean;
-  availableHkd: number;
-  dailyBudgetHkd: number;
-  dailyBudgetForeign: number;
-  spentHkd: number;
-  remainingHkd: number;
-  remainingForeign: number;
+  error?: string;
+  availableTotal: number; // 可動用總額（扣除固定開支）
+  dailyBudget: number; // 每日平均預算
+  spentTotal: number; // 已紀錄使費總額
+  remainingTotal: number; // 剩餘可動用金額
+  dailyBudgetForeign: number; // 每日外幣預算
+  remainingForeign: number; // 剩餘外幣金額
+  isFixedOverBudget: boolean;
+  isOverSpent: boolean;
 }
 
 function round2(v: number): number {
@@ -32,45 +34,50 @@ function nonNeg(v: number): number {
 }
 
 export function calcTripBudget(input: TripBudgetInput): TripBudgetResult {
-  const totalBudget = nonNeg(input.totalBudgetHkd);
-  const fixedCost = nonNeg(input.fixedCostHkd);
-  const days = Number.isFinite(input.days) && input.days > 0 ? Math.floor(input.days) : 0;
+  const totalBudget = nonNeg(input.totalBudget);
+  const fixedCost = nonNeg(input.fixedCost);
+  const rawDays = Number.isFinite(input.days) ? Math.floor(input.days) : 0;
   const rate = nonNeg(input.hkdToForeignRate);
 
-  const spentCents = input.expenses.reduce((sum, item) => {
-    const a = nonNeg(item.amountHkd);
-    return sum + Math.round(a * 100);
-  }, 0);
-  const spentHkd = spentCents / 100;
-
-  if (days <= 0) {
+  if (rawDays <= 0) {
     return {
       valid: false,
-      isOverFixed: fixedCost > totalBudget,
-      availableHkd: round2(totalBudget - fixedCost),
-      dailyBudgetHkd: 0,
+      error: '旅程日數必須大於 0',
+      availableTotal: 0,
+      dailyBudget: 0,
+      spentTotal: 0,
+      remainingTotal: 0,
       dailyBudgetForeign: 0,
-      spentHkd,
-      remainingHkd: round2(totalBudget - fixedCost - spentHkd),
-      remainingForeign: round2((totalBudget - fixedCost - spentHkd) * rate),
+      remainingForeign: 0,
+      isFixedOverBudget: false,
+      isOverSpent: false,
     };
   }
 
-  const availableHkd = round2(totalBudget - fixedCost);
-  const isOverFixed = fixedCost > totalBudget;
-  const dailyBudgetHkd = round2(availableHkd / days);
-  const dailyBudgetForeign = round2(dailyBudgetHkd * rate);
-  const remainingHkd = round2(availableHkd - spentHkd);
-  const remainingForeign = round2(remainingHkd * rate);
+  const totalCents = Math.round(totalBudget * 100);
+  const fixedCents = Math.round(fixedCost * 100);
+  const availableCents = totalCents - fixedCents;
+
+  const spentCents = (input.expenses || []).reduce(
+    (sum, item) => sum + Math.round(nonNeg(item.amount) * 100),
+    0
+  );
+  const remainingCents = availableCents - spentCents;
+
+  const availableTotal = availableCents / 100;
+  const dailyBudget = round2(availableTotal / rawDays);
+  const spentTotal = spentCents / 100;
+  const remainingTotal = remainingCents / 100;
 
   return {
     valid: true,
-    isOverFixed,
-    availableHkd,
-    dailyBudgetHkd,
-    dailyBudgetForeign,
-    spentHkd,
-    remainingHkd,
-    remainingForeign,
+    availableTotal,
+    dailyBudget,
+    spentTotal,
+    remainingTotal,
+    dailyBudgetForeign: rate > 0 ? round2(dailyBudget * rate) : 0,
+    remainingForeign: rate > 0 ? round2(remainingTotal * rate) : 0,
+    isFixedOverBudget: fixedCents > totalCents,
+    isOverSpent: remainingCents < 0,
   };
 }

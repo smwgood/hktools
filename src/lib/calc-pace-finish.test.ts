@@ -1,34 +1,38 @@
 import { describe, it, expect } from 'vitest';
-import { calcPaceFinish, formatPace, formatDuration } from './calc-pace-finish';
+import {
+  calcFinishTime,
+  calcAveragePace,
+  calcDistance,
+  formatPace,
+} from './calc-pace-finish';
 
 describe('calcPaceFinish', () => {
-  it('已知距離＋配速計完賽時間（全馬 42.195km @ 5:00/km）', () => {
-    const res = calcPaceFinish('find-time', 42.195, 0, 300);
+  it('全馬 42.195km 配速 5:00/km → 3:30:59', () => {
+    const res = calcFinishTime(42.195, 300);
     expect(res.valid).toBe(true);
-    expect(res.totalSeconds).toBe(12659);
     expect(res.formattedTime).toBe('3:30:59');
     expect(res.speedKmh).toBe(12);
-    expect(res.splits.length).toBe(5);
+    expect(res.splits[res.splits.length - 1].formattedTime).toBe('3:30:59');
   });
 
-  it('已知距離＋完賽時間計平均配速（10K 50:00）', () => {
-    const res = calcPaceFinish('find-pace', 10, 3000, 0);
+  it('單車 40km 1 小時 20 分 → 配速 2:00/km、時速 30 km/h', () => {
+    const res = calcAveragePace(40, 4800);
     expect(res.valid).toBe(true);
-    expect(res.formattedPace).toBe('5:00');
-    expect(res.speedKmh).toBe(12);
+    expect(res.formattedPace).toBe('2:00');
+    expect(res.speedKmh).toBe(30);
   });
 
-  it('已知配速＋時間計可完成距離（6:00/km 跑 1 小時 = 10km）', () => {
-    const res = calcPaceFinish('find-distance', 0, 3600, 360);
+  it('已知配速 6:00/km ＋ 1 小時 → 10 km', () => {
+    const res = calcDistance(360, 3600);
     expect(res.valid).toBe(true);
     expect(res.distanceKm).toBe(10);
+    expect(res.speedKmh).toBe(10);
   });
 
-  it('0／負數防錯與秒數進位處理', () => {
-    expect(calcPaceFinish('find-time', 0, 0, 300).valid).toBe(false);
-    expect(calcPaceFinish('find-pace', -10, 3000, 0).valid).toBe(false);
-    expect(calcPaceFinish('find-distance', 0, 0, 300).valid).toBe(false);
-    expect(formatPace(299.6)).toBe('5:00');
-    expect(formatDuration(3600)).toBe('1:00:00');
+  it('秒數接近 60 進位與 0／負數防錯', () => {
+    expect(formatPace(359.7)).toBe('6:00');
+    expect(calcFinishTime(0, 300).valid).toBe(false);
+    expect(calcAveragePace(10, -500).valid).toBe(false);
+    expect(calcDistance(0, 3600).valid).toBe(false);
   });
 });

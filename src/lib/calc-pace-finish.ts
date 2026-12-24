@@ -1,8 +1,8 @@
-export type PaceFinishMode = 'find-time' | 'find-pace' | 'find-distance';
+export type SportCalcMode = 'find-time' | 'find-pace' | 'find-distance';
 
 export interface SplitRow {
-  label: string;
   distanceKm: number;
+  label: string;
   formattedTime: string;
 }
 
@@ -17,7 +17,7 @@ export interface PaceFinishResult {
   splits: SplitRow[];
 }
 
-export const DISTANCE_PRESETS = [
+export const SPORT_DISTANCE_PRESETS = [
   { label: '5K', km: 5 },
   { label: '10K', km: 10 },
   { label: '半馬', km: 21.0975 },
@@ -26,13 +26,9 @@ export const DISTANCE_PRESETS = [
   { label: '單車 100K', km: 100 },
 ] as const;
 
-const SPLIT_MARKS = [
-  { label: '1K', km: 1 },
-  { label: '5K', km: 5 },
-  { label: '10K', km: 10 },
-  { label: '半馬 (21.1K)', km: 21.0975 },
-  { label: '全馬 (42.2K)', km: 42.195 },
-];
+function pos(v: number): number {
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
 
 export function formatDuration(totalSeconds: number): string {
   const safe = Math.max(0, Math.round(Number.isFinite(totalSeconds) ? totalSeconds : 0));
@@ -52,66 +48,91 @@ export function formatPace(paceSecondsPerKm: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function positive(v: number): number {
-  return Number.isFinite(v) && v > 0 ? v : 0;
-}
-
-function makeSplits(paceSec: number): SplitRow[] {
-  if (paceSec <= 0) return [];
-  return SPLIT_MARKS.map((mark) => ({
-    label: mark.label,
-    distanceKm: mark.km,
-    formattedTime: formatDuration(paceSec * mark.km),
-  }));
-}
-
-export function calcPaceFinish(
-  mode: PaceFinishMode,
-  distanceKm: number,
-  totalSeconds: number,
-  paceSecondsPerKm: number
-): PaceFinishResult {
-  const d = positive(distanceKm);
-  const t = positive(totalSeconds);
-  const p = positive(paceSecondsPerKm);
-
-  let outD = 0;
-  let outT = 0;
-  let outP = 0;
-
-  if (mode === 'find-time') {
-    if (d === 0 || p === 0) {
-      return { valid: false, distanceKm: 0, totalSeconds: 0, paceSecondsPerKm: 0, speedKmh: 0, formattedTime: '00:00', formattedPace: '0:00', splits: [] };
-    }
-    outD = d;
-    outP = p;
-    outT = Math.round(d * p);
-  } else if (mode === 'find-pace') {
-    if (d === 0 || t === 0) {
-      return { valid: false, distanceKm: 0, totalSeconds: 0, paceSecondsPerKm: 0, speedKmh: 0, formattedTime: '00:00', formattedPace: '0:00', splits: [] };
-    }
-    outD = d;
-    outT = Math.round(t);
-    outP = t / d;
-  } else {
-    if (p === 0 || t === 0) {
-      return { valid: false, distanceKm: 0, totalSeconds: 0, paceSecondsPerKm: 0, speedKmh: 0, formattedTime: '00:00', formattedPace: '0:00', splits: [] };
-    }
-    outP = p;
-    outT = Math.round(t);
-    outD = Math.round((t / p) * 100) / 100;
+function buildSplits(paceSecondsPerKm: number, totalDistanceKm: number): SplitRow[] {
+  if (paceSecondsPerKm <= 0 || totalDistanceKm <= 0) return [];
+  const step = totalDistanceKm >= 40 ? 10 : totalDistanceKm >= 15 ? 5 : 1;
+  const rows: SplitRow[] = [];
+  for (let d = step; d < totalDistanceKm; d += step) {
+    rows.push({
+      distanceKm: d,
+      label: `${d} km`,
+      formattedTime: formatDuration(paceSecondsPerKm * d),
+    });
   }
+  rows.push({
+    distanceKm: Math.round(totalDistanceKm * 10000) / 10000,
+    label: `終點 ${Math.round(totalDistanceKm * 100) / 100} km`,
+    formattedTime: formatDuration(paceSecondsPerKm * totalDistanceKm),
+  });
+  return rows;
+}
 
-  const speedKmh = outP > 0 ? Math.round((3600 / outP) * 100) / 100 : 0;
+function emptyResult(): PaceFinishResult {
+  return {
+    valid: false,
+    distanceKm: 0,
+    totalSeconds: 0,
+    paceSecondsPerKm: 0,
+    speedKmh: 0,
+    formattedTime: '00:00',
+    formattedPace: '0:00',
+    splits: [],
+  };
+}
 
+export function calcFinishTime(distanceKm: number, paceSecondsPerKm: number): PaceFinishResult {
+  const dist = pos(distanceKm);
+  const pace = pos(paceSecondsPerKm);
+  if (dist === 0 || pace === 0) return emptyResult();
+
+  const totalSeconds = Math.round(dist * pace);
+  const speedKmh = Math.round((3600 / pace) * 100) / 100;
   return {
     valid: true,
-    distanceKm: outD,
-    totalSeconds: outT,
-    paceSecondsPerKm: outP,
+    distanceKm: Math.round(dist * 10000) / 10000,
+    totalSeconds,
+    paceSecondsPerKm: pace,
     speedKmh,
-    formattedTime: formatDuration(outT),
-    formattedPace: formatPace(outP),
-    splits: makeSplits(outP),
+    formattedTime: formatDuration(totalSeconds),
+    formattedPace: formatPace(pace),
+    splits: buildSplits(pace, dist),
+  };
+}
+
+export function calcAveragePace(distanceKm: number, totalSeconds: number): PaceFinishResult {
+  const dist = pos(distanceKm);
+  const secs = pos(totalSeconds);
+  if (dist === 0 || secs === 0) return emptyResult();
+
+  const pace = secs / dist;
+  const speedKmh = Math.round((dist / (secs / 3600)) * 100) / 100;
+  return {
+    valid: true,
+    distanceKm: Math.round(dist * 10000) / 10000,
+    totalSeconds: Math.round(secs),
+    paceSecondsPerKm: pace,
+    speedKmh,
+    formattedTime: formatDuration(secs),
+    formattedPace: formatPace(pace),
+    splits: buildSplits(pace, dist),
+  };
+}
+
+export function calcDistance(paceSecondsPerKm: number, totalSeconds: number): PaceFinishResult {
+  const pace = pos(paceSecondsPerKm);
+  const secs = pos(totalSeconds);
+  if (pace === 0 || secs === 0) return emptyResult();
+
+  const dist = secs / pace;
+  const speedKmh = Math.round((3600 / pace) * 100) / 100;
+  return {
+    valid: true,
+    distanceKm: Math.round(dist * 100) / 100,
+    totalSeconds: Math.round(secs),
+    paceSecondsPerKm: pace,
+    speedKmh,
+    formattedTime: formatDuration(secs),
+    formattedPace: formatPace(pace),
+    splits: buildSplits(pace, dist),
   };
 }

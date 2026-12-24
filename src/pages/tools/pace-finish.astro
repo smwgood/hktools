@@ -1,38 +1,34 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
-import { DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
+import { SPORT_DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
 ---
 
 <ToolLayout toolId="pace-finish">
   <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="pfPanel" aria-live="polite">
+  <section class="result-panel" aria-live="polite">
     <div class="result-hero-label" id="pfLabel">預計完賽時間</div>
     <div class="result-hero-value" id="pfHero">50:00</div>
-    <p class="result-hero-sub" id="pfSub">平均配速 5:00 /km · 時速 12.00 km/h</p>
-    <div class="result-metrics" id="pfSplits"></div>
+    <p class="result-hero-sub" id="pfSub">配速 5:00 /km · 平均時速 12.00 km/h</p>
   </section>
 
   <section class="card form-stack">
-    <div class="field">
-      <label>計算方向</label>
-      <div class="segmented" role="radiogroup" aria-label="計算方向">
-        <button type="button" class="seg-btn active" data-pf-mode="find-time" aria-pressed="true">
-          計時間
-        </button>
-        <button type="button" class="seg-btn" data-pf-mode="find-pace" aria-pressed="false">
-          計配速
-        </button>
-        <button type="button" class="seg-btn" data-pf-mode="find-distance" aria-pressed="false">
-          計距離
-        </button>
-      </div>
+    <div class="segmented" role="radiogroup" aria-label="計算方向">
+      <button type="button" class="seg-btn active" data-pf-mode="find-time" aria-pressed="true">
+        計時間
+      </button>
+      <button type="button" class="seg-btn" data-pf-mode="find-pace" aria-pressed="false">
+        計配速
+      </button>
+      <button type="button" class="seg-btn" data-pf-mode="find-distance" aria-pressed="false">
+        計距離
+      </button>
     </div>
 
-    <div class="field" id="pfDistWrap">
+    <div id="pfDistWrap" class="field">
       <label for="pfDist">距離 (km)</label>
       <input id="pfDist" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
-      <div class="chip-row" aria-label="常見距離快選">
-        {DISTANCE_PRESETS.map((p) => (
+      <div class="chip-row" aria-label="常用距離快選">
+        {SPORT_DISTANCE_PRESETS.map((p) => (
           <button type="button" class="chip" data-km={p.km}>
             {p.label}
           </button>
@@ -40,28 +36,38 @@ import { DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
       </div>
     </div>
 
-    <div class="field" id="pfPaceWrap">
+    <div id="pfPaceWrap" class="field">
       <label>目標配速（分：秒 /km）</label>
       <div class="field-row-2">
-        <input id="pfPaceM" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="分" aria-label="配速分" />
-        <input id="pfPaceS" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" placeholder="秒" aria-label="配速秒" />
+        <input id="pfPaceM" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="分" aria-label="配速分鐘" />
+        <input id="pfPaceS" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" placeholder="秒" aria-label="配速秒數" />
       </div>
     </div>
 
-    <div class="field" id="pfTimeWrap" hidden>
-      <label>完賽／預計時間（時：分：秒）</label>
+    <div id="pfTimeWrap" class="field" hidden>
+      <label>時間（時：分：秒）</label>
       <div class="field-row-3">
-        <input id="pfTimeH" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="時" aria-label="時" />
-        <input id="pfTimeM" type="number" inputmode="numeric" min="0" step="1" value="50" placeholder="分" aria-label="分" />
+        <input id="pfTimeH" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="時" aria-label="小時" />
+        <input id="pfTimeM" type="number" inputmode="numeric" min="0" step="1" value="50" placeholder="分" aria-label="分鐘" />
         <input id="pfTimeS" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="秒" aria-label="秒" />
       </div>
     </div>
   </section>
 
-  <script>
-    import { calcPaceFinish, type PaceFinishMode } from '../../lib/calc-pace-finish';
+  <!-- Split table -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="pf-heading">分段時間表</h2>
+    <ul id="pfSplits" class="split-list"></ul>
+  </section>
 
-    const panel = document.getElementById('pfPanel')!;
+  <script>
+    import {
+      calcFinishTime,
+      calcAveragePace,
+      calcDistance,
+      type SportCalcMode,
+    } from '../../lib/calc-pace-finish';
+
     const labelEl = document.getElementById('pfLabel')!;
     const heroEl = document.getElementById('pfHero')!;
     const subEl = document.getElementById('pfSub')!;
@@ -79,29 +85,26 @@ import { DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
     const timeMEl = document.getElementById('pfTimeM') as HTMLInputElement;
     const timeSEl = document.getElementById('pfTimeS') as HTMLInputElement;
 
-    let mode: PaceFinishMode = 'find-time';
-
-    function syncVisibility() {
-      distWrap.hidden = mode === 'find-distance';
-      paceWrap.hidden = mode === 'find-pace';
-      timeWrap.hidden = mode === 'find-time';
-    }
+    let mode: SportCalcMode = 'find-time';
 
     function update() {
       const dist = parseFloat(distEl.value) || 0;
-      const paceSec = (parseFloat(paceMEl.value) || 0) * 60 + (parseFloat(paceSEl.value) || 0);
-      const timeSec =
+      const paceSecs = (parseFloat(paceMEl.value) || 0) * 60 + (parseFloat(paceSEl.value) || 0);
+      const timeSecs =
         (parseFloat(timeHEl.value) || 0) * 3600 +
         (parseFloat(timeMEl.value) || 0) * 60 +
         (parseFloat(timeSEl.value) || 0);
 
-      const res = calcPaceFinish(mode, dist, timeSec, paceSec);
-      panel.classList.remove('is-warn');
+      const res =
+        mode === 'find-time'
+          ? calcFinishTime(dist, paceSecs)
+          : mode === 'find-pace'
+            ? calcAveragePace(dist, timeSecs)
+            : calcDistance(paceSecs, timeSecs);
+
       splitsEl.innerHTML = '';
 
       if (!res.valid) {
-        panel.classList.add('is-warn');
-        labelEl.textContent = '等待輸入';
         heroEl.textContent = '—';
         subEl.textContent = '請輸入大於 0 嘅數值';
         return;
@@ -110,36 +113,36 @@ import { DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
       if (mode === 'find-time') {
         labelEl.textContent = '預計完賽時間';
         heroEl.textContent = res.formattedTime;
-        subEl.textContent = `平均配速 ${res.formattedPace} /km · 時速 ${res.speedKmh.toFixed(2)} km/h`;
+        subEl.textContent = `配速 ${res.formattedPace} /km · 平均時速 ${res.speedKmh.toFixed(2)} km/h`;
       } else if (mode === 'find-pace') {
-        labelEl.textContent = '所需平均配速';
+        labelEl.textContent = '平均配速';
         heroEl.textContent = `${res.formattedPace} /km`;
-        subEl.textContent = `時速 ${res.speedKmh.toFixed(2)} km/h · 完賽時間 ${res.formattedTime}`;
+        subEl.textContent = `完賽時間 ${res.formattedTime} · 平均時速 ${res.speedKmh.toFixed(2)} km/h`;
       } else {
         labelEl.textContent = '可完成距離';
         heroEl.textContent = `${res.distanceKm} km`;
-        subEl.textContent = `配速 ${res.formattedPace} /km · 時間 ${res.formattedTime}`;
+        subEl.textContent = `配速 ${res.formattedPace} /km · 平均時速 ${res.speedKmh.toFixed(2)} km/h`;
       }
 
-      res.splits.forEach((row) => {
-        const div = document.createElement('div');
-        div.className = 'metric';
-        const lbl = document.createElement('span');
-        lbl.className = 'metric-label';
-        lbl.textContent = row.label;
-        const val = document.createElement('span');
-        val.className = 'metric-value';
-        val.textContent = row.formattedTime;
-        div.appendChild(lbl);
-        div.appendChild(val);
-        splitsEl.appendChild(div);
+      res.splits.forEach((s) => {
+        const li = document.createElement('li');
+        li.className = 'split-row';
+        const l = document.createElement('span');
+        l.textContent = s.label;
+        const r = document.createElement('strong');
+        r.textContent = s.formattedTime;
+        li.appendChild(l);
+        li.appendChild(r);
+        splitsEl.appendChild(li);
       });
     }
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = (btn.dataset.pfMode as PaceFinishMode) || 'find-time';
-        syncVisibility();
+        mode = (btn.dataset.pfMode as SportCalcMode) || 'find-time';
+        distWrap.hidden = mode === 'find-distance';
+        paceWrap.hidden = mode === 'find-pace';
+        timeWrap.hidden = mode === 'find-time';
         modeBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
@@ -161,7 +164,34 @@ import { DISTANCE_PRESETS } from '../../lib/calc-pace-finish';
       el.addEventListener('change', update);
     });
 
-    syncVisibility();
     update();
   </script>
 </ToolLayout>
+
+<style is:global>
+  .pf-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .split-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .split-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

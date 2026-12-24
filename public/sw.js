@@ -25,7 +25,7 @@ const CORE_ASSETS = [
   '/tools/power-estimator/',
   '/tools/trip-budget/',
   '/tools/pace-finish/',
-  '/tools/qr-pass-gen/',
+  '/tools/countdown-timer/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];
