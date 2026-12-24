@@ -1,0 +1,389 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="meeting-agenda-calc">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">預計散會時間</div>
+    <div class="result-hero-value" id="maEnd">15:00</div>
+    <p class="result-hero-sub" id="maSub">共4項・總時長60分鐘・啱啱好達標</p>
+    <div class="ma-status-bar" id="maStatus"></div>
+    <button id="maCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
+      📋一鍵複製議程文字
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="maTitle">會議名稱(選填)</label>
+      <input id="maTitle" type="text" placeholder="例如：Q1專案檢討會" value="" />
+    </div>
+    <div class="ma-grid2">
+      <div class="field">
+        <label for="maStart">開始時間(HH:MM)</label>
+        <input id="maStart" type="time" value="14:00" />
+      </div>
+      <div class="field">
+        <label for="maTarget">目標總時長(分鐘)</label>
+        <input id="maTarget" type="number" inputmode="numeric" min="0" value="60" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="ma-heading">議程項目(LocalStorage自動儲存)</h2>
+    <ul id="maList" class="ma-list"></ul>
+    <button id="maAddBtn" type="button" class="btn btn-block">＋新增議程項目</button>
+  </section>
+
+  <script>
+    import {
+      calcMeetingAgenda,
+      buildAgendaText,
+      DEFAULT_AGENDA_ITEMS,
+      type AgendaItem,
+    } from '../../lib/calc-meeting-agenda';
+
+    const STORE_KEY = 'hktools:meeting-agenda';
+
+    const endEl = document.getElementById('maEnd')!;
+    const subEl = document.getElementById('maSub')!;
+    const statusEl = document.getElementById('maStatus')!;
+    const copyBtn = document.getElementById('maCopyBtn') as HTMLButtonElement;
+    const titleEl = document.getElementById('maTitle') as HTMLInputElement;
+    const startEl = document.getElementById('maStart') as HTMLInputElement;
+    const targetEl = document.getElementById('maTarget') as HTMLInputElement;
+    const listEl = document.getElementById('maList')!;
+    const addBtn = document.getElementById('maAddBtn')!;
+    const toast = document.getElementById('toast')!;
+
+    let items: AgendaItem[] = DEFAULT_AGENDA_ITEMS.map((item) => ({ ...item }));
+    let lastText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.title === 'string') titleEl.value = data.title;
+        if (typeof data.start === 'string') startEl.value = data.start;
+        if (typeof data.target === 'number' && Number.isFinite(data.target)) {
+          targetEl.value = String(data.target);
+        }
+        if (Array.isArray(data.items) && data.items.length > 0) items = data.items;
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({
+            title: titleEl.value,
+            start: startEl.value,
+            target: Number(targetEl.value) || 0,
+            items,
+          })
+        );
+      } catch {}
+    }
+
+    function renderSummaryAndTimes() {
+      const target = Number(targetEl.value) || 0;
+      const res = calcMeetingAgenda(startEl.value, items, target);
+
+      if (!res.valid) {
+        endEl.textContent = '--:--';
+        subEl.textContent = '請輸入開始時間及最少1項議程';
+        statusEl.textContent = '';
+        statusEl.className = 'ma-status-bar';
+        copyBtn.disabled = true;
+        lastText = '';
+        return;
+      }
+
+      endEl.textContent = `${res.endNextDay ? '翌日' : ''}${res.endTime}`;
+      subEl.textContent = `共${res.items.length}項・總時長${res.totalMinutes}分鐘`;
+
+      if (res.status === 'under') {
+        statusEl.textContent = `距離目標仲剩${res.diffMinutes}分鐘可用`;
+        statusEl.className = 'ma-status-bar is-under';
+      } else if (res.status === 'exact') {
+        statusEl.textContent = '啱啱好符合目標總時長';
+        statusEl.className = 'ma-status-bar is-exact';
+      } else if (res.status === 'over') {
+        statusEl.textContent = `已超時${Math.abs(res.diffMinutes)}分鐘`;
+        statusEl.className = 'ma-status-bar is-over';
+      } else {
+        statusEl.textContent = '';
+        statusEl.className = 'ma-status-bar';
+      }
+
+      lastText = buildAgendaText(titleEl.value, startEl.value, res);
+      copyBtn.disabled = false;
+
+      const timeTags = listEl.querySelectorAll<HTMLElement>('.ma-time');
+      res.items.forEach((sch, idx) => {
+        const el = timeTags[idx];
+        if (!el) return;
+        const sP = sch.startNextDay ? '翌日' : '';
+        const eP = sch.endNextDay ? '翌日' : '';
+        el.textContent = `${sP}${sch.startTime}-${eP}${sch.endTime}`;
+      });
+    }
+
+    function renderList() {
+      listEl.innerHTML = '';
+      items.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'ma-row';
+
+        const top = document.createElement('div');
+        top.className = 'ma-top';
+
+        const timeTag = document.createElement('span');
+        timeTag.className = 'ma-time';
+        timeTag.textContent = '--:--';
+
+        const ctrls = document.createElement('div');
+        ctrls.className = 'ma-ctrls';
+
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'ma-mini-btn';
+        up.textContent = '↑';
+        up.disabled = idx === 0;
+        up.setAttribute('aria-label', '上移');
+        up.addEventListener('click', () => {
+          if (idx === 0) return;
+          [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
+          save();
+          renderList();
+        });
+
+        const down = document.createElement('button');
+        down.type = 'button';
+        down.className = 'ma-mini-btn';
+        down.textContent = '↓';
+        down.disabled = idx === items.length - 1;
+        down.setAttribute('aria-label', '下移');
+        down.addEventListener('click', () => {
+          if (idx >= items.length - 1) return;
+          [items[idx], items[idx + 1]] = [items[idx + 1], items[idx]];
+          save();
+          renderList();
+        });
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'ma-mini-btn ma-del';
+        del.textContent = '刪除';
+        del.addEventListener('click', () => {
+          items = items.filter((it) => it.id !== item.id);
+          save();
+          renderList();
+        });
+
+        ctrls.append(up, down, del);
+        top.append(timeTag, ctrls);
+
+        const fields = document.createElement('div');
+        fields.className = 'ma-fields';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = item.title;
+        nameInput.placeholder = `項目${idx + 1}`;
+        nameInput.className = 'ma-input-name';
+        nameInput.addEventListener('input', () => {
+          item.title = nameInput.value;
+          save();
+          renderSummaryAndTimes();
+        });
+
+        const minWrap = document.createElement('div');
+        minWrap.className = 'ma-min-wrap';
+        const minInput = document.createElement('input');
+        minInput.type = 'number';
+        minInput.inputMode = 'numeric';
+        minInput.min = '0';
+        minInput.value = String(item.minutes);
+        minInput.className = 'ma-input-min';
+        minInput.setAttribute('aria-label', '預計分鐘');
+        minInput.addEventListener('input', () => {
+          const parsed = Number(minInput.value);
+          item.minutes = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+          save();
+          renderSummaryAndTimes();
+        });
+        const unitSpan = document.createElement('span');
+        unitSpan.className = 'ma-unit';
+        unitSpan.textContent = '分鐘';
+        minWrap.append(minInput, unitSpan);
+
+        fields.append(nameInput, minWrap);
+        li.append(top, fields);
+        listEl.appendChild(li);
+      });
+
+      renderSummaryAndTimes();
+    }
+
+    load();
+    renderList();
+
+    titleEl.addEventListener('input', () => {
+      save();
+      renderSummaryAndTimes();
+    });
+    startEl.addEventListener('input', () => {
+      save();
+      renderSummaryAndTimes();
+    });
+    targetEl.addEventListener('input', () => {
+      save();
+      renderSummaryAndTimes();
+    });
+    addBtn.addEventListener('click', () => {
+      items.push({
+        id: `a${Date.now()}`,
+        title: `新議程${items.length + 1}`,
+        minutes: 10,
+      });
+      save();
+      renderList();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastText) return;
+      try {
+        await navigator.clipboard.writeText(lastText);
+        showToast('已複製議程文字');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+  </script>
+
+  <style is:global>
+    .ma-status-bar {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: none;
+    }
+    .ma-status-bar.is-under {
+      display: block;
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent);
+    }
+    .ma-status-bar.is-exact {
+      display: block;
+      background: color-mix(in srgb, #16a34a 15%, transparent);
+      color: #15803d;
+    }
+    .ma-status-bar.is-over {
+      display: block;
+      background: color-mix(in srgb, #dc2626 14%, transparent);
+      color: #b91c1c;
+    }
+    .ma-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .ma-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .ma-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ma-row {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ma-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ma-time {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .ma-ctrls {
+      display: flex;
+      gap: 6px;
+    }
+    .ma-mini-btn {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ma-mini-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .ma-mini-btn.ma-del {
+      color: #b91c1c;
+    }
+    .ma-fields {
+      display: grid;
+      grid-template-columns: 1fr 112px;
+      gap: 8px;
+      align-items: center;
+    }
+    .ma-input-name,
+    .ma-input-min {
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .ma-min-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ma-unit {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+  </style>
+</ToolLayout>

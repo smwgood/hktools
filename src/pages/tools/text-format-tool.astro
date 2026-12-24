@@ -1,0 +1,221 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="text-format-tool">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">字元數統計(純本地處理，絕不上傳)</div>
+    <div class="tf-stats">
+      <div class="tf-stat-box">
+        <span class="tf-stat-label">總字元數</span>
+        <strong class="tf-stat-val" id="tfTotal">0</strong>
+      </div>
+      <div class="tf-stat-box">
+        <span class="tf-stat-label">不含空白</span>
+        <strong class="tf-stat-val" id="tfNoSpace">0</strong>
+      </div>
+      <div class="tf-stat-box">
+        <span class="tf-stat-label">原文總字元</span>
+        <strong class="tf-stat-val" id="tfOrigTotal">0</strong>
+      </div>
+    </div>
+    <div class="tf-action-row">
+      <button id="tfCopyBtn" type="button" class="btn btn-primary">📋一鍵複製結果</button>
+      <button id="tfUndoBtn" type="button" class="btn">↩還原原文</button>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="tfInput">輸入或貼上純文字</label>
+      <textarea
+        id="tfInput"
+        rows="7"
+        placeholder="請貼上需要整理嘅文字，支援中英混合排版同英文大小寫轉換..."
+        class="tf-textarea"
+      ></textarea>
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="tf-heading">一鍵整理與大小寫轉換</h2>
+    <div class="tf-btn-grid">
+      <button type="button" class="btn tf-op-btn" data-op="halfwidth">全形英數轉半形</button>
+      <button type="button" class="btn tf-op-btn" data-op="collapse">清除多餘空白行</button>
+      <button type="button" class="btn tf-op-btn" data-op="merge">合併換行成單段</button>
+      <button type="button" class="btn tf-op-btn" data-op="upper">全大寫(UPPERCASE)</button>
+      <button type="button" class="btn tf-op-btn" data-op="lower">全小寫(lowercase)</button>
+      <button type="button" class="btn tf-op-btn" data-op="title">標題大寫(Title Case)</button>
+      <button type="button" class="btn tf-op-btn" data-op="sentence">句首大寫(Sentence case)</button>
+      <button type="button" class="btn tf-op-btn" data-op="clear">清空文字</button>
+    </div>
+  </section>
+
+  <script>
+    import {
+      countChars,
+      fullWidthToHalfWidth,
+      mergeLinesToParagraph,
+      toLowerCaseText,
+      toSentenceCaseText,
+      toTitleCaseText,
+      toUpperCaseText,
+      trimAndCollapseBlankLines,
+    } from '../../lib/calc-text-format';
+
+    const inputEl = document.getElementById('tfInput') as HTMLTextAreaElement;
+    const totalEl = document.getElementById('tfTotal')!;
+    const noSpaceEl = document.getElementById('tfNoSpace')!;
+    const origTotalEl = document.getElementById('tfOrigTotal')!;
+    const copyBtn = document.getElementById('tfCopyBtn') as HTMLButtonElement;
+    const undoBtn = document.getElementById('tfUndoBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let originalText = '';
+    let hasSnapshot = false;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function updateStats() {
+      const cur = countChars(inputEl.value);
+      const orig = hasSnapshot ? countChars(originalText) : cur;
+      totalEl.textContent = String(cur.total);
+      noSpaceEl.textContent = String(cur.noSpaces);
+      origTotalEl.textContent = String(orig.total);
+      copyBtn.disabled = cur.total === 0;
+      undoBtn.disabled = !hasSnapshot;
+    }
+
+    function applyOp(op: string) {
+      if (!hasSnapshot && inputEl.value.length > 0) {
+        originalText = inputEl.value;
+        hasSnapshot = true;
+      }
+      const val = inputEl.value;
+      switch (op) {
+        case 'halfwidth':
+          inputEl.value = fullWidthToHalfWidth(val);
+          break;
+        case 'collapse':
+          inputEl.value = trimAndCollapseBlankLines(val);
+          break;
+        case 'merge':
+          inputEl.value = mergeLinesToParagraph(val);
+          break;
+        case 'upper':
+          inputEl.value = toUpperCaseText(val);
+          break;
+        case 'lower':
+          inputEl.value = toLowerCaseText(val);
+          break;
+        case 'title':
+          inputEl.value = toTitleCaseText(val);
+          break;
+        case 'sentence':
+          inputEl.value = toSentenceCaseText(val);
+          break;
+        case 'clear':
+          inputEl.value = '';
+          break;
+      }
+      updateStats();
+    }
+
+    inputEl.addEventListener('input', () => {
+      if (!hasSnapshot) {
+        originalText = inputEl.value;
+      }
+      updateStats();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.tf-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const op = btn.dataset.op ?? '';
+        applyOp(op);
+      });
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (!hasSnapshot) return;
+      inputEl.value = originalText;
+      hasSnapshot = false;
+      updateStats();
+      showToast('已還原原文');
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!inputEl.value) return;
+      try {
+        await navigator.clipboard.writeText(inputEl.value);
+        showToast('已複製整理結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    updateStats();
+  </script>
+
+  <style>
+    .tf-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .tf-stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .tf-stat-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .tf-stat-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .tf-action-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 8px;
+    }
+    .tf-textarea {
+      width: 100%;
+      font-size: 16px;
+      line-height: 1.5;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+    }
+    .tf-heading {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .tf-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tf-op-btn {
+      min-height: 46px;
+      font-size: 0.88rem;
+      padding: 6px 8px;
+    }
+  </style>
+</ToolLayout>
