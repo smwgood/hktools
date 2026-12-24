@@ -1,6 +1,6 @@
 # 香港工具站(hktools)
 
-專為香港日常需要而設的手機優先實用工具站，免登入、零彈出廣告、零檔案上載、純瀏覽器前端運算。
+香港日常實用生活工具集合。
 
 - 線上網址：https://www.852tools.com/
 - 專案規則：[.antigravity/rules.md](.antigravity/rules.md)

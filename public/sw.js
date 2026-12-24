@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v10';
+const CACHE_NAME = 'hktools-v11';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
