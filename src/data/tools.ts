@@ -57,7 +57,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'split-bill',
     title: 'AA 制夾錢神器',
-    shortDesc: '計埋加一服務費、Tail 尾數進位，一鍵複製分帳明細',
+    shortDesc: '計埋加一服務費、尾數進位，一鍵複製分帳明細',
     category: 'food',
     tags: ['夾錢分帳', '聚會'],
     keywords: ['夾錢', '加一', '埋單', '分帳', 'aa', 'payme', 'fps', 'split bill'],
@@ -68,8 +68,8 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'jp-tax-free',
-    title: '日本新制退稅計算機',
-    shortDesc: '10% 與 8% 混合計算、¥5,000 門檻及手續費後實退港幣',
+    title: '日本新制退稅計數機',
+    shortDesc: '專為日本退稅(8%/10%混合及百貨手續費)、¥5,000門檻實退港幣',
     category: 'travel',
     tags: ['日本旅行', '慳錢格價'],
     keywords: ['日本', '退稅', '免稅', 'tax free', '日圓', '円', '5000', '先付後退'],
@@ -81,7 +81,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'run-pace',
     title: '跑步配速與完賽時間換算',
-    shortDesc: '支援 5K／10K／半馬／全馬配速、時速與完賽時間互換',
+    shortDesc: '快速換算5K/10K/半馬/全馬配速、時速與預計完賽時間',
     category: 'sports',
     tags: ['跑步'],
     keywords: ['配速', 'pace', '跑', '馬拉松', '10k', '半馬', '全馬', '完賽時間'],
@@ -308,8 +308,8 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'pace-finish',
-    title: '運動配速與完賽時間計數機',
-    shortDesc: '支援跑步及單車，三向換算配速／時間／距離並附分段表',
+    title: '運動配速與分段時間計數機',
+    shortDesc: '進階跑步及單車三向換算(計時間/配速/距離)，附分段時間表',
     category: 'sports',
     tags: ['跑步', '單車'],
     keywords: ['單車', '跑步', '配速', '完賽', '分段', '全馬', '半馬', '100k'],
@@ -370,7 +370,7 @@ export const TOOLS: ToolItem[] = [
     id: 'hk-tunnel-toll',
     title: '香港三隧分時段收費對比計數機',
     shortDesc: '西隧、紅隧、東隧分時段與過渡收費即時對比及繞路油電參考',
-    category: 'travel',
+    category: 'utils',
     tags: ['旅遊', '慳錢格價'],
     keywords: ['三隧', '隧道費', '西隧', '紅隧', '東隧', '易通行', '過海', '分時段'],
     url: '/tools/hk-tunnel-toll/',
@@ -465,7 +465,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'tax-free-calc',
     title: '跨國退稅門檻與實退金額計數機',
-    shortDesc: '支援日本/台灣/韓國/泰國/歐洲參考預設及自訂稅率手續費',
+    shortDesc: '多國通用退稅試算，支援日本/台灣/韓國/泰國/歐洲參考預設及自訂稅率',
     category: 'travel',
     tags: ['旅遊', '慳錢格價'],
     keywords: ['跨國退稅', '退稅', '免稅', 'tax free', '台灣', '韓國', '泰國', '歐洲'],

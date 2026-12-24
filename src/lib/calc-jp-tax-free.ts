@@ -39,7 +39,7 @@ function sanitizeNonNegativeNumber(value: number): number {
 }
 
 /**
- * 日本新制退稅計算機（2026/11 先付後退，未稅滿 ¥5,000）
+ * 日本新制退稅計數機(2026/11先付後退，未稅滿¥5,000)
  * 全程採用整數運算避免 JavaScript 浮點數誤差
  */
 export function calcJpTaxFree(input: JpTaxFreeInput): JpTaxFreeResult {
