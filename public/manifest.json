@@ -1,0 +1,25 @@
+{
+  "name": "香港工具站 (hktools)",
+  "short_name": "香港工具站",
+  "description": "香港純生活、手機優先全能日常工具站。免登入、零廣告、純瀏覽器運算。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#c8102e",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

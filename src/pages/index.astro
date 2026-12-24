@@ -1,0 +1,441 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CATEGORIES, FEATURED_TAGS, TOOLS } from '../data/tools';
+---
+
+<BaseLayout
+  title="香港工具站｜手機優先日常實用工具"
+  description="香港純生活・手機優先全能日常工具站。免登入、零廣告、純瀏覽器運算。"
+>
+  <section class="home-hero">
+    <h1>香港工具站</h1>
+    <p>免登入・零廣告・純瀏覽器運算，專為手機單手操作設計。</p>
+  </section>
+
+  <!-- Search box -->
+  <div class="search-wrap">
+    <label for="toolSearch" class="sr-only">搜尋工具</label>
+    <input
+      id="toolSearch"
+      type="search"
+      placeholder="搜尋工具（例如：夾錢、日本退稅、配速、場租…）"
+      autocomplete="off"
+    />
+  </div>
+
+  <!-- Category tabs (6 categories + all) -->
+  <div class="h-scroll cat-bar" role="tablist" aria-label="工具分類">
+    <button type="button" class="cat-tab active" role="tab" aria-selected="true" data-cat="all">
+      全部
+    </button>
+    {CATEGORIES.map((cat) => (
+      <button
+        type="button"
+        class="cat-tab"
+        role="tab"
+        aria-selected="false"
+        data-cat={cat.id}
+      >
+        <span aria-hidden="true">{cat.icon}</span> {cat.label}
+      </button>
+    ))}
+  </div>
+
+  <!-- Featured Tag quick-filter bar (horizontal scrollable, 8 concise tags) -->
+  <div class="h-scroll tag-bar" aria-label="精選場景標籤">
+    {FEATURED_TAGS.map((tag) => (
+      <button type="button" class="tag-pill" data-tag={tag} aria-pressed="false">
+        #{tag}
+      </button>
+    ))}
+  </div>
+
+  <!-- Favorites section (LocalStorage) -->
+  <section id="favSection" class="quick-section" hidden>
+    <h2 class="section-title">我的收藏 ⭐</h2>
+    <div id="favGrid" class="tool-grid"></div>
+  </section>
+
+  <!-- Recently used section (LocalStorage) -->
+  <section id="recentSection" class="quick-section" hidden>
+    <h2 class="section-title">最近用過</h2>
+    <div id="recentGrid" class="tool-grid"></div>
+  </section>
+
+  <!-- All / filtered tools -->
+  <section class="all-section">
+    <div class="section-head">
+      <h2 class="section-title" id="listTitle">全部工具</h2>
+      <button id="clearFiltersBtn" type="button" class="reset-link" hidden>清除篩選</button>
+    </div>
+
+    <div id="toolGrid" class="tool-grid">
+      {TOOLS.map((tool) => {
+        const searchBlob = [tool.title, tool.shortDesc, ...tool.tags, ...tool.keywords]
+          .join(' ')
+          .toLowerCase();
+        return tool.ready ? (
+          <div
+            class="tool-card-wrap"
+            data-id={tool.id}
+            data-cat={tool.category}
+            data-tags={tool.tags.join(',')}
+            data-search={searchBlob}
+            data-ready="true"
+          >
+            <a href={tool.url} class="tool-card">
+              <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
+              <div class="tool-card-body">
+                <p class="tool-card-title">{tool.title}</p>
+                <p class="tool-card-desc">{tool.shortDesc}</p>
+              </div>
+              <button
+                type="button"
+                class="fav-mini"
+                data-fav-toggle={tool.id}
+                aria-label={`收藏${tool.title}`}
+                aria-pressed="false"
+              >
+                ☆
+              </button>
+            </a>
+          </div>
+        ) : (
+          <div
+            class="tool-card-wrap"
+            data-id={tool.id}
+            data-cat={tool.category}
+            data-tags={tool.tags.join(',')}
+            data-search={searchBlob}
+            data-ready="false"
+          >
+            <div class="tool-card is-coming" aria-disabled="true">
+              <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
+              <div class="tool-card-body">
+                <p class="tool-card-title">
+                  <span>{tool.title}</span>
+                  <span class="coming-badge">即將推出</span>
+                </p>
+                <p class="tool-card-desc">{tool.shortDesc}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+
+    <p id="emptyState" class="empty-state" hidden>搵唔到符合條件嘅工具，試下轉其他關鍵字或清除篩選。</p>
+  </section>
+
+  <script is:inline define:vars={{ toolsMeta: TOOLS }}>
+    (function () {
+      var FAV_KEY = 'hktools:favorites';
+      var RECENT_KEY = 'hktools:recent';
+
+      var searchInput = document.getElementById('toolSearch');
+      var catTabs = document.querySelectorAll('.cat-tab');
+      var tagPills = document.querySelectorAll('.tag-pill');
+      var wraps = document.querySelectorAll('.tool-card-wrap');
+      var emptyState = document.getElementById('emptyState');
+      var clearBtn = document.getElementById('clearFiltersBtn');
+      var listTitle = document.getElementById('listTitle');
+      var favSection = document.getElementById('favSection');
+      var favGrid = document.getElementById('favGrid');
+      var recentSection = document.getElementById('recentSection');
+      var recentGrid = document.getElementById('recentGrid');
+
+      var state = { cat: 'all', tag: '', query: '' };
+      var toolById = {};
+      toolsMeta.forEach(function (t) {
+        toolById[t.id] = t;
+      });
+
+      function readList(key) {
+        try {
+          var raw = localStorage.getItem(key);
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeList(key, list) {
+        try {
+          localStorage.setItem(key, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function createQuickCard(tool) {
+        var a = document.createElement('a');
+        a.href = tool.url;
+        a.className = 'tool-card';
+
+        var icon = document.createElement('span');
+        icon.className = 'tool-card-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = tool.icon;
+
+        var body = document.createElement('div');
+        body.className = 'tool-card-body';
+
+        var title = document.createElement('p');
+        title.className = 'tool-card-title';
+        title.textContent = tool.title;
+
+        var desc = document.createElement('p');
+        desc.className = 'tool-card-desc';
+        desc.textContent = tool.shortDesc;
+
+        body.appendChild(title);
+        body.appendChild(desc);
+        a.appendChild(icon);
+        a.appendChild(body);
+        return a;
+      }
+
+      function renderPersonalSections() {
+        var favs = readList(FAV_KEY).filter(function (id) {
+          return toolById[id] && toolById[id].ready;
+        });
+        var recents = readList(RECENT_KEY).filter(function (id) {
+          return toolById[id] && toolById[id].ready;
+        });
+
+        var hasFilter = state.cat !== 'all' || state.tag !== '' || state.query.trim() !== '';
+
+        favGrid.innerHTML = '';
+        if (!hasFilter && favs.length > 0) {
+          favs.forEach(function (id) {
+            favGrid.appendChild(createQuickCard(toolById[id]));
+          });
+          favSection.hidden = false;
+        } else {
+          favSection.hidden = true;
+        }
+
+        recentGrid.innerHTML = '';
+        if (!hasFilter && recents.length > 0) {
+          recents.slice(0, 4).forEach(function (id) {
+            recentGrid.appendChild(createQuickCard(toolById[id]));
+          });
+          recentSection.hidden = false;
+        } else {
+          recentSection.hidden = true;
+        }
+
+        // Sync mini star buttons
+        document.querySelectorAll('[data-fav-toggle]').forEach(function (btn) {
+          var id = btn.getAttribute('data-fav-toggle');
+          var active = favs.indexOf(id) !== -1;
+          btn.classList.toggle('is-fav', active);
+          btn.textContent = active ? '★' : '☆';
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
+      function applyFilters() {
+        var q = state.query.trim().toLowerCase();
+        var visible = 0;
+
+        wraps.forEach(function (el) {
+          var cat = el.getAttribute('data-cat');
+          var tags = (el.getAttribute('data-tags') || '').split(',');
+          var search = el.getAttribute('data-search') || '';
+
+          var matchCat = state.cat === 'all' || cat === state.cat;
+          var matchTag = !state.tag || tags.indexOf(state.tag) !== -1;
+          var matchQuery = !q || search.indexOf(q) !== -1;
+
+          var show = matchCat && matchTag && matchQuery;
+          el.hidden = !show;
+          if (show) visible++;
+        });
+
+        var hasFilter = state.cat !== 'all' || state.tag !== '' || q !== '';
+        clearBtn.hidden = !hasFilter;
+        emptyState.hidden = visible > 0;
+        listTitle.textContent = hasFilter ? '符合條件嘅工具 (' + visible + ')' : '全部工具';
+        renderPersonalSections();
+      }
+
+      catTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.cat = tab.getAttribute('data-cat') || 'all';
+          catTabs.forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          applyFilters();
+        });
+      });
+
+      tagPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var tag = pill.getAttribute('data-tag') || '';
+          state.tag = state.tag === tag ? '' : tag;
+          tagPills.forEach(function (p) {
+            var active = p.getAttribute('data-tag') === state.tag;
+            p.classList.toggle('active', active);
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          applyFilters();
+        });
+      });
+
+      searchInput.addEventListener('input', function () {
+        state.query = searchInput.value;
+        applyFilters();
+      });
+
+      clearBtn.addEventListener('click', function () {
+        state.cat = 'all';
+        state.tag = '';
+        state.query = '';
+        searchInput.value = '';
+        catTabs.forEach(function (t) {
+          var active = t.getAttribute('data-cat') === 'all';
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        tagPills.forEach(function (p) {
+          p.classList.remove('active');
+          p.setAttribute('aria-pressed', 'false');
+        });
+        applyFilters();
+      });
+
+      document.querySelectorAll('[data-fav-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var id = btn.getAttribute('data-fav-toggle');
+          var favs = readList(FAV_KEY);
+          var idx = favs.indexOf(id);
+          if (idx === -1) {
+            favs.unshift(id);
+          } else {
+            favs.splice(idx, 1);
+          }
+          writeList(FAV_KEY, favs);
+          renderPersonalSections();
+        });
+      });
+
+      applyFilters();
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .home-hero {
+    margin-bottom: 12px;
+  }
+
+  .home-hero h1 {
+    margin: 0 0 2px;
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .home-hero p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .search-wrap {
+    margin-bottom: 10px;
+  }
+
+  .cat-bar {
+    margin-bottom: 8px;
+  }
+
+  .cat-tab {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .cat-tab.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface);
+  }
+
+  .tag-bar {
+    margin-bottom: 18px;
+  }
+
+  .tag-pill {
+    appearance: none;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .tag-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .quick-section {
+    margin-bottom: 18px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .section-head .section-title {
+    margin: 0;
+  }
+
+  .reset-link {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 0 4px;
+    cursor: pointer;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    margin: 12px 0 0;
+  }
+
+  .tool-card-wrap[hidden] {
+    display: none;
+  }
+</style>

@@ -1,0 +1,175 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="court-split">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">每人要夾</div>
+    <div class="result-hero-value" id="csPerPlayer">$56</div>
+    <p class="result-hero-sub" id="csDiffNote">剛好平分，無尾數差額</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">場租＋波錢總數</span>
+        <span class="metric-value" id="csTotal">$336</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">參與人數</span>
+        <span class="metric-value" id="csPlayers">6 位</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">總共收回</span>
+        <span class="metric-value" id="csCollected">$336</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">尾數差額</span>
+        <span class="metric-value" id="csDiff">$0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="courtFee">場租總額 (HK$)</label>
+        <input id="courtFee" type="number" inputmode="decimal" min="0" step="any" value="236" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="ballFee">波錢／羽毛球 (HK$)</label>
+        <input id="ballFee" type="number" inputmode="decimal" min="0" step="any" value="100" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="extraFee">其他雜費 (HK$)</label>
+        <input id="extraFee" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="players">參與人數</label>
+        <input id="players" type="number" inputmode="numeric" min="1" step="1" value="6" placeholder="1" />
+      </div>
+    </div>
+
+    <div class="chip-row" aria-label="常見人數快捷鍵">
+      <button type="button" class="chip" data-players="4">4 人</button>
+      <button type="button" class="chip" data-players="6">6 人</button>
+      <button type="button" class="chip" data-players="8">8 人</button>
+      <button type="button" class="chip" data-players="10">10 人</button>
+      <button type="button" class="chip" data-players="12">12 人</button>
+    </div>
+
+    <div class="field">
+      <label>每位尾數進位</label>
+      <div class="segmented" role="radiogroup" aria-label="尾數進位選項">
+        <button type="button" class="seg-btn" data-round="none" aria-pressed="false">
+          不進位
+        </button>
+        <button type="button" class="seg-btn active" data-round="ceil-1" aria-pressed="true">
+          進位至 $1
+        </button>
+        <button type="button" class="seg-btn" data-round="ceil-5" aria-pressed="false">
+          進位至 $5
+        </button>
+      </div>
+    </div>
+
+    <button id="csCopyBtn" type="button" class="btn btn-primary btn-block">
+      📋 一鍵複製夾錢明細
+    </button>
+  </section>
+
+  <script>
+    import { calcCourtSplit, buildCourtSplitSummary } from '../../lib/calc-court-split';
+    import { formatMoney, type RoundingMode } from '../../lib/calc-split-bill';
+
+    const courtFeeEl = document.getElementById('courtFee') as HTMLInputElement;
+    const ballFeeEl = document.getElementById('ballFee') as HTMLInputElement;
+    const extraFeeEl = document.getElementById('extraFee') as HTMLInputElement;
+    const playersEl = document.getElementById('players') as HTMLInputElement;
+    const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
+    const copyBtn = document.getElementById('csCopyBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    const perPlayerEl = document.getElementById('csPerPlayer')!;
+    const diffNoteEl = document.getElementById('csDiffNote')!;
+    const totalEl = document.getElementById('csTotal')!;
+    const playersOutEl = document.getElementById('csPlayers')!;
+    const collectedEl = document.getElementById('csCollected')!;
+    const diffEl = document.getElementById('csDiff')!;
+
+    let rounding: RoundingMode = 'ceil-1';
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const res = calcCourtSplit({
+        courtFee: parseFloat(courtFeeEl.value),
+        ballFee: parseFloat(ballFeeEl.value),
+        extraFee: parseFloat(extraFeeEl.value),
+        players: parseInt(playersEl.value, 10),
+        rounding,
+      });
+
+      perPlayerEl.textContent = formatMoney(res.perPlayer);
+      totalEl.textContent = formatMoney(res.total);
+      playersOutEl.textContent = `${res.players} 位`;
+      collectedEl.textContent = formatMoney(res.collectedTotal);
+      diffEl.textContent = `${res.diff > 0 ? '+' : ''}${formatMoney(res.diff)}`;
+
+      if (res.diff > 0) {
+        diffNoteEl.textContent = `進位後共多收 ${formatMoney(res.diff)}（可留作下場買水或波錢）`;
+      } else {
+        diffNoteEl.textContent = '剛好平分，無尾數差額';
+      }
+
+      lastSummary = buildCourtSplitSummary(res, rounding);
+    }
+
+    [courtFeeEl, ballFeeEl, extraFeeEl, playersEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-players]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playersEl.value = btn.dataset.players || '6';
+        update();
+      });
+    });
+
+    roundBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rounding = (btn.dataset.round as RoundingMode) || 'ceil-1';
+        roundBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製夾錢明細');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製夾錢明細');
+      }
+    });
+
+    update();
+  </script>
+</ToolLayout>

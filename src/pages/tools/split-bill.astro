@@ -1,0 +1,193 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="split-bill">
+  <!-- Result pinned ABOVE inputs so mobile virtual keyboard never hides the answer -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">每人應付</div>
+    <div class="result-hero-value" id="resPerPerson">$275</div>
+    <p class="result-hero-sub" id="resDiffNote">剛好平分，無尾數差額</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">應付總額</span>
+        <span class="metric-value" id="resTotal">$1,100</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">加一服務費</span>
+        <span class="metric-value" id="resService">$100</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">總共收回</span>
+        <span class="metric-value" id="resCollected">$1,100</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">尾數差額</span>
+        <span class="metric-value" id="resDiff">$0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="subtotal">帳單小計 (HK$)</label>
+        <input
+          id="subtotal"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="any"
+          value="1000"
+          placeholder="0"
+        />
+      </div>
+      <div class="field">
+        <label for="people">夾錢人數</label>
+        <input
+          id="people"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          value="4"
+          placeholder="1"
+        />
+      </div>
+    </div>
+
+    <div class="chip-row" aria-label="常用人數快捷鍵">
+      <button type="button" class="chip" data-people="2">2 人</button>
+      <button type="button" class="chip" data-people="3">3 人</button>
+      <button type="button" class="chip" data-people="4">4 人</button>
+      <button type="button" class="chip" data-people="6">6 人</button>
+      <button type="button" class="chip" data-people="8">8 人</button>
+    </div>
+
+    <label class="toggle-row" for="serviceCharge">
+      <span><strong>加一服務費 (+10%)</strong></span>
+      <input id="serviceCharge" type="checkbox" checked />
+    </label>
+
+    <div class="field">
+      <label>每位尾數進位</label>
+      <div class="segmented" role="radiogroup" aria-label="尾數進位選項">
+        <button type="button" class="seg-btn active" data-round="none" aria-pressed="true">
+          不進位
+        </button>
+        <button type="button" class="seg-btn" data-round="ceil-1" aria-pressed="false">
+          進位至 $1
+        </button>
+        <button type="button" class="seg-btn" data-round="ceil-5" aria-pressed="false">
+          進位至 $5
+        </button>
+      </div>
+    </div>
+
+    <button id="copyBtn" type="button" class="btn btn-primary btn-block">
+      📋 一鍵複製分帳明細
+    </button>
+  </section>
+
+  <script>
+    import {
+      calcSplitBill,
+      buildSplitBillSummary,
+      formatMoney,
+      type RoundingMode,
+    } from '../../lib/calc-split-bill';
+
+    const subtotalEl = document.getElementById('subtotal') as HTMLInputElement;
+    const peopleEl = document.getElementById('people') as HTMLInputElement;
+    const serviceEl = document.getElementById('serviceCharge') as HTMLInputElement;
+    const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
+    const copyBtn = document.getElementById('copyBtn') as HTMLButtonElement;
+
+    const resPerPerson = document.getElementById('resPerPerson')!;
+    const resDiffNote = document.getElementById('resDiffNote')!;
+    const resTotal = document.getElementById('resTotal')!;
+    const resService = document.getElementById('resService')!;
+    const resCollected = document.getElementById('resCollected')!;
+    const resDiff = document.getElementById('resDiff')!;
+    const toast = document.getElementById('toast')!;
+
+    let rounding: RoundingMode = 'none';
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const subtotal = parseFloat(subtotalEl.value);
+      const people = parseInt(peopleEl.value, 10);
+      const hasServiceCharge = serviceEl.checked;
+
+      const res = calcSplitBill({
+        subtotal: Number.isFinite(subtotal) ? subtotal : 0,
+        people: Number.isFinite(people) ? people : 1,
+        hasServiceCharge,
+        rounding,
+      });
+
+      resPerPerson.textContent = formatMoney(res.perPerson);
+      resTotal.textContent = formatMoney(res.total);
+      resService.textContent = formatMoney(res.serviceCharge);
+      resCollected.textContent = formatMoney(res.collectedTotal);
+      resDiff.textContent = `${res.diff > 0 ? '+' : ''}${formatMoney(res.diff)}`;
+
+      if (res.diff > 0) {
+        resDiffNote.textContent = `進位後共多收 ${formatMoney(res.diff)}（方便夾錢唔使搵毫子）`;
+      } else if (res.diff < 0) {
+        resDiffNote.textContent = `尾數差額 ${formatMoney(res.diff)}`;
+      } else {
+        resDiffNote.textContent = '剛好平分，無尾數差額';
+      }
+
+      lastSummary = buildSplitBillSummary(res, hasServiceCharge, rounding);
+    }
+
+    [subtotalEl, peopleEl, serviceEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        peopleEl.value = btn.dataset.people || '4';
+        update();
+      });
+    });
+
+    roundBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rounding = (btn.dataset.round as RoundingMode) || 'none';
+        roundBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製分帳明細');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製分帳明細');
+      }
+    });
+
+    update();
+  </script>
+</ToolLayout>

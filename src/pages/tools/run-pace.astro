@@ -1,0 +1,177 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="run-pace">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="paceHeroLabel">平均配速</div>
+    <div class="result-hero-value" id="paceHeroValue">5:00 /km</div>
+    <p class="result-hero-sub" id="paceHeroSub">平均時速 12.00 km/h · 距離 10 km</p>
+    <div class="result-metrics" id="splitGrid">
+      <div class="metric">
+        <span class="metric-label">5K 預計</span>
+        <span class="metric-value" id="split5k">25:00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">10K 預計</span>
+        <span class="metric-value" id="split10k">50:00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">半馬 21.1K</span>
+        <span class="metric-value" id="splitHalf">1:45:29</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">全馬 42.2K</span>
+        <span class="metric-value" id="splitFull">3:30:59</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>計算模式</label>
+      <div class="segmented" role="radiogroup" aria-label="配速計算模式">
+        <button type="button" class="seg-btn active" data-pace-mode="find-pace" aria-pressed="true">
+          計配速（已知時間）
+        </button>
+        <button type="button" class="seg-btn" data-pace-mode="find-time" aria-pressed="false">
+          計完賽時間（已知配速）
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="distanceKm">跑步距離 (km)</label>
+      <input
+        id="distanceKm"
+        type="number"
+        inputmode="decimal"
+        min="0"
+        step="any"
+        value="10"
+        placeholder="10"
+      />
+      <div class="chip-row" aria-label="常用賽程快捷鍵">
+        <button type="button" class="chip" data-dist="5">5K</button>
+        <button type="button" class="chip" data-dist="10">10K</button>
+        <button type="button" class="chip" data-dist="21.0975">半馬</button>
+        <button type="button" class="chip" data-dist="42.195">全馬</button>
+      </div>
+    </div>
+
+    <div id="timeInputs" class="field">
+      <label>目標／完成時間（時：分：秒）</label>
+      <div class="field-row-3">
+        <input id="timeH" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="時" aria-label="小時" />
+        <input id="timeM" type="number" inputmode="numeric" min="0" step="1" value="50" placeholder="分" aria-label="分鐘" />
+        <input id="timeS" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="秒" aria-label="秒" />
+      </div>
+    </div>
+
+    <div id="paceInputs" class="field" hidden>
+      <label>目標配速（分：秒 /km）</label>
+      <div class="field-row-2">
+        <input id="paceM" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="分" aria-label="配速分鐘" />
+        <input id="paceS" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" placeholder="秒" aria-label="配速秒數" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      calcPaceFromTime,
+      calcTimeFromPace,
+      toTotalSeconds,
+      type PaceCalcMode,
+    } from '../../lib/calc-run-pace';
+
+    const heroLabel = document.getElementById('paceHeroLabel')!;
+    const heroValue = document.getElementById('paceHeroValue')!;
+    const heroSub = document.getElementById('paceHeroSub')!;
+    const split5k = document.getElementById('split5k')!;
+    const split10k = document.getElementById('split10k')!;
+    const splitHalf = document.getElementById('splitHalf')!;
+    const splitFull = document.getElementById('splitFull')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pace-mode]');
+    const distanceEl = document.getElementById('distanceKm') as HTMLInputElement;
+    const timeInputs = document.getElementById('timeInputs')!;
+    const paceInputs = document.getElementById('paceInputs')!;
+    const timeH = document.getElementById('timeH') as HTMLInputElement;
+    const timeM = document.getElementById('timeM') as HTMLInputElement;
+    const timeS = document.getElementById('timeS') as HTMLInputElement;
+    const paceM = document.getElementById('paceM') as HTMLInputElement;
+    const paceS = document.getElementById('paceS') as HTMLInputElement;
+
+    let mode: PaceCalcMode = 'find-pace';
+
+    function update() {
+      const dist = parseFloat(distanceEl.value) || 0;
+      const res =
+        mode === 'find-pace'
+          ? calcPaceFromTime(
+              dist,
+              toTotalSeconds(
+                parseFloat(timeH.value) || 0,
+                parseFloat(timeM.value) || 0,
+                parseFloat(timeS.value) || 0
+              )
+            )
+          : calcTimeFromPace(
+              dist,
+              (parseFloat(paceM.value) || 0) * 60 + (parseFloat(paceS.value) || 0)
+            );
+
+      if (mode === 'find-pace') {
+        heroLabel.textContent = '平均配速';
+        heroValue.textContent = `${res.formattedPace} /km`;
+        heroSub.textContent = `平均時速 ${res.speedKmh.toFixed(2)} km/h · 完賽時間 ${res.formattedTime}`;
+      } else {
+        heroLabel.textContent = '預計完賽時間';
+        heroValue.textContent = res.formattedTime;
+        heroSub.textContent = `配速 ${res.formattedPace} /km · 平均時速 ${res.speedKmh.toFixed(2)} km/h`;
+      }
+
+      if (res.splits.length === 4) {
+        split5k.textContent = res.splits[0].formattedTime;
+        split10k.textContent = res.splits[1].formattedTime;
+        splitHalf.textContent = res.splits[2].formattedTime;
+        splitFull.textContent = res.splits[3].formattedTime;
+      } else {
+        split5k.textContent = '—';
+        split10k.textContent = '—';
+        splitHalf.textContent = '—';
+        splitFull.textContent = '—';
+      }
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn.dataset.paceMode as PaceCalcMode) || 'find-pace';
+        timeInputs.hidden = mode !== 'find-pace';
+        paceInputs.hidden = mode !== 'find-time';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-dist]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        distanceEl.value = btn.dataset.dist || '10';
+        update();
+      });
+    });
+
+    [distanceEl, timeH, timeM, timeS, paceM, paceS].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

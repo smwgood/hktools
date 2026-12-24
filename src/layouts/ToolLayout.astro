@@ -1,0 +1,206 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { TOOLS, getRelatedTools } from '../data/tools';
+
+interface Props {
+  toolId: string;
+  extraNote?: string;
+}
+
+const { toolId, extraNote } = Astro.props;
+const tool = TOOLS.find((t) => t.id === toolId);
+
+if (!tool) {
+  throw new Error(`找不到工具資料：${toolId}`);
+}
+
+const relatedTools = getRelatedTools(tool, 3);
+---
+
+<BaseLayout
+  title={`${tool.title}｜香港工具站`}
+  description={tool.shortDesc}
+  containerClass="tool-container"
+>
+  <nav class="tool-nav" aria-label="工具導航">
+    <a href="/" class="back-link">← 返回全部工具</a>
+    <button
+      type="button"
+      class="fav-btn"
+      id="toolFavBtn"
+      data-tool-id={tool.id}
+      aria-label="加入或移除我的收藏"
+      aria-pressed="false"
+    >
+      <span id="toolFavIcon" aria-hidden="true">☆</span>
+      <span id="toolFavText">收藏</span>
+    </button>
+  </nav>
+
+  <header class="tool-header">
+    <h1>
+      <span aria-hidden="true">{tool.icon}</span>
+      <span>{tool.title}</span>
+    </h1>
+    <p>{tool.shortDesc}</p>
+  </header>
+
+  <slot />
+
+  <div class="disclaimer-box">
+    {extraNote && <p>{extraNote}</p>}
+    <p>計算結果僅供日常參考</p>
+  </div>
+
+  {relatedTools.length > 0 && (
+    <section class="related-section" aria-label="相關工具">
+      <h2 class="section-title">相關工具</h2>
+      <div class="tool-grid">
+        {relatedTools.map((item) => (
+          <a href={item.url} class="tool-card">
+            <span class="tool-card-icon" aria-hidden="true">{item.icon}</span>
+            <div class="tool-card-body">
+              <p class="tool-card-title">{item.title}</p>
+              <p class="tool-card-desc">{item.shortDesc}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <script is:inline define:vars={{ currentToolId: tool.id }}>
+    (function () {
+      var FAV_KEY = 'hktools:favorites';
+      var RECENT_KEY = 'hktools:recent';
+
+      function readList(key) {
+        try {
+          var raw = localStorage.getItem(key);
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeList(key, list) {
+        try {
+          localStorage.setItem(key, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      // Record recently used
+      var recent = readList(RECENT_KEY).filter(function (id) {
+        return id !== currentToolId;
+      });
+      recent.unshift(currentToolId);
+      writeList(RECENT_KEY, recent.slice(0, 6));
+
+      // Favorite toggle
+      var favBtn = document.getElementById('toolFavBtn');
+      var favIcon = document.getElementById('toolFavIcon');
+      var favText = document.getElementById('toolFavText');
+
+      function renderFav() {
+        var favs = readList(FAV_KEY);
+        var active = favs.indexOf(currentToolId) !== -1;
+        if (favBtn) {
+          favBtn.classList.toggle('is-fav', active);
+          favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        if (favIcon) favIcon.textContent = active ? '★' : '☆';
+        if (favText) favText.textContent = active ? '已收藏' : '收藏';
+      }
+
+      renderFav();
+      if (favBtn) {
+        favBtn.addEventListener('click', function () {
+          var favs = readList(FAV_KEY);
+          var idx = favs.indexOf(currentToolId);
+          if (idx === -1) {
+            favs.unshift(currentToolId);
+          } else {
+            favs.splice(idx, 1);
+          }
+          writeList(FAV_KEY, favs);
+          renderFav();
+        });
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .tool-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .fav-btn {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fav-btn.is-fav {
+    border-color: #e59a00;
+    color: #b46900;
+    background: #fff9e6;
+  }
+
+  [data-theme='dark'] .fav-btn.is-fav {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.16);
+  }
+
+  .tool-header {
+    margin-bottom: 14px;
+  }
+
+  .tool-header h1 {
+    margin: 0 0 4px;
+    font-size: 1.4rem;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tool-header p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .related-section {
+    margin-top: 24px;
+  }
+</style>
