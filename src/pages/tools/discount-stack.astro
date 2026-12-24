@@ -1,0 +1,124 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="discount-stack">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="dsPanel" aria-live="polite">
+    <div class="result-hero-label">折實最終價錢</div>
+    <div class="result-hero-value" id="dsFinal">$706.75</div>
+    <p class="result-hero-sub" id="dsSub">共慳$293.25(29.33%)·等效約7.1折</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">滿減金額</span>
+        <span class="metric-value" id="dsThresholdOff">$100.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">總慳金額</span>
+        <span class="metric-value" id="dsSaved">$293.25</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="dsOrig">貨品原價(HKD)</label>
+      <input id="dsOrig" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dsThAmt">滿額門檻</label>
+        <input id="dsThAmt" type="number" inputmode="decimal" min="0" step="any" value="500" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="dsThOff">減價金額</label>
+        <input id="dsThOff" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+      </div>
+    </div>
+
+    <label class="toggle-row" for="dsStack">
+      <span><strong>滿額減價可疊加</strong></span>
+      <input id="dsStack" type="checkbox" checked />
+    </label>
+
+    <div class="field-row-3">
+      <div class="field">
+        <label for="dsD1">折扣1</label>
+        <input id="dsD1" type="number" inputmode="decimal" min="0" step="any" value="85" placeholder="85" />
+      </div>
+      <div class="field">
+        <label for="dsD2">折扣2</label>
+        <input id="dsD2" type="number" inputmode="decimal" min="0" step="any" value="95" placeholder="95" />
+      </div>
+      <div class="field">
+        <label for="dsD3">折扣3</label>
+        <input id="dsD3" type="number" inputmode="decimal" min="0" step="any" value="100" placeholder="100" />
+      </div>
+    </div>
+    <p class="field-hint">折數可填85或8.5(代表八五折)，填100或0代表唔折</p>
+
+    <div class="field">
+      <label for="dsCoupon">額外現金券減免</label>
+      <input id="dsCoupon" type="number" inputmode="decimal" min="0" step="any" value="20" placeholder="0" />
+    </div>
+  </section>
+
+  <script>
+    import { calcDiscountStack } from '../../lib/calc-discount-stack';
+
+    const panel = document.getElementById('dsPanel')!;
+    const finalEl = document.getElementById('dsFinal')!;
+    const subEl = document.getElementById('dsSub')!;
+    const thOffOut = document.getElementById('dsThresholdOff')!;
+    const savedOut = document.getElementById('dsSaved')!;
+
+    const origEl = document.getElementById('dsOrig') as HTMLInputElement;
+    const thAmtEl = document.getElementById('dsThAmt') as HTMLInputElement;
+    const thOffEl = document.getElementById('dsThOff') as HTMLInputElement;
+    const stackEl = document.getElementById('dsStack') as HTMLInputElement;
+    const d1El = document.getElementById('dsD1') as HTMLInputElement;
+    const d2El = document.getElementById('dsD2') as HTMLInputElement;
+    const d3El = document.getElementById('dsD3') as HTMLInputElement;
+    const couponEl = document.getElementById('dsCoupon') as HTMLInputElement;
+
+    const fmt = (n: number) =>
+      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function update() {
+      const res = calcDiscountStack({
+        originalPrice: parseFloat(origEl.value),
+        thresholdAmount: parseFloat(thAmtEl.value),
+        thresholdOff: parseFloat(thOffEl.value),
+        stackThreshold: stackEl.checked,
+        discount1Fold: parseFloat(d1El.value),
+        discount2Fold: parseFloat(d2El.value),
+        discount3Fold: parseFloat(d3El.value),
+        couponOff: parseFloat(couponEl.value),
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        finalEl.textContent = '—';
+        subEl.textContent = '請輸入大於0嘅貨品原價';
+        thOffOut.textContent = '—';
+        savedOut.textContent = '—';
+        return;
+      }
+
+      panel.classList.add('is-ok');
+      finalEl.textContent = fmt(res.finalPrice);
+      subEl.textContent = `共慳${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`;
+      thOffOut.textContent = fmt(res.thresholdDeduction);
+      savedOut.textContent = fmt(res.savedAmount);
+    }
+
+    [origEl, thAmtEl, thOffEl, stackEl, d1El, d2El, d3El, couponEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

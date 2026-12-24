@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v11';
+const CACHE_NAME = 'hktools-v12';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
@@ -36,6 +36,10 @@ const CORE_ASSETS = [
   '/tools/jp-pass-calc/',
   '/tools/hotel-cost-calc/',
   '/tools/activity-pass-calc/',
+  '/tools/tax-free-calc/',
+  '/tools/room-split-calc/',
+  '/tools/packing-weight/',
+  '/tools/discount-stack/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];

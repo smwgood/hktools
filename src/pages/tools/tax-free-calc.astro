@@ -1,0 +1,159 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TAX_FREE_PRESETS } from '../../lib/calc-tax-free';
+---
+
+<ToolLayout
+  toolId="tax-free-calc"
+  extraNote="退稅門檻、稅率及手續費僅供日常參考，實際規則以當地政府及商戶最新公布為準"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="tfPanel" aria-live="polite">
+    <div class="result-hero-label" id="tfStatus">已達退稅門檻·預計實退</div>
+    <div class="result-hero-value" id="tfRefundForeign">829.50 JPY</div>
+    <p class="result-hero-sub" id="tfRefundHkd">約HK$43.13·折實價10,170.50 JPY(約HK$528.87)</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">退稅前稅額</span>
+        <span class="metric-value" id="tfGrossTax">1,000.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">估算手續費</span>
+        <span class="metric-value" id="tfFee">170.50</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">折實外幣價</span>
+        <span class="metric-value" id="tfEffForeign">10,170.50</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">折實港幣價</span>
+        <span class="metric-value" id="tfEffHkd">HK$528.87</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="tfPreset">國家/地區預設</label>
+      <select id="tfPreset">
+        {TAX_FREE_PRESETS.map((p) => (
+          <option value={p.id}>{p.label}</option>
+        ))}
+      </select>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="tfSpend">消費金額(外幣)</label>
+        <input id="tfSpend" type="number" inputmode="decimal" min="0" step="any" value="11000" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="tfThreshold">退稅門檻(外幣)</label>
+        <input id="tfThreshold" type="number" inputmode="decimal" min="0" step="any" value="5500" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="tfTaxRate">當地稅率(%)</label>
+        <input id="tfTaxRate" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      </div>
+      <div class="field">
+        <label for="tfFeePct">退稅手續費(%)</label>
+        <input id="tfFeePct" type="number" inputmode="decimal" min="0" step="any" value="1.55" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="tfRate">參考匯率(1外幣兌HKD)</label>
+      <input id="tfRate" type="number" inputmode="decimal" min="0" step="any" value="0.052" placeholder="0.052" />
+    </div>
+  </section>
+
+  <script>
+    import { calcTaxFree, TAX_FREE_PRESETS } from '../../lib/calc-tax-free';
+
+    const panel = document.getElementById('tfPanel')!;
+    const statusEl = document.getElementById('tfStatus')!;
+    const refundForeignEl = document.getElementById('tfRefundForeign')!;
+    const refundHkdEl = document.getElementById('tfRefundHkd')!;
+    const grossTaxEl = document.getElementById('tfGrossTax')!;
+    const feeEl = document.getElementById('tfFee')!;
+    const effForeignEl = document.getElementById('tfEffForeign')!;
+    const effHkdEl = document.getElementById('tfEffHkd')!;
+
+    const presetEl = document.getElementById('tfPreset') as HTMLSelectElement;
+    const spendEl = document.getElementById('tfSpend') as HTMLInputElement;
+    const thresholdEl = document.getElementById('tfThreshold') as HTMLInputElement;
+    const taxRateEl = document.getElementById('tfTaxRate') as HTMLInputElement;
+    const feePctEl = document.getElementById('tfFeePct') as HTMLInputElement;
+    const rateEl = document.getElementById('tfRate') as HTMLInputElement;
+
+    const fmt = (n: number) =>
+      n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function currentCurrency(): string {
+      const p = TAX_FREE_PRESETS.find((x) => x.id === presetEl.value);
+      return p && p.currency ? ` ${p.currency}` : '';
+    }
+
+    function update() {
+      const cur = currentCurrency();
+      const res = calcTaxFree({
+        spendForeign: parseFloat(spendEl.value),
+        thresholdForeign: parseFloat(thresholdEl.value),
+        taxRatePercent: parseFloat(taxRateEl.value),
+        feePercent: parseFloat(feePctEl.value),
+        rateToHkd: parseFloat(rateEl.value),
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '等待輸入';
+        refundForeignEl.textContent = '—';
+        refundHkdEl.textContent = '請輸入消費金額';
+        grossTaxEl.textContent = '—';
+        feeEl.textContent = '—';
+        effForeignEl.textContent = '—';
+        effHkdEl.textContent = '—';
+        return;
+      }
+
+      grossTaxEl.textContent = `${fmt(res.grossTaxForeign)}${cur}`;
+      feeEl.textContent = `${fmt(res.feeForeign)}${cur}`;
+      effForeignEl.textContent = `${fmt(res.effectivePriceForeign)}${cur}`;
+      effHkdEl.textContent = `HK$${fmt(res.effectivePriceHkd)}`;
+
+      if (res.isEligible) {
+        panel.classList.add('is-ok');
+        statusEl.textContent = '已達退稅門檻·預計實退';
+        refundForeignEl.textContent = `${fmt(res.netRefundForeign)}${cur}`;
+        refundHkdEl.textContent = `約HK$${fmt(res.netRefundHkd)}·折實價${fmt(res.effectivePriceForeign)}${cur}`;
+      } else {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '未達退稅門檻';
+        refundForeignEl.textContent = `差${fmt(res.shortfallForeign)}${cur}`;
+        refundHkdEl.textContent = `仲差${fmt(res.shortfallForeign)}${cur}先夠門檻(現時預計退稅0)`;
+      }
+    }
+
+    presetEl.addEventListener('change', () => {
+      const p = TAX_FREE_PRESETS.find((x) => x.id === presetEl.value);
+      if (p && p.id !== 'custom') {
+        thresholdEl.value = String(p.threshold);
+        taxRateEl.value = String(p.taxRatePercent);
+        feePctEl.value = String(p.feePercent);
+        rateEl.value = String(p.rateToHkd);
+      }
+      update();
+    });
+
+    [spendEl, thresholdEl, taxRateEl, feePctEl, rateEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

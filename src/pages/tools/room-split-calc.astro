@@ -1,0 +1,261 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="room-split-calc">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="rsPanel" aria-live="polite">
+    <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000.00)</div>
+    <ul id="rsShareList" class="rs-share-list"></ul>
+    <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
+      📋一鍵複製夾錢明細
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="rsTotal">住宿總額(HKD/可填已連稅金額)</label>
+      <input id="rsTotal" type="number" inputmode="decimal" min="0" step="any" value="3000" placeholder="3000" />
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="rs-heading">入住成員晚數與權重</h2>
+    <ul id="rsMemberList" class="rs-member-list"></ul>
+    <button id="rsAddBtn" type="button" class="btn btn-block">＋新增成員</button>
+  </section>
+
+  <script>
+    import {
+      calcRoomSplit,
+      buildRoomSplitSummary,
+      type RoomMember,
+    } from '../../lib/calc-room-split';
+
+    const labelEl = document.getElementById('rsLabel')!;
+    const shareListEl = document.getElementById('rsShareList')!;
+    const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
+    const totalEl = document.getElementById('rsTotal') as HTMLInputElement;
+    const memberListEl = document.getElementById('rsMemberList')!;
+    const addBtn = document.getElementById('rsAddBtn')!;
+    const toast = document.getElementById('toast')!;
+
+    let members: RoomMember[] = [
+      { id: '1', name: '成員A', nights: 3, weight: 1 },
+      { id: '2', name: '成員B', nights: 2, weight: 1 },
+      { id: '3', name: '小童/加床', nights: 2, weight: 0.5 },
+    ];
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    const fmt = (n: number) =>
+      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function renderMembers() {
+      memberListEl.innerHTML = '';
+      members.forEach((m) => {
+        const li = document.createElement('li');
+        li.className = 'rs-m-row';
+
+        const top = document.createElement('div');
+        top.className = 'rs-m-top';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = m.name;
+        nameInput.setAttribute('aria-label', '成員名稱');
+        nameInput.addEventListener('input', () => {
+          m.name = nameInput.value || '成員';
+          update();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'rs-del';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          if (members.length <= 1) return;
+          members = members.filter((x) => x.id !== m.id);
+          renderMembers();
+          update();
+        });
+
+        top.appendChild(nameInput);
+        top.appendChild(delBtn);
+
+        const ctrls = document.createElement('div');
+        ctrls.className = 'field-row-2';
+
+        const nLbl = document.createElement('label');
+        nLbl.className = 'rs-mini';
+        nLbl.innerHTML = '<span>入住晚數</span>';
+        const nInput = document.createElement('input');
+        nInput.type = 'number';
+        nInput.inputMode = 'decimal';
+        nInput.min = '0';
+        nInput.step = 'any';
+        nInput.value = String(m.nights);
+        nInput.addEventListener('input', () => {
+          m.nights = parseFloat(nInput.value) || 0;
+          update();
+        });
+        nLbl.appendChild(nInput);
+
+        const wLbl = document.createElement('label');
+        wLbl.className = 'rs-mini';
+        wLbl.innerHTML = '<span>權重(預設1)</span>';
+        const wInput = document.createElement('input');
+        wInput.type = 'number';
+        wInput.inputMode = 'decimal';
+        wInput.min = '0';
+        wInput.step = '0.1';
+        wInput.value = String(m.weight);
+        wInput.addEventListener('input', () => {
+          m.weight = parseFloat(wInput.value) || 0;
+          update();
+        });
+        wLbl.appendChild(wInput);
+
+        ctrls.appendChild(nLbl);
+        ctrls.appendChild(wLbl);
+
+        li.appendChild(top);
+        li.appendChild(ctrls);
+        memberListEl.appendChild(li);
+      });
+    }
+
+    function update() {
+      const res = calcRoomSplit(parseFloat(totalEl.value), members);
+      shareListEl.innerHTML = '';
+
+      if (!res.valid) {
+        labelEl.textContent = '請輸入有效總額、晚數同權重';
+        copyBtn.disabled = true;
+        lastSummary = '';
+        return;
+      }
+
+      labelEl.textContent = `分攤結果(總核對${fmt(res.sumCheck)})`;
+      res.shares.forEach((s) => {
+        const li = document.createElement('li');
+        li.className = 'rs-s-row';
+        const l = document.createElement('span');
+        l.textContent = `${s.name}(${s.nights}晚x${s.weight})`;
+        const r = document.createElement('strong');
+        r.textContent = fmt(s.shareAmount);
+        li.appendChild(l);
+        li.appendChild(r);
+        shareListEl.appendChild(li);
+      });
+
+      lastSummary = buildRoomSplitSummary(res);
+      copyBtn.disabled = false;
+    }
+
+    addBtn.addEventListener('click', () => {
+      members.push({
+        id: String(Date.now()),
+        name: `成員${members.length + 1}`,
+        nights: 2,
+        weight: 1,
+      });
+      renderMembers();
+      update();
+    });
+
+    totalEl.addEventListener('input', update);
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製夾錢明細');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製夾錢明細');
+      }
+    });
+
+    renderMembers();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .rs-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .rs-share-list,
+  .rs-member-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rs-s-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rs-m-row {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rs-m-top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .rs-del {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .rs-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+</style>

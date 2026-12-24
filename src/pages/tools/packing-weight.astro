@@ -1,0 +1,290 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="packing-weight">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="pwPanel" aria-live="polite">
+    <div class="result-hero-label" id="pwStatus">已打包總重(含空喼)</div>
+    <div class="result-hero-value" id="pwTotal">6.00 kg</div>
+    <p class="result-hero-sub" id="pwSub">距離7kg上限仲有1.00kg</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">空喼重量</span>
+        <span class="metric-value" id="pwCaseOut">2.50 kg</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">物品重量</span>
+        <span class="metric-value" id="pwItemsOut">3.50 kg</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="chip-row" aria-label="限重快選">
+      <button type="button" class="chip active" data-limit="7">7kg手提</button>
+      <button type="button" class="chip" data-limit="20">20kg寄艙</button>
+      <button type="button" class="chip" data-limit="23">23kg寄艙</button>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="pwLimit">限重上限(kg)</label>
+        <input id="pwLimit" type="number" inputmode="decimal" min="0" step="any" value="7" placeholder="7" />
+      </div>
+      <div class="field">
+        <label for="pwCase">空喼重量(kg)</label>
+        <input id="pwCase" type="number" inputmode="decimal" min="0" step="any" value="2.5" placeholder="2.5" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="pw-heading">打包清單(LocalStorage自動儲存)</h2>
+    <ul id="pwList" class="pw-list"></ul>
+
+    <div class="pw-add-box">
+      <div class="field">
+        <label for="pwAddName">新增物品</label>
+        <input id="pwAddName" type="text" placeholder="例:手信/風筒" />
+      </div>
+      <div class="field-row-3">
+        <div class="field">
+          <label for="pwAddQty">數量</label>
+          <input id="pwAddQty" type="number" inputmode="numeric" min="1" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="pwAddWt">單件重</label>
+          <input id="pwAddWt" type="number" inputmode="decimal" min="0" step="any" placeholder="200" />
+        </div>
+        <div class="field">
+          <label for="pwAddUnit">單位</label>
+          <select id="pwAddUnit">
+            <option value="g" selected>g</option>
+            <option value="kg">kg</option>
+          </select>
+        </div>
+      </div>
+      <button id="pwAddBtn" type="button" class="btn btn-primary btn-block">＋新增物品</button>
+    </div>
+  </section>
+
+  <script>
+    import {
+      calcPackingWeight,
+      DEFAULT_PACKING_ITEMS,
+      type PackingItem,
+      type PackWeightUnit,
+    } from '../../lib/calc-packing-weight';
+
+    const STORE_KEY = 'hktools:packing-weight';
+
+    const panel = document.getElementById('pwPanel')!;
+    const statusEl = document.getElementById('pwStatus')!;
+    const totalEl = document.getElementById('pwTotal')!;
+    const subEl = document.getElementById('pwSub')!;
+    const caseOut = document.getElementById('pwCaseOut')!;
+    const itemsOut = document.getElementById('pwItemsOut')!;
+
+    const limitEl = document.getElementById('pwLimit') as HTMLInputElement;
+    const caseEl = document.getElementById('pwCase') as HTMLInputElement;
+    const listEl = document.getElementById('pwList')!;
+    const limitChips = document.querySelectorAll<HTMLButtonElement>('[data-limit]');
+
+    const addNameEl = document.getElementById('pwAddName') as HTMLInputElement;
+    const addQtyEl = document.getElementById('pwAddQty') as HTMLInputElement;
+    const addWtEl = document.getElementById('pwAddWt') as HTMLInputElement;
+    const addUnitEl = document.getElementById('pwAddUnit') as HTMLSelectElement;
+    const addBtn = document.getElementById('pwAddBtn')!;
+
+    let items: PackingItem[] = DEFAULT_PACKING_ITEMS.map((x) => ({ ...x }));
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.limit !== undefined) limitEl.value = String(data.limit);
+        if (data.caseKg !== undefined) caseEl.value = String(data.caseKg);
+        if (Array.isArray(data.items)) items = data.items;
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({ limit: limitEl.value, caseKg: caseEl.value, items })
+        );
+      } catch {}
+    }
+
+    function renderList() {
+      listEl.innerHTML = '';
+      items.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = item.packed ? 'pw-row is-packed' : 'pw-row';
+
+        const left = document.createElement('label');
+        left.className = 'pw-check';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = item.packed;
+        cb.addEventListener('change', () => {
+          item.packed = cb.checked;
+          li.classList.toggle('is-packed', item.packed);
+          update();
+        });
+        const txt = document.createElement('span');
+        txt.textContent = `${item.name}(${item.qty}x${item.unitWeight}${item.unit})`;
+        left.appendChild(cb);
+        left.appendChild(txt);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'pw-del';
+        del.textContent = '刪除';
+        del.addEventListener('click', () => {
+          items = items.filter((x) => x.id !== item.id);
+          renderList();
+          update();
+        });
+
+        li.appendChild(left);
+        li.appendChild(del);
+        listEl.appendChild(li);
+      });
+    }
+
+    function update() {
+      const res = calcPackingWeight(
+        parseFloat(limitEl.value),
+        parseFloat(caseEl.value),
+        items
+      );
+
+      totalEl.textContent = `${res.totalWeightKg.toFixed(2)} kg`;
+      caseOut.textContent = `${res.caseWeightKg.toFixed(2)} kg`;
+      itemsOut.textContent = `${res.itemsWeightKg.toFixed(2)} kg`;
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (res.isOverweight) {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '⚠️已超重';
+        subEl.textContent = `超出${res.limitKg}kg上限約${Math.abs(res.remainingKg).toFixed(2)}kg`;
+      } else {
+        panel.classList.add('is-ok');
+        statusEl.textContent = '已打包總重(含空喼)';
+        subEl.textContent = `距離${res.limitKg}kg上限仲有${res.remainingKg.toFixed(2)}kg`;
+      }
+      save();
+    }
+
+    limitChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        limitEl.value = chip.dataset.limit || '7';
+        limitChips.forEach((c) => c.classList.toggle('active', c === chip));
+        update();
+      });
+    });
+
+    addBtn.addEventListener('click', () => {
+      const name = addNameEl.value.trim();
+      const qty = parseInt(addQtyEl.value, 10) || 1;
+      const wt = parseFloat(addWtEl.value);
+      if (!name || !Number.isFinite(wt) || wt <= 0) return;
+
+      items.unshift({
+        id: String(Date.now()),
+        name,
+        qty,
+        unitWeight: wt,
+        unit: addUnitEl.value as PackWeightUnit,
+        packed: true,
+      });
+      addNameEl.value = '';
+      addWtEl.value = '';
+      addQtyEl.value = '1';
+      renderList();
+      update();
+    });
+
+    [limitEl, caseEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    load();
+    renderList();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .pw-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .pw-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pw-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.9rem;
+  }
+
+  .pw-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .pw-check input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: 0;
+    appearance: auto;
+    -webkit-appearance: auto;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .pw-del {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .pw-add-box {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+</style>

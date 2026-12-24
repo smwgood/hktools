@@ -1,8 +1,8 @@
 {
   "id": "https://www.852tools.com/",
-  "name": "香港工具站(hktools)",
-  "short_name": "香港工具站",
-  "description": "香港日常實用生活工具集合。",
+  "name": "852tools.com",
+  "short_name": "852tools.com",
+  "description": "852tools.com係專為香港人而設嘅免費日常工具箱。集合超過30款實用計數機與生活小工具，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
