@@ -4,6 +4,12 @@
   "assets": {
     "directory": "./dist"
   },
+  "routes": [
+    {
+      "pattern": "852tools.com",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

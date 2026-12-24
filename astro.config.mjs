@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   output: 'static',
-  site: 'https://hktools.somywhat.workers.dev',
+  site: 'https://852tools.com',
   build: {
     format: 'directory',
   },
