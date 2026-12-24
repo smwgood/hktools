@@ -34,7 +34,7 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="theme-color" content="#c8102e" />
+    <meta name="theme-color" content="#1e3a5f" id="themeColorMeta" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="852tools.com" />
     <link rel="manifest" href="/manifest.json" />
@@ -42,12 +42,19 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
     <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
     <script is:inline>
       (function () {
+        var COLORS = { cool: '#1e3a5f', warm: '#b85c6b', dark: '#0f141c' };
         try {
           var saved = localStorage.getItem('hktools:theme');
-          var dark = saved
-            ? saved === 'dark'
-            : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+          var theme = saved === 'warm' || saved === 'dark' || saved === 'cool'
+            ? saved
+            : saved === 'light'
+              ? 'cool'
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'cool';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.getElementById('themeColorMeta');
+          if (meta) meta.setAttribute('content', COLORS[theme] || COLORS.cool);
         } catch (e) {}
       })();
     </script>
@@ -66,10 +73,10 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
           id="themeToggle"
           class="icon-btn"
           type="button"
-          aria-label="切換深色或淺色模式"
-          title="切換主題"
+          aria-label="切換配色主題"
+          title="切換配色主題"
         >
-          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeIcon" class="theme-dot" aria-hidden="true"></span>
         </button>
       </div>
     </header>
@@ -90,16 +97,38 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
 
     <script is:inline>
       (function () {
+        var ORDER = ['cool', 'warm', 'dark'];
+        var COLORS = { cool: '#1e3a5f', warm: '#b85c6b', dark: '#0f141c' };
+        var LABELS = { cool: '冷色主題', warm: '暖色主題', dark: '深色主題' };
         var btn = document.getElementById('themeToggle');
         var icon = document.getElementById('themeIcon');
-        function syncIcon() {
-          var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-          if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        var meta = document.getElementById('themeColorMeta');
+
+        function currentTheme() {
+          var attr = document.documentElement.getAttribute('data-theme');
+          if (attr === 'warm' || attr === 'dark' || attr === 'cool') return attr;
+          return 'cool';
         }
+
+        function syncIcon() {
+          var t = currentTheme();
+          if (icon) {
+            icon.style.background = t === 'dark' ? '#171f2b' : COLORS[t];
+            icon.style.borderColor = t === 'dark' ? '#f0445e' : 'var(--border)';
+          }
+          if (btn) {
+            btn.setAttribute('title', '目前:' + LABELS[t] + '(點擊切換)');
+            btn.setAttribute('aria-label', '切換配色主題，目前' + LABELS[t]);
+          }
+          if (meta) meta.setAttribute('content', COLORS[t]);
+        }
+
         syncIcon();
         if (btn) {
           btn.addEventListener('click', function () {
-            var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            var cur = currentTheme();
+            var idx = ORDER.indexOf(cur);
+            var next = ORDER[(idx + 1) % ORDER.length];
             document.documentElement.setAttribute('data-theme', next);
             try {
               localStorage.setItem('hktools:theme', next);
