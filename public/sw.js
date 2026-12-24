@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v5';
+const CACHE_NAME = 'hktools-v6';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
@@ -22,6 +22,10 @@ const CORE_ASSETS = [
   '/tools/text-helper/',
   '/tools/hotpot-planner/',
   '/tools/baggage-check/',
+  '/tools/power-estimator/',
+  '/tools/trip-budget/',
+  '/tools/pace-finish/',
+  '/tools/qr-pass-gen/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];

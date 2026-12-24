@@ -1,0 +1,287 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="trip-budget">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="tbPanel" aria-live="polite">
+    <div class="result-hero-label" id="tbLabel">每日平均可動用預算</div>
+    <div class="result-hero-value" id="tbDaily">$1,200</div>
+    <p class="result-hero-sub" id="tbDailyForeign">約 22,800 外幣 / 日</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">可動用總額</span>
+        <span class="metric-value" id="tbAvail">$6,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">已記使費</span>
+        <span class="metric-value" id="tbSpent">$0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">剩餘預算 (HK$)</span>
+        <span class="metric-value" id="tbRemain">$6,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">剩餘（外幣）</span>
+        <span class="metric-value" id="tbRemainForeign">114,000</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="tbTotal">旅程總預算 (HK$)</label>
+        <input id="tbTotal" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="tbFixed">固定開支（機票/酒店）</label>
+        <input id="tbFixed" type="number" inputmode="decimal" min="0" step="any" value="4000" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="tbDays">旅程日數</label>
+        <input id="tbDays" type="number" inputmode="numeric" min="1" step="1" value="5" placeholder="5" />
+      </div>
+      <div class="field">
+        <label for="tbRate">匯率（1 HKD 兌外幣）</label>
+        <input id="tbRate" type="number" inputmode="decimal" min="0" step="any" value="19" placeholder="19" />
+      </div>
+    </div>
+    <p class="field-hint">例：1 HKD ≈ 19 日圓即填 19；如用港幣計算可填 1。</p>
+  </section>
+
+  <!-- Expense tracker (LocalStorage) -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="tb-heading">旅途使費紀錄（自動暫存）</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="tbExpName">項目</label>
+        <input id="tbExpName" type="text" placeholder="例如：拉麵、交通卡" />
+      </div>
+      <div class="field">
+        <label for="tbExpAmt">金額 (HK$)</label>
+        <input id="tbExpAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <button id="tbAddBtn" type="button" class="btn btn-primary btn-block">＋ 新增使費項目</button>
+    <ul id="tbExpList" class="tb-exp-list"></ul>
+  </section>
+
+  <script>
+    import { calcTripBudget, type TripExpenseItem } from '../../lib/calc-trip-budget';
+
+    const STORE_KEY = 'hktools:trip-budget';
+
+    const panel = document.getElementById('tbPanel')!;
+    const labelEl = document.getElementById('tbLabel')!;
+    const dailyEl = document.getElementById('tbDaily')!;
+    const dailyForeignEl = document.getElementById('tbDailyForeign')!;
+    const availEl = document.getElementById('tbAvail')!;
+    const spentEl = document.getElementById('tbSpent')!;
+    const remainEl = document.getElementById('tbRemain')!;
+    const remainForeignEl = document.getElementById('tbRemainForeign')!;
+
+    const totalEl = document.getElementById('tbTotal') as HTMLInputElement;
+    const fixedEl = document.getElementById('tbFixed') as HTMLInputElement;
+    const daysEl = document.getElementById('tbDays') as HTMLInputElement;
+    const rateEl = document.getElementById('tbRate') as HTMLInputElement;
+    const expNameEl = document.getElementById('tbExpName') as HTMLInputElement;
+    const expAmtEl = document.getElementById('tbExpAmt') as HTMLInputElement;
+    const addBtn = document.getElementById('tbAddBtn') as HTMLButtonElement;
+    const expListEl = document.getElementById('tbExpList')!;
+
+    let expenses: TripExpenseItem[] = [];
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.expenses)) {
+          expenses = parsed.expenses;
+          if (parsed.total) totalEl.value = String(parsed.total);
+          if (parsed.fixed !== undefined) fixedEl.value = String(parsed.fixed);
+          if (parsed.days) daysEl.value = String(parsed.days);
+          if (parsed.rate !== undefined) rateEl.value = String(parsed.rate);
+        }
+      }
+    } catch {}
+
+    const fmtHkd = (n: number) => `$${Math.round(n).toLocaleString('en-HK')}`;
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({
+            total: totalEl.value,
+            fixed: fixedEl.value,
+            days: daysEl.value,
+            rate: rateEl.value,
+            expenses,
+          })
+        );
+      } catch {}
+    }
+
+    function renderList() {
+      expListEl.innerHTML = '';
+      if (expenses.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'tb-empty';
+        li.textContent = '暫未有使費紀錄';
+        expListEl.appendChild(li);
+        return;
+      }
+      expenses.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'tb-exp-row';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'tb-exp-name';
+        nameSpan.textContent = item.label;
+
+        const right = document.createElement('div');
+        right.className = 'tb-exp-right';
+
+        const amtSpan = document.createElement('strong');
+        amtSpan.textContent = `$${item.amountHkd.toLocaleString('en-HK')}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'tb-del-btn';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          expenses = expenses.filter((e) => e.id !== item.id);
+          update();
+        });
+
+        right.appendChild(amtSpan);
+        right.appendChild(delBtn);
+        li.appendChild(nameSpan);
+        li.appendChild(right);
+        expListEl.appendChild(li);
+      });
+    }
+
+    function update() {
+      const res = calcTripBudget({
+        totalBudgetHkd: parseFloat(totalEl.value),
+        fixedCostHkd: parseFloat(fixedEl.value),
+        days: parseInt(daysEl.value, 10),
+        hkdToForeignRate: parseFloat(rateEl.value),
+        expenses,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        labelEl.textContent = '請輸入有效日數';
+        dailyEl.textContent = '—';
+        dailyForeignEl.textContent = '旅程日數需大於 0';
+      } else if (res.isOverFixed || res.remainingHkd < 0) {
+        panel.classList.add('is-warn');
+        labelEl.textContent = res.isOverFixed ? '⚠️ 固定開支已超出總預算' : '⚠️ 已超出可動用預算';
+        dailyEl.textContent = fmtHkd(res.dailyBudgetHkd);
+        dailyForeignEl.textContent = `約 ${Math.round(res.dailyBudgetForeign).toLocaleString('en-HK')} 外幣 / 日`;
+      } else {
+        panel.classList.add('is-ok');
+        labelEl.textContent = '每日平均可動用預算';
+        dailyEl.textContent = fmtHkd(res.dailyBudgetHkd);
+        dailyForeignEl.textContent = `約 ${Math.round(res.dailyBudgetForeign).toLocaleString('en-HK')} 外幣 / 日`;
+      }
+
+      availEl.textContent = fmtHkd(res.availableHkd);
+      spentEl.textContent = fmtHkd(res.spentHkd);
+      remainEl.textContent = fmtHkd(res.remainingHkd);
+      remainForeignEl.textContent = Math.round(res.remainingForeign).toLocaleString('en-HK');
+
+      renderList();
+      save();
+    }
+
+    addBtn.addEventListener('click', () => {
+      const amt = parseFloat(expAmtEl.value);
+      if (!Number.isFinite(amt) || amt <= 0) return;
+      const label = expNameEl.value.trim() || '日常開支';
+      expenses.unshift({
+        id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+        label,
+        amountHkd: Math.round(amt * 100) / 100,
+      });
+      expNameEl.value = '';
+      expAmtEl.value = '';
+      update();
+    });
+
+    [totalEl, fixedEl, daysEl, rateEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .tb-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .tb-exp-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  :global(.tb-empty) {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 8px 0;
+  }
+
+  :global(.tb-exp-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  :global(.tb-exp-name) {
+    font-size: 0.92rem;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.tb-exp-right) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  :global(.tb-del-btn) {
+    appearance: none;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
