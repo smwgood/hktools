@@ -2,7 +2,7 @@
 
 專為香港日常需要而設的手機優先實用工具站，免登入、零彈出廣告、零檔案上載、純瀏覽器前端運算。
 
-- 線上網址：https://852tools.com/
+- 線上網址：https://www.852tools.com/
 - 專案規則：[.antigravity/rules.md](.antigravity/rules.md)
 - 工具總數：共6大分類、30個純輸入生活工具
 - 技術架構：Astro(靜態輸出)+ TypeScript + Vitest + Cloudflare Workers Static Assets + PWA
