@@ -1,0 +1,96 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="moving-box-calc"
+  extraNote="紙箱及倉存空間估算僅供日常參考，實際用量視乎物品打包方式、堆疊空間及各倉商規格而定"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="mbPanel" aria-live="polite">
+    <div class="result-hero-label">建議準備紙箱總數</div>
+    <div class="result-hero-value" id="mbTotal">20 個</div>
+    <p class="result-hero-sub" id="mbStorage">建議迷你倉：約 28 – 40 平方呎（大倉）</p>
+    <div class="result-metrics">
+      <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">5 個</span></div>
+      <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">9 個</span></div>
+      <div class="metric"><span class="metric-label">細箱</span><span class="metric-value" id="mbSmall">6 個</span></div>
+      <div class="metric"><span class="metric-label">封箱膠紙</span><span class="metric-value" id="mbTape">3 卷</span></div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="mbArea">單位面積 (平方呎)</label>
+        <input id="mbArea" type="number" inputmode="decimal" min="0" step="any" value="420" placeholder="420" />
+      </div>
+      <div class="field">
+        <label for="mbRooms">房間數（開放式填 0）</label>
+        <input id="mbRooms" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="2" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="mbBig">大件傢俬／電器件數（例：床、雪櫃、洗衣機）</label>
+      <input id="mbBig" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="5" />
+    </div>
+
+    <label class="toggle-row" for="mbNeedStorage">
+      <span><strong>需要暫存／租迷你倉</strong></span>
+      <input id="mbNeedStorage" type="checkbox" checked />
+    </label>
+  </section>
+
+  <script>
+    import { calcMovingBoxes } from '../../lib/calc-moving-box';
+
+    const panel = document.getElementById('mbPanel')!;
+    const totalEl = document.getElementById('mbTotal')!;
+    const storageEl = document.getElementById('mbStorage')!;
+    const largeEl = document.getElementById('mbLarge')!;
+    const medEl = document.getElementById('mbMed')!;
+    const smallEl = document.getElementById('mbSmall')!;
+    const tapeEl = document.getElementById('mbTape')!;
+
+    const areaEl = document.getElementById('mbArea') as HTMLInputElement;
+    const roomsEl = document.getElementById('mbRooms') as HTMLInputElement;
+    const bigEl = document.getElementById('mbBig') as HTMLInputElement;
+    const storageToggle = document.getElementById('mbNeedStorage') as HTMLInputElement;
+
+    function update() {
+      const res = calcMovingBoxes({
+        areaSqft: parseFloat(areaEl.value),
+        rooms: parseInt(roomsEl.value, 10),
+        bigItems: parseInt(bigEl.value, 10),
+        needStorage: storageToggle.checked,
+      });
+
+      panel.classList.remove('is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        totalEl.textContent = '—';
+        storageEl.textContent = '請輸入單位面積、房間數或傢俬件數';
+        largeEl.textContent = '—';
+        medEl.textContent = '—';
+        smallEl.textContent = '—';
+        tapeEl.textContent = '—';
+        return;
+      }
+
+      totalEl.textContent = `${res.totalBoxes} 個`;
+      storageEl.textContent = `迷你倉參考：${res.suggestedStorageLabel}`;
+      largeEl.textContent = `${res.largeBoxes} 個`;
+      medEl.textContent = `${res.mediumBoxes} 個`;
+      smallEl.textContent = `${res.smallBoxes} 個`;
+      tapeEl.textContent = `${res.tapeRolls} 卷`;
+    }
+
+    [areaEl, roomsEl, bigEl, storageToggle].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

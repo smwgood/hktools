@@ -1,0 +1,148 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="dehumidify-calc"
+  extraNote="抽濕量換算及滿水時間僅供日常參考，實際表現受室溫濕度、裝上濾網與否及機型影響"
+>
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">預計滿水時間</div>
+    <div class="result-hero-value" id="dhFillHero">6 小時</div>
+    <p class="result-hero-sub" id="dhFillSub">每日約抽 16 L · 約需倒水 4 次</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">廠標 (30°C/80%)</span>
+        <span class="metric-value" id="dhOutMfg">25 L/日</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">能源標籤 (26.7°C/60%)</span>
+        <span class="metric-value" id="dhOutEmsd">14 L/日</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Standard conversion -->
+  <section class="card form-stack">
+    <h2 class="dh-heading">抽濕量雙向換算</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dhMfg">廠標 30°C / 80% (L/日)</label>
+        <input id="dhMfg" type="number" inputmode="decimal" min="0" step="any" value="25" placeholder="25" />
+      </div>
+      <div class="field">
+        <label for="dhEmsd">機電署 26.7°C / 60%</label>
+        <input id="dhEmsd" type="number" inputmode="decimal" min="0" step="any" placeholder="14" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="dhRatio">參考換算比例（標準 ÷ 廠標）</label>
+      <input id="dhRatio" type="number" inputmode="decimal" min="0.1" max="1" step="0.01" value="0.56" placeholder="0.56" />
+      <p class="field-hint">常見參考比例約 0.50 – 0.60（預設 0.56）</p>
+    </div>
+  </section>
+
+  <!-- Tank fill time -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="dh-heading">水箱滿水時間估算</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dhTank">水箱容量 (L)</label>
+        <input id="dhTank" type="number" inputmode="decimal" min="0" step="any" value="4" placeholder="4" />
+      </div>
+      <div class="field">
+        <label for="dhRate">預計抽濕速度</label>
+        <input id="dhRate" type="number" inputmode="decimal" min="0" step="any" value="16" placeholder="16" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="dhUnit">速度單位</label>
+      <select id="dhUnit">
+        <option value="l-per-day" selected>公升 / 日 (L/day)</option>
+        <option value="l-per-hour">公升 / 小時 (L/hr)</option>
+      </select>
+    </div>
+  </section>
+
+  <script>
+    import {
+      convertDehumidifyRate,
+      calcTankFillTime,
+      type RateUnit,
+    } from '../../lib/calc-dehumidify';
+
+    const mfgEl = document.getElementById('dhMfg') as HTMLInputElement;
+    const emsdEl = document.getElementById('dhEmsd') as HTMLInputElement;
+    const ratioEl = document.getElementById('dhRatio') as HTMLInputElement;
+    const outMfg = document.getElementById('dhOutMfg')!;
+    const outEmsd = document.getElementById('dhOutEmsd')!;
+
+    const tankEl = document.getElementById('dhTank') as HTMLInputElement;
+    const rateEl = document.getElementById('dhRate') as HTMLInputElement;
+    const unitEl = document.getElementById('dhUnit') as HTMLSelectElement;
+    const fillHero = document.getElementById('dhFillHero')!;
+    const fillSub = document.getElementById('dhFillSub')!;
+
+    function updateConvert(source: 'mfg' | 'emsd') {
+      const ratio = parseFloat(ratioEl.value);
+      const val = source === 'mfg' ? parseFloat(mfgEl.value) : parseFloat(emsdEl.value);
+      const res = convertDehumidifyRate({
+        value: val,
+        from: source === 'mfg' ? 'manufacturer' : 'emsd',
+        ratio,
+      });
+
+      if (!res.valid) {
+        if (source === 'mfg') emsdEl.value = '';
+        else mfgEl.value = '';
+        outMfg.textContent = '—';
+        outEmsd.textContent = '—';
+        return;
+      }
+
+      if (source === 'mfg') emsdEl.value = String(res.emsdLpd);
+      else mfgEl.value = String(res.manufacturerLpd);
+
+      outMfg.textContent = `${res.manufacturerLpd} L/日`;
+      outEmsd.textContent = `${res.emsdLpd} L/日`;
+    }
+
+    function updateFill() {
+      const res = calcTankFillTime({
+        tankLiters: parseFloat(tankEl.value),
+        rate: parseFloat(rateEl.value),
+        rateUnit: unitEl.value as RateUnit,
+      });
+
+      if (!res.valid) {
+        fillHero.textContent = '—';
+        fillSub.textContent = '請輸入大於 0 嘅水箱容量及抽濕速度';
+        return;
+      }
+
+      fillHero.textContent = `${res.hoursToFull} 小時`;
+      fillSub.textContent = `每日約抽 ${res.dailyLiters} L · 約需倒水 ${res.fillsPerDay} 次`;
+    }
+
+    mfgEl.addEventListener('input', () => updateConvert('mfg'));
+    emsdEl.addEventListener('input', () => updateConvert('emsd'));
+    ratioEl.addEventListener('input', () => updateConvert('mfg'));
+
+    [tankEl, rateEl, unitEl].forEach((el) => {
+      el.addEventListener('input', updateFill);
+      el.addEventListener('change', updateFill);
+    });
+
+    updateConvert('mfg');
+    updateFill();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .dh-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+</style>

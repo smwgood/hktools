@@ -1,0 +1,247 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="hk-tunnel-toll"
+  extraNote="隧道收費資料僅供日常參考，實際收費及過渡時段安排以運輸署最新公布為準"
+>
+  <!-- 3-tunnel result pinned ABOVE inputs -->
+  <section class="tunnel-grid" aria-live="polite">
+    <div class="tunnel-card" id="tCardWhc">
+      <div class="t-name">西隧</div>
+      <div class="t-toll" id="tWhcToll">$60</div>
+      <span class="t-badge" id="tWhcBadge">繁忙</span>
+    </div>
+    <div class="tunnel-card" id="tCardCht">
+      <div class="t-name">紅隧</div>
+      <div class="t-toll" id="tChtToll">$40</div>
+      <span class="t-badge" id="tChtBadge">繁忙</span>
+    </div>
+    <div class="tunnel-card" id="tCardEhc">
+      <div class="t-name">東隧</div>
+      <div class="t-toll" id="tEhcToll">$40</div>
+      <span class="t-badge" id="tEhcBadge">繁忙</span>
+    </div>
+  </section>
+
+  <section class="result-panel" id="ttSummaryPanel">
+    <div class="result-hero-label">三隧差額對比</div>
+    <div class="result-hero-value" id="ttMaxDiff" style="font-size: 1.45rem;">西隧比紅／東隧貴 $20</div>
+    <p class="result-hero-sub" id="ttRouteNote">如路線多行 0 km，額外油電成本約 $0</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="ttVehicle">車種</label>
+      <select id="ttVehicle">
+        <option value="private-car" selected>私家車</option>
+        <option value="motorcycle">電單車／機動三輪車</option>
+        <option value="taxi">的士（全日劃一 $25）</option>
+        <option value="commercial">其他商用車（全日劃一 $50）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>日期類型</label>
+      <div class="segmented" role="radiogroup" aria-label="日期類型">
+        <button type="button" class="seg-btn active" data-day="weekday" aria-pressed="true">
+          星期一至六
+        </button>
+        <button type="button" class="seg-btn" data-day="holiday" aria-pressed="false">
+          星期日／公眾假期
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="ttTime">過隧道時間（HH:MM）</label>
+      <div class="time-row">
+        <input id="ttTime" type="time" value="08:30" />
+        <button type="button" class="btn" id="ttNowBtn" style="white-space: nowrap;">依家時間</button>
+      </div>
+      <div class="chip-row" aria-label="常用時段快選">
+        <button type="button" class="chip" data-time="07:00">07:00 非繁忙</button>
+        <button type="button" class="chip" data-time="08:30">08:30 繁忙</button>
+        <button type="button" class="chip" data-time="12:00">12:00 一般</button>
+        <button type="button" class="chip" data-time="19:10">19:10 過渡</button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="ttExtraKm">額外行車 (km，可選)</label>
+        <input id="ttExtraKm" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="ttCostKm">油電成本 (HK$/km)</label>
+        <input id="ttCostKm" type="number" inputmode="decimal" min="0" step="any" value="1.5" placeholder="1.5" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { calcTunnelTolls, type VehicleType, type DayType } from '../../lib/calc-hk-tunnel-toll';
+
+    const vehicleEl = document.getElementById('ttVehicle') as HTMLSelectElement;
+    const dayBtns = document.querySelectorAll<HTMLButtonElement>('[data-day]');
+    const timeEl = document.getElementById('ttTime') as HTMLInputElement;
+    const nowBtn = document.getElementById('ttNowBtn')!;
+    const extraKmEl = document.getElementById('ttExtraKm') as HTMLInputElement;
+    const costKmEl = document.getElementById('ttCostKm') as HTMLInputElement;
+
+    const cardWhc = document.getElementById('tCardWhc')!;
+    const cardCht = document.getElementById('tCardCht')!;
+    const cardEhc = document.getElementById('tCardEhc')!;
+    const whcToll = document.getElementById('tWhcToll')!;
+    const chtToll = document.getElementById('tChtToll')!;
+    const ehcToll = document.getElementById('tEhcToll')!;
+    const whcBadge = document.getElementById('tWhcBadge')!;
+    const chtBadge = document.getElementById('tChtBadge')!;
+    const ehcBadge = document.getElementById('tEhcBadge')!;
+    const maxDiffEl = document.getElementById('ttMaxDiff')!;
+    const routeNoteEl = document.getElementById('ttRouteNote')!;
+
+    let dayType: DayType = 'weekday';
+
+    const fmt = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(1)}`);
+
+    function update() {
+      const res = calcTunnelTolls(
+        vehicleEl.value as VehicleType,
+        dayType,
+        timeEl.value,
+        parseFloat(extraKmEl.value) || 0,
+        parseFloat(costKmEl.value) || 0
+      );
+
+      if (!res.valid) return;
+
+      const [whc, cht, ehc] = res.tunnels;
+      whcToll.textContent = fmt(whc.toll);
+      chtToll.textContent = fmt(cht.toll);
+      ehcToll.textContent = fmt(ehc.toll);
+
+      whcBadge.textContent = whc.periodLabel;
+      chtBadge.textContent = cht.periodLabel;
+      ehcBadge.textContent = ehc.periodLabel;
+
+      cardWhc.classList.toggle('is-cheap', whc.toll === res.cheapestToll && res.maxDiff > 0);
+      cardCht.classList.toggle('is-cheap', cht.toll === res.cheapestToll && res.maxDiff > 0);
+      cardEhc.classList.toggle('is-cheap', ehc.toll === res.cheapestToll && res.maxDiff > 0);
+
+      if (res.maxDiff === 0) {
+        maxDiffEl.textContent = '三隧同價';
+      } else {
+        maxDiffEl.textContent = `最高相差 ${fmt(res.maxDiff)}（西比紅/東 +${fmt(res.diffWhcVsCht)}）`;
+      }
+
+      const km = parseFloat(extraKmEl.value) || 0;
+      routeNoteEl.textContent =
+        km > 0
+          ? `如繞路多行 ${km} km，額外油電成本約 ${fmt(res.routeExtraCost)}`
+          : '可於下方填寫繞路距離比較油電總成本';
+    }
+
+    nowBtn.addEventListener('click', () => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      timeEl.value = `${hh}:${mm}`;
+      dayType = now.getDay() === 0 ? 'holiday' : 'weekday';
+      dayBtns.forEach((b) => {
+        const active = b.dataset.day === dayType;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      update();
+    });
+
+    dayBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dayType = (btn.dataset.day as DayType) || 'weekday';
+        dayBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-time]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timeEl.value = btn.dataset.time || '08:30';
+        update();
+      });
+    });
+
+    [vehicleEl, timeEl, extraKmEl, costKmEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .tunnel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .tunnel-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 6px;
+    text-align: center;
+  }
+
+  .tunnel-card.is-cheap {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+  }
+
+  .t-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .t-toll {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.25;
+    margin: 2px 0;
+  }
+
+  .t-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    color: var(--text-muted);
+  }
+
+  .time-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .time-row input[type='time'] {
+    flex: 1;
+    min-height: 46px;
+    font-size: 16px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+  }
+</style>
