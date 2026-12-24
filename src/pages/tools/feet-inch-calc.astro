@@ -1,0 +1,207 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="feet-inch-calc">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="fiHeroLabel">換算結果</div>
+    <div class="result-hero-value" id="fiHero">5' 10 1/2"</div>
+    <p class="result-hero-sub" id="fiSub">179.07cm・總共70.5吋</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="fi-tabs" role="tablist">
+      <button type="button" class="fi-tab active" data-mode="convert" role="tab" aria-selected="true">雙向換算</button>
+      <button type="button" class="fi-tab" data-mode="arith" role="tab" aria-selected="false">英呎吋加減</button>
+    </div>
+
+    <div id="fiPaneConvert" class="fi-pane">
+      <div class="field">
+        <label for="fiCm">公分(cm)</label>
+        <input id="fiCm" type="number" inputmode="decimal" min="0" step="any" value="179.07" />
+      </div>
+      <div class="fi-grid2">
+        <div class="field">
+          <label for="fiFeet">英呎(ft)</label>
+          <input id="fiFeet" type="number" inputmode="numeric" min="0" step="1" value="5" />
+        </div>
+        <div class="field">
+          <label for="fiInch">吋(支援分數如10 1/2)</label>
+          <input id="fiInch" type="text" placeholder="10 1/2" value="10 1/2" />
+        </div>
+      </div>
+    </div>
+
+    <div id="fiPaneArith" class="fi-pane" hidden>
+      <div class="fi-grid2">
+        <div class="field">
+          <label for="fiAFt">第1段英呎</label>
+          <input id="fiAFt" type="number" inputmode="numeric" min="0" step="1" value="2" />
+        </div>
+        <div class="field">
+          <label for="fiAIn">第1段吋(支援分數)</label>
+          <input id="fiAIn" type="text" value="6 3/4" />
+        </div>
+      </div>
+      <div class="fi-op-row">
+        <button type="button" class="fi-op active" data-op="add">＋相加</button>
+        <button type="button" class="fi-op" data-op="sub">－相減</button>
+      </div>
+      <div class="fi-grid2">
+        <div class="field">
+          <label for="fiBFt">第2段英呎</label>
+          <input id="fiBFt" type="number" inputmode="numeric" min="0" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="fiBIn">第2段吋(支援分數)</label>
+          <input id="fiBIn" type="text" value="7 1/2" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      addSubtractFeetInch,
+      cmToFeetInch,
+      feetInchToCm,
+    } from '../../lib/calc-feet-inch';
+
+    type Mode = 'convert' | 'arith';
+    let mode: Mode = 'convert';
+    let op: 'add' | 'sub' = 'add';
+
+    const heroLabel = document.getElementById('fiHeroLabel')!;
+    const heroEl = document.getElementById('fiHero')!;
+    const subEl = document.getElementById('fiSub')!;
+    const tabs = document.querySelectorAll<HTMLButtonElement>('.fi-tab');
+    const panes: Record<Mode, HTMLElement> = {
+      convert: document.getElementById('fiPaneConvert')!,
+      arith: document.getElementById('fiPaneArith')!,
+    };
+
+    const cmEl = document.getElementById('fiCm') as HTMLInputElement;
+    const ftEl = document.getElementById('fiFeet') as HTMLInputElement;
+    const inEl = document.getElementById('fiInch') as HTMLInputElement;
+
+    const aFtEl = document.getElementById('fiAFt') as HTMLInputElement;
+    const aInEl = document.getElementById('fiAIn') as HTMLInputElement;
+    const bFtEl = document.getElementById('fiBFt') as HTMLInputElement;
+    const bInEl = document.getElementById('fiBIn') as HTMLInputElement;
+    const opBtns = document.querySelectorAll<HTMLButtonElement>('.fi-op');
+
+    function showFromCm() {
+      const val = Number(cmEl.value);
+      const res = cmToFeetInch(val);
+      if (!res.valid) {
+        heroEl.textContent = '--';
+        subEl.textContent = '請輸入0或以上嘅公分數值';
+        return;
+      }
+      heroLabel.textContent = '英呎吋(最簡1/16吋分數)';
+      heroEl.textContent = res.fractionText;
+      subEl.textContent = `${res.cm}cm・${res.feet}呎${res.inchesDecimal}吋(共${res.totalInches}吋)`;
+      ftEl.value = String(res.feet);
+      inEl.value = String(res.inchesDecimal);
+    }
+
+    function showFromFeetInch() {
+      const ft = Number(ftEl.value) || 0;
+      const res = feetInchToCm(ft, inEl.value);
+      if (!res.valid) {
+        heroEl.textContent = '--';
+        subEl.textContent = '請輸入有效英呎與吋分數(例如10 1/2)';
+        return;
+      }
+      heroLabel.textContent = '公分(cm)換算結果';
+      heroEl.textContent = `${res.cm}cm`;
+      subEl.textContent = `${res.fractionText}・總共${res.totalInches}吋`;
+      cmEl.value = String(res.cm);
+    }
+
+    function showArith() {
+      const res = addSubtractFeetInch(
+        Number(aFtEl.value) || 0,
+        aInEl.value,
+        op,
+        Number(bFtEl.value) || 0,
+        bInEl.value
+      );
+      heroLabel.textContent = op === 'add' ? '相加結果' : '相減結果';
+      if (!res.valid) {
+        heroEl.textContent = '--';
+        subEl.textContent = '請輸入有效英呎與吋分數';
+        return;
+      }
+      heroEl.textContent = res.fractionText;
+      subEl.textContent = `${res.cm}cm・總共${res.totalInches}吋`;
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        mode = (tab.dataset.mode ?? 'convert') as Mode;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        (Object.keys(panes) as Mode[]).forEach((k) => {
+          panes[k].hidden = k !== mode;
+        });
+        if (mode === 'convert') showFromFeetInch();
+        else showArith();
+      });
+    });
+
+    opBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        op = btn.dataset.op === 'sub' ? 'sub' : 'add';
+        opBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        showArith();
+      });
+    });
+
+    cmEl.addEventListener('input', showFromCm);
+    [ftEl, inEl].forEach((el) => el.addEventListener('input', showFromFeetInch));
+    [aFtEl, aInEl, bFtEl, bInEl].forEach((el) => el.addEventListener('input', showArith));
+
+    showFromFeetInch();
+  </script>
+
+  <style>
+    .fi-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .fi-tab,
+    .fi-op {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fi-tab.active,
+    .fi-op.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .fi-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .fi-grid2,
+    .fi-op-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  </style>
+</ToolLayout>

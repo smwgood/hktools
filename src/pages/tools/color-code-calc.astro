@@ -1,0 +1,195 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="color-code-calc">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="cc-swatch" id="ccSwatch" style="background-color: #2563EB;"></div>
+    <div class="cc-outputs">
+      <div class="cc-out-row">
+        <span class="cc-out-lbl">HEX</span>
+        <code class="cc-out-val" id="ccHexOut">#2563EB</code>
+        <button type="button" class="cc-copy" data-copy="hex">複製</button>
+      </div>
+      <div class="cc-out-row">
+        <span class="cc-out-lbl">RGB</span>
+        <code class="cc-out-val" id="ccRgbOut">rgb(37, 99, 235)</code>
+        <button type="button" class="cc-copy" data-copy="rgb">複製</button>
+      </div>
+      <div class="cc-out-row">
+        <span class="cc-out-lbl">HSL</span>
+        <code class="cc-out-val" id="ccHslOut">hsl(221, 83%, 53%)</code>
+        <button type="button" class="cc-copy" data-copy="hsl">複製</button>
+      </div>
+    </div>
+    <p class="cc-err" id="ccErr" hidden>無效色碼：請輸入3或6位HEX，或0-255嘅RGB數值</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="cc-hex-row">
+      <div class="field">
+        <label for="ccHex">HEX色碼(支援3位或6位)</label>
+        <input id="ccHex" type="text" value="#2563EB" placeholder="#2563EB 或 f0a" />
+      </div>
+      <div class="field cc-picker-wrap">
+        <label for="ccPicker">色盤</label>
+        <input id="ccPicker" type="color" value="#2563eb" class="cc-picker" />
+      </div>
+    </div>
+
+    <div class="cc-rgb-grid">
+      <div class="field">
+        <label for="ccR">R(0-255)</label>
+        <input id="ccR" type="number" inputmode="numeric" min="0" max="255" value="37" />
+      </div>
+      <div class="field">
+        <label for="ccG">G(0-255)</label>
+        <input id="ccG" type="number" inputmode="numeric" min="0" max="255" value="99" />
+      </div>
+      <div class="field">
+        <label for="ccB">B(0-255)</label>
+        <input id="ccB" type="number" inputmode="numeric" min="0" max="255" value="235" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { fromHex, fromRgb, type ColorResult } from '../../lib/calc-color-code';
+
+    const swatchEl = document.getElementById('ccSwatch')!;
+    const hexOut = document.getElementById('ccHexOut')!;
+    const rgbOut = document.getElementById('ccRgbOut')!;
+    const hslOut = document.getElementById('ccHslOut')!;
+    const errEl = document.getElementById('ccErr')!;
+
+    const hexInput = document.getElementById('ccHex') as HTMLInputElement;
+    const pickerEl = document.getElementById('ccPicker') as HTMLInputElement;
+    const rEl = document.getElementById('ccR') as HTMLInputElement;
+    const gEl = document.getElementById('ccG') as HTMLInputElement;
+    const bEl = document.getElementById('ccB') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    let current: ColorResult | null = fromHex('#2563EB');
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function applyResult(res: ColorResult | null, source: 'hex' | 'rgb' | 'picker') {
+      if (!res) {
+        errEl.hidden = false;
+        return;
+      }
+      errEl.hidden = true;
+      current = res;
+      swatchEl.style.backgroundColor = res.hex;
+      hexOut.textContent = res.hex;
+      rgbOut.textContent = res.rgbText;
+      hslOut.textContent = res.hslText;
+
+      if (source !== 'hex') hexInput.value = res.hex;
+      if (source !== 'picker') pickerEl.value = res.hex.toLowerCase();
+      if (source !== 'rgb') {
+        rEl.value = String(res.rgb.r);
+        gEl.value = String(res.rgb.g);
+        bEl.value = String(res.rgb.b);
+      }
+    }
+
+    hexInput.addEventListener('input', () => applyResult(fromHex(hexInput.value), 'hex'));
+    pickerEl.addEventListener('input', () => applyResult(fromHex(pickerEl.value), 'picker'));
+    [rEl, gEl, bEl].forEach((el) => {
+      el.addEventListener('input', () => {
+        applyResult(fromRgb(Number(rEl.value), Number(gEl.value), Number(bEl.value)), 'rgb');
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.cc-copy').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!current) return;
+        const k = btn.dataset.copy;
+        const text = k === 'hex' ? current.hex : k === 'rgb' ? current.rgbText : current.hslText;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`已複製${text}`);
+        } catch {
+          showToast('複製失敗，請手動選取');
+        }
+      });
+    });
+  </script>
+
+  <style>
+    .cc-swatch {
+      width: 100%;
+      height: 76px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .cc-outputs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cc-out-row {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .cc-out-lbl {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .cc-out-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .cc-copy {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cc-err {
+      margin: 8px 0 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .cc-hex-row {
+      display: grid;
+      grid-template-columns: 1fr 72px;
+      gap: 10px;
+    }
+    .cc-picker {
+      width: 100%;
+      height: 46px;
+      padding: 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .cc-rgb-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+  </style>
+</ToolLayout>

@@ -1,0 +1,218 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="map-scale-calc">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="msLabel">實際距離</div>
+    <div class="result-hero-value" id="msHero">2km</div>
+    <p class="result-hero-sub" id="msSub">2,000m・200,000cm</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="ms-tabs" role="tablist">
+      <button type="button" class="ms-tab active" data-mode="real" role="tab" aria-selected="true">求實際距離</button>
+      <button type="button" class="ms-tab" data-mode="scale" role="tab" aria-selected="false">反推比例尺</button>
+    </div>
+
+    <div id="msPaneReal" class="ms-pane">
+      <div class="field">
+        <label for="msDenom">比例尺分母(1:N)</label>
+        <input id="msDenom" type="number" inputmode="numeric" min="1" value="50000" />
+      </div>
+      <div class="ms-presets">
+        <button type="button" class="ms-pre" data-d="100">1:100</button>
+        <button type="button" class="ms-pre" data-d="1000">1:1000</button>
+        <button type="button" class="ms-pre" data-d="20000">1:20000</button>
+        <button type="button" class="ms-pre" data-d="50000">1:50000</button>
+      </div>
+      <div class="ms-grid">
+        <div class="field">
+          <label for="msMapLen">圖面長度</label>
+          <input id="msMapLen" type="number" inputmode="decimal" min="0" step="any" value="4" />
+        </div>
+        <div class="field">
+          <label for="msMapUnit">單位</label>
+          <select id="msMapUnit">
+            <option value="mm">mm</option>
+            <option value="cm" selected>cm</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="msPaneScale" class="ms-pane" hidden>
+      <div class="ms-grid">
+        <div class="field">
+          <label for="msRevMapLen">圖面長度</label>
+          <input id="msRevMapLen" type="number" inputmode="decimal" min="0" step="any" value="2" />
+        </div>
+        <div class="field">
+          <label for="msRevMapUnit">單位</label>
+          <select id="msRevMapUnit">
+            <option value="mm">mm</option>
+            <option value="cm" selected>cm</option>
+          </select>
+        </div>
+      </div>
+      <div class="ms-grid">
+        <div class="field">
+          <label for="msRealLen">實際長度</label>
+          <input id="msRealLen" type="number" inputmode="decimal" min="0" step="any" value="1" />
+        </div>
+        <div class="field">
+          <label for="msRealUnit">單位</label>
+          <select id="msRealUnit">
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+            <option value="km" selected>km</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      calcRealDistance,
+      calcScaleDenominator,
+      type MapUnit,
+      type RealUnit,
+    } from '../../lib/calc-map-scale';
+
+    type Mode = 'real' | 'scale';
+    let mode: Mode = 'real';
+
+    const labelEl = document.getElementById('msLabel')!;
+    const heroEl = document.getElementById('msHero')!;
+    const subEl = document.getElementById('msSub')!;
+    const tabs = document.querySelectorAll<HTMLButtonElement>('.ms-tab');
+    const panes: Record<Mode, HTMLElement> = {
+      real: document.getElementById('msPaneReal')!,
+      scale: document.getElementById('msPaneScale')!,
+    };
+
+    const denomEl = document.getElementById('msDenom') as HTMLInputElement;
+    const mapLenEl = document.getElementById('msMapLen') as HTMLInputElement;
+    const mapUnitEl = document.getElementById('msMapUnit') as HTMLSelectElement;
+
+    const revMapLenEl = document.getElementById('msRevMapLen') as HTMLInputElement;
+    const revMapUnitEl = document.getElementById('msRevMapUnit') as HTMLSelectElement;
+    const realLenEl = document.getElementById('msRealLen') as HTMLInputElement;
+    const realUnitEl = document.getElementById('msRealUnit') as HTMLSelectElement;
+
+    function fmt(n: number, maxFrac = 4): string {
+      return n.toLocaleString('en-HK', { maximumFractionDigits: maxFrac });
+    }
+
+    function render() {
+      if (mode === 'real') {
+        labelEl.textContent = '實際距離';
+        const res = calcRealDistance(
+          Number(denomEl.value),
+          Number(mapLenEl.value),
+          mapUnitEl.value as MapUnit
+        );
+        if (!res.valid) {
+          heroEl.textContent = '--';
+          subEl.textContent = '請輸入大於0嘅比例尺同有效圖面長度';
+          return;
+        }
+        heroEl.textContent = res.realKm >= 1 ? `${fmt(res.realKm, 3)}km` : `${fmt(res.realM, 2)}m`;
+        subEl.textContent = `${fmt(res.realM, 2)}m・${fmt(res.realCm, 1)}cm`;
+      } else {
+        labelEl.textContent = '反推比例尺';
+        const res = calcScaleDenominator(
+          Number(revMapLenEl.value),
+          revMapUnitEl.value as MapUnit,
+          Number(realLenEl.value),
+          realUnitEl.value as RealUnit
+        );
+        if (!res.valid) {
+          heroEl.textContent = '--';
+          subEl.textContent = '圖面與實際長度必須大於0';
+          return;
+        }
+        heroEl.textContent = res.ratioText;
+        subEl.textContent = `即圖面1單位代表實際${fmt(res.denominator, 2)}單位`;
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        mode = (tab.dataset.mode ?? 'real') as Mode;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        (Object.keys(panes) as Mode[]).forEach((k) => {
+          panes[k].hidden = k !== mode;
+        });
+        render();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.ms-pre').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        denomEl.value = btn.dataset.d ?? '50000';
+        render();
+      });
+    });
+
+    [denomEl, mapLenEl, mapUnitEl, revMapLenEl, revMapUnitEl, realLenEl, realUnitEl].forEach((el) => {
+      el.addEventListener('input', render);
+    });
+
+    render();
+  </script>
+
+  <style>
+    .ms-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ms-tab {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ms-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .ms-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ms-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .ms-pre {
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ms-grid {
+      display: grid;
+      grid-template-columns: 1fr 96px;
+      gap: 10px;
+    }
+  </style>
+</ToolLayout>
