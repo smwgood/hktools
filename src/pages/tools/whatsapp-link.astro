@@ -1,0 +1,179 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
+---
+
+<ToolLayout toolId="whatsapp-link">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-warn" id="waPanel" aria-live="polite">
+    <div class="result-hero-label" id="waStatus">請輸入電話號碼</div>
+    <div class="result-hero-value wa-number" id="waNumber">—</div>
+    <p class="result-hero-sub wa-url-preview" id="waUrlPreview">輸入號碼後會即時生成 https://wa.me/ 連結</p>
+    <div class="wa-actions">
+      <a
+        id="waOpenBtn"
+        class="btn btn-primary btn-block is-disabled"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-disabled="true"
+      >
+        💬 直接開 WhatsApp
+      </a>
+      <button id="waCopyBtn" type="button" class="btn btn-block" disabled>
+        📋 一鍵複製連結
+      </button>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="countryCode">區號</label>
+      <select id="countryCode">
+        {COUNTRY_CODES.map((c) => (
+          <option value={c.code} selected={c.code === '852'}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="phoneInput">電話號碼</label>
+      <input
+        id="phoneInput"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        placeholder="例如：9123 4567 或 +852 9123-4567"
+      />
+      <p class="field-hint">會自動清走空格、hyphen (-) 同 +852 前綴</p>
+    </div>
+
+    <div class="field">
+      <label for="messageInput">預設開場訊息（可選）</label>
+      <textarea
+        id="messageInput"
+        rows="3"
+        placeholder="例如：你好，想問一問⋯⋯"
+      ></textarea>
+      <div class="chip-row" aria-label="常用開場白快捷鍵">
+        <button type="button" class="chip" data-msg="你好，想問一問⋯⋯">問嘢</button>
+        <button type="button" class="chip" data-msg="你好，我想確認今日送貨時間。">送貨</button>
+        <button type="button" class="chip" data-msg="你好，我想約師傅睇位報價。">約師傅</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { buildWhatsAppLink } from '../../lib/calc-whatsapp';
+
+    const panel = document.getElementById('waPanel')!;
+    const statusEl = document.getElementById('waStatus')!;
+    const numberEl = document.getElementById('waNumber')!;
+    const previewEl = document.getElementById('waUrlPreview')!;
+    const openBtn = document.getElementById('waOpenBtn') as HTMLAnchorElement;
+    const copyBtn = document.getElementById('waCopyBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    const codeEl = document.getElementById('countryCode') as HTMLSelectElement;
+    const phoneEl = document.getElementById('phoneInput') as HTMLInputElement;
+    const msgEl = document.getElementById('messageInput') as HTMLTextAreaElement;
+
+    let currentUrl = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const res = buildWhatsAppLink(phoneEl.value, codeEl.value, msgEl.value);
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (res.valid) {
+        currentUrl = res.url;
+        panel.classList.add('is-ok');
+        statusEl.textContent = '✅ 已生成 WhatsApp 連結';
+        numberEl.textContent = `+${res.fullNumber}`;
+        previewEl.textContent = res.url;
+        openBtn.href = res.url;
+        openBtn.classList.remove('is-disabled');
+        openBtn.setAttribute('aria-disabled', 'false');
+        copyBtn.disabled = false;
+      } else {
+        currentUrl = '';
+        panel.classList.add('is-warn');
+        statusEl.textContent = res.error || '請輸入有效電話號碼';
+        numberEl.textContent = '—';
+        previewEl.textContent = '輸入號碼後會即時生成 https://wa.me/ 連結';
+        openBtn.href = '#';
+        openBtn.classList.add('is-disabled');
+        openBtn.setAttribute('aria-disabled', 'true');
+        copyBtn.disabled = true;
+      }
+    }
+
+    openBtn.addEventListener('click', (e) => {
+      if (!currentUrl) e.preventDefault();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!currentUrl) return;
+      try {
+        await navigator.clipboard.writeText(currentUrl);
+        showToast('已複製 WhatsApp 連結');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = currentUrl;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製 WhatsApp 連結');
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-msg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        msgEl.value = btn.dataset.msg || '';
+        update();
+      });
+    });
+
+    [codeEl, phoneEl, msgEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .wa-number {
+    font-size: 1.65rem;
+  }
+
+  .wa-url-preview {
+    word-break: break-all;
+    margin-bottom: 12px;
+  }
+
+  .wa-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>

@@ -108,7 +108,7 @@ export const TOOLS: ToolItem[] = [
     url: '/tools/team-balancer/',
     icon: '🎲',
     featured: false,
-    ready: false,
+    ready: true,
   },
   {
     id: 'unit-price',
@@ -120,7 +120,7 @@ export const TOOLS: ToolItem[] = [
     url: '/tools/unit-price/',
     icon: '🏷️',
     featured: false,
-    ready: false,
+    ready: true,
   },
   {
     id: 'area-converter',
@@ -132,7 +132,7 @@ export const TOOLS: ToolItem[] = [
     url: '/tools/area-converter/',
     icon: '📐',
     featured: false,
-    ready: false,
+    ready: true,
   },
   {
     id: 'whatsapp-link',
@@ -144,7 +144,7 @@ export const TOOLS: ToolItem[] = [
     url: '/tools/whatsapp-link/',
     icon: '💬',
     featured: false,
-    ready: false,
+    ready: true,
   },
 ];
 

@@ -1,0 +1,148 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="area-converter">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">面積即時結果</div>
+    <div class="result-hero-value" id="areaHero">500 平方呎</div>
+    <p class="result-hero-sub" id="areaHeroSub">≈ 46.45 平方米 · 14.05 坪</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">長度結果</span>
+        <span class="metric-value" id="lenHero">120 cm = 47.24 吋</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">呎／米</span>
+        <span class="metric-value" id="lenHeroSub">3.937 呎 · 1.2 m</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Area conversion -->
+  <section class="card form-stack">
+    <h2 class="group-title">面積換算（樓盤／裝修）</h2>
+    <div class="field">
+      <label for="areaSqft">平方呎 (sq ft)</label>
+      <input id="areaSqft" type="number" inputmode="decimal" min="0" step="any" value="500" placeholder="0" />
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="areaSqm">平方米 (m²)</label>
+        <input id="areaSqm" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="areaPing">坪</label>
+        <input id="areaPing" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <p class="field-hint">係數：1 平方米 = 10.7639104 平方呎 · 1 坪 = 3.305785 平方米</p>
+  </section>
+
+  <!-- Length conversion -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="group-title">長度換算（傢俬／淘寶尺寸）</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="lenCm">厘米 (cm)</label>
+        <input id="lenCm" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="lenM">米 (m)</label>
+        <input id="lenM" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="lenIn">吋 (in)</label>
+        <input id="lenIn" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="lenFt">呎 (ft)</label>
+        <input id="lenFt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { convertArea, convertLength, type AreaUnit, type LengthUnit } from '../../lib/calc-area';
+
+    const areaHero = document.getElementById('areaHero')!;
+    const areaHeroSub = document.getElementById('areaHeroSub')!;
+    const lenHero = document.getElementById('lenHero')!;
+    const lenHeroSub = document.getElementById('lenHeroSub')!;
+
+    const areaInputs: Record<AreaUnit, HTMLInputElement> = {
+      sqft: document.getElementById('areaSqft') as HTMLInputElement,
+      sqm: document.getElementById('areaSqm') as HTMLInputElement,
+      ping: document.getElementById('areaPing') as HTMLInputElement,
+    };
+
+    const lenInputs: Record<LengthUnit, HTMLInputElement> = {
+      in: document.getElementById('lenIn') as HTMLInputElement,
+      ft: document.getElementById('lenFt') as HTMLInputElement,
+      cm: document.getElementById('lenCm') as HTMLInputElement,
+      m: document.getElementById('lenM') as HTMLInputElement,
+    };
+
+    function updateArea(from: AreaUnit) {
+      const raw = parseFloat(areaInputs[from].value);
+      const res = convertArea(raw, from);
+      if (!res) {
+        (Object.keys(areaInputs) as AreaUnit[]).forEach((k) => {
+          if (k !== from) areaInputs[k].value = '';
+        });
+        areaHero.textContent = '—';
+        areaHeroSub.textContent = '請輸入有效正數面積';
+        return;
+      }
+
+      (Object.keys(areaInputs) as AreaUnit[]).forEach((k) => {
+        if (k !== from) areaInputs[k].value = String(res[k]);
+      });
+
+      areaHero.textContent = `${res.sqft.toLocaleString('en-HK')} 平方呎`;
+      areaHeroSub.textContent = `≈ ${res.sqm.toLocaleString('en-HK')} 平方米 · ${res.ping.toLocaleString('en-HK')} 坪`;
+    }
+
+    function updateLength(from: LengthUnit) {
+      const raw = parseFloat(lenInputs[from].value);
+      const res = convertLength(raw, from);
+      if (!res) {
+        (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
+          if (k !== from) lenInputs[k].value = '';
+        });
+        lenHero.textContent = '—';
+        lenHeroSub.textContent = '請輸入有效正數長度';
+        return;
+      }
+
+      (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
+        if (k !== from) lenInputs[k].value = String(res[k]);
+      });
+
+      lenHero.textContent = `${res.cm} cm = ${res.in} 吋`;
+      lenHeroSub.textContent = `${res.ft} 呎 · ${res.m} m`;
+    }
+
+    (Object.keys(areaInputs) as AreaUnit[]).forEach((unit) => {
+      areaInputs[unit].addEventListener('input', () => updateArea(unit));
+    });
+
+    (Object.keys(lenInputs) as LengthUnit[]).forEach((unit) => {
+      lenInputs[unit].addEventListener('input', () => updateLength(unit));
+    });
+
+    updateArea('sqft');
+    updateLength('cm');
+  </script>
+</ToolLayout>
+
+<style>
+  .group-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+</style>

@@ -1,0 +1,172 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="team-balancer">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="tbSummaryLabel">分隊結果（共 8 人 · 2 隊）</div>
+    <div id="tbTeamsGrid" class="teams-grid"></div>
+    <div class="tb-actions">
+      <button id="tbShuffleBtn" type="button" class="btn btn-primary btn-block">
+        🎲 隨機洗牌分隊
+      </button>
+      <button id="tbCopyBtn" type="button" class="btn btn-block">
+        📋 一鍵複製分隊名單
+      </button>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>隊數</label>
+      <div class="segmented" role="radiogroup" aria-label="選擇隊數">
+        <button type="button" class="seg-btn active" data-teams="2" aria-pressed="true">2 隊</button>
+        <button type="button" class="seg-btn" data-teams="3" aria-pressed="false">3 隊</button>
+        <button type="button" class="seg-btn" data-teams="4" aria-pressed="false">4 隊</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="playersInput">波友名單（換行或逗號分隔）</label>
+      <textarea
+        id="playersInput"
+        rows="6"
+        placeholder="每行一位或用逗號分隔，例如：&#10;阿明&#10;阿強&#10;小美"
+      >阿明
+阿強
+小美
+大文
+阿樂
+阿欣
+Jason
+Kelvin</textarea>
+      <p class="field-hint">自動忽略空白行，確保各隊人數最多相差 1 人。</p>
+    </div>
+  </section>
+
+  <script>
+    import { parsePlayerList, balanceTeams, buildTeamSummary } from '../../lib/calc-team-balancer';
+
+    const summaryLabel = document.getElementById('tbSummaryLabel')!;
+    const teamsGrid = document.getElementById('tbTeamsGrid')!;
+    const shuffleBtn = document.getElementById('tbShuffleBtn') as HTMLButtonElement;
+    const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
+    const playersInput = document.getElementById('playersInput') as HTMLTextAreaElement;
+    const teamBtns = document.querySelectorAll<HTMLButtonElement>('[data-teams]');
+    const toast = document.getElementById('toast')!;
+
+    let teamCount = 2;
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function runShuffle() {
+      const players = parsePlayerList(playersInput.value);
+      const res = balanceTeams(players, teamCount);
+
+      summaryLabel.textContent = `分隊結果（共 ${res.totalPlayers} 人 · ${res.teamCount} 隊）`;
+      teamsGrid.innerHTML = '';
+
+      res.teams.forEach((team) => {
+        const box = document.createElement('div');
+        box.className = 'team-box';
+
+        const title = document.createElement('div');
+        title.className = 'team-box-title';
+        title.textContent = `${team.name}（${team.members.length} 人）`;
+
+        const list = document.createElement('p');
+        list.className = 'team-box-members';
+        list.textContent = team.members.length > 0 ? team.members.join('、') : '未有隊員';
+
+        box.appendChild(title);
+        box.appendChild(list);
+        teamsGrid.appendChild(box);
+      });
+
+      lastSummary = buildTeamSummary(res);
+      copyBtn.disabled = res.totalPlayers === 0;
+    }
+
+    teamBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        teamCount = parseInt(btn.dataset.teams || '2', 10);
+        teamBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        runShuffle();
+      });
+    });
+
+    shuffleBtn.addEventListener('click', runShuffle);
+    playersInput.addEventListener('input', runShuffle);
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製分隊名單');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製分隊名單');
+      }
+    });
+
+    runShuffle();
+  </script>
+</ToolLayout>
+
+<style>
+  .teams-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+
+  .team-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    min-width: 0;
+  }
+
+  .team-box-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    margin-bottom: 4px;
+  }
+
+  .team-box-members {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text);
+    line-height: 1.45;
+    word-break: break-word;
+  }
+
+  .tb-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>

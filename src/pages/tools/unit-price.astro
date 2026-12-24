@@ -1,0 +1,226 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="unit-price">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="upResultPanel" aria-live="polite">
+    <div class="result-hero-label" id="upStatusLabel">比較結果</div>
+    <div class="result-hero-value" id="upHeroValue">B 貨抵 10%</div>
+    <p class="result-hero-sub" id="upHeroSub">每 100ml 平 $0.20</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">A 貨單價</span>
+        <span class="metric-value" id="upUnitA">$2.00 / 100ml</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">B 貨單價</span>
+        <span class="metric-value" id="upUnitB">$1.80 / 100ml</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">A 組合總價／量</span>
+        <span class="metric-value" id="upPackA">$15 · 750ml</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">B 組合總價／量</span>
+        <span class="metric-value" id="upPackB">$21.60 · 1200ml</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Product A -->
+  <section class="card form-stack product-card" id="cardA">
+    <h2 class="product-title">貨品 A</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="priceA">單件售價 (HK$)</label>
+        <input id="priceA" type="number" inputmode="decimal" min="0" step="any" value="15" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="qtyA">容量／數量</label>
+        <input id="qtyA" type="number" inputmode="decimal" min="0" step="any" value="750" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="unitA">單位</label>
+        <select id="unitA">
+          <option value="g">克 (g)</option>
+          <option value="kg">公斤 (kg)</option>
+          <option value="ml" selected>毫升 (ml)</option>
+          <option value="L">公升 (L)</option>
+          <option value="pcs">件</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="promoA">優惠</label>
+        <select id="promoA">
+          <option value="regular" selected>正價</option>
+          <option value="buy2get1">買二送一</option>
+          <option value="secondHalf">第二件半價</option>
+          <option value="buy1get1">買一送一</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Product B -->
+  <section class="card form-stack product-card" id="cardB" style="margin-top: 12px;">
+    <h2 class="product-title">貨品 B</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="priceB">單件售價 (HK$)</label>
+        <input id="priceB" type="number" inputmode="decimal" min="0" step="any" value="21.6" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="qtyB">容量／數量</label>
+        <input id="qtyB" type="number" inputmode="decimal" min="0" step="any" value="1.2" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="unitB">單位</label>
+        <select id="unitB">
+          <option value="g">克 (g)</option>
+          <option value="kg">公斤 (kg)</option>
+          <option value="ml">毫升 (ml)</option>
+          <option value="L" selected>公升 (L)</option>
+          <option value="pcs">件</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="promoB">優惠</label>
+        <select id="promoB">
+          <option value="regular" selected>正價</option>
+          <option value="buy2get1">買二送一</option>
+          <option value="secondHalf">第二件半價</option>
+          <option value="buy1get1">買一送一</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      compareUnitPrices,
+      type UnitType,
+      type PromoType,
+      type ProductEvaluation,
+    } from '../../lib/calc-unit-price';
+
+    const panel = document.getElementById('upResultPanel')!;
+    const statusLabel = document.getElementById('upStatusLabel')!;
+    const heroValue = document.getElementById('upHeroValue')!;
+    const heroSub = document.getElementById('upHeroSub')!;
+    const unitAOut = document.getElementById('upUnitA')!;
+    const unitBOut = document.getElementById('upUnitB')!;
+    const packAOut = document.getElementById('upPackA')!;
+    const packBOut = document.getElementById('upPackB')!;
+    const cardA = document.getElementById('cardA')!;
+    const cardB = document.getElementById('cardB')!;
+
+    const priceA = document.getElementById('priceA') as HTMLInputElement;
+    const qtyA = document.getElementById('qtyA') as HTMLInputElement;
+    const unitA = document.getElementById('unitA') as HTMLSelectElement;
+    const promoA = document.getElementById('promoA') as HTMLSelectElement;
+
+    const priceB = document.getElementById('priceB') as HTMLInputElement;
+    const qtyB = document.getElementById('qtyB') as HTMLInputElement;
+    const unitB = document.getElementById('unitB') as HTMLSelectElement;
+    const promoB = document.getElementById('promoB') as HTMLSelectElement;
+
+    function formatPrice(val: number): string {
+      return `$${val.toLocaleString('en-HK', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    function formatPack(ev: ProductEvaluation): string {
+      if (!ev.valid) return '—';
+      const unitName = ev.group === 'weight' ? 'g' : ev.group === 'volume' ? 'ml' : '件';
+      const costText = Number.isInteger(ev.totalCost)
+        ? `$${ev.totalCost.toLocaleString('en-HK')}`
+        : formatPrice(ev.totalCost);
+      const qtyText = Number.isInteger(ev.baseQuantity)
+        ? `${ev.baseQuantity.toLocaleString('en-HK')}`
+        : ev.baseQuantity.toFixed(1);
+      return `${costText} · ${qtyText}${unitName}`;
+    }
+
+    function update() {
+      const res = compareUnitPrices(
+        {
+          price: parseFloat(priceA.value),
+          quantity: parseFloat(qtyA.value),
+          unit: unitA.value as UnitType,
+          promo: promoA.value as PromoType,
+        },
+        {
+          price: parseFloat(priceB.value),
+          quantity: parseFloat(qtyB.value),
+          unit: unitB.value as UnitType,
+          promo: promoB.value as PromoType,
+        }
+      );
+
+      unitAOut.textContent = res.productA.valid
+        ? `${formatPrice(res.productA.unitPrice)} ${res.productA.unitLabel}`
+        : '—';
+      unitBOut.textContent = res.productB.valid
+        ? `${formatPrice(res.productB.unitPrice)} ${res.productB.unitLabel}`
+        : '—';
+      packAOut.textContent = formatPack(res.productA);
+      packBOut.textContent = formatPack(res.productB);
+
+      cardA.classList.toggle('is-winner', res.status === 'a-cheaper');
+      cardB.classList.toggle('is-winner', res.status === 'b-cheaper');
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (res.status === 'a-cheaper') {
+        panel.classList.add('is-ok');
+        statusLabel.textContent = '✅ 比較結果';
+        heroValue.textContent = `A 貨抵 ${res.cheaperPercent}%`;
+        heroSub.textContent = `每 ${res.productA.unitLabel.replace('/ ', '')} 平 ${formatPrice(res.diffPerUnit)}`;
+      } else if (res.status === 'b-cheaper') {
+        panel.classList.add('is-ok');
+        statusLabel.textContent = '✅ 比較結果';
+        heroValue.textContent = `B 貨抵 ${res.cheaperPercent}%`;
+        heroSub.textContent = `每 ${res.productB.unitLabel.replace('/ ', '')} 平 ${formatPrice(res.diffPerUnit)}`;
+      } else if (res.status === 'tie') {
+        statusLabel.textContent = '比較結果';
+        heroValue.textContent = '兩件同價';
+        heroSub.textContent = `折算單價一樣抵`;
+      } else if (res.status === 'incompatible') {
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '無法直接比較';
+        heroValue.textContent = '單位唔同類';
+        heroSub.textContent = '請將 A、B 設為同類單位（重量／容量／件）';
+      } else {
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '等待輸入';
+        heroValue.textContent = '請填妥資料';
+        heroSub.textContent = '輸入大於 0 嘅售價同容量／數量即可比較';
+      }
+    }
+
+    [priceA, qtyA, unitA, promoA, priceB, qtyB, unitB, promoB].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .product-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .product-card.is-winner {
+    border-color: var(--ok-border);
+  }
+</style>
