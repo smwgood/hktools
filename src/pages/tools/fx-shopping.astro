@@ -1,0 +1,166 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="fx-shopping">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="fsPanel" aria-live="polite">
+    <div class="result-hero-label" id="fsLabel">最終實付總額（HKD）</div>
+    <div class="result-hero-value" id="fsTotal">$580.14</div>
+    <p class="result-hero-sub" id="fsCompare">比本地售價慳咗 $119.86（17.1%）</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">折算貨價</span>
+        <span class="metric-value" id="fsItemHkd">$520.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">折算運費</span>
+        <span class="metric-value" id="fsShipHkd">$50.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">外幣手續費</span>
+        <span class="metric-value" id="fsFeeHkd">$10.14</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">對比本地價</span>
+        <span class="metric-value" id="fsDiffHkd">平 $119.86</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="fsItem">貨品外幣價錢</label>
+        <input id="fsItem" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="fsRate">匯率（1 外幣兌 HKD）</label>
+        <input id="fsRate" type="number" inputmode="decimal" min="0" step="any" value="0.052" placeholder="0.052" />
+      </div>
+    </div>
+    <div class="chip-row" aria-label="常用外幣匯率參考快選">
+      <button type="button" class="chip" data-rate="0.052">日圓 0.052</button>
+      <button type="button" class="chip" data-rate="7.78">美元 7.78</button>
+      <button type="button" class="chip" data-rate="8.42">歐元 8.42</button>
+      <button type="button" class="chip" data-rate="9.85">英鎊 9.85</button>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="fsShip">運費金額</label>
+        <input id="fsShip" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="fsShipCur">運費幣別</label>
+        <select id="fsShipCur">
+          <option value="hkd" selected>港幣 (HKD)</option>
+          <option value="foreign">外幣</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>信用卡外幣手續費 (%)</label>
+      <div class="chip-row">
+        <button type="button" class="chip" data-fee="0">0% 免手續費</button>
+        <button type="button" class="chip active" data-fee="1.95">1.95% 常見</button>
+      </div>
+      <input id="fsFee" type="number" inputmode="decimal" min="0" step="any" value="1.95" placeholder="1.95" />
+    </div>
+
+    <div class="field">
+      <label for="fsLocal">本地參考售價 (HK$，可選)</label>
+      <input id="fsLocal" type="number" inputmode="decimal" min="0" step="any" value="700" placeholder="留 0 代表唔對比" />
+    </div>
+  </section>
+
+  <script>
+    import { calcFxShopping, type ShippingCurrency } from '../../lib/calc-fx-shopping';
+
+    const panel = document.getElementById('fsPanel')!;
+    const totalEl = document.getElementById('fsTotal')!;
+    const compareEl = document.getElementById('fsCompare')!;
+    const itemHkdEl = document.getElementById('fsItemHkd')!;
+    const shipHkdEl = document.getElementById('fsShipHkd')!;
+    const feeHkdEl = document.getElementById('fsFeeHkd')!;
+    const diffHkdEl = document.getElementById('fsDiffHkd')!;
+
+    const itemEl = document.getElementById('fsItem') as HTMLInputElement;
+    const rateEl = document.getElementById('fsRate') as HTMLInputElement;
+    const shipEl = document.getElementById('fsShip') as HTMLInputElement;
+    const shipCurEl = document.getElementById('fsShipCur') as HTMLSelectElement;
+    const feeEl = document.getElementById('fsFee') as HTMLInputElement;
+    const localEl = document.getElementById('fsLocal') as HTMLInputElement;
+    const feeChips = document.querySelectorAll<HTMLButtonElement>('[data-fee]');
+
+    const fmt = (n: number) => `$${Math.abs(n).toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function update() {
+      const res = calcFxShopping({
+        itemPriceForeign: parseFloat(itemEl.value),
+        fxRate: parseFloat(rateEl.value),
+        shippingCost: parseFloat(shipEl.value),
+        shippingCurrency: shipCurEl.value as ShippingCurrency,
+        cardFeePercent: parseFloat(feeEl.value),
+        localPriceHkd: parseFloat(localEl.value),
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        totalEl.textContent = '—';
+        compareEl.textContent = '請輸入貨品外幣價錢同匯率';
+        itemHkdEl.textContent = '—';
+        shipHkdEl.textContent = '—';
+        feeHkdEl.textContent = '—';
+        diffHkdEl.textContent = '—';
+        return;
+      }
+
+      totalEl.textContent = fmt(res.totalHkd);
+      itemHkdEl.textContent = fmt(res.itemHkd);
+      shipHkdEl.textContent = fmt(res.shippingHkd);
+      feeHkdEl.textContent = fmt(res.feeHkd);
+
+      if (!res.hasLocalCompare) {
+        compareEl.textContent = '可於下方輸入本地售價作對比';
+        diffHkdEl.textContent = '—';
+      } else if (res.savingsHkd > 0) {
+        panel.classList.add('is-ok');
+        compareEl.textContent = `比本地售價慳咗 ${fmt(res.savingsHkd)}（${res.savingsPercent}%）`;
+        diffHkdEl.textContent = `平 ${fmt(res.savingsHkd)}`;
+      } else if (res.savingsHkd < 0) {
+        panel.classList.add('is-warn');
+        compareEl.textContent = `比本地售價貴咗 ${fmt(res.savingsHkd)}（${Math.abs(res.savingsPercent)}%）`;
+        diffHkdEl.textContent = `貴 ${fmt(res.savingsHkd)}`;
+      } else {
+        compareEl.textContent = '與本地售價完全一樣';
+        diffHkdEl.textContent = '同價';
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rateEl.value = btn.dataset.rate || '0.052';
+        update();
+      });
+    });
+
+    feeChips.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        feeEl.value = btn.dataset.fee || '1.95';
+        feeChips.forEach((b) => b.classList.toggle('active', b === btn));
+        update();
+      });
+    });
+
+    [itemEl, rateEl, shipEl, shipCurEl, feeEl, localEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

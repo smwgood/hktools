@@ -1,0 +1,197 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="shoe-size"
+  extraNote="各品牌版型及鞋楦略有差異，對照表僅供日常參考"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="ssPanel" aria-live="polite">
+    <div class="result-hero-label" id="ssLabel">男裝對應尺碼</div>
+    <div class="result-hero-value" id="ssHero">26.5 CM</div>
+    <p class="result-hero-sub" id="ssSub">US 8.5 · UK 7.5 · EU 42</p>
+    <div class="result-metrics">
+      <div class="metric"><span class="metric-label">CM (日本)</span><span class="metric-value" id="ssCm">26.5</span></div>
+      <div class="metric"><span class="metric-label">US 美碼</span><span class="metric-value" id="ssUs">8.5</span></div>
+      <div class="metric"><span class="metric-label">UK 英碼</span><span class="metric-value" id="ssUk">7.5</span></div>
+      <div class="metric"><span class="metric-label">EU 歐碼</span><span class="metric-value" id="ssEu">42</span></div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="segmented" role="radiogroup" aria-label="男女裝切換">
+      <button type="button" class="seg-btn active" data-gender="men" aria-pressed="true">
+        男裝
+      </button>
+      <button type="button" class="seg-btn" data-gender="women" aria-pressed="false">
+        女裝
+      </button>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="ssScale">輸入尺碼制式</label>
+        <select id="ssScale">
+          <option value="cm" selected>CM (日本 / 腳長)</option>
+          <option value="us">US 美碼</option>
+          <option value="uk">UK 英碼</option>
+          <option value="eu">EU 歐碼</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ssValue">你嘅尺碼</label>
+        <input id="ssValue" type="number" inputmode="decimal" min="0" step="0.5" value="26.5" placeholder="26.5" />
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="ss-heading" id="ssTableTitle">男裝常見尺碼對照表</h2>
+    <div class="ss-table-wrap">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>CM</th>
+            <th>US</th>
+            <th>UK</th>
+            <th>EU</th>
+          </tr>
+        </thead>
+        <tbody id="ssTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    import {
+      getShoeTable,
+      findClosestShoeSize,
+      type ShoeGender,
+      type ShoeScale,
+    } from '../../lib/calc-shoe-size';
+
+    const panel = document.getElementById('ssPanel')!;
+    const labelEl = document.getElementById('ssLabel')!;
+    const heroEl = document.getElementById('ssHero')!;
+    const subEl = document.getElementById('ssSub')!;
+    const cmOut = document.getElementById('ssCm')!;
+    const usOut = document.getElementById('ssUs')!;
+    const ukOut = document.getElementById('ssUk')!;
+    const euOut = document.getElementById('ssEu')!;
+    const tableTitle = document.getElementById('ssTableTitle')!;
+    const tbody = document.getElementById('ssTbody')!;
+
+    const genderBtns = document.querySelectorAll<HTMLButtonElement>('[data-gender]');
+    const scaleEl = document.getElementById('ssScale') as HTMLSelectElement;
+    const valueEl = document.getElementById('ssValue') as HTMLInputElement;
+
+    let gender: ShoeGender = 'men';
+
+    function renderTable(activeCm: number | null) {
+      const table = getShoeTable(gender);
+      tableTitle.textContent = gender === 'men' ? '男裝常見尺碼對照表' : '女裝常見尺碼對照表';
+      tbody.innerHTML = '';
+      table.forEach((row) => {
+        const tr = document.createElement('tr');
+        if (activeCm !== null && row.cm === activeCm) {
+          tr.className = 'is-active';
+        }
+        [row.cm.toFixed(1), row.us, row.uk, row.eu].forEach((val) => {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function update() {
+      const scale = scaleEl.value as ShoeScale;
+      const val = parseFloat(valueEl.value);
+      const match = findClosestShoeSize(gender, scale, val);
+
+      panel.classList.remove('is-warn');
+      labelEl.textContent = gender === 'men' ? '男裝對應尺碼' : '女裝對應尺碼';
+
+      if (!match) {
+        panel.classList.add('is-warn');
+        heroEl.textContent = '超出範圍';
+        subEl.textContent = '請參考下方常見尺碼範圍重新輸入';
+        cmOut.textContent = '—';
+        usOut.textContent = '—';
+        ukOut.textContent = '—';
+        euOut.textContent = '—';
+        renderTable(null);
+        return;
+      }
+
+      heroEl.textContent = `${match.cm.toFixed(1)} CM`;
+      subEl.textContent = `US ${match.us} · UK ${match.uk} · EU ${match.eu}`;
+      cmOut.textContent = match.cm.toFixed(1);
+      usOut.textContent = String(match.us);
+      ukOut.textContent = String(match.uk);
+      euOut.textContent = String(match.eu);
+      renderTable(match.cm);
+    }
+
+    genderBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gender = btn.dataset.gender === 'women' ? 'women' : 'men';
+        if (scaleEl.value === 'cm') {
+          valueEl.value = gender === 'women' ? '24' : '26.5';
+        }
+        genderBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    scaleEl.addEventListener('change', update);
+    valueEl.addEventListener('input', update);
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .ss-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ss-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .ss-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ss-table th,
+  .ss-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ss-table th {
+    color: var(--text-muted);
+    font-weight: 700;
+    background: var(--surface-muted);
+  }
+
+  .ss-table tr.is-active td {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 800;
+  }
+</style>

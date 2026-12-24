@@ -1,0 +1,277 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="home-maintenance">
+  <!-- Summary pinned ABOVE list -->
+  <section class="result-panel" id="hmPanel" aria-live="polite">
+    <div class="result-hero-label">家電保養總覽</div>
+    <div class="result-hero-value" id="hmSummary">0 項逾期</div>
+    <p class="result-hero-sub" id="hmSub">所有紀錄均儲存於本地瀏覽器（LocalStorage）</p>
+  </section>
+
+  <!-- Maintenance list -->
+  <section class="card form-stack">
+    <h2 class="hm-heading">保養週期清單</h2>
+    <ul id="hmList" class="hm-list"></ul>
+  </section>
+
+  <!-- Add custom item -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="hm-heading">新增自訂保養項目</h2>
+    <div class="field">
+      <label for="hmName">項目名稱</label>
+      <input id="hmName" type="text" placeholder="例：清潔空氣清新機濾網" />
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hmDate">上次完成日期</label>
+        <input id="hmDate" type="date" />
+      </div>
+      <div class="field">
+        <label for="hmCycle">週期（日數）</label>
+        <input id="hmCycle" type="number" inputmode="numeric" min="1" step="1" value="30" placeholder="30" />
+      </div>
+    </div>
+    <button id="hmAddBtn" type="button" class="btn btn-primary btn-block">＋ 新增項目</button>
+  </section>
+
+  <script>
+    import {
+      DEFAULT_MAINTENANCE_ITEMS,
+      calcMaintenanceStatus,
+      getTodayIsoLocal,
+      type MaintenanceItem,
+    } from '../../lib/calc-home-maintenance';
+
+    const STORE_KEY = 'hktools:home-maintenance';
+    const todayIso = getTodayIsoLocal();
+
+    const panel = document.getElementById('hmPanel')!;
+    const summaryEl = document.getElementById('hmSummary')!;
+    const subEl = document.getElementById('hmSub')!;
+    const listEl = document.getElementById('hmList')!;
+
+    const nameEl = document.getElementById('hmName') as HTMLInputElement;
+    const dateEl = document.getElementById('hmDate') as HTMLInputElement;
+    const cycleEl = document.getElementById('hmCycle') as HTMLInputElement;
+    const addBtn = document.getElementById('hmAddBtn')!;
+
+    dateEl.value = todayIso;
+
+    function loadItems(): MaintenanceItem[] {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      // 首次載入預設香港常見家電保養項目
+      return DEFAULT_MAINTENANCE_ITEMS.map((item) => ({
+        ...item,
+        lastDoneDate: todayIso,
+      }));
+    }
+
+    let items: MaintenanceItem[] = loadItems();
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(items));
+      } catch {}
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      let overdueCount = 0;
+      let dueSoonCount = 0;
+
+      items.forEach((item) => {
+        const st = calcMaintenanceStatus(item, todayIso);
+        if (st.isOverdue) overdueCount++;
+        else if (st.isDueSoon) dueSoonCount++;
+
+        const li = document.createElement('li');
+        li.className = st.isOverdue
+          ? 'hm-item is-overdue'
+          : st.isDueSoon
+            ? 'hm-item is-soon'
+            : 'hm-item';
+
+        const top = document.createElement('div');
+        top.className = 'hm-top';
+
+        const title = document.createElement('strong');
+        title.className = 'hm-title';
+        title.textContent = item.name;
+
+        const badge = document.createElement('span');
+        badge.className = st.isOverdue
+          ? 'hm-badge is-overdue'
+          : st.isDueSoon
+            ? 'hm-badge is-soon'
+            : 'hm-badge';
+        badge.textContent = st.statusLabel;
+
+        top.appendChild(title);
+        top.appendChild(badge);
+
+        const meta = document.createElement('p');
+        meta.className = 'hm-meta';
+        meta.textContent = `每 ${item.cycleDays} 日 · 上次：${item.lastDoneDate} · 下次：${st.nextDueDate || '—'}`;
+
+        const actions = document.createElement('div');
+        actions.className = 'hm-actions';
+
+        const doneBtn = document.createElement('button');
+        doneBtn.type = 'button';
+        doneBtn.className = 'hm-btn hm-done';
+        doneBtn.textContent = '✓ 今日已完成';
+        doneBtn.addEventListener('click', () => {
+          item.lastDoneDate = todayIso;
+          save();
+          render();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'hm-btn hm-del';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          items = items.filter((x) => x.id !== item.id);
+          save();
+          render();
+        });
+
+        actions.appendChild(doneBtn);
+        actions.appendChild(delBtn);
+
+        li.appendChild(top);
+        li.appendChild(meta);
+        li.appendChild(actions);
+        listEl.appendChild(li);
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (overdueCount > 0) {
+        panel.classList.add('is-warn');
+        summaryEl.textContent = `${overdueCount} 項已逾期`;
+      } else {
+        panel.classList.add('is-ok');
+        summaryEl.textContent = '全部保養正常';
+      }
+      subEl.textContent = `共 ${items.length} 項紀錄 · ${dueSoonCount} 項於 7 日內到期`;
+      save();
+    }
+
+    addBtn.addEventListener('click', () => {
+      const name = nameEl.value.trim();
+      const date = dateEl.value;
+      const cycle = parseInt(cycleEl.value, 10);
+      if (!name || !date || !Number.isFinite(cycle) || cycle < 1) return;
+
+      items.unshift({
+        id: String(Date.now()),
+        name,
+        lastDoneDate: date,
+        cycleDays: cycle,
+      });
+      nameEl.value = '';
+      render();
+    });
+
+    render();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .hm-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .hm-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hm-item {
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .hm-item.is-overdue {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+
+  .hm-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hm-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+  }
+
+  .hm-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    white-space: nowrap;
+  }
+
+  .hm-badge.is-overdue,
+  .hm-badge.is-soon {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .hm-meta {
+    margin: 4px 0 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .hm-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .hm-btn {
+    appearance: none;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .hm-done {
+    flex: 1;
+    border-color: var(--ok-border);
+    color: var(--ok-text);
+  }
+
+  .hm-del {
+    color: var(--accent-text);
+  }
+</style>

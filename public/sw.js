@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v6';
+const CACHE_NAME = 'hktools-v7';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
@@ -16,7 +16,6 @@ const CORE_ASSETS = [
   '/tools/scoreboard/',
   '/tools/volumetric-weight/',
   '/tools/recipe-scaler/',
-  '/tools/image-compress/',
   '/tools/world-clock/',
   '/tools/paint-tile/',
   '/tools/text-helper/',
@@ -26,6 +25,9 @@ const CORE_ASSETS = [
   '/tools/trip-budget/',
   '/tools/pace-finish/',
   '/tools/countdown-timer/',
+  '/tools/fx-shopping/',
+  '/tools/shoe-size/',
+  '/tools/home-maintenance/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];
