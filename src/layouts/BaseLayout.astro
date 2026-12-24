@@ -12,6 +12,9 @@ const {
   description = '香港純生活・手機優先全能日常工具站。免登入、零廣告、純瀏覽器運算。',
   containerClass = '',
 } = Astro.props;
+
+const siteBase = Astro.site ?? new URL('https://www.852tools.com');
+const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
 ---
 
 <!doctype html>
@@ -21,6 +24,16 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_HK" />
+    <meta property="og:site_name" content="香港工具站" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <meta name="theme-color" content="#c8102e" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="香港工具站" />
@@ -69,7 +82,7 @@ const {
 
     <footer class="site-footer">
       <div class="container">
-        <p>© 2026 香港工具站 (hktools) · 免登入・零廣告・純瀏覽器運算</p>
+        <p>©2026香港工具站(hktools)·免登入・零廣告・純瀏覽器運算</p>
       </div>
     </footer>
 
