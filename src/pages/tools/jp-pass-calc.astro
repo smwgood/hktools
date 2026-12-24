@@ -1,0 +1,232 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="jp-pass-calc"
+  extraNote="車資及Pass價格僅供日常參考，實際票價與使用條款以官方公布為準"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="jpPassPanel" aria-live="polite">
+    <div class="result-hero-label" id="jpPassLabel">結論</div>
+    <div class="result-hero-value" id="jpPassHero">買Pass抵¥1,400</div>
+    <p class="result-hero-sub" id="jpPassSub">約慳HK$72.80</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">單買總車資</span>
+        <span class="metric-value" id="jpPassSingle">¥11,400</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Pass成本</span>
+        <span class="metric-value" id="jpPassCost">¥10,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">單買折合港元</span>
+        <span class="metric-value" id="jpPassSingleHkd">HK$592.80</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Pass折合港元</span>
+        <span class="metric-value" id="jpPassCostHkd">HK$520.00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="jpPassPrice">Pass售價</label>
+        <input id="jpPassPrice" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="10000" />
+      </div>
+      <div class="field">
+        <label for="jpPassCur">售價貨幣</label>
+        <select id="jpPassCur">
+          <option value="jpy" selected>日圓(JPY)</option>
+          <option value="hkd">港元(HKD)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="jpPassRate">參考匯率(1日圓兌幾多港元)</label>
+      <input id="jpPassRate" type="number" inputmode="decimal" min="0" step="any" value="0.052" placeholder="0.052" />
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="jpp-heading">預計各程單買車資(JPY)</h2>
+    <ul id="jpPassList" class="jpp-list"></ul>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="jppAddLabel">行程備註</label>
+        <input id="jppAddLabel" type="text" placeholder="例:去京都來回" />
+      </div>
+      <div class="field">
+        <label for="jppAddFare">車資(¥)</label>
+        <input id="jppAddFare" type="number" inputmode="numeric" min="0" step="1" placeholder="0" />
+      </div>
+    </div>
+    <button id="jppAddBtn" type="button" class="btn btn-primary btn-block">＋新增車程</button>
+  </section>
+
+  <script>
+    import {
+      calcJpPass,
+      DEFAULT_PASS_FARES,
+      type FareItem,
+      type PassCurrency,
+    } from '../../lib/calc-jp-pass';
+
+    const panel = document.getElementById('jpPassPanel')!;
+    const heroEl = document.getElementById('jpPassHero')!;
+    const subEl = document.getElementById('jpPassSub')!;
+    const singleEl = document.getElementById('jpPassSingle')!;
+    const costEl = document.getElementById('jpPassCost')!;
+    const singleHkdEl = document.getElementById('jpPassSingleHkd')!;
+    const costHkdEl = document.getElementById('jpPassCostHkd')!;
+
+    const priceEl = document.getElementById('jpPassPrice') as HTMLInputElement;
+    const curEl = document.getElementById('jpPassCur') as HTMLSelectElement;
+    const rateEl = document.getElementById('jpPassRate') as HTMLInputElement;
+    const listEl = document.getElementById('jpPassList')!;
+    const addLabelEl = document.getElementById('jppAddLabel') as HTMLInputElement;
+    const addFareEl = document.getElementById('jppAddFare') as HTMLInputElement;
+    const addBtn = document.getElementById('jppAddBtn')!;
+
+    let fares: FareItem[] = DEFAULT_PASS_FARES.map((f) => ({ ...f }));
+
+    const fmtYen = (n: number) => `¥${Math.abs(Math.round(n)).toLocaleString('en-HK')}`;
+    const fmtHkd = (n: number) => `HK$${Math.abs(n).toFixed(2)}`;
+
+    function renderFares() {
+      listEl.innerHTML = '';
+      fares.forEach((f) => {
+        const li = document.createElement('li');
+        li.className = 'jpp-row';
+
+        const name = document.createElement('span');
+        name.textContent = f.label;
+
+        const right = document.createElement('div');
+        right.className = 'jpp-right';
+        const amt = document.createElement('strong');
+        amt.textContent = fmtYen(f.fareYen);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'jpp-del';
+        del.textContent = '刪除';
+        del.addEventListener('click', () => {
+          fares = fares.filter((x) => x.id !== f.id);
+          renderFares();
+          update();
+        });
+
+        right.appendChild(amt);
+        right.appendChild(del);
+        li.appendChild(name);
+        li.appendChild(right);
+        listEl.appendChild(li);
+      });
+    }
+
+    function update() {
+      const res = calcJpPass({
+        passPrice: parseFloat(priceEl.value),
+        passCurrency: curEl.value as PassCurrency,
+        jpyToHkdRate: parseFloat(rateEl.value),
+        fares,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        heroEl.textContent = '—';
+        subEl.textContent = '請輸入Pass售價及有效匯率';
+        return;
+      }
+
+      singleEl.textContent = fmtYen(res.totalSingleYen);
+      costEl.textContent = fmtYen(res.passCostYen);
+      singleHkdEl.textContent = fmtHkd(res.totalSingleHkd);
+      costHkdEl.textContent = fmtHkd(res.passCostHkd);
+
+      if (res.isWorthIt) {
+        panel.classList.add('is-ok');
+        heroEl.textContent = res.diffYen === 0 ? '兩者同價' : `買Pass抵${fmtYen(res.diffYen)}`;
+        subEl.textContent = `約慳${fmtHkd(res.diffHkd)}`;
+      } else {
+        panel.classList.add('is-warn');
+        heroEl.textContent = `差${fmtYen(res.shortfallYen)}先回本`;
+        subEl.textContent = `單買平約${fmtHkd(res.diffHkd)}，暫時唔建議買Pass`;
+      }
+    }
+
+    addBtn.addEventListener('click', () => {
+      const fare = parseFloat(addFareEl.value);
+      if (!Number.isFinite(fare) || fare <= 0) return;
+      fares.push({
+        id: String(Date.now()),
+        label: addLabelEl.value.trim() || '車程',
+        fareYen: fare,
+      });
+      addLabelEl.value = '';
+      addFareEl.value = '';
+      renderFares();
+      update();
+    });
+
+    [priceEl, curEl, rateEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    renderFares();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .jpp-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .jpp-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .jpp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.9rem;
+  }
+
+  .jpp-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .jpp-del {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

@@ -1,0 +1,120 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="hotel-cost-calc"
+  extraNote="費用估算僅供日常參考，實際收費以訂房平台及酒店最終結算為準"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="hcPanel" aria-live="polite">
+    <div class="result-hero-label">實際埋單總額</div>
+    <div class="result-hero-value" id="hcGrand">$3,780.00</div>
+    <p class="result-hero-sub" id="hcAvg">平均每晚實付$1,260.00</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">未稅房費小計</span>
+        <span class="metric-value" id="hcBase">$3,000.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">服務費總額</span>
+        <span class="metric-value" id="hcService">$300.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">稅項總額</span>
+        <span class="metric-value" id="hcTax">$330.00</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">固定附加費/地方稅</span>
+        <span class="metric-value" id="hcFixed">$150.00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hcRate">每晚基本房價</label>
+        <input id="hcRate" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+      </div>
+      <div class="field">
+        <label for="hcNights">入住晚數</label>
+        <input id="hcNights" type="number" inputmode="numeric" min="1" step="1" value="3" placeholder="3" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hcServicePct">服務費(%)</label>
+        <input id="hcServicePct" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      </div>
+      <div class="field">
+        <label for="hcTaxPct">稅項(%)</label>
+        <input id="hcTaxPct" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="hcFixedNight">每晚固定附加費/地方稅</label>
+      <input id="hcFixedNight" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+      <p class="field-hint">例:日本宿泊稅或渡假村費</p>
+    </div>
+  </section>
+
+  <script>
+    import { calcHotelCost } from '../../lib/calc-hotel-cost';
+
+    const panel = document.getElementById('hcPanel')!;
+    const grandEl = document.getElementById('hcGrand')!;
+    const avgEl = document.getElementById('hcAvg')!;
+    const baseEl = document.getElementById('hcBase')!;
+    const serviceEl = document.getElementById('hcService')!;
+    const taxEl = document.getElementById('hcTax')!;
+    const fixedEl = document.getElementById('hcFixed')!;
+
+    const rateEl = document.getElementById('hcRate') as HTMLInputElement;
+    const nightsEl = document.getElementById('hcNights') as HTMLInputElement;
+    const servicePctEl = document.getElementById('hcServicePct') as HTMLInputElement;
+    const taxPctEl = document.getElementById('hcTaxPct') as HTMLInputElement;
+    const fixedNightEl = document.getElementById('hcFixedNight') as HTMLInputElement;
+
+    const fmt = (n: number) =>
+      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function update() {
+      const res = calcHotelCost({
+        baseRatePerNight: parseFloat(rateEl.value),
+        nights: parseInt(nightsEl.value, 10),
+        serviceFeePercent: parseFloat(servicePctEl.value),
+        taxPercent: parseFloat(taxPctEl.value),
+        fixedFeePerNight: parseFloat(fixedNightEl.value),
+      });
+
+      panel.classList.remove('is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        grandEl.textContent = '—';
+        avgEl.textContent = '請輸入大於0嘅房價同晚數';
+        baseEl.textContent = '—';
+        serviceEl.textContent = '—';
+        taxEl.textContent = '—';
+        fixedEl.textContent = '—';
+        return;
+      }
+
+      grandEl.textContent = fmt(res.grandTotal);
+      avgEl.textContent = `平均每晚實付${fmt(res.avgPerNight)}(額外稅費共${fmt(res.extraTotal)})`;
+      baseEl.textContent = fmt(res.baseSubtotal);
+      serviceEl.textContent = fmt(res.serviceFeeTotal);
+      taxEl.textContent = fmt(res.taxTotal);
+      fixedEl.textContent = fmt(res.fixedFeeTotal);
+    }
+
+    [rateEl, nightsEl, servicePctEl, taxPctEl, fixedNightEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
