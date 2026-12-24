@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v12';
+const CACHE_NAME = 'hktools-v13';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
@@ -40,6 +40,7 @@ const CORE_ASSETS = [
   '/tools/room-split-calc/',
   '/tools/packing-weight/',
   '/tools/discount-stack/',
+  '/tools/fx-calc/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];

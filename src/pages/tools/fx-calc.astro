@@ -1,0 +1,388 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { CURRENCIES } from '../../lib/calc-fx';
+---
+
+<ToolLayout
+  toolId="fx-calc"
+  extraNote="預設匯率僅供日常估算，實際兌換及簽賬匯率以找換店、銀行或發卡機構結算為準"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="fxHeroLabel">即時換算結果</div>
+    <div class="result-hero-value" id="fxHeroVal">HK$520.00</div>
+    <p class="result-hero-sub" id="fxHeroSub">1 JPY=0.052 HKD</p>
+  </section>
+
+  <!-- Bidirectional converter -->
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="fxFromCur">來源貨幣</label>
+        <select id="fxFromCur">
+          {CURRENCIES.map((c) => (
+            <option value={c.code} selected={c.code === 'JPY'}>
+              {c.code}{c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="fxToCur">目標貨幣</label>
+        <select id="fxToCur">
+          {CURRENCIES.map((c) => (
+            <option value={c.code} selected={c.code === 'HKD'}>
+              {c.code}{c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="fxFromAmt">來源金額</label>
+        <input id="fxFromAmt" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="fxToAmt">目標金額</label>
+        <input id="fxToAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+
+    <button id="fxSwapBtn" type="button" class="btn btn-block">⇄對調貨幣</button>
+
+    <div class="field">
+      <label for="fxCustomRate" id="fxCustomRateLabel">自訂匯率(1 JPY兌幾多HKD，自動儲存)</label>
+      <input id="fxCustomRate" type="number" inputmode="decimal" min="0" step="any" value="0.052" placeholder="0.052" />
+    </div>
+  </section>
+
+  <!-- Multi-item checkout calculator -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="fx-heading">埋單/連加計數(以來源貨幣累加)</h2>
+
+    <div class="result-panel is-ok fx-co-panel" aria-live="polite">
+      <div class="result-hero-label">折算HKD埋單總額</div>
+      <div class="result-hero-value" id="coTotalHkd">HK$477.13</div>
+      <p class="result-hero-sub" id="coAvg">共2項·平均每項HK$238.57</p>
+      <div class="result-metrics">
+        <div class="metric">
+          <span class="metric-label">外幣小計</span>
+          <span class="metric-value" id="coSubtotal">10,000 JPY</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">手續費(HKD)</span>
+          <span class="metric-value" id="coFee">HK$9.13</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="coDiscount">折扣(%)</label>
+        <input id="coDiscount" type="number" inputmode="decimal" min="0" max="100" step="any" value="10" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="coFeePct">信用卡手續費(%)</label>
+        <input id="coFeePct" type="number" inputmode="decimal" min="0" step="any" value="1.95" placeholder="0" />
+      </div>
+    </div>
+
+    <ul id="coList" class="fx-co-list"></ul>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="coAddLabel">項目備註</label>
+        <input id="coAddLabel" type="text" placeholder="例:藥妝/晚餐" />
+      </div>
+      <div class="field">
+        <label for="coAddAmt">金額</label>
+        <input id="coAddAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <button id="coAddBtn" type="button" class="btn btn-primary btn-block">＋新增一筆金額</button>
+  </section>
+
+  <script>
+    import {
+      DEFAULT_RATES_TO_HKD,
+      convertCurrency,
+      calcFxCheckout,
+      type CurrencyCode,
+      type FxLineItem,
+    } from '../../lib/calc-fx';
+
+    const STORE_KEY = 'hktools:fx-calc';
+
+    let rates: Record<CurrencyCode, number> = { ...DEFAULT_RATES_TO_HKD };
+    let items: FxLineItem[] = [
+      { id: '1', label: '藥妝', amount: 6000 },
+      { id: '2', label: '手信', amount: 4000 },
+    ];
+
+    const heroLabel = document.getElementById('fxHeroLabel')!;
+    const heroVal = document.getElementById('fxHeroVal')!;
+    const heroSub = document.getElementById('fxHeroSub')!;
+
+    const fromCurEl = document.getElementById('fxFromCur') as HTMLSelectElement;
+    const toCurEl = document.getElementById('fxToCur') as HTMLSelectElement;
+    const fromAmtEl = document.getElementById('fxFromAmt') as HTMLInputElement;
+    const toAmtEl = document.getElementById('fxToAmt') as HTMLInputElement;
+    const swapBtn = document.getElementById('fxSwapBtn')!;
+    const customRateLabel = document.getElementById('fxCustomRateLabel')!;
+    const customRateEl = document.getElementById('fxCustomRate') as HTMLInputElement;
+
+    const coTotalHkd = document.getElementById('coTotalHkd')!;
+    const coAvg = document.getElementById('coAvg')!;
+    const coSubtotal = document.getElementById('coSubtotal')!;
+    const coFee = document.getElementById('coFee')!;
+    const coDiscountEl = document.getElementById('coDiscount') as HTMLInputElement;
+    const coFeePctEl = document.getElementById('coFeePct') as HTMLInputElement;
+    const coListEl = document.getElementById('coList')!;
+    const coAddLabelEl = document.getElementById('coAddLabel') as HTMLInputElement;
+    const coAddAmtEl = document.getElementById('coAddAmt') as HTMLInputElement;
+    const coAddBtn = document.getElementById('coAddBtn')!;
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.rates && typeof data.rates === 'object') {
+          rates = { ...DEFAULT_RATES_TO_HKD, ...data.rates };
+        }
+        if (data.fromCur) fromCurEl.value = data.fromCur;
+        if (data.toCur) toCurEl.value = data.toCur;
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          items = data.items.filter(
+            (x: any) => x && typeof x.label === 'string' && Number.isFinite(Number(x.amount)) && Number(x.amount) > 0
+          );
+        }
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(
+          STORE_KEY,
+          JSON.stringify({
+            rates,
+            fromCur: fromCurEl.value,
+            toCur: toCurEl.value,
+            items,
+          })
+        );
+      } catch {}
+    }
+
+    function syncRateInput() {
+      const from = fromCurEl.value as CurrencyCode;
+      if (from === 'HKD') {
+        const to = toCurEl.value as CurrencyCode;
+        customRateLabel.textContent = `自訂匯率(1 ${to}兌幾多HKD，自動儲存)`;
+        customRateEl.value = String(rates[to]);
+        customRateEl.disabled = to === 'HKD';
+      } else {
+        customRateLabel.textContent = `自訂匯率(1 ${from}兌幾多HKD，自動儲存)`;
+        customRateEl.value = String(rates[from]);
+        customRateEl.disabled = false;
+      }
+    }
+
+    function updateConvert(direction: 'from' | 'to') {
+      const from = fromCurEl.value as CurrencyCode;
+      const to = toCurEl.value as CurrencyCode;
+      const fRate = rates[from] || 1;
+      const tRate = rates[to] || 1;
+
+      if (direction === 'from') {
+        const amt = parseFloat(fromAmtEl.value) || 0;
+        const out = convertCurrency(amt, fRate, tRate);
+        toAmtEl.value = amt > 0 ? String(out) : '';
+        heroLabel.textContent = '即時換算結果';
+        heroVal.textContent = `${to} ${out.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      } else {
+        const amt = parseFloat(toAmtEl.value) || 0;
+        const out = convertCurrency(amt, tRate, fRate);
+        fromAmtEl.value = amt > 0 ? String(out) : '';
+        heroLabel.textContent = '即時換算結果';
+        heroVal.textContent = `${from} ${out.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      const pairRate = fRate / tRate;
+      heroSub.textContent = `1 ${from}=${pairRate.toFixed(4)} ${to}`;
+      updateCheckout();
+      save();
+    }
+
+    function renderItems() {
+      const from = fromCurEl.value as CurrencyCode;
+      coListEl.innerHTML = '';
+      items.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'fx-co-row';
+
+        const name = document.createElement('span');
+        name.textContent = item.label;
+
+        const right = document.createElement('div');
+        right.className = 'fx-co-right';
+        const amt = document.createElement('strong');
+        amt.textContent = `${item.amount.toLocaleString('en-HK')} ${from}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'fx-co-del';
+        del.textContent = '刪除';
+        del.addEventListener('click', () => {
+          items = items.filter((x) => x.id !== item.id);
+          renderItems();
+          updateCheckout();
+          save();
+        });
+
+        right.appendChild(amt);
+        right.appendChild(del);
+        li.appendChild(name);
+        li.appendChild(right);
+        coListEl.appendChild(li);
+      });
+    }
+
+    function updateCheckout() {
+      const from = fromCurEl.value as CurrencyCode;
+      const res = calcFxCheckout({
+        items,
+        rateToHkd: rates[from] || 1,
+        discountPercent: parseFloat(coDiscountEl.value),
+        cardFeePercent: parseFloat(coFeePctEl.value),
+      });
+
+      if (!res.valid) {
+        coTotalHkd.textContent = 'HK$0.00';
+        coAvg.textContent = '未有金額項目';
+        coSubtotal.textContent = `0 ${from}`;
+        coFee.textContent = 'HK$0.00';
+        return;
+      }
+
+      coTotalHkd.textContent = `HK$${res.totalHkd.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      coAvg.textContent = `共${res.itemCount}項·平均每項HK$${res.avgHkdPerItem.toFixed(2)}`;
+      coSubtotal.textContent = `${res.subtotalForeign.toLocaleString('en-HK')} ${from}`;
+      coFee.textContent = `HK$${res.feeHkd.toFixed(2)}`;
+    }
+
+    fromCurEl.addEventListener('change', () => {
+      syncRateInput();
+      renderItems();
+      updateConvert('from');
+    });
+
+    toCurEl.addEventListener('change', () => {
+      syncRateInput();
+      updateConvert('from');
+    });
+
+    fromAmtEl.addEventListener('input', () => updateConvert('from'));
+    toAmtEl.addEventListener('input', () => updateConvert('to'));
+
+    customRateEl.addEventListener('input', () => {
+      const val = parseFloat(customRateEl.value);
+      if (!Number.isFinite(val) || val <= 0) return;
+      const from = fromCurEl.value as CurrencyCode;
+      const to = toCurEl.value as CurrencyCode;
+      if (from === 'HKD' && to !== 'HKD') {
+        rates[to] = val;
+      } else if (from !== 'HKD') {
+        rates[from] = val;
+      }
+      updateConvert('from');
+    });
+
+    swapBtn.addEventListener('click', () => {
+      const tmp = fromCurEl.value;
+      fromCurEl.value = toCurEl.value;
+      toCurEl.value = tmp;
+      syncRateInput();
+      renderItems();
+      updateConvert('from');
+    });
+
+    [coDiscountEl, coFeePctEl].forEach((el) => {
+      el.addEventListener('input', updateCheckout);
+      el.addEventListener('change', updateCheckout);
+    });
+
+    coAddBtn.addEventListener('click', () => {
+      const amt = parseFloat(coAddAmtEl.value);
+      if (!Number.isFinite(amt) || amt <= 0) return;
+      items.push({
+        id: String(Date.now()),
+        label: coAddLabelEl.value.trim() || '消費項目',
+        amount: amt,
+      });
+      coAddLabelEl.value = '';
+      coAddAmtEl.value = '';
+      renderItems();
+      updateCheckout();
+      save();
+    });
+
+    loadSaved();
+    syncRateInput();
+    renderItems();
+    updateConvert('from');
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .fx-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .fx-co-panel {
+    margin-bottom: 4px;
+  }
+
+  .fx-co-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fx-co-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.9rem;
+  }
+
+  .fx-co-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .fx-co-del {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

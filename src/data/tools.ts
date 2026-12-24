@@ -510,6 +510,18 @@ export const TOOLS: ToolItem[] = [
     featured: false,
     ready: true,
   },
+  {
+    id: 'fx-calc',
+    title: '匯率換算與埋單計數機',
+    shortDesc: '10種常用貨幣雙向換算(可自訂匯率)，附多筆外幣連加折扣手續費埋單',
+    category: 'shopping',
+    tags: ['慳錢格價', '網購'],
+    keywords: ['匯率', '貨幣', '換算', '外幣', '日圓', '美元', '找換', '埋單', '手續費'],
+    url: '/tools/fx-calc/',
+    icon: '💱',
+    featured: false,
+    ready: true,
+  },
 ];
 
 export function getRelatedTools(currentTool: ToolItem, limit = 3): ToolItem[] {
