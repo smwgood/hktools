@@ -1,0 +1,256 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="image-compress"
+  extraNote="圖片唔會上傳到任何伺服器，完全離線本地處理"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="imgPanel" aria-live="polite">
+    <div class="result-hero-label" id="imgStatus">等待揀相</div>
+    <div class="result-hero-value" id="imgSaved">—</div>
+    <p class="result-hero-sub" id="imgSub">圖片只會喺你嘅瀏覽器內用 HTML5 Canvas 本地處理</p>
+    <div class="result-metrics" id="imgMetrics" hidden>
+      <div class="metric">
+        <span class="metric-label">原本大小</span>
+        <span class="metric-value" id="imgOrigSize">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">壓縮後大小</span>
+        <span class="metric-value" id="imgNewSize">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">原本尺寸</span>
+        <span class="metric-value" id="imgOrigDim">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">輸出尺寸</span>
+        <span class="metric-value" id="imgNewDim">—</span>
+      </div>
+    </div>
+    <div class="img-preview-wrap" id="imgPreviewWrap" hidden>
+      <img id="imgPreview" alt="壓縮後圖片預覽" />
+    </div>
+    <a id="imgDownload" class="btn btn-primary btn-block is-disabled" download="compressed.jpg" href="#" aria-disabled="true" style="margin-top: 12px;">
+      ⬇️ 下載圖片
+    </a>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="imgFile">選擇圖片（JPG / PNG / WebP）</label>
+      <input id="imgFile" type="file" accept="image/*" class="file-input" />
+      <p class="field-hint">100% 本地離線處理，圖片絕唔會上傳伺服器。</p>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="imgFormat">輸出格式</label>
+        <select id="imgFormat">
+          <option value="image/jpeg" selected>JPEG (.jpg)</option>
+          <option value="image/webp">WebP (.webp)</option>
+          <option value="image/png">PNG (.png)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="imgMaxWidth">最大闊度</label>
+        <select id="imgMaxWidth">
+          <option value="0">保持原圖</option>
+          <option value="1920">1920 px</option>
+          <option value="1280" selected>1280 px</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="imgQuality">壓縮品質：<strong id="imgQualityVal">80%</strong></label>
+      <input id="imgQuality" type="range" min="10" max="100" step="5" value="80" class="range-input" />
+      <p class="field-hint">註：PNG 為無損格式，品質滑桿主要適用於 JPEG / WebP。</p>
+    </div>
+  </section>
+
+  <script>
+    const panel = document.getElementById('imgPanel')!;
+    const statusEl = document.getElementById('imgStatus')!;
+    const savedEl = document.getElementById('imgSaved')!;
+    const subEl = document.getElementById('imgSub')!;
+    const metricsEl = document.getElementById('imgMetrics')!;
+    const origSizeEl = document.getElementById('imgOrigSize')!;
+    const newSizeEl = document.getElementById('imgNewSize')!;
+    const origDimEl = document.getElementById('imgOrigDim')!;
+    const newDimEl = document.getElementById('imgNewDim')!;
+    const previewWrap = document.getElementById('imgPreviewWrap')!;
+    const previewImg = document.getElementById('imgPreview') as HTMLImageElement;
+    const downloadBtn = document.getElementById('imgDownload') as HTMLAnchorElement;
+
+    const fileEl = document.getElementById('imgFile') as HTMLInputElement;
+    const formatEl = document.getElementById('imgFormat') as HTMLSelectElement;
+    const maxWidthEl = document.getElementById('imgMaxWidth') as HTMLSelectElement;
+    const qualityEl = document.getElementById('imgQuality') as HTMLInputElement;
+    const qualityValEl = document.getElementById('imgQualityVal')!;
+
+    let sourceFile: File | null = null;
+    let sourceImg: HTMLImageElement | null = null;
+    let currentBlobUrl: string | null = null;
+
+    function formatBytes(bytes: number): string {
+      if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    function getExt(mime: string): string {
+      if (mime === 'image/webp') return 'webp';
+      if (mime === 'image/png') return 'png';
+      return 'jpg';
+    }
+
+    function revokeCurrentUrl() {
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = null;
+      }
+    }
+
+    function processImage() {
+      if (!sourceFile || !sourceImg) return;
+
+      const mime = formatEl.value;
+      const maxW = parseInt(maxWidthEl.value, 10) || 0;
+      const quality = (parseInt(qualityEl.value, 10) || 80) / 100;
+      qualityValEl.textContent = `${Math.round(quality * 100)}%`;
+
+      let targetW = sourceImg.naturalWidth;
+      let targetH = sourceImg.naturalHeight;
+      if (maxW > 0 && targetW > maxW) {
+        targetH = Math.round((targetH * maxW) / targetW);
+        targetW = maxW;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      if (mime === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+      ctx.drawImage(sourceImg, 0, 0, targetW, targetH);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || !sourceFile || !sourceImg) return;
+          revokeCurrentUrl();
+          currentBlobUrl = URL.createObjectURL(blob);
+
+          const savedBytes = sourceFile.size - blob.size;
+          const pct = sourceFile.size > 0 ? Math.round((savedBytes / sourceFile.size) * 1000) / 10 : 0;
+
+          panel.classList.remove('is-ok', 'is-warn');
+          if (savedBytes >= 0) {
+            panel.classList.add('is-ok');
+            statusEl.textContent = '✅ 已壓縮完成（本地處理）';
+            savedEl.textContent = `慳咗 ${pct}%`;
+            subEl.textContent = `由 ${formatBytes(sourceFile.size)} 減至 ${formatBytes(blob.size)}`;
+          } else {
+            panel.classList.add('is-warn');
+            statusEl.textContent = '已轉格式（檔案稍大）';
+            savedEl.textContent = `+${Math.abs(pct)}%`;
+            subEl.textContent = `由 ${formatBytes(sourceFile.size)} 變為 ${formatBytes(blob.size)}（可改用 JPEG／WebP 或調低品質）`;
+          }
+
+          origSizeEl.textContent = formatBytes(sourceFile.size);
+          newSizeEl.textContent = formatBytes(blob.size);
+          origDimEl.textContent = `${sourceImg.naturalWidth} × ${sourceImg.naturalHeight}`;
+          newDimEl.textContent = `${targetW} × ${targetH}`;
+          metricsEl.hidden = false;
+
+          previewImg.src = currentBlobUrl;
+          previewWrap.hidden = false;
+
+          const baseName = sourceFile.name.replace(/\.[^.]+$/, '') || 'image';
+          downloadBtn.href = currentBlobUrl;
+          downloadBtn.download = `${baseName}-hktools.${getExt(mime)}`;
+          downloadBtn.classList.remove('is-disabled');
+          downloadBtn.setAttribute('aria-disabled', 'false');
+        },
+        mime,
+        mime === 'image/png' ? undefined : quality
+      );
+    }
+
+    fileEl.addEventListener('change', () => {
+      const file = fileEl.files && fileEl.files[0];
+      if (!file) return;
+      sourceFile = file;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          sourceImg = img;
+          processImage();
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    qualityEl.addEventListener('input', () => {
+      qualityValEl.textContent = `${qualityEl.value}%`;
+      processImage();
+    });
+    formatEl.addEventListener('change', processImage);
+    maxWidthEl.addEventListener('change', processImage);
+
+    downloadBtn.addEventListener('click', (e) => {
+      if (!currentBlobUrl) e.preventDefault();
+    });
+  </script>
+</ToolLayout>
+
+<style>
+  .file-input {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+  }
+
+  .range-input {
+    width: 100%;
+    min-height: 44px;
+    accent-color: var(--accent);
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .img-preview-wrap {
+    margin-top: 12px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-align: center;
+  }
+
+  .img-preview-wrap img {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    margin-inline: auto;
+    object-fit: contain;
+  }
+
+  .is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+</style>

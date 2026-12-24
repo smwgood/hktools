@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hktools-v3';
+const CACHE_NAME = 'hktools-v4';
 const CORE_ASSETS = [
   '/',
   '/manifest.json',
@@ -14,6 +14,10 @@ const CORE_ASSETS = [
   '/tools/weight-converter/',
   '/tools/hk-holidays/',
   '/tools/scoreboard/',
+  '/tools/volumetric-weight/',
+  '/tools/recipe-scaler/',
+  '/tools/image-compress/',
+  '/tools/world-clock/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',
 ];

@@ -1,0 +1,145 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="recipe-scaler">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="rsPanel" aria-live="polite">
+    <div class="result-hero-label" id="rsLabel">縮放後材料清單（× 2 倍）</div>
+    <pre class="rs-output" id="rsOutput"></pre>
+    <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block">
+      📋 一鍵複製縮放後食譜
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="rsOrig">原本份量（人份）</label>
+        <input id="rsOrig" type="number" inputmode="decimal" min="0.5" step="any" value="2" placeholder="2" />
+      </div>
+      <div class="field">
+        <label for="rsTarget">目標份量（人份）</label>
+        <input id="rsTarget" type="number" inputmode="decimal" min="0.5" step="any" value="4" placeholder="4" />
+      </div>
+    </div>
+
+    <div class="chip-row" aria-label="常用倍數快捷鍵">
+      <button type="button" class="chip" data-ratio="0.5">×0.5 減半</button>
+      <button type="button" class="chip" data-ratio="1.5">×1.5</button>
+      <button type="button" class="chip" data-ratio="2">×2 雙倍</button>
+      <button type="button" class="chip" data-ratio="3">×3</button>
+    </div>
+
+    <div class="field">
+      <label for="rsInput">原本材料清單（支援整數、小數、簡單分數如 1/2）</label>
+      <textarea
+        id="rsInput"
+        rows="6"
+        placeholder="每行一項材料，例如：&#10;低筋麵粉 200 g&#10;牛奶 1/2 杯"
+      >低筋麵粉 200 g
+無鹽牛油 1.5 湯匙
+牛奶 1/2 杯
+雞蛋 2 隻
+鹽 少許</textarea>
+    </div>
+  </section>
+
+  <script>
+    import { scaleRecipe } from '../../lib/calc-recipe-scaler';
+
+    const panel = document.getElementById('rsPanel')!;
+    const labelEl = document.getElementById('rsLabel')!;
+    const outputEl = document.getElementById('rsOutput')!;
+    const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
+    const origEl = document.getElementById('rsOrig') as HTMLInputElement;
+    const targetEl = document.getElementById('rsTarget') as HTMLInputElement;
+    const inputEl = document.getElementById('rsInput') as HTMLTextAreaElement;
+    const toast = document.getElementById('toast')!;
+
+    let lastOutput = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const orig = parseFloat(origEl.value);
+      const target = parseFloat(targetEl.value);
+      const res = scaleRecipe(inputEl.value, orig, target);
+
+      panel.classList.remove('is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        labelEl.textContent = '請輸入大於 0 嘅份量';
+        outputEl.textContent = inputEl.value;
+        lastOutput = '';
+        copyBtn.disabled = true;
+        return;
+      }
+
+      labelEl.textContent = `縮放後材料清單（× ${res.factor} 倍）`;
+      outputEl.textContent = res.outputText;
+      lastOutput = res.outputText;
+      copyBtn.disabled = !lastOutput.trim();
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ratio]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const orig = parseFloat(origEl.value);
+        const ratio = parseFloat(btn.dataset.ratio || '1');
+        if (Number.isFinite(orig) && orig > 0) {
+          const next = Math.round(orig * ratio * 100) / 100;
+          targetEl.value = String(next);
+          update();
+        }
+      });
+    });
+
+    [origEl, targetEl, inputEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastOutput) return;
+      try {
+        await navigator.clipboard.writeText(lastOutput);
+        showToast('已複製縮放後食譜');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastOutput;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製縮放後食譜');
+      }
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .rs-output {
+    font-family: inherit;
+    font-size: 0.96rem;
+    line-height: 1.6;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin: 8px 0 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 80px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>

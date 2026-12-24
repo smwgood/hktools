@@ -1,0 +1,245 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="world-clock"
+  extraNote="使用瀏覽器原生 Intl.DateTimeFormat 計算，自動處理各地夏令時間"
+>
+  <!-- Mode & reference time pinned near top -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="wcModeLabel">實時香港時間</div>
+    <div class="result-hero-value" id="wcHkTime">--:--</div>
+    <p class="result-hero-sub" id="wcHkDate">—</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="segmented" role="radiogroup" aria-label="時間模式">
+      <button type="button" class="seg-btn active" data-wc-mode="live" aria-pressed="true">
+        實時現在時間
+      </button>
+      <button type="button" class="seg-btn" data-wc-mode="custom" aria-pressed="false">
+        自訂香港時間
+      </button>
+    </div>
+
+    <div class="field" id="wcCustomWrap" hidden>
+      <label for="wcDateTime">自訂香港日期時間（HKT / GMT+8）</label>
+      <input id="wcDateTime" type="datetime-local" />
+    </div>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="wc-heading">各地對應時間（含夏令時間）</h2>
+    <div id="wcList" class="wc-list"></div>
+  </section>
+
+  <script>
+    import {
+      getWorldClockRows,
+      parseHongKongDateTime,
+      formatHongKongInputValue,
+    } from '../../lib/calc-world-clock';
+
+    const modeLabel = document.getElementById('wcModeLabel')!;
+    const hkTimeEl = document.getElementById('wcHkTime')!;
+    const hkDateEl = document.getElementById('wcHkDate')!;
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-wc-mode]');
+    const customWrap = document.getElementById('wcCustomWrap')!;
+    const dtInput = document.getElementById('wcDateTime') as HTMLInputElement;
+    const listEl = document.getElementById('wcList')!;
+
+    let mode: 'live' | 'custom' = 'live';
+    let timerId: number | null = null;
+
+    dtInput.value = formatHongKongInputValue(new Date());
+
+    function render() {
+      let refDate = new Date();
+      if (mode === 'custom') {
+        const parsed = parseHongKongDateTime(dtInput.value);
+        if (!parsed) {
+          hkTimeEl.textContent = '--:--';
+          hkDateEl.textContent = '請選擇有效香港日期時間';
+          return;
+        }
+        refDate = parsed;
+      }
+
+      const rows = getWorldClockRows(refDate);
+      const hk = rows[0];
+      modeLabel.textContent = mode === 'live' ? '實時香港時間' : '自訂香港時間';
+      hkTimeEl.textContent = hk.timeText;
+      hkDateEl.textContent = `${hk.dateText}（${hk.weekdayText}）· ${hk.offsetLabel}`;
+
+      listEl.innerHTML = '';
+      rows.forEach((row) => {
+        const item = document.createElement('div');
+        item.className = 'wc-row';
+
+        const left = document.createElement('div');
+        left.className = 'wc-city';
+
+        const title = document.createElement('div');
+        title.className = 'wc-city-name';
+        title.textContent = `${row.city.flag} ${row.city.name}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'wc-city-meta';
+        meta.textContent = `${row.dateText} ${row.weekdayText} · ${row.offsetLabel}`;
+
+        left.appendChild(title);
+        left.appendChild(meta);
+
+        const right = document.createElement('div');
+        right.className = 'wc-right';
+
+        const time = document.createElement('div');
+        time.className = 'wc-time';
+        time.textContent = row.timeText;
+
+        const badge = document.createElement('span');
+        badge.className =
+          row.dayShift === -1
+            ? 'wc-badge is-prev'
+            : row.dayShift === 1
+              ? 'wc-badge is-next'
+              : 'wc-badge';
+        badge.textContent = row.dayShiftLabel;
+
+        right.appendChild(time);
+        right.appendChild(badge);
+
+        item.appendChild(left);
+        item.appendChild(right);
+        listEl.appendChild(item);
+      });
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerId = window.setInterval(() => {
+        if (mode === 'live') render();
+      }, 10000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.wcMode === 'custom' ? 'custom' : 'live';
+        customWrap.hidden = mode !== 'custom';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (mode === 'live') {
+          startTimer();
+        } else {
+          stopTimer();
+        }
+        render();
+      });
+    });
+
+    dtInput.addEventListener('input', render);
+    dtInput.addEventListener('change', render);
+
+    render();
+    startTimer();
+  </script>
+</ToolLayout>
+
+<style>
+  .wc-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .wc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+
+  .wc-city {
+    min-width: 0;
+  }
+
+  .wc-city-name {
+    font-size: 0.96rem;
+    font-weight: 700;
+  }
+
+  .wc-city-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .wc-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .wc-time {
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .wc-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .wc-badge.is-prev {
+    color: #1d4ed8;
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+
+  .wc-badge.is-next {
+    color: #b45309;
+    border-color: #fcd34d;
+    background: #fffbeb;
+  }
+
+  [data-theme='dark'] .wc-badge.is-prev {
+    color: #93c5fd;
+    border-color: rgba(147, 197, 253, 0.45);
+    background: rgba(59, 130, 246, 0.16);
+  }
+
+  [data-theme='dark'] .wc-badge.is-next {
+    color: #fcd34d;
+    border-color: rgba(252, 211, 77, 0.45);
+    background: rgba(245, 158, 11, 0.16);
+  }
+</style>

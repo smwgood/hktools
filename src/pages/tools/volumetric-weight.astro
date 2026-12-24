@@ -1,0 +1,152 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="volumetric-weight">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="vwPanel" aria-live="polite">
+    <div class="result-hero-label" id="vwBasisLabel">最終計費重 · 以體積重計費</div>
+    <div class="result-hero-value" id="vwChargeable">6 kg</div>
+    <p class="result-hero-sub" id="vwChargeableLb">≈ 13.23 lb · 紙箱體積 36,000 cm³</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">體積重</span>
+        <span class="metric-value" id="vwVol">6 kg / 13.23 lb</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">實際重量</span>
+        <span class="metric-value" id="vwAct">2 kg / 4.41 lb</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>紙箱尺寸：長 × 闊 × 高 (cm)</label>
+      <div class="field-row-3">
+        <input id="vwL" type="number" inputmode="decimal" min="0" step="any" value="40" placeholder="長" aria-label="紙箱長度 cm" />
+        <input id="vwW" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="闊" aria-label="紙箱闊度 cm" />
+        <input id="vwH" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="高" aria-label="紙箱高度 cm" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="vwWeight">實際重量</label>
+        <input id="vwWeight" type="number" inputmode="decimal" min="0" step="any" value="2" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="vwUnit">重量單位</label>
+        <select id="vwUnit">
+          <option value="kg" selected>公斤 (kg)</option>
+          <option value="lb">磅 (lb)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>體積重除數公式</label>
+      <div class="segmented" role="radiogroup" aria-label="除數公式">
+        <button type="button" class="seg-btn active" data-divisor="6000" aria-pressed="true">
+          /6000 集運
+        </button>
+        <button type="button" class="seg-btn" data-divisor="5000" aria-pressed="false">
+          /5000 快遞
+        </button>
+        <button type="button" class="seg-btn" data-divisor="custom" aria-pressed="false">
+          自訂
+        </button>
+      </div>
+    </div>
+
+    <div class="field" id="vwCustomWrap" hidden>
+      <label for="vwCustomDiv">自訂除數</label>
+      <input id="vwCustomDiv" type="number" inputmode="numeric" min="1" step="1" value="6000" placeholder="6000" />
+    </div>
+  </section>
+
+  <script>
+    import { calcVolumetricWeight, type WeightInputUnit } from '../../lib/calc-volumetric-weight';
+
+    const panel = document.getElementById('vwPanel')!;
+    const basisLabel = document.getElementById('vwBasisLabel')!;
+    const chargeableEl = document.getElementById('vwChargeable')!;
+    const chargeableLbEl = document.getElementById('vwChargeableLb')!;
+    const volEl = document.getElementById('vwVol')!;
+    const actEl = document.getElementById('vwAct')!;
+
+    const lEl = document.getElementById('vwL') as HTMLInputElement;
+    const wEl = document.getElementById('vwW') as HTMLInputElement;
+    const hEl = document.getElementById('vwH') as HTMLInputElement;
+    const weightEl = document.getElementById('vwWeight') as HTMLInputElement;
+    const unitEl = document.getElementById('vwUnit') as HTMLSelectElement;
+    const divBtns = document.querySelectorAll<HTMLButtonElement>('[data-divisor]');
+    const customWrap = document.getElementById('vwCustomWrap')!;
+    const customDivEl = document.getElementById('vwCustomDiv') as HTMLInputElement;
+
+    let divisorMode = '6000';
+
+    function update() {
+      const divisor =
+        divisorMode === 'custom'
+          ? parseFloat(customDivEl.value) || 6000
+          : Number(divisorMode);
+
+      const res = calcVolumetricWeight({
+        lengthCm: parseFloat(lEl.value),
+        widthCm: parseFloat(wEl.value),
+        heightCm: parseFloat(hEl.value),
+        actualWeight: parseFloat(weightEl.value),
+        actualUnit: unitEl.value as WeightInputUnit,
+        divisor,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        basisLabel.textContent = '等待輸入';
+        chargeableEl.textContent = '—';
+        chargeableLbEl.textContent = '請輸入紙箱尺寸或實際重量';
+        volEl.textContent = '—';
+        actEl.textContent = '—';
+        return;
+      }
+
+      if (res.basis === 'volumetric') {
+        panel.classList.add('is-warn');
+        basisLabel.textContent = '最終計費重 · 以體積重計費';
+      } else if (res.basis === 'actual') {
+        panel.classList.add('is-ok');
+        basisLabel.textContent = '最終計費重 · 以實重計費';
+      } else {
+        basisLabel.textContent = '最終計費重 · 體積重與實重相同';
+      }
+
+      chargeableEl.textContent = `${res.chargeableKg} kg`;
+      chargeableLbEl.textContent = `≈ ${res.chargeableLb} lb · 紙箱體積 ${res.volumeCm3.toLocaleString('en-HK')} cm³`;
+      volEl.textContent = `${res.volumetricKg} kg / ${res.volumetricLb} lb`;
+      actEl.textContent = `${res.actualKg} kg / ${res.actualLb} lb`;
+    }
+
+    divBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        divisorMode = btn.dataset.divisor || '6000';
+        customWrap.hidden = divisorMode !== 'custom';
+        divBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [lEl, wEl, hEl, weightEl, unitEl, customDivEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
