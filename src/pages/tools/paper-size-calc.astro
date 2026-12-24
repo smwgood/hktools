@@ -1,0 +1,140 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { PAPER_PRESETS } from '../../lib/calc-paper-size';
+---
+
+<ToolLayout toolId="paper-size-calc">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="psLabel">A4尺寸(不含出血位)</div>
+    <div class="result-hero-value" id="psHero">210x297 mm</div>
+    <p class="result-hero-sub" id="psSub">300DPI:2480x3508 px</p>
+    <div class="result-metrics">
+      <div class="metric"><span class="metric-label">毫米(mm)</span><span class="metric-value" id="psMm">210x297</span></div>
+      <div class="metric"><span class="metric-label">厘米(cm)</span><span class="metric-value" id="psCm">21x29.7</span></div>
+      <div class="metric"><span class="metric-label">吋(in)</span><span class="metric-value" id="psIn">8.27x11.69</span></div>
+      <div class="metric"><span class="metric-label">像素(px)</span><span class="metric-value" id="psPx">2480x3508</span></div>
+    </div>
+    <button id="psCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 12px;">
+      📋一鍵複製尺寸數值
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="psPreset">快選紙張/相紙</label>
+      <select id="psPreset">
+        {PAPER_PRESETS.map((p) => (
+          <option value={p.id} selected={p.id === 'A4'}>
+            {p.label}({p.widthMm}x{p.heightMm}mm)
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="psDpi">解像度(DPI)</label>
+      <div class="chip-row">
+        <button type="button" class="chip" data-dpi="72">72 DPI</button>
+        <button type="button" class="chip" data-dpi="150">150 DPI</button>
+        <button type="button" class="chip active" data-dpi="300">300 DPI</button>
+      </div>
+      <input id="psDpi" type="number" inputmode="numeric" min="1" step="1" value="300" placeholder="300" />
+    </div>
+
+    <label class="toggle-row" for="psBleedToggle">
+      <span><strong>加上出血位</strong></span>
+      <input id="psBleedToggle" type="checkbox" />
+    </label>
+
+    <div class="field" id="psBleedWrap" hidden>
+      <label for="psBleedMm">每邊出血位(mm)</label>
+      <input id="psBleedMm" type="number" inputmode="decimal" min="0" step="any" value="3" placeholder="3" />
+    </div>
+  </section>
+
+  <script>
+    import { PAPER_PRESETS, calcPaperSize } from '../../lib/calc-paper-size';
+
+    const labelEl = document.getElementById('psLabel')!;
+    const heroEl = document.getElementById('psHero')!;
+    const subEl = document.getElementById('psSub')!;
+    const mmEl = document.getElementById('psMm')!;
+    const cmEl = document.getElementById('psCm')!;
+    const inEl = document.getElementById('psIn')!;
+    const pxEl = document.getElementById('psPx')!;
+    const copyBtn = document.getElementById('psCopyBtn')!;
+    const toast = document.getElementById('toast')!;
+
+    const presetEl = document.getElementById('psPreset') as HTMLSelectElement;
+    const dpiEl = document.getElementById('psDpi') as HTMLInputElement;
+    const bleedToggle = document.getElementById('psBleedToggle') as HTMLInputElement;
+    const bleedWrap = document.getElementById('psBleedWrap')!;
+    const bleedMmEl = document.getElementById('psBleedMm') as HTMLInputElement;
+    const dpiChips = document.querySelectorAll<HTMLButtonElement>('[data-dpi]');
+
+    let lastCopyText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const preset = PAPER_PRESETS.find((p) => p.id === presetEl.value) || PAPER_PRESETS[4];
+      const addBleed = bleedToggle.checked;
+      bleedWrap.hidden = !addBleed;
+
+      const res = calcPaperSize(
+        preset.widthMm,
+        preset.heightMm,
+        parseFloat(dpiEl.value),
+        addBleed,
+        parseFloat(bleedMmEl.value)
+      );
+
+      labelEl.textContent = addBleed
+        ? `${preset.label}總尺寸(每邊+${res.bleedMm}mm出血位)`
+        : `${preset.label}淨尺寸(不含出血位)`;
+      heroEl.textContent = `${res.widthMm}x${res.heightMm} mm`;
+      subEl.textContent = `${res.dpi}DPI:${res.widthPx}x${res.heightPx} px`;
+      mmEl.textContent = `${res.widthMm}x${res.heightMm}`;
+      cmEl.textContent = `${res.widthCm}x${res.heightCm}`;
+      inEl.textContent = `${res.widthIn}x${res.heightIn}`;
+      pxEl.textContent = `${res.widthPx}x${res.heightPx}`;
+
+      lastCopyText = `${preset.label}${addBleed ? `(含${res.bleedMm}mm出血位)` : ''}:${res.widthMm}x${res.heightMm}mm / ${res.widthCm}x${res.heightCm}cm / ${res.widthIn}x${res.heightIn}in / ${res.widthPx}x${res.heightPx}px(${res.dpi}DPI)`;
+    }
+
+    dpiChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        dpiEl.value = chip.dataset.dpi || '300';
+        dpiChips.forEach((c) => c.classList.toggle('active', c === chip));
+        update();
+      });
+    });
+
+    [presetEl, dpiEl, bleedToggle, bleedMmEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製尺寸數值');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastCopyText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製尺寸數值');
+      }
+    });
+
+    update();
+  </script>
+</ToolLayout>

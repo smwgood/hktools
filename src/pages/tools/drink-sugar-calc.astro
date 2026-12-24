@@ -1,0 +1,113 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { DRINK_PRESETS } from '../../lib/calc-drink-sugar';
+---
+
+<ToolLayout
+  toolId="drink-sugar-calc"
+  extraNote="數值僅供日常飲食標籤換算參考，並非醫療或營養診斷建議"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">等效方糖粒數(每粒4g)</div>
+    <div class="result-hero-value" id="dsCubes">8.7粒</div>
+    <p class="result-hero-sub" id="dsSub">整杯總糖分35g·咖啡因33mg</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">總糖分</span>
+        <span class="metric-value" id="dsSugar">35 g</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">總咖啡因</span>
+        <span class="metric-value" id="dsCaffeine">33 mg</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>常見飲品參考快選</label>
+      <div class="chip-row">
+        {DRINK_PRESETS.map((d, idx) => (
+          <button
+            type="button"
+            class={`chip ${idx === 0 ? 'active' : ''}`}
+            data-preset={d.id}
+          >
+            {d.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="dsVol">飲品容量(ml)</label>
+      <input id="dsVol" type="number" inputmode="numeric" min="0" step="10" value="330" placeholder="330" />
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dsSugar100">糖分(g/100ml)</label>
+        <input id="dsSugar100" type="number" inputmode="decimal" min="0" step="any" value="10.6" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="dsCaf100">咖啡因(mg/100ml)</label>
+        <input id="dsCaf100" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="0" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { DRINK_PRESETS, calcDrinkSugar } from '../../lib/calc-drink-sugar';
+
+    const cubesEl = document.getElementById('dsCubes')!;
+    const subEl = document.getElementById('dsSub')!;
+    const sugarOut = document.getElementById('dsSugar')!;
+    const cafOut = document.getElementById('dsCaffeine')!;
+
+    const volEl = document.getElementById('dsVol') as HTMLInputElement;
+    const sugarEl = document.getElementById('dsSugar100') as HTMLInputElement;
+    const cafEl = document.getElementById('dsCaf100') as HTMLInputElement;
+    const presetChips = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+
+    function update() {
+      const res = calcDrinkSugar({
+        volumeMl: parseFloat(volEl.value),
+        sugarPer100Ml: parseFloat(sugarEl.value),
+        caffeinePer100Ml: parseFloat(cafEl.value),
+      });
+
+      if (!res.valid) {
+        cubesEl.textContent = '—';
+        subEl.textContent = '請輸入大於0嘅飲品容量';
+        sugarOut.textContent = '—';
+        cafOut.textContent = '—';
+        return;
+      }
+
+      cubesEl.textContent = `${res.sugarCubes}粒`;
+      subEl.textContent = `整杯總糖分${res.totalSugarG}g·咖啡因${res.totalCaffeineMg}mg`;
+      sugarOut.textContent = `${res.totalSugarG} g`;
+      cafOut.textContent = `${res.totalCaffeineMg} mg`;
+    }
+
+    presetChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const p = DRINK_PRESETS.find((x) => x.id === chip.dataset.preset);
+        if (!p) return;
+        volEl.value = String(p.volumeMl);
+        sugarEl.value = String(p.sugarPer100Ml);
+        cafEl.value = String(p.caffeinePer100Ml);
+        presetChips.forEach((c) => c.classList.toggle('active', c === chip));
+        update();
+      });
+    });
+
+    [volEl, sugarEl, cafEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
