@@ -1,48 +1,41 @@
 import { describe, it, expect } from 'vitest';
-import { convertCurrency, calcFxCheckout } from './calc-fx';
+import {
+  evaluateExpression,
+  convertCurrency,
+  formatCurrencyValue,
+} from './calc-fx';
 
 describe('calcFx', () => {
   it('雙向換算與自訂匯率即時生效', () => {
     expect(convertCurrency(10000, 0.052, 1)).toBe(520);
     expect(convertCurrency(520, 1, 0.052)).toBe(10000);
-    // 自訂匯率：1 JPY = 0.05 HKD
     expect(convertCurrency(10000, 0.05, 1)).toBe(500);
   });
 
-  it('多筆外幣加總、折扣與手續費計算準確', () => {
-    const res = calcFxCheckout({
-      items: [
-        { id: '1', label: '藥妝', amount: 6000 },
-        { id: '2', label: '手信', amount: 4000 },
-      ],
-      rateToHkd: 0.05,
-      discountPercent: 10,
-      cardFeePercent: 2,
-    });
-    // subtotal=10000, -10%=9000, *0.05=HKD 450, +2% fee=HKD 9 -> HKD 459, avg=229.5
-    expect(res.valid).toBe(true);
-    expect(res.itemCount).toBe(2);
-    expect(res.subtotalForeign).toBe(10000);
-    expect(res.discountForeign).toBe(1000);
-    expect(res.afterDiscountForeign).toBe(9000);
-    expect(res.totalHkdBeforeFee).toBe(450);
-    expect(res.feeHkd).toBe(9);
-    expect(res.totalHkd).toBe(459);
-    expect(res.avgHkdPerItem).toBe(229.5);
+  it('四則連續算式與百分比計算準確(含乘除優先次序)', () => {
+    expect(evaluateExpression('1000+250×2').value).toBe(1500);
+    expect(evaluateExpression('6000+4000-10%').value).toBe(9000);
+    expect(evaluateExpression('1000÷4').value).toBe(250);
+    expect(evaluateExpression('100+10%').value).toBe(110);
+    expect(evaluateExpression('200-15%').value).toBe(170);
+    expect(evaluateExpression('500+').value).toBe(500);
   });
 
-  it('0或負數防錯', () => {
-    expect(convertCurrency(0, 0.05, 1)).toBe(0);
-    expect(convertCurrency(-100, 0.05, 1)).toBe(0);
-    expect(convertCurrency(100, 0, 1)).toBe(0);
+  it('除以0、空值、0與負數邊界防錯', () => {
+    const divZero = evaluateExpression('100÷0');
+    expect(divZero.valid).toBe(false);
+    expect(divZero.error).toContain('除以0');
 
-    const empty = calcFxCheckout({
-      items: [{ id: '1', label: '壞項', amount: -50 }],
-      rateToHkd: 0.05,
-      discountPercent: 0,
-      cardFeePercent: 0,
-    });
-    expect(empty.valid).toBe(false);
-    expect(empty.totalHkd).toBe(0);
+    expect(evaluateExpression('').value).toBe(0);
+    expect(evaluateExpression('0').value).toBe(0);
+    expect(evaluateExpression('-50+20').value).toBe(-30);
+    expect(evaluateExpression('12.3.4').valid).toBe(false);
+
+    expect(convertCurrency(0, 0.052, 1)).toBe(0);
+    expect(convertCurrency(100, 0, 1)).toBe(0);
+    expect(convertCurrency(100, -1, 1)).toBe(0);
+    expect(convertCurrency(-100, 0.052, 1)).toBe(-5.2);
+    expect(formatCurrencyValue(1234.5)).toBe('1,234.50');
+    expect(formatCurrencyValue(520)).toBe('520');
   });
 });

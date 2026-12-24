@@ -7,142 +7,127 @@ import { CURRENCIES } from '../../lib/calc-fx';
   toolId="fx-calc"
   extraNote="預設匯率僅供日常估算，實際兌換及簽賬匯率以找換店、銀行或發卡機構結算為準"
 >
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="fxHeroLabel">即時換算結果</div>
-    <div class="result-hero-value" id="fxHeroVal">HK$520.00</div>
-    <p class="result-hero-sub" id="fxHeroSub">1 JPY=0.052 HKD</p>
-  </section>
-
-  <!-- Bidirectional converter -->
-  <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="fxFromCur">來源貨幣</label>
-        <select id="fxFromCur">
-          {CURRENCIES.map((c) => (
-            <option value={c.code} selected={c.code === 'JPY'}>
-              {c.code}{c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div class="field">
-        <label for="fxToCur">目標貨幣</label>
-        <select id="fxToCur">
-          {CURRENCIES.map((c) => (
-            <option value={c.code} selected={c.code === 'HKD'}>
-              {c.code}{c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
-
-    <div class="field-row-2">
-      <div class="field">
-        <label for="fxFromAmt">來源金額</label>
-        <input id="fxFromAmt" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="fxToAmt">目標金額</label>
-        <input id="fxToAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-    </div>
-
-    <button id="fxSwapBtn" type="button" class="btn btn-block">⇄對調貨幣</button>
-
-    <div class="field">
-      <label for="fxCustomRate" id="fxCustomRateLabel">自訂匯率(1 JPY兌幾多HKD，自動儲存)</label>
-      <input id="fxCustomRate" type="number" inputmode="decimal" min="0" step="any" value="0.052" placeholder="0.052" />
-    </div>
-  </section>
-
-  <!-- Multi-item checkout calculator -->
-  <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="fx-heading">埋單/連加計數(以來源貨幣累加)</h2>
-
-    <div class="result-panel is-ok fx-co-panel" aria-live="polite">
-      <div class="result-hero-label">折算HKD埋單總額</div>
-      <div class="result-hero-value" id="coTotalHkd">HK$477.13</div>
-      <p class="result-hero-sub" id="coAvg">共2項·平均每項HK$238.57</p>
-      <div class="result-metrics">
-        <div class="metric">
-          <span class="metric-label">外幣小計</span>
-          <span class="metric-value" id="coSubtotal">10,000 JPY</span>
+  <!-- Dual currency display (tap either box to set active input side) -->
+  <section class="fx-calc-shell" aria-label="匯率換算與計數機">
+    <div class="fx-pair">
+      <div class="fx-box is-active" id="fxBoxA" role="button" tabindex="0" aria-label="切換為上方貨幣輸入">
+        <div class="fx-box-top">
+          <select id="fxCurA" class="fx-cur-select" aria-label="選擇上方貨幣">
+            {CURRENCIES.map((c) => (
+              <option value={c.code} selected={c.code === 'JPY'}>
+                {c.flag}{c.code}{c.name}
+              </option>
+            ))}
+          </select>
+          <span class="fx-side-tag" id="fxTagA">輸入中</span>
         </div>
-        <div class="metric">
-          <span class="metric-label">手續費(HKD)</span>
-          <span class="metric-value" id="coFee">HK$9.13</span>
+        <div class="fx-expr" id="fxExprA" aria-live="polite"></div>
+        <div class="fx-amount" id="fxValA">10,000</div>
+      </div>
+
+      <button id="fxSwapBtn" type="button" class="fx-swap-fab" aria-label="對調貨幣" title="對調貨幣">
+        ⇅
+      </button>
+
+      <div class="fx-box" id="fxBoxB" role="button" tabindex="0" aria-label="切換為下方貨幣輸入">
+        <div class="fx-box-top">
+          <select id="fxCurB" class="fx-cur-select" aria-label="選擇下方貨幣">
+            {CURRENCIES.map((c) => (
+              <option value={c.code} selected={c.code === 'HKD'}>
+                {c.flag}{c.code}{c.name}
+              </option>
+            ))}
+          </select>
+          <span class="fx-side-tag" id="fxTagB" hidden>輸入中</span>
         </div>
+        <div class="fx-expr" id="fxExprB" aria-live="polite"></div>
+        <div class="fx-amount" id="fxValB">520</div>
       </div>
     </div>
 
-    <div class="field-row-2">
-      <div class="field">
-        <label for="coDiscount">折扣(%)</label>
-        <input id="coDiscount" type="number" inputmode="decimal" min="0" max="100" step="any" value="10" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="coFeePct">信用卡手續費(%)</label>
-        <input id="coFeePct" type="number" inputmode="decimal" min="0" step="any" value="1.95" placeholder="0" />
+    <!-- Inline editable exchange rate strip -->
+    <div class="fx-rate-strip">
+      <span class="fx-rate-text" id="fxRateText">1 JPY=0.0520 HKD</span>
+      <button type="button" class="fx-rate-edit-btn" id="fxRateEditBtn" aria-expanded="false">
+        自訂匯率
+      </button>
+    </div>
+
+    <div class="fx-rate-editor" id="fxRateEditor" hidden>
+      <label for="fxCustomRate" id="fxCustomRateLabel">1 JPY兌幾多HKD(自動儲存)</label>
+      <div class="fx-rate-input-row">
+        <input id="fxCustomRate" type="number" inputmode="decimal" min="0" step="any" placeholder="0.052" />
+        <button type="button" class="btn" id="fxRateResetBtn">還原預設</button>
       </div>
     </div>
 
-    <ul id="coList" class="fx-co-list"></ul>
+    <!-- Error notice (e.g. divide by zero) -->
+    <p class="fx-error" id="fxError" role="alert" hidden></p>
 
-    <div class="field-row-2">
-      <div class="field">
-        <label for="coAddLabel">項目備註</label>
-        <input id="coAddLabel" type="text" placeholder="例:藥妝/晚餐" />
-      </div>
-      <div class="field">
-        <label for="coAddAmt">金額</label>
-        <input id="coAddAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
+    <!-- Tactile mobile calculator keypad -->
+    <div class="fx-keypad" role="group" aria-label="計數機按鍵">
+      <button type="button" class="kp-btn kp-fn" data-key="C">C</button>
+      <button type="button" class="kp-btn kp-fn" data-key="BS" aria-label="刪除一格">⌫</button>
+      <button type="button" class="kp-btn kp-fn" data-key="%">%</button>
+      <button type="button" class="kp-btn kp-op" data-key="÷">÷</button>
+
+      <button type="button" class="kp-btn" data-key="7">7</button>
+      <button type="button" class="kp-btn" data-key="8">8</button>
+      <button type="button" class="kp-btn" data-key="9">9</button>
+      <button type="button" class="kp-btn kp-op" data-key="×">×</button>
+
+      <button type="button" class="kp-btn" data-key="4">4</button>
+      <button type="button" class="kp-btn" data-key="5">5</button>
+      <button type="button" class="kp-btn" data-key="6">6</button>
+      <button type="button" class="kp-btn kp-op" data-key="-">-</button>
+
+      <button type="button" class="kp-btn" data-key="1">1</button>
+      <button type="button" class="kp-btn" data-key="2">2</button>
+      <button type="button" class="kp-btn" data-key="3">3</button>
+      <button type="button" class="kp-btn kp-op" data-key="+">+</button>
+
+      <button type="button" class="kp-btn" data-key="00">00</button>
+      <button type="button" class="kp-btn" data-key="0">0</button>
+      <button type="button" class="kp-btn" data-key=".">.</button>
+      <button type="button" class="kp-btn kp-eq" data-key="=">=</button>
     </div>
-    <button id="coAddBtn" type="button" class="btn btn-primary btn-block">＋新增一筆金額</button>
   </section>
 
   <script>
     import {
       DEFAULT_RATES_TO_HKD,
       convertCurrency,
-      calcFxCheckout,
+      evaluateExpression,
+      formatCurrencyValue,
+      formatPlainNumber,
       type CurrencyCode,
-      type FxLineItem,
     } from '../../lib/calc-fx';
 
-    const STORE_KEY = 'hktools:fx-calc';
+    const STORE_KEY = 'hktools:fx-calc-v2';
 
     let rates: Record<CurrencyCode, number> = { ...DEFAULT_RATES_TO_HKD };
-    let items: FxLineItem[] = [
-      { id: '1', label: '藥妝', amount: 6000 },
-      { id: '2', label: '手信', amount: 4000 },
-    ];
+    let activeSide: 'A' | 'B' = 'A';
+    let expr = '10000';
 
-    const heroLabel = document.getElementById('fxHeroLabel')!;
-    const heroVal = document.getElementById('fxHeroVal')!;
-    const heroSub = document.getElementById('fxHeroSub')!;
-
-    const fromCurEl = document.getElementById('fxFromCur') as HTMLSelectElement;
-    const toCurEl = document.getElementById('fxToCur') as HTMLSelectElement;
-    const fromAmtEl = document.getElementById('fxFromAmt') as HTMLInputElement;
-    const toAmtEl = document.getElementById('fxToAmt') as HTMLInputElement;
+    const boxA = document.getElementById('fxBoxA')!;
+    const boxB = document.getElementById('fxBoxB')!;
+    const curAEl = document.getElementById('fxCurA') as HTMLSelectElement;
+    const curBEl = document.getElementById('fxCurB') as HTMLSelectElement;
+    const tagA = document.getElementById('fxTagA')!;
+    const tagB = document.getElementById('fxTagB')!;
+    const exprA = document.getElementById('fxExprA')!;
+    const exprB = document.getElementById('fxExprB')!;
+    const valA = document.getElementById('fxValA')!;
+    const valB = document.getElementById('fxValB')!;
     const swapBtn = document.getElementById('fxSwapBtn')!;
+
+    const rateTextEl = document.getElementById('fxRateText')!;
+    const rateEditBtn = document.getElementById('fxRateEditBtn')!;
+    const rateEditor = document.getElementById('fxRateEditor')!;
     const customRateLabel = document.getElementById('fxCustomRateLabel')!;
     const customRateEl = document.getElementById('fxCustomRate') as HTMLInputElement;
-
-    const coTotalHkd = document.getElementById('coTotalHkd')!;
-    const coAvg = document.getElementById('coAvg')!;
-    const coSubtotal = document.getElementById('coSubtotal')!;
-    const coFee = document.getElementById('coFee')!;
-    const coDiscountEl = document.getElementById('coDiscount') as HTMLInputElement;
-    const coFeePctEl = document.getElementById('coFeePct') as HTMLInputElement;
-    const coListEl = document.getElementById('coList')!;
-    const coAddLabelEl = document.getElementById('coAddLabel') as HTMLInputElement;
-    const coAddAmtEl = document.getElementById('coAddAmt') as HTMLInputElement;
-    const coAddBtn = document.getElementById('coAddBtn')!;
+    const rateResetBtn = document.getElementById('fxRateResetBtn')!;
+    const errorEl = document.getElementById('fxError')!;
 
     function loadSaved() {
       try {
@@ -152,13 +137,10 @@ import { CURRENCIES } from '../../lib/calc-fx';
         if (data.rates && typeof data.rates === 'object') {
           rates = { ...DEFAULT_RATES_TO_HKD, ...data.rates };
         }
-        if (data.fromCur) fromCurEl.value = data.fromCur;
-        if (data.toCur) toCurEl.value = data.toCur;
-        if (Array.isArray(data.items) && data.items.length > 0) {
-          items = data.items.filter(
-            (x: any) => x && typeof x.label === 'string' && Number.isFinite(Number(x.amount)) && Number(x.amount) > 0
-          );
-        }
+        if (data.curA) curAEl.value = data.curA;
+        if (data.curB) curBEl.value = data.curB;
+        if (data.activeSide === 'B') activeSide = 'B';
+        if (typeof data.expr === 'string' && data.expr.length > 0) expr = data.expr;
       } catch {}
     }
 
@@ -168,221 +150,448 @@ import { CURRENCIES } from '../../lib/calc-fx';
           STORE_KEY,
           JSON.stringify({
             rates,
-            fromCur: fromCurEl.value,
-            toCur: toCurEl.value,
-            items,
+            curA: curAEl.value,
+            curB: curBEl.value,
+            activeSide,
+            expr,
           })
         );
       } catch {}
     }
 
-    function syncRateInput() {
-      const from = fromCurEl.value as CurrencyCode;
-      if (from === 'HKD') {
-        const to = toCurEl.value as CurrencyCode;
-        customRateLabel.textContent = `自訂匯率(1 ${to}兌幾多HKD，自動儲存)`;
-        customRateEl.value = String(rates[to]);
-        customRateEl.disabled = to === 'HKD';
-      } else {
-        customRateLabel.textContent = `自訂匯率(1 ${from}兌幾多HKD，自動儲存)`;
-        customRateEl.value = String(rates[from]);
-        customRateEl.disabled = false;
-      }
+    function getForeignTargetForRate(): CurrencyCode {
+      const a = curAEl.value as CurrencyCode;
+      const b = curBEl.value as CurrencyCode;
+      if (a !== 'HKD') return a;
+      if (b !== 'HKD') return b;
+      return 'JPY';
     }
 
-    function updateConvert(direction: 'from' | 'to') {
-      const from = fromCurEl.value as CurrencyCode;
-      const to = toCurEl.value as CurrencyCode;
-      const fRate = rates[from] || 1;
-      const tRate = rates[to] || 1;
-
-      if (direction === 'from') {
-        const amt = parseFloat(fromAmtEl.value) || 0;
-        const out = convertCurrency(amt, fRate, tRate);
-        toAmtEl.value = amt > 0 ? String(out) : '';
-        heroLabel.textContent = '即時換算結果';
-        heroVal.textContent = `${to} ${out.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      } else {
-        const amt = parseFloat(toAmtEl.value) || 0;
-        const out = convertCurrency(amt, tRate, fRate);
-        fromAmtEl.value = amt > 0 ? String(out) : '';
-        heroLabel.textContent = '即時換算結果';
-        heroVal.textContent = `${from} ${out.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      }
-
-      const pairRate = fRate / tRate;
-      heroSub.textContent = `1 ${from}=${pairRate.toFixed(4)} ${to}`;
-      updateCheckout();
-      save();
+    function syncRateEditor() {
+      const target = getForeignTargetForRate();
+      customRateLabel.textContent = `1 ${target}兌幾多HKD(自動儲存)`;
+      customRateEl.value = String(rates[target]);
     }
 
-    function renderItems() {
-      const from = fromCurEl.value as CurrencyCode;
-      coListEl.innerHTML = '';
-      items.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = 'fx-co-row';
+    function render() {
+      const curA = curAEl.value as CurrencyCode;
+      const curB = curBEl.value as CurrencyCode;
+      const rateA = rates[curA] || 1;
+      const rateB = rates[curB] || 1;
 
-        const name = document.createElement('span');
-        name.textContent = item.label;
+      const pairRate = rateA / rateB;
+      rateTextEl.textContent = `1 ${curA}=${pairRate.toFixed(pairRate < 0.1 ? 4 : pairRate < 10 ? 4 : 2)} ${curB}`;
 
-        const right = document.createElement('div');
-        right.className = 'fx-co-right';
-        const amt = document.createElement('strong');
-        amt.textContent = `${item.amount.toLocaleString('en-HK')} ${from}`;
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'fx-co-del';
-        del.textContent = '刪除';
-        del.addEventListener('click', () => {
-          items = items.filter((x) => x.id !== item.id);
-          renderItems();
-          updateCheckout();
-          save();
-        });
+      boxA.classList.toggle('is-active', activeSide === 'A');
+      boxB.classList.toggle('is-active', activeSide === 'B');
+      tagA.hidden = activeSide !== 'A';
+      tagB.hidden = activeSide !== 'B';
 
-        right.appendChild(amt);
-        right.appendChild(del);
-        li.appendChild(name);
-        li.appendChild(right);
-        coListEl.appendChild(li);
-      });
-    }
-
-    function updateCheckout() {
-      const from = fromCurEl.value as CurrencyCode;
-      const res = calcFxCheckout({
-        items,
-        rateToHkd: rates[from] || 1,
-        discountPercent: parseFloat(coDiscountEl.value),
-        cardFeePercent: parseFloat(coFeePctEl.value),
-      });
-
-      if (!res.valid) {
-        coTotalHkd.textContent = 'HK$0.00';
-        coAvg.textContent = '未有金額項目';
-        coSubtotal.textContent = `0 ${from}`;
-        coFee.textContent = 'HK$0.00';
+      const evalRes = evaluateExpression(expr);
+      if (!evalRes.valid) {
+        errorEl.hidden = false;
+        errorEl.textContent = evalRes.error || '算式無效';
+        if (activeSide === 'A') {
+          exprA.textContent = expr;
+          valA.textContent = '錯誤';
+          exprB.textContent = '';
+          valB.textContent = '—';
+        } else {
+          exprB.textContent = expr;
+          valB.textContent = '錯誤';
+          exprA.textContent = '';
+          valA.textContent = '—';
+        }
         return;
       }
 
-      coTotalHkd.textContent = `HK$${res.totalHkd.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      coAvg.textContent = `共${res.itemCount}項·平均每項HK$${res.avgHkdPerItem.toFixed(2)}`;
-      coSubtotal.textContent = `${res.subtotalForeign.toLocaleString('en-HK')} ${from}`;
-      coFee.textContent = `HK$${res.feeHkd.toFixed(2)}`;
+      errorEl.hidden = true;
+      const hasOp = /[+\-×÷%]/.test(expr.slice(1));
+
+      if (activeSide === 'A') {
+        const converted = convertCurrency(evalRes.value, rateA, rateB);
+        exprA.textContent = hasOp ? expr : '';
+        valA.textContent = hasOp ? formatCurrencyValue(evalRes.value) : expr || '0';
+        exprB.textContent = '';
+        valB.textContent = formatCurrencyValue(converted);
+      } else {
+        const converted = convertCurrency(evalRes.value, rateB, rateA);
+        exprB.textContent = hasOp ? expr : '';
+        valB.textContent = hasOp ? formatCurrencyValue(evalRes.value) : expr || '0';
+        exprA.textContent = '';
+        valA.textContent = formatCurrencyValue(converted);
+      }
+
+      save();
     }
 
-    fromCurEl.addEventListener('change', () => {
-      syncRateInput();
-      renderItems();
-      updateConvert('from');
+    function handleKey(key: string) {
+      if (key === 'C') {
+        expr = '0';
+        render();
+        return;
+      }
+      if (key === 'BS') {
+        expr = expr.length > 1 ? expr.slice(0, -1) : '0';
+        render();
+        return;
+      }
+      if (key === '=') {
+        const res = evaluateExpression(expr);
+        if (res.valid) {
+          expr = formatPlainNumber(res.value);
+        }
+        render();
+        return;
+      }
+      if (/[+\-×÷]/.test(key)) {
+        if (/[+\-×÷]$/.test(expr)) {
+          expr = expr.slice(0, -1) + key;
+        } else {
+          expr += key;
+        }
+        render();
+        return;
+      }
+      if (key === '%') {
+        if (!/[+\-×÷%]$/.test(expr)) {
+          expr += '%';
+        }
+        render();
+        return;
+      }
+      if (key === '.') {
+        const parts = expr.split(/[+\-×÷]/);
+        const last = parts[parts.length - 1];
+        if (!last.includes('.')) {
+          expr += last === '' ? '0.' : '.';
+        }
+        render();
+        return;
+      }
+      // Digit or 00
+      if (expr === '0') {
+        expr = key === '00' ? '0' : key;
+      } else if (expr.length < 24) {
+        expr += key;
+      }
+      render();
+    }
+
+    function selectSide(side: 'A' | 'B') {
+      if (activeSide === side) return;
+      const evalRes = evaluateExpression(expr);
+      const curA = curAEl.value as CurrencyCode;
+      const curB = curBEl.value as CurrencyCode;
+      const rateA = rates[curA] || 1;
+      const rateB = rates[curB] || 1;
+      if (evalRes.valid) {
+        const converted =
+          side === 'A'
+            ? convertCurrency(evalRes.value, rateB, rateA)
+            : convertCurrency(evalRes.value, rateA, rateB);
+        expr = formatPlainNumber(converted);
+      } else {
+        expr = '0';
+      }
+      activeSide = side;
+      render();
+    }
+
+    boxA.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).tagName === 'SELECT') return;
+      selectSide('A');
+    });
+    boxB.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).tagName === 'SELECT') return;
+      selectSide('B');
     });
 
-    toCurEl.addEventListener('change', () => {
-      syncRateInput();
-      updateConvert('from');
+    [curAEl, curBEl].forEach((el) => {
+      el.addEventListener('click', (e) => e.stopPropagation());
+      el.addEventListener('change', () => {
+        syncRateEditor();
+        render();
+      });
     });
 
-    fromAmtEl.addEventListener('input', () => updateConvert('from'));
-    toAmtEl.addEventListener('input', () => updateConvert('to'));
+    swapBtn.addEventListener('click', () => {
+      const tmp = curAEl.value;
+      curAEl.value = curBEl.value;
+      curBEl.value = tmp;
+      syncRateEditor();
+      render();
+    });
+
+    rateEditBtn.addEventListener('click', () => {
+      const willOpen = rateEditor.hidden;
+      rateEditor.hidden = !willOpen;
+      rateEditBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) syncRateEditor();
+    });
 
     customRateEl.addEventListener('input', () => {
       const val = parseFloat(customRateEl.value);
       if (!Number.isFinite(val) || val <= 0) return;
-      const from = fromCurEl.value as CurrencyCode;
-      const to = toCurEl.value as CurrencyCode;
-      if (from === 'HKD' && to !== 'HKD') {
-        rates[to] = val;
-      } else if (from !== 'HKD') {
-        rates[from] = val;
+      rates[getForeignTargetForRate()] = val;
+      render();
+    });
+
+    rateResetBtn.addEventListener('click', () => {
+      const target = getForeignTargetForRate();
+      rates[target] = DEFAULT_RATES_TO_HKD[target];
+      syncRateEditor();
+      render();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((btn) => {
+      btn.addEventListener('click', () => handleKey(btn.dataset.key || ''));
+    });
+
+    // Keyboard support for desktop
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        return;
       }
-      updateConvert('from');
-    });
-
-    swapBtn.addEventListener('click', () => {
-      const tmp = fromCurEl.value;
-      fromCurEl.value = toCurEl.value;
-      toCurEl.value = tmp;
-      syncRateInput();
-      renderItems();
-      updateConvert('from');
-    });
-
-    [coDiscountEl, coFeePctEl].forEach((el) => {
-      el.addEventListener('input', updateCheckout);
-      el.addEventListener('change', updateCheckout);
-    });
-
-    coAddBtn.addEventListener('click', () => {
-      const amt = parseFloat(coAddAmtEl.value);
-      if (!Number.isFinite(amt) || amt <= 0) return;
-      items.push({
-        id: String(Date.now()),
-        label: coAddLabelEl.value.trim() || '消費項目',
-        amount: amt,
-      });
-      coAddLabelEl.value = '';
-      coAddAmtEl.value = '';
-      renderItems();
-      updateCheckout();
-      save();
+      if (/^[0-9.]$/.test(e.key)) handleKey(e.key);
+      else if (e.key === '+') handleKey('+');
+      else if (e.key === '-') handleKey('-');
+      else if (e.key === '*') handleKey('×');
+      else if (e.key === '/') {
+        e.preventDefault();
+        handleKey('÷');
+      } else if (e.key === '%') handleKey('%');
+      else if (e.key === 'Enter' || e.key === '=') {
+        e.preventDefault();
+        handleKey('=');
+      } else if (e.key === 'Backspace') handleKey('BS');
+      else if (e.key === 'Escape') handleKey('C');
     });
 
     loadSaved();
-    syncRateInput();
-    renderItems();
-    updateConvert('from');
+    syncRateEditor();
+    render();
   </script>
 </ToolLayout>
 
 <style is:global>
-  .fx-heading {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
+  .fx-calc-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .fx-co-panel {
+  .fx-pair {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fx-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fx-box.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .fx-box-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     margin-bottom: 4px;
   }
 
-  .fx-co-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .fx-cur-select {
+    width: auto !important;
+    min-width: 148px;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 6px 10px;
+    background: var(--surface);
+  }
+
+  .fx-side-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+
+  .fx-expr {
+    min-height: 18px;
+    text-align: right;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
+
+  .fx-amount {
+    text-align: right;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+    color: var(--text);
+  }
+
+  .fx-box.is-active .fx-amount {
+    color: var(--accent-text);
+  }
+
+  .fx-swap-fab {
+    appearance: none;
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    display: grid;
+    place-items: center;
+    z-index: 2;
+  }
+
+  .fx-swap-fab:active {
+    transform: translateY(-50%) scale(0.94);
+  }
+
+  .fx-rate-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+  }
+
+  .fx-rate-text {
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fx-rate-edit-btn {
+    appearance: none;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .fx-rate-editor {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .fx-co-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--surface-muted);
-    font-size: 0.9rem;
+  .fx-rate-editor label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
   }
 
-  .fx-co-right {
+  .fx-rate-input-row {
     display: flex;
-    align-items: center;
     gap: 8px;
-    flex-shrink: 0;
   }
 
-  .fx-co-del {
+  .fx-rate-input-row input {
+    flex: 1;
+  }
+
+  .fx-error {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .fx-keypad {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kp-btn {
     appearance: none;
+    min-height: 58px;
+    border-radius: 12px;
     border: 1px solid var(--border);
     background: var(--surface);
-    color: var(--accent-text);
-    border-radius: 6px;
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: 0.82rem;
-    font-weight: 600;
+    color: var(--text);
+    font-size: 1.35rem;
+    font-weight: 700;
     cursor: pointer;
+    display: grid;
+    place-items: center;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .kp-btn:active {
+    transform: scale(0.95);
+    background: var(--surface-muted);
+  }
+
+  .kp-fn {
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font-size: 1.15rem;
+  }
+
+  .kp-op {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-size: 1.45rem;
+  }
+
+  .kp-eq {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-size: 1.5rem;
   }
 </style>
