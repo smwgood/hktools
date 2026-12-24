@@ -1,0 +1,146 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="ac-btu"
+  extraNote="計算結果僅供日常參考，實際需視乎現場環境及廠商規格"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="acPanel" aria-live="polite">
+    <div class="result-hero-label">建議冷氣匹數</div>
+    <div class="result-hero-value" id="acHp">1 匹</div>
+    <p class="result-hero-sub" id="acBtuRange">預計需約 8,300 – 9,900 BTU/h</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">估算 BTU/h</span>
+        <span class="metric-value" id="acBtu">9,000 BTU/h</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">換算面積</span>
+        <span class="metric-value" id="acSqft">120 平方呎</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>面積單位</label>
+      <div class="segmented" role="radiogroup" aria-label="面積單位">
+        <button type="button" class="seg-btn active" data-area-unit="sqft" aria-pressed="true">
+          平方呎 (sq ft)
+        </button>
+        <button type="button" class="seg-btn" data-area-unit="sqm" aria-pressed="false">
+          平方米 (m²)
+        </button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="acArea" id="acAreaLabel">房間面積 (平方呎)</label>
+        <input id="acArea" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="120" />
+      </div>
+      <div class="field">
+        <label for="acPeople">主要活動人數</label>
+        <input id="acPeople" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="acCeiling">樓底高度</label>
+      <select id="acCeiling">
+        <option value="standard" selected>標準（約 8 – 9 呎）</option>
+        <option value="high">偏高（約 9.5 – 11 呎）</option>
+        <option value="extra-high">特高（11 呎以上）</option>
+      </select>
+    </div>
+
+    <label class="toggle-row" for="acWest">
+      <span><strong>西斜／太陽直曬</strong></span>
+      <input id="acWest" type="checkbox" />
+    </label>
+
+    <label class="toggle-row" for="acTop">
+      <span><strong>頂樓／天台對落</strong></span>
+      <input id="acTop" type="checkbox" />
+    </label>
+  </section>
+
+  <script>
+    import { calcAcBtu, type AreaInputUnit, type CeilingHeight } from '../../lib/calc-ac-btu';
+
+    const panel = document.getElementById('acPanel')!;
+    const hpOut = document.getElementById('acHp')!;
+    const rangeOut = document.getElementById('acBtuRange')!;
+    const btuOut = document.getElementById('acBtu')!;
+    const sqftOut = document.getElementById('acSqft')!;
+
+    const unitBtns = document.querySelectorAll<HTMLButtonElement>('[data-area-unit]');
+    const areaEl = document.getElementById('acArea') as HTMLInputElement;
+    const areaLabel = document.getElementById('acAreaLabel')!;
+    const peopleEl = document.getElementById('acPeople') as HTMLInputElement;
+    const ceilingEl = document.getElementById('acCeiling') as HTMLSelectElement;
+    const westEl = document.getElementById('acWest') as HTMLInputElement;
+    const topEl = document.getElementById('acTop') as HTMLInputElement;
+
+    let areaUnit: AreaInputUnit = 'sqft';
+
+    function update() {
+      const res = calcAcBtu({
+        area: parseFloat(areaEl.value),
+        areaUnit,
+        ceiling: ceilingEl.value as CeilingHeight,
+        westFacing: westEl.checked,
+        topFloor: topEl.checked,
+        people: parseInt(peopleEl.value, 10),
+      });
+
+      panel.classList.remove('is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        hpOut.textContent = '—';
+        rangeOut.textContent = '請輸入大於 0 嘅房間面積';
+        btuOut.textContent = '—';
+        sqftOut.textContent = '—';
+        return;
+      }
+
+      hpOut.textContent = res.suggestedHpLabel;
+      btuOut.textContent = `${res.recommendedBtu.toLocaleString('en-HK')} BTU/h`;
+      rangeOut.textContent = `預計需約 ${res.minBtu.toLocaleString('en-HK')} – ${res.maxBtu.toLocaleString('en-HK')} BTU/h`;
+      sqftOut.textContent = `${res.areaSqft.toLocaleString('en-HK')} 平方呎`;
+    }
+
+    unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextUnit = (btn.dataset.areaUnit as AreaInputUnit) || 'sqft';
+        if (nextUnit !== areaUnit) {
+          const curVal = parseFloat(areaEl.value);
+          if (Number.isFinite(curVal) && curVal > 0) {
+            areaEl.value =
+              nextUnit === 'sqm'
+                ? (curVal / 10.7639104).toFixed(1)
+                : Math.round(curVal * 10.7639104).toString();
+          }
+          areaUnit = nextUnit;
+          areaLabel.textContent =
+            areaUnit === 'sqft' ? '房間面積 (平方呎)' : '房間面積 (平方米)';
+          unitBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        }
+        update();
+      });
+    });
+
+    [areaEl, peopleEl, ceilingEl, westEl, topEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

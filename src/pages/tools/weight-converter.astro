@@ -1,0 +1,198 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="weight-converter">
+  <!-- Summary pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">重量即時換算</div>
+    <div class="result-hero-value" id="wHero">1 司馬斤</div>
+    <p class="result-hero-sub" id="wHeroSub">16 司馬兩 · 604.79 g · 1.333 磅</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">公斤 / 克</span>
+        <span class="metric-value" id="wMetricKg">0.6048 kg / 604.79 g</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">磅 / 安士</span>
+        <span class="metric-value" id="wMetricLb">1.333 lb / 21.33 oz</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <h2 class="group-title">重量換算（街市／海味／烘焙）</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="wCatty">司馬斤</label>
+        <input id="wCatty" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="wTael">司馬兩</label>
+        <input id="wTael" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="wLb">磅 (lb)</label>
+        <input id="wLb" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="wOz">安士 (oz)</label>
+        <input id="wOz" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="wG">克 (g)</label>
+        <input id="wG" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="wKg">公斤 (kg)</label>
+        <input id="wKg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <p class="field-hint">香港標準：1 司馬斤 = 16 司馬兩 = 604.78982 g</p>
+  </section>
+
+  <!-- Price per unit converter -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="group-title">街市／海味單價對照</h2>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="wpPrice">標價 (HK$)</label>
+        <input id="wpPrice" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="wpUnit">計價單位</label>
+        <select id="wpUnit">
+          <option value="per-catty" selected>每司馬斤</option>
+          <option value="per-tael">每司馬兩</option>
+          <option value="per-lb">每磅 (lb)</option>
+          <option value="per-100g">每 100g</option>
+          <option value="per-kg">每公斤 (kg)</option>
+        </select>
+      </div>
+    </div>
+    <div class="price-grid">
+      <div class="price-item"><span>每司馬斤</span><strong id="outPerCatty">$60.00</strong></div>
+      <div class="price-item"><span>每司馬兩</span><strong id="outPerTael">$3.75</strong></div>
+      <div class="price-item"><span>每磅 (lb)</span><strong id="outPerLb">$45.00</strong></div>
+      <div class="price-item"><span>每 100g</span><strong id="outPer100g">$9.92</strong></div>
+      <div class="price-item"><span>每公斤 (kg)</span><strong id="outPerKg">$99.21</strong></div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      convertWeight,
+      convertUnitPrice,
+      type WeightUnit,
+      type PriceUnit,
+    } from '../../lib/calc-weight';
+
+    const wHero = document.getElementById('wHero')!;
+    const wHeroSub = document.getElementById('wHeroSub')!;
+    const wMetricKg = document.getElementById('wMetricKg')!;
+    const wMetricLb = document.getElementById('wMetricLb')!;
+
+    const inputs: Record<WeightUnit, HTMLInputElement> = {
+      catty: document.getElementById('wCatty') as HTMLInputElement,
+      tael: document.getElementById('wTael') as HTMLInputElement,
+      lb: document.getElementById('wLb') as HTMLInputElement,
+      oz: document.getElementById('wOz') as HTMLInputElement,
+      g: document.getElementById('wG') as HTMLInputElement,
+      kg: document.getElementById('wKg') as HTMLInputElement,
+    };
+
+    function updateWeight(from: WeightUnit) {
+      const res = convertWeight(parseFloat(inputs[from].value), from);
+      if (!res) {
+        (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+          if (k !== from) inputs[k].value = '';
+        });
+        wHero.textContent = '—';
+        wHeroSub.textContent = '請輸入有效正數重量';
+        wMetricKg.textContent = '—';
+        wMetricLb.textContent = '—';
+        return;
+      }
+
+      (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+        if (k !== from) inputs[k].value = String(res[k]);
+      });
+
+      wHero.textContent = `${res.catty} 司馬斤`;
+      wHeroSub.textContent = `${res.tael} 司馬兩 · ${res.g} g · ${res.lb} 磅`;
+      wMetricKg.textContent = `${res.kg} kg / ${res.g} g`;
+      wMetricLb.textContent = `${res.lb} lb / ${res.oz} oz`;
+    }
+
+    (Object.keys(inputs) as WeightUnit[]).forEach((u) => {
+      inputs[u].addEventListener('input', () => updateWeight(u));
+    });
+
+    const wpPrice = document.getElementById('wpPrice') as HTMLInputElement;
+    const wpUnit = document.getElementById('wpUnit') as HTMLSelectElement;
+    const outCatty = document.getElementById('outPerCatty')!;
+    const outTael = document.getElementById('outPerTael')!;
+    const outLb = document.getElementById('outPerLb')!;
+    const out100g = document.getElementById('outPer100g')!;
+    const outKg = document.getElementById('outPerKg')!;
+
+    const fmt = (n: number) => `$${n.toFixed(2)}`;
+
+    function updatePrices() {
+      const res = convertUnitPrice(parseFloat(wpPrice.value), wpUnit.value as PriceUnit);
+      if (!res) {
+        outCatty.textContent = '—';
+        outTael.textContent = '—';
+        outLb.textContent = '—';
+        out100g.textContent = '—';
+        outKg.textContent = '—';
+        return;
+      }
+      outCatty.textContent = fmt(res.perCatty);
+      outTael.textContent = fmt(res.perTael);
+      outLb.textContent = fmt(res.perLb);
+      out100g.textContent = fmt(res.per100g);
+      outKg.textContent = fmt(res.perKg);
+    }
+
+    wpPrice.addEventListener('input', updatePrices);
+    wpUnit.addEventListener('change', updatePrices);
+
+    updateWeight('catty');
+    updatePrices();
+  </script>
+</ToolLayout>
+
+<style>
+  .group-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .price-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .price-item {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+  }
+
+  .price-item span {
+    color: var(--text-muted);
+  }
+</style>

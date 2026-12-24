@@ -1,0 +1,367 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="scoreboard">
+  <!-- Status / Winner banner above board -->
+  <section class="status-bar" id="sbStatusBar" aria-live="polite" hidden>
+    <span id="sbStatusText"></span>
+  </section>
+
+  <!-- Big tap-friendly scoreboard -->
+  <section class="board-grid" aria-label="球類計分板">
+    <div class="side-card" id="leftCard">
+      <div class="side-top">
+        <span class="serve-dot" id="leftServe" title="發球方">● 發球</span>
+        <button type="button" class="minus-btn" id="leftMinus" aria-label="左邊減 1 分">-1</button>
+      </div>
+      <div class="side-name" id="leftName">主場 A</div>
+      <button type="button" class="score-tap" id="leftPlus" aria-label="左邊加 1 分">
+        <span id="leftScore">0</span>
+        <small>輕觸 +1</small>
+      </button>
+    </div>
+
+    <div class="side-card" id="rightCard">
+      <div class="side-top">
+        <span class="serve-dot" id="rightServe" title="發球方">● 發球</span>
+        <button type="button" class="minus-btn" id="rightMinus" aria-label="右邊減 1 分">-1</button>
+      </div>
+      <div class="side-name" id="rightName">客場 B</div>
+      <button type="button" class="score-tap" id="rightPlus" aria-label="右邊加 1 分">
+        <span id="rightScore">0</span>
+        <small>輕觸 +1</small>
+      </button>
+    </div>
+  </section>
+
+  <!-- Quick controls -->
+  <section class="action-row">
+    <button type="button" class="btn" id="sbSwapBtn">⇄ 交換場地</button>
+    <button type="button" class="btn" id="sbServeBtn">● 換發球</button>
+    <button type="button" class="btn" id="sbResetBtn">↺ 重設</button>
+  </section>
+
+  <!-- Settings -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <div class="field">
+      <label>賽制預設</label>
+      <div class="segmented" role="radiogroup" aria-label="賽制預設">
+        <button type="button" class="seg-btn active" data-preset="badminton-21" aria-pressed="true">
+          羽毛球 21
+        </button>
+        <button type="button" class="seg-btn" data-preset="table-tennis-11" aria-pressed="false">
+          乒乓波 11
+        </button>
+        <button type="button" class="seg-btn" data-preset="free" aria-pressed="false">
+          自由計分
+        </button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="nameAInput">隊名 A</label>
+        <input id="nameAInput" type="text" maxlength="16" value="主場 A" />
+      </div>
+      <div class="field">
+        <label for="nameBInput">隊名 B</label>
+        <input id="nameBInput" type="text" maxlength="16" value="客場 B" />
+      </div>
+    </div>
+    <p class="field-hint">比分與設定會自動儲存在瀏覽器，唔怕誤關分頁。</p>
+  </section>
+
+  <script>
+    import {
+      createInitialScoreState,
+      evaluateScoreStatus,
+      addScore,
+      type ScoreState,
+      type ScorePreset,
+      type SideKey,
+    } from '../../lib/calc-scoreboard';
+
+    const STORAGE_KEY = 'hktools:scoreboard';
+
+    function loadState(): ScoreState {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<ScoreState>;
+          const base = createInitialScoreState(parsed.preset || 'badminton-21');
+          return {
+            preset: parsed.preset || base.preset,
+            nameA: typeof parsed.nameA === 'string' && parsed.nameA.trim() ? parsed.nameA : base.nameA,
+            nameB: typeof parsed.nameB === 'string' && parsed.nameB.trim() ? parsed.nameB : base.nameB,
+            scoreA: Number.isFinite(parsed.scoreA) ? Math.max(0, Math.floor(parsed.scoreA!)) : 0,
+            scoreB: Number.isFinite(parsed.scoreB) ? Math.max(0, Math.floor(parsed.scoreB!)) : 0,
+            server: parsed.server === 'B' ? 'B' : 'A',
+            swapped: Boolean(parsed.swapped),
+          };
+        }
+      } catch {}
+      return createInitialScoreState('badminton-21');
+    }
+
+    let state = loadState();
+
+    const statusBar = document.getElementById('sbStatusBar')!;
+    const statusText = document.getElementById('sbStatusText')!;
+    const leftCard = document.getElementById('leftCard')!;
+    const rightCard = document.getElementById('rightCard')!;
+    const leftServe = document.getElementById('leftServe')!;
+    const rightServe = document.getElementById('rightServe')!;
+    const leftName = document.getElementById('leftName')!;
+    const rightName = document.getElementById('rightName')!;
+    const leftScore = document.getElementById('leftScore')!;
+    const rightScore = document.getElementById('rightScore')!;
+
+    const leftPlus = document.getElementById('leftPlus')!;
+    const rightPlus = document.getElementById('rightPlus')!;
+    const leftMinus = document.getElementById('leftMinus')!;
+    const rightMinus = document.getElementById('rightMinus')!;
+
+    const swapBtn = document.getElementById('sbSwapBtn')!;
+    const serveBtn = document.getElementById('sbServeBtn')!;
+    const resetBtn = document.getElementById('sbResetBtn')!;
+    const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+    const nameAInput = document.getElementById('nameAInput') as HTMLInputElement;
+    const nameBInput = document.getElementById('nameBInput') as HTMLInputElement;
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function getSideKey(position: 'left' | 'right'): SideKey {
+      if (position === 'left') return state.swapped ? 'B' : 'A';
+      return state.swapped ? 'A' : 'B';
+    }
+
+    function render() {
+      const leftKey = getSideKey('left');
+      const rightKey = getSideKey('right');
+
+      leftName.textContent = leftKey === 'A' ? state.nameA : state.nameB;
+      rightName.textContent = rightKey === 'A' ? state.nameA : state.nameB;
+      leftScore.textContent = String(leftKey === 'A' ? state.scoreA : state.scoreB);
+      rightScore.textContent = String(rightKey === 'A' ? state.scoreA : state.scoreB);
+
+      leftServe.style.visibility = state.server === leftKey ? 'visible' : 'hidden';
+      rightServe.style.visibility = state.server === rightKey ? 'visible' : 'hidden';
+
+      const status = evaluateScoreStatus(state);
+      leftCard.classList.toggle('is-winner', status.winner === leftKey);
+      rightCard.classList.toggle('is-winner', status.winner === rightKey);
+
+      if (status.winner) {
+        const winName = status.winner === 'A' ? state.nameA : state.nameB;
+        statusBar.hidden = false;
+        statusBar.className = 'status-bar is-win';
+        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+      } else if (status.isDeuce) {
+        statusBar.hidden = false;
+        statusBar.className = 'status-bar is-deuce';
+        statusText.textContent = `🔥 Deuce 刁時（${state.scoreA} : ${state.scoreB}）`;
+      } else {
+        statusBar.hidden = true;
+      }
+
+      presetBtns.forEach((b) => {
+        const active = b.dataset.preset === state.preset;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      nameAInput.value = state.nameA;
+      nameBInput.value = state.nameB;
+      save();
+    }
+
+    leftPlus.addEventListener('click', () => {
+      state = addScore(state, getSideKey('left'), 1);
+      render();
+    });
+    rightPlus.addEventListener('click', () => {
+      state = addScore(state, getSideKey('right'), 1);
+      render();
+    });
+    leftMinus.addEventListener('click', () => {
+      state = addScore(state, getSideKey('left'), -1);
+      render();
+    });
+    rightMinus.addEventListener('click', () => {
+      state = addScore(state, getSideKey('right'), -1);
+      render();
+    });
+
+    swapBtn.addEventListener('click', () => {
+      state.swapped = !state.swapped;
+      render();
+    });
+    serveBtn.addEventListener('click', () => {
+      state.server = state.server === 'A' ? 'B' : 'A';
+      render();
+    });
+    resetBtn.addEventListener('click', () => {
+      state.scoreA = 0;
+      state.scoreB = 0;
+      state.server = 'A';
+      render();
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.preset = (btn.dataset.preset as ScorePreset) || 'badminton-21';
+        render();
+      });
+    });
+
+    nameAInput.addEventListener('input', () => {
+      state.nameA = nameAInput.value || '主場 A';
+      save();
+      leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
+      rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
+    });
+    nameBInput.addEventListener('input', () => {
+      state.nameB = nameBInput.value || '客場 B';
+      save();
+      leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
+      rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
+    });
+
+    render();
+  </script>
+</ToolLayout>
+
+<style>
+  .status-bar {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .status-bar.is-win {
+    background: var(--ok-bg);
+    border: 1.5px solid var(--ok-border);
+    color: var(--ok-text);
+  }
+
+  .status-bar.is-deuce {
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn-border);
+    color: var(--warn-text);
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .side-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .side-card.is-winner {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+  }
+
+  .side-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .serve-dot {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .minus-btn {
+    appearance: none;
+    min-width: 44px;
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .side-name {
+    text-align: center;
+    font-size: 0.96rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .score-tap {
+    appearance: none;
+    width: 100%;
+    min-height: 150px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .score-tap:active {
+    transform: scale(0.97);
+    background: var(--accent-soft);
+  }
+
+  .score-tap span {
+    font-size: 3.6rem;
+    line-height: 1;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-tap small {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .action-row .btn {
+    padding: 8px 6px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+</style>
