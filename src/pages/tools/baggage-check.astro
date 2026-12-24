@@ -1,0 +1,162 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
+---
+
+<ToolLayout
+  toolId="baggage-check"
+  extraNote="規則及限制僅供日常參考，請以航空公司最新公布為準"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="bcPanel" aria-live="polite">
+    <div class="result-hero-label" id="bcStatus">檢查結果</div>
+    <div class="result-hero-value" id="bcHero">✅ 符合限制</div>
+    <p class="result-hero-sub" id="bcSub">三邊總和 111 cm（上限 115 cm）</p>
+    <ul id="bcIssues" class="bc-issues" hidden></ul>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="bcPreset">常見航空公司／行李預設</label>
+      <select id="bcPreset">
+        {BAGGAGE_PRESETS.map((p) => (
+          <option value={p.id}>{p.label}</option>
+        ))}
+        <option value="custom">自訂上限</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>行李喼尺寸：長 × 闊 × 高 (cm)</label>
+      <div class="field-row-3">
+        <input id="bcL" type="number" inputmode="decimal" min="0" step="any" value="54" placeholder="長" aria-label="行李長度 cm" />
+        <input id="bcW" type="number" inputmode="decimal" min="0" step="any" value="35" placeholder="闊" aria-label="行李闊度 cm" />
+        <input id="bcH" type="number" inputmode="decimal" min="0" step="any" value="22" placeholder="高" aria-label="行李高度 cm" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="bcWt">行李重量 (kg)</label>
+      <input id="bcWt" type="number" inputmode="decimal" min="0" step="any" value="6.5" placeholder="0" />
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="bcMaxSum">三邊和上限 (cm)</label>
+        <input id="bcMaxSum" type="number" inputmode="decimal" min="0" step="any" value="115" placeholder="115" />
+      </div>
+      <div class="field">
+        <label for="bcMaxWt">重量上限 (kg)</label>
+        <input id="bcMaxWt" type="number" inputmode="decimal" min="0" step="any" value="7" placeholder="7" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>單邊上限 (cm，留 0 代表不限單邊)</label>
+      <div class="field-row-3">
+        <input id="bcMaxL" type="number" inputmode="decimal" min="0" step="any" value="56" placeholder="長" aria-label="單邊長度上限 cm" />
+        <input id="bcMaxW" type="number" inputmode="decimal" min="0" step="any" value="36" placeholder="闊" aria-label="單邊闊度上限 cm" />
+        <input id="bcMaxH" type="number" inputmode="decimal" min="0" step="any" value="23" placeholder="高" aria-label="單邊高度上限 cm" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { BAGGAGE_PRESETS, checkBaggage } from '../../lib/calc-baggage-check';
+
+    const panel = document.getElementById('bcPanel')!;
+    const statusEl = document.getElementById('bcStatus')!;
+    const heroEl = document.getElementById('bcHero')!;
+    const subEl = document.getElementById('bcSub')!;
+    const issuesEl = document.getElementById('bcIssues')!;
+
+    const presetEl = document.getElementById('bcPreset') as HTMLSelectElement;
+    const lEl = document.getElementById('bcL') as HTMLInputElement;
+    const wEl = document.getElementById('bcW') as HTMLInputElement;
+    const hEl = document.getElementById('bcH') as HTMLInputElement;
+    const wtEl = document.getElementById('bcWt') as HTMLInputElement;
+    const maxSumEl = document.getElementById('bcMaxSum') as HTMLInputElement;
+    const maxWtEl = document.getElementById('bcMaxWt') as HTMLInputElement;
+    const maxLEl = document.getElementById('bcMaxL') as HTMLInputElement;
+    const maxWEl = document.getElementById('bcMaxW') as HTMLInputElement;
+    const maxHEl = document.getElementById('bcMaxH') as HTMLInputElement;
+
+    function update() {
+      const res = checkBaggage({
+        lengthCm: parseFloat(lEl.value),
+        widthCm: parseFloat(wEl.value),
+        heightCm: parseFloat(hEl.value),
+        weightKg: parseFloat(wtEl.value),
+        maxL: parseFloat(maxLEl.value) || 0,
+        maxW: parseFloat(maxWEl.value) || 0,
+        maxH: parseFloat(maxHEl.value) || 0,
+        maxSumCm: parseFloat(maxSumEl.value) || 0,
+        maxWeightKg: parseFloat(maxWtEl.value) || 0,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      issuesEl.innerHTML = '';
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '等待輸入';
+        heroEl.textContent = '請輸入尺寸或重量';
+        subEl.textContent = '填妥行李喼長闊高或重量後即時檢查';
+        issuesEl.hidden = true;
+        return;
+      }
+
+      if (res.passed) {
+        panel.classList.add('is-ok');
+        statusEl.textContent = '檢查結果';
+        heroEl.textContent = '✅ 符合限制';
+        subEl.textContent = `三邊總和 ${res.sumCm} cm（上限 ${maxSumEl.value || '不限'} cm）`;
+        issuesEl.hidden = true;
+      } else {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '注意超標';
+        heroEl.textContent = '⚠️ 超出限制';
+        subEl.textContent = `共有 ${res.issues.length} 項超標`;
+        res.issues.forEach((msg) => {
+          const li = document.createElement('li');
+          li.textContent = msg;
+          issuesEl.appendChild(li);
+        });
+        issuesEl.hidden = false;
+      }
+    }
+
+    presetEl.addEventListener('change', () => {
+      const preset = BAGGAGE_PRESETS.find((p) => p.id === presetEl.value);
+      if (preset) {
+        maxLEl.value = String(preset.maxL);
+        maxWEl.value = String(preset.maxW);
+        maxHEl.value = String(preset.maxH);
+        maxSumEl.value = String(preset.maxSumCm);
+        maxWtEl.value = String(preset.maxWeightKg);
+      }
+      update();
+    });
+
+    [lEl, wEl, hEl, wtEl, maxSumEl, maxWtEl, maxLEl, maxWEl, maxHEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .bc-issues {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 0.9rem;
+    color: var(--warn-text);
+    font-weight: 600;
+  }
+
+  .bc-issues li + li {
+    margin-top: 4px;
+  }
+</style>

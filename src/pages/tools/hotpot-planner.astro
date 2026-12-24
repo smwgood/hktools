@@ -1,0 +1,157 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="hotpot-planner">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label" id="hpLabel">建議肉類份量（折合 5.2 人份）</div>
+    <div class="result-hero-value" id="hpMeat">1,140 g</div>
+    <p class="result-hero-sub" id="hpMeatCatty">約 1.88 司馬斤</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">丸類／配料</span>
+        <span class="metric-value" id="hpSides">910 g</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">蔬菜／菇類</span>
+        <span class="metric-value" id="hpVeg">820 g</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label" id="hpStapleLabel">烏冬／即食麵</span>
+        <span class="metric-value" id="hpStaple">4 份</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">飲品</span>
+        <span class="metric-value" id="hpDrinks">3.0 L（9 罐）</span>
+      </div>
+    </div>
+    <button id="hpCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 12px;">
+      📋 一鍵複製採購清單
+    </button>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>聚會模式</label>
+      <div class="segmented" role="radiogroup" aria-label="聚會模式">
+        <button type="button" class="seg-btn active" data-hp-mode="hotpot" aria-pressed="true">
+          🍲 打邊爐
+        </button>
+        <button type="button" class="seg-btn" data-hp-mode="bbq" aria-pressed="false">
+          🔥 BBQ 燒烤
+        </button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hpAdults">成人人數</label>
+        <input id="hpAdults" type="number" inputmode="numeric" min="0" step="1" value="4" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="hpChildren">小童人數</label>
+        <input id="hpChildren" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hpHours">預計時長（小時）</label>
+        <input id="hpHours" type="number" inputmode="decimal" min="0.5" step="0.5" value="2.5" placeholder="2.5" />
+      </div>
+      <div class="field">
+        <label for="hpWeight">小童份量權重</label>
+        <input id="hpWeight" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.6" placeholder="0.6" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { calcHotpotPlan, buildPartyListText, type PartyMode } from '../../lib/calc-hotpot-planner';
+
+    const labelEl = document.getElementById('hpLabel')!;
+    const meatEl = document.getElementById('hpMeat')!;
+    const meatCattyEl = document.getElementById('hpMeatCatty')!;
+    const sidesEl = document.getElementById('hpSides')!;
+    const vegEl = document.getElementById('hpVeg')!;
+    const stapleLabelEl = document.getElementById('hpStapleLabel')!;
+    const stapleEl = document.getElementById('hpStaple')!;
+    const drinksEl = document.getElementById('hpDrinks')!;
+    const copyBtn = document.getElementById('hpCopyBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-hp-mode]');
+    const adultsEl = document.getElementById('hpAdults') as HTMLInputElement;
+    const childrenEl = document.getElementById('hpChildren') as HTMLInputElement;
+    const hoursEl = document.getElementById('hpHours') as HTMLInputElement;
+    const weightEl = document.getElementById('hpWeight') as HTMLInputElement;
+
+    let mode: PartyMode = 'hotpot';
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      const input = {
+        mode,
+        adults: parseInt(adultsEl.value, 10) || 0,
+        children: parseInt(childrenEl.value, 10) || 0,
+        childWeight: parseFloat(weightEl.value),
+        hours: parseFloat(hoursEl.value),
+      };
+      const res = calcHotpotPlan(input);
+
+      labelEl.textContent = `建議肉類份量（折合 ${res.effectivePeople} 人份）`;
+      meatEl.textContent = `${res.meatG.toLocaleString('en-HK')} g`;
+      meatCattyEl.textContent = `約 ${res.meatCatty} 司馬斤`;
+      sidesEl.textContent = `${res.ballsAndSidesG.toLocaleString('en-HK')} g`;
+      vegEl.textContent = `${res.vegAndMushroomsG.toLocaleString('en-HK')} g`;
+      stapleLabelEl.textContent = mode === 'bbq' ? '方包／法包份數' : '烏冬／即食麵';
+      stapleEl.textContent = `${res.noodlesOrBreadQty} 份`;
+      drinksEl.textContent = `${(res.drinksMl / 1000).toFixed(1)} L（${res.drinksCans330} 罐）`;
+
+      lastSummary = buildPartyListText(input, res);
+      copyBtn.disabled = res.effectivePeople <= 0;
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn.dataset.hpMode as PartyMode) || 'hotpot';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [adultsEl, childrenEl, hoursEl, weightEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製採購清單');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製採購清單');
+      }
+    });
+
+    update();
+  </script>
+</ToolLayout>

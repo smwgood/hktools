@@ -1,0 +1,203 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout toolId="paint-tile">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="ptPanel" aria-live="polite">
+    <div class="result-hero-label" id="ptLabel">預計油漆用量</div>
+    <div class="result-hero-value" id="ptHero">10 L</div>
+    <p class="result-hero-sub" id="ptSub">建議預備約 2 桶 5L 油漆</p>
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">淨面積</span>
+        <span class="metric-value" id="ptNet">50 m²</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">計埋損耗面積</span>
+        <span class="metric-value" id="ptWasteArea">55 m²</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>物料模式</label>
+      <div class="segmented" role="radiogroup" aria-label="裝修物料模式">
+        <button type="button" class="seg-btn active" data-pt-mode="paint" aria-pressed="true">
+          油漆
+        </button>
+        <button type="button" class="seg-btn" data-pt-mode="wallpaper" aria-pressed="false">
+          牆紙
+        </button>
+        <button type="button" class="seg-btn" data-pt-mode="tile" aria-pressed="false">
+          地磚
+        </button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="ptGross">總面積 (m²)</label>
+        <input id="ptGross" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="ptDeduct">扣除門窗面積 (m²)</label>
+        <input id="ptDeduct" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="ptWaste">損耗率 (%)</label>
+      <input id="ptWaste" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+    </div>
+
+    <!-- Paint options -->
+    <div id="paintOpts" class="field-row-2">
+      <div class="field">
+        <label for="ptCoats">塗刷層數</label>
+        <select id="ptCoats">
+          <option value="1">單層 (1 層)</option>
+          <option value="2" selected>雙層 (2 層)</option>
+          <option value="3">三層 (3 層)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ptCov">每公升可塗 (m²/L)</label>
+        <input id="ptCov" type="number" inputmode="decimal" min="0" step="any" value="11" placeholder="11" />
+      </div>
+    </div>
+
+    <!-- Wallpaper options -->
+    <div id="wallpaperOpts" class="field-row-2" hidden>
+      <div class="field">
+        <label for="wpWidth">每卷闊度 (m)</label>
+        <input id="wpWidth" type="number" inputmode="decimal" min="0" step="any" value="0.53" placeholder="0.53" />
+      </div>
+      <div class="field">
+        <label for="wpLength">每卷長度 (m)</label>
+        <input id="wpLength" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      </div>
+    </div>
+
+    <!-- Tile options -->
+    <div id="tileOpts" class="field-row-3" hidden>
+      <div class="field">
+        <label for="tileL">磚長 (cm)</label>
+        <input id="tileL" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+      </div>
+      <div class="field">
+        <label for="tileW">磚闊 (cm)</label>
+        <input id="tileW" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+      </div>
+      <div class="field">
+        <label for="tileBox">每盒塊數</label>
+        <input id="tileBox" type="number" inputmode="numeric" min="1" step="1" value="4" placeholder="4" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      calcPaint,
+      calcWallpaper,
+      calcTile,
+      type MaterialMode,
+    } from '../../lib/calc-paint-tile';
+
+    const labelEl = document.getElementById('ptLabel')!;
+    const heroEl = document.getElementById('ptHero')!;
+    const subEl = document.getElementById('ptSub')!;
+    const netEl = document.getElementById('ptNet')!;
+    const wasteAreaEl = document.getElementById('ptWasteArea')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pt-mode]');
+    const paintOpts = document.getElementById('paintOpts')!;
+    const wallpaperOpts = document.getElementById('wallpaperOpts')!;
+    const tileOpts = document.getElementById('tileOpts')!;
+
+    const grossEl = document.getElementById('ptGross') as HTMLInputElement;
+    const deductEl = document.getElementById('ptDeduct') as HTMLInputElement;
+    const wasteEl = document.getElementById('ptWaste') as HTMLInputElement;
+    const coatsEl = document.getElementById('ptCoats') as HTMLSelectElement;
+    const covEl = document.getElementById('ptCov') as HTMLInputElement;
+    const wpWEl = document.getElementById('wpWidth') as HTMLInputElement;
+    const wpLEl = document.getElementById('wpLength') as HTMLInputElement;
+    const tileLEl = document.getElementById('tileL') as HTMLInputElement;
+    const tileWEl = document.getElementById('tileW') as HTMLInputElement;
+    const tileBoxEl = document.getElementById('tileBox') as HTMLInputElement;
+
+    let mode: MaterialMode = 'paint';
+
+    function update() {
+      const base = {
+        grossAreaSqm: parseFloat(grossEl.value),
+        deductAreaSqm: parseFloat(deductEl.value),
+        wastePercent: parseFloat(wasteEl.value),
+      };
+
+      if (mode === 'paint') {
+        const res = calcPaint({
+          ...base,
+          coats: parseInt(coatsEl.value, 10),
+          coverageSqmPerL: parseFloat(covEl.value),
+        });
+        labelEl.textContent = '預計油漆用量';
+        heroEl.textContent = `${res.litersRecommended} L`;
+        subEl.textContent =
+          res.buckets5L > 0
+            ? `約需 ${res.litersExact} L（建議預備約 ${res.buckets5L} 桶 5L 油漆）`
+            : '請輸入大於 0 嘅施工面積';
+        netEl.textContent = `${res.netSqm} m²`;
+        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+      } else if (mode === 'wallpaper') {
+        const res = calcWallpaper({
+          ...base,
+          rollWidthM: parseFloat(wpWEl.value),
+          rollLengthM: parseFloat(wpLEl.value),
+        });
+        labelEl.textContent = '預計牆紙卷數';
+        heroEl.textContent = `${res.rollsNeeded} 卷`;
+        subEl.textContent = `每卷面積約 ${res.rollAreaSqm} m²（已無條件進位）`;
+        netEl.textContent = `${res.netSqm} m²`;
+        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+      } else {
+        const res = calcTile({
+          ...base,
+          tileLengthCm: parseFloat(tileLEl.value),
+          tileWidthCm: parseFloat(tileWEl.value),
+          tilesPerBox: parseInt(tileBoxEl.value, 10),
+        });
+        labelEl.textContent = '預計地磚用量';
+        heroEl.textContent = `${res.tilesNeeded} 塊`;
+        subEl.textContent = `約需 ${res.boxesNeeded} 盒（每塊面積 ${res.singleTileSqm} m²）`;
+        netEl.textContent = `${res.netSqm} m²`;
+        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+      }
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn.dataset.ptMode as MaterialMode) || 'paint';
+        paintOpts.hidden = mode !== 'paint';
+        wallpaperOpts.hidden = mode !== 'wallpaper';
+        tileOpts.hidden = mode !== 'tile';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [grossEl, deductEl, wasteEl, coatsEl, covEl, wpWEl, wpLEl, tileLEl, tileWEl, tileBoxEl].forEach(
+      (el) => {
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      }
+    );
+
+    update();
+  </script>
+</ToolLayout>
