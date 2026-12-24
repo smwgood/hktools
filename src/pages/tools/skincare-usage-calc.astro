@@ -1,0 +1,110 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { SKINCARE_PRESETS } from '../../lib/calc-skincare-usage';
+---
+
+<ToolLayout
+  toolId="skincare-usage-calc"
+  extraNote="用量與可用日數僅供日常參考，實際視乎個人膚質、產品包裝殘留及使用習慣"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" aria-live="polite">
+    <div class="result-hero-label">預計可用天數</div>
+    <div class="result-hero-value" id="suDays">30日</div>
+    <p class="result-hero-sub" id="suSub">約4.3星期/1個月</p>
+    <div class="result-metrics">
+      <div class="metric"><span class="metric-label">預計補貨日</span><span class="metric-value" id="suRestock">—</span></div>
+      <div class="metric"><span class="metric-label">每次使用成本</span><span class="metric-value" id="suCostUse">$10.00</span></div>
+    </div>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label>常見每次用量參考快選</label>
+      <div class="chip-row">
+        {SKINCARE_PRESETS.map((p, idx) => (
+          <button type="button" class={`chip ${idx === 0 ? 'active' : ''}`} data-su-amt={p.amount}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="suVol">總容量(ml/g)</label>
+        <input id="suVol" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="30" />
+      </div>
+      <div class="field">
+        <label for="suPrice">產品總價(HKD，可選)</label>
+        <input id="suPrice" type="number" inputmode="decimal" min="0" step="any" value="600" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="suAmt">每次用量(ml/g)</label>
+        <input id="suAmt" type="number" inputmode="decimal" min="0" step="any" value="0.5" placeholder="0.5" />
+      </div>
+      <div class="field">
+        <label for="suPerDay">每日使用次數</label>
+        <input id="suPerDay" type="number" inputmode="decimal" min="0" step="1" value="2" placeholder="2" />
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { calcSkincareUsage, getTodayIsoLocal } from '../../lib/calc-skincare-usage';
+
+    const daysEl = document.getElementById('suDays')!;
+    const subEl = document.getElementById('suSub')!;
+    const restockEl = document.getElementById('suRestock')!;
+    const costUseEl = document.getElementById('suCostUse')!;
+
+    const volEl = document.getElementById('suVol') as HTMLInputElement;
+    const priceEl = document.getElementById('suPrice') as HTMLInputElement;
+    const amtEl = document.getElementById('suAmt') as HTMLInputElement;
+    const perDayEl = document.getElementById('suPerDay') as HTMLInputElement;
+    const chips = document.querySelectorAll<HTMLButtonElement>('[data-su-amt]');
+
+    const today = getTodayIsoLocal();
+
+    function update() {
+      const res = calcSkincareUsage({
+        totalVolume: parseFloat(volEl.value),
+        totalPrice: parseFloat(priceEl.value),
+        amountPerUse: parseFloat(amtEl.value),
+        usesPerDay: parseFloat(perDayEl.value),
+        startDateIso: today,
+      });
+
+      if (!res.valid) {
+        daysEl.textContent = '—';
+        subEl.textContent = '請輸入大於0嘅容量、用量及每日次數';
+        restockEl.textContent = '—';
+        costUseEl.textContent = '—';
+        return;
+      }
+
+      daysEl.textContent = `${res.daysAvailable}日`;
+      subEl.textContent = `約${res.weeksApprox}星期/${res.monthsApprox}個月`;
+      restockEl.textContent = res.restockDateIso || '—';
+      costUseEl.textContent = res.costPerUse > 0 ? `$${res.costPerUse.toFixed(2)}` : '—';
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        amtEl.value = chip.dataset.suAmt || '0.5';
+        chips.forEach((c) => c.classList.toggle('active', c === chip));
+        update();
+      });
+    });
+
+    [volEl, priceEl, amtEl, perDayEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>

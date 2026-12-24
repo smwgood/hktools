@@ -1,0 +1,277 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { PAO_PRESETS } from '../../lib/calc-pao-expiry';
+---
+
+<ToolLayout toolId="pao-expiry-calc">
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="paoPanel" aria-live="polite">
+    <div class="result-hero-label" id="paoStatus">建議到期日</div>
+    <div class="result-hero-value" id="paoHero">—</div>
+    <p class="result-hero-sub" id="paoSub">選擇開封日期同PAO月數即時計算</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="paoName">產品名稱(可選)</label>
+      <input id="paoName" type="text" placeholder="例:保濕精華/防曬乳" />
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="paoOpened">開封日期</label>
+        <input id="paoOpened" type="date" />
+      </div>
+      <div class="field">
+        <label for="paoMonths">PAO期限(月)</label>
+        <input id="paoMonths" type="number" inputmode="numeric" min="1" step="1" value="12" placeholder="12" />
+      </div>
+    </div>
+
+    <div class="chip-row" aria-label="PAO期限快選">
+      {PAO_PRESETS.map((m) => (
+        <button type="button" class={`chip ${m === 12 ? 'active' : ''}`} data-pao={m}>
+          {m}M
+        </button>
+      ))}
+    </div>
+
+    <button id="paoSaveBtn" type="button" class="btn btn-primary btn-block">＋儲存到我的清單</button>
+  </section>
+
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="pao-heading">已開封產品清單(LocalStorage本地儲存)</h2>
+    <ul id="paoList" class="pao-list"></ul>
+  </section>
+
+  <script>
+    import { calcPaoExpiry, getTodayIsoLocal, type PaoItem } from '../../lib/calc-pao-expiry';
+
+    const STORE_KEY = 'hktools:pao-expiry';
+    const today = getTodayIsoLocal();
+
+    const panel = document.getElementById('paoPanel')!;
+    const statusEl = document.getElementById('paoStatus')!;
+    const heroEl = document.getElementById('paoHero')!;
+    const subEl = document.getElementById('paoSub')!;
+
+    const nameEl = document.getElementById('paoName') as HTMLInputElement;
+    const openedEl = document.getElementById('paoOpened') as HTMLInputElement;
+    const monthsEl = document.getElementById('paoMonths') as HTMLInputElement;
+    const saveBtn = document.getElementById('paoSaveBtn')!;
+    const listEl = document.getElementById('paoList')!;
+    const chips = document.querySelectorAll<HTMLButtonElement>('[data-pao]');
+
+    openedEl.value = today;
+
+    let items: PaoItem[] = [];
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        items = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        items = [];
+      }
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(items));
+      } catch {}
+    }
+
+    function renderList() {
+      listEl.innerHTML = '';
+      if (items.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'pao-empty';
+        li.textContent = '暫未有已儲存產品';
+        listEl.appendChild(li);
+        return;
+      }
+
+      items.forEach((item) => {
+        const res = calcPaoExpiry(item.openedDate, item.paoMonths, today);
+        const li = document.createElement('li');
+        li.className =
+          res.state === 'expired'
+            ? 'pao-row is-expired'
+            : res.state === 'soon'
+              ? 'pao-row is-soon'
+              : 'pao-row';
+
+        const top = document.createElement('div');
+        top.className = 'pao-row-top';
+        const title = document.createElement('strong');
+        title.textContent = item.name;
+        const badge = document.createElement('span');
+        badge.className =
+          res.state === 'expired'
+            ? 'pao-badge is-expired'
+            : res.state === 'soon'
+              ? 'pao-badge is-soon'
+              : 'pao-badge';
+        badge.textContent = res.statusLabel;
+        top.appendChild(title);
+        top.appendChild(badge);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'pao-row-bottom';
+        const meta = document.createElement('span');
+        meta.textContent = `開封:${item.openedDate}·${item.paoMonths}M·到期:${res.expiryIso}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'pao-del';
+        del.textContent = '刪除';
+        del.addEventListener('click', () => {
+          items = items.filter((x) => x.id !== item.id);
+          save();
+          renderList();
+        });
+        bottom.appendChild(meta);
+        bottom.appendChild(del);
+
+        li.appendChild(top);
+        li.appendChild(bottom);
+        listEl.appendChild(li);
+      });
+    }
+
+    function update() {
+      const res = calcPaoExpiry(openedEl.value, parseInt(monthsEl.value, 10), today);
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        statusEl.textContent = '等待輸入';
+        heroEl.textContent = '—';
+        subEl.textContent = res.statusLabel;
+        return;
+      }
+
+      if (res.state === 'expired') panel.classList.add('is-warn');
+      else if (res.state === 'soon') panel.classList.add('is-warn');
+      else panel.classList.add('is-ok');
+
+      statusEl.textContent = `建議到期日·${res.statusLabel}`;
+      heroEl.textContent = res.expiryIso;
+      subEl.textContent = `已開封${Math.max(0, res.daysElapsed)}日·剩餘${res.daysRemaining}日`;
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        monthsEl.value = chip.dataset.pao || '12';
+        chips.forEach((c) => c.classList.toggle('active', c === chip));
+        update();
+      });
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const months = parseInt(monthsEl.value, 10);
+      if (!openedEl.value || !Number.isFinite(months) || months <= 0) return;
+      items.unshift({
+        id: String(Date.now()),
+        name: nameEl.value.trim() || `護膚品(${months}M)`,
+        openedDate: openedEl.value,
+        paoMonths: months,
+      });
+      nameEl.value = '';
+      save();
+      renderList();
+    });
+
+    [openedEl, monthsEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    load();
+    renderList();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .pao-heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .pao-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pao-empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    padding: 10px 0;
+  }
+
+  .pao-row {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pao-row.is-expired,
+  .pao-row.is-soon {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+  }
+
+  .pao-row-top,
+  .pao-row-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pao-row-bottom span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .pao-badge {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    white-space: nowrap;
+  }
+
+  .pao-badge.is-expired,
+  .pao-badge.is-soon {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .pao-del {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 6px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+</style>
