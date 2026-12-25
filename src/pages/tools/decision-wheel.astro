@@ -49,7 +49,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     <p class="result-hero-sub" id="dwResultMeta">按下「開始轉盤」抽出結果</p>
     <div class="dw-result-actions">
       <button id="dwCopyBtn" type="button" class="btn btn-primary" disabled>複製結果</button>
-      <button id="dwShareBtn" type="button" class="btn" disabled hidden>分享結果</button>
+      <button id="dwShareBtn" type="button" class="btn" disabled>分享結果</button>
     </div>
     <button id="dwRemoveBtn" type="button" class="btn btn-block" style="margin-top: 8px;" disabled>
       移除中獎者再抽
@@ -142,6 +142,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       parseWheelInput,
       pickWeightedIndex,
       removeEntryAt,
+      resolvePresetOnManualListEdit,
       shouldSwitchPreset,
       shuffleLines,
       WHEEL_PRESETS,
@@ -192,6 +193,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
     let currentPreset: WheelPreset = WHEEL_PRESETS[0];
     let baselineText = currentPreset.items.join('\n');
+    let titleManuallyEdited = false;
     let currentRotationDeg = 0;
     let isSpinning = false;
     let currentEntries: WheelEntry[] = [];
@@ -203,7 +205,6 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     let history: Array<{ num: number; title: string; winner: string }> = [];
 
     const canWebShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-    if (canWebShare) shareBtn.hidden = false;
 
     function showToast(msg: string) {
       toast.textContent = msg;
@@ -317,8 +318,20 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       restoreBtn.disabled = disabled;
       resetAllBtn.disabled = disabled;
       presetBtns.forEach((b) => (b.disabled = disabled));
-      removeBtn.disabled = disabled || lastWinnerIndex === null || currentEntries.length <= 2;
+      removeBtn.disabled = disabled || lastWinnerIndex === null || currentEntries.length < 1;
       clearHistBtn.disabled = disabled || history.length === 0;
+    }
+
+    function invalidateResult(message = '名單已更新，請再轉一次。') {
+      lastWinnerIndex = null;
+      lastWinnerName = '';
+      lastShareText = '';
+      resultLabelEl.textContent = '轉盤結果';
+      winnerEl.textContent = '—';
+      resultMetaEl.textContent = message;
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+      removeBtn.disabled = true;
     }
 
     function renderHistory() {
@@ -415,7 +428,15 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
       drawWheelSvg(currentSlices);
       renderProbTable(currentEntries);
-      removeBtn.disabled = isSpinning || lastWinnerIndex === null || currentEntries.length <= 2;
+      removeBtn.disabled = isSpinning || lastWinnerIndex === null;
+    }
+
+    function updateActivePresetButton(presetId: WheelPreset['id']) {
+      presetBtns.forEach((b) => {
+        const active = b.dataset.preset === presetId;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
     }
 
     function loadPreset(preset: WheelPreset, force = false) {
@@ -424,18 +445,12 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
         return;
       }
       currentPreset = preset;
+      titleManuallyEdited = false;
       const nextText = preset.items.join('\n');
       textarea.value = nextText;
       baselineText = nextText;
       titleInput.value = preset.title;
-      lastWinnerIndex = null;
-      lastWinnerName = '';
-      lastShareText = '';
-      copyBtn.disabled = true;
-      shareBtn.disabled = true;
-      removeBtn.disabled = true;
-      winnerEl.textContent = '—';
-      resultMetaEl.textContent = '按下「開始轉盤」抽出結果';
+      invalidateResult('按下「開始轉盤」抽出結果');
 
       if (preset.exampleHint) {
         presetHintEl.textContent = preset.exampleHint;
@@ -444,12 +459,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
         presetHintEl.hidden = true;
       }
 
-      presetBtns.forEach((b) => {
-        const active = b.dataset.preset === preset.id;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-
+      updateActivePresetButton(preset.id);
       syncFromTextarea();
     }
 
@@ -466,7 +476,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       winnerEl.textContent = `${prefix}${winnerEntry.name}`;
       resultMetaEl.textContent =
         currentEntries.length <= 2
-          ? '如移除中獎者只剩1項，將唔可以再抽'
+          ? '如移除中獎者只剩1項，將唔會自動再轉'
           : `共${currentEntries.length}個選項`;
 
       lastShareText = buildWheelShareText(labelTitle, winnerEntry.name, drawNum, currentPreset.isRaffle);
@@ -478,7 +488,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       setControlsDisabled(false);
     }
 
-    spinBtn.addEventListener('click', () => {
+    function startSpin() {
       if (isSpinning) return;
       const parsed = parseWheelInput(textarea.value);
       if (!parsed.canSpin) {
@@ -494,6 +504,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
       isSpinning = true;
       lastWinnerIndex = null;
+      lastShareText = '';
       copyBtn.disabled = true;
       shareBtn.disabled = true;
       setControlsDisabled(true);
@@ -510,13 +521,17 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
         return;
       }
 
-      rotorEl.style.transition = 'transform 4.8s cubic-bezier(0.15, 0.85, 0.2, 1)';
+      rotorEl.style.transition = 'transform 4.5s cubic-bezier(0.15, 0.85, 0.2, 1)';
       currentRotationDeg = targetDeg;
       rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
 
       window.setTimeout(() => {
         finishSpin(winIdx, nextDrawNum);
-      }, 4900);
+      }, 4550);
+    }
+
+    spinBtn.addEventListener('click', () => {
+      startSpin();
     });
 
     removeBtn.addEventListener('click', () => {
@@ -524,13 +539,22 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       const removedName = currentEntries[lastWinnerIndex]?.name ?? '';
       textarea.value = removeEntryAt(currentEntries, lastWinnerIndex);
       lastWinnerIndex = null;
+      lastShareText = '';
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+      removeBtn.disabled = true;
       syncFromTextarea();
+
       if (currentEntries.length < 2) {
-        resultMetaEl.textContent = `已移除「${removedName}」，剩低少於2項未能再抽`;
-      } else {
-        resultMetaEl.textContent = `已移除「${removedName}」，目前剩${currentEntries.length}項`;
+        winnerEl.textContent = '—';
+        resultLabelEl.textContent = '轉盤結果';
+        resultMetaEl.textContent = `已移除「${removedName}」，剩低少於2個選項，未能再轉。`;
+        showToast(`已移除${removedName}，選項不足`);
+        return;
       }
-      showToast(`已移除${removedName}`);
+
+      showToast(`已移除${removedName}，自動再轉`);
+      startSpin();
     });
 
     presetBtns.forEach((btn) => {
@@ -540,21 +564,39 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       });
     });
 
+    titleInput.addEventListener('input', () => {
+      titleManuallyEdited = true;
+      invalidateResult('標題已更新，請再轉一次。');
+    });
+
     textarea.addEventListener('input', () => {
-      lastWinnerIndex = null;
+      const resolved = resolvePresetOnManualListEdit(
+        currentPreset.id,
+        titleInput.value,
+        currentPreset.title,
+        titleManuallyEdited
+      );
+      if (resolved.switchedToCustom) {
+        const customPreset = WHEEL_PRESETS.find((p) => p.id === 'custom')!;
+        currentPreset = customPreset;
+        titleInput.value = resolved.nextTitle;
+        presetHintEl.hidden = true;
+        updateActivePresetButton('custom');
+      }
+      invalidateResult('名單已更新，請再轉一次。');
       syncFromTextarea();
     });
 
     shuffleBtn.addEventListener('click', () => {
       textarea.value = shuffleLines(textarea.value);
-      lastWinnerIndex = null;
+      invalidateResult('名單已打亂，請再轉一次。');
       syncFromTextarea();
       showToast('已打亂名單');
     });
 
     clearBtn.addEventListener('click', () => {
       textarea.value = '';
-      lastWinnerIndex = null;
+      invalidateResult('名單已清空，請先輸入最少2個選項。');
       syncFromTextarea();
     });
 

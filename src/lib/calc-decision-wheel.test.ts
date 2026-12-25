@@ -8,7 +8,9 @@ import {
   parseWheelInput,
   pickWeightedIndex,
   removeEntryAt,
+  resolvePresetOnManualListEdit,
   shouldSwitchPreset,
+  WHEEL_PRESETS,
 } from './calc-decision-wheel';
 
 describe('calc-decision-wheel', () => {
@@ -116,5 +118,46 @@ describe('calc-decision-wheel', () => {
 
     const foodShare = buildWheelShareText('今日食咩好？', '米線', 1, false);
     expect(foodShare).toBe('今日食咩好？轉盤結果：米線');
+  });
+
+  it('11. 重複名稱只移除抽中嗰一個名額', () => {
+    const parsed = parseWheelInput('阿明\n阿強\n阿明');
+    const nextText = removeEntryAt(parsed.entries, 0);
+    expect(nextText).toBe('阿強\n阿明');
+    expect(parseWheelInput(nextText).entries.length).toBe(2);
+  });
+
+  it('12. 手動改預設名單時自動轉為自訂名單；不覆寫用戶自訂標題', () => {
+    expect(resolvePresetOnManualListEdit('food', '今日食咩好？', '今日食咩好？', false)).toEqual({
+      nextPresetId: 'custom',
+      nextTitle: '自訂名單',
+      switchedToCustom: true,
+    });
+    expect(resolvePresetOnManualListEdit('food', '公司尾牙抽獎', '今日食咩好？', true)).toEqual({
+      nextPresetId: 'custom',
+      nextTitle: '公司尾牙抽獎',
+      switchedToCustom: true,
+    });
+    expect(resolvePresetOnManualListEdit('raffle', '抽獎結果', '抽獎結果', false)).toEqual({
+      nextPresetId: 'raffle',
+      nextTitle: '抽獎結果',
+      switchedToCustom: false,
+    });
+  });
+
+  it('13. 食物預設準確等於指定十項與次序', () => {
+    const food = WHEEL_PRESETS.find((p) => p.id === 'food');
+    expect(food?.items).toEqual([
+      '茶餐廳',
+      '兩餸飯',
+      '米線',
+      '壽司',
+      '漢堡',
+      '薄餅',
+      '韓國菜',
+      '泰國菜',
+      '打邊爐',
+      '自己煮',
+    ]);
   });
 });

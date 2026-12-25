@@ -316,3 +316,18 @@ export function buildWheelShareText(
   }
   return `${presetTitle}轉盤結果：${winnerName}`;
 }
+
+export function resolvePresetOnManualListEdit(
+  currentPresetId: WheelPreset['id'],
+  currentTitle: string,
+  defaultPresetTitle: string,
+  titleManuallyEdited: boolean
+): { nextPresetId: WheelPreset['id']; nextTitle: string; switchedToCustom: boolean } {
+  if (currentPresetId === 'custom' || currentPresetId === 'raffle') {
+    return { nextPresetId: currentPresetId, nextTitle: currentTitle, switchedToCustom: false };
+  }
+  if (titleManuallyEdited && currentTitle.trim() !== '' && currentTitle.trim() !== defaultPresetTitle) {
+    return { nextPresetId: 'custom', nextTitle: currentTitle, switchedToCustom: true };
+  }
+  return { nextPresetId: 'custom', nextTitle: '自訂名單', switchedToCustom: true };
+}
