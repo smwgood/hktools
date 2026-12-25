@@ -3,8 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="私隱及資料來源 | 852kit"
-  description="852kit私隱及資料來源說明：純瀏覽器前端運算、LocalStorage本地儲存及零檔案上傳。"
+  title="私隱政策與免責聲明 | 852kit"
+  description="852kit私隱政策與免責聲明：本地運算、localStorage儲存、無第三方追蹤及工具參考原則。"
   containerClass="tool-container"
 >
   <nav class="tool-nav" aria-label="頁面導航">
@@ -12,37 +12,72 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   </nav>
 
   <header class="privacy-header">
-    <h1>私隱及資料來源</h1>
-    <p>最後更新：2026年12月</p>
+    <h1>私隱政策與免責聲明</h1>
+    <p>852kit是一個為香港人而設的日常小工具及計數機網站，毋須註冊或開立戶口。</p>
   </header>
 
   <section class="card privacy-card">
-    <h2>1.純瀏覽器前端運算</h2>
+    <h2>【你輸入的資料】</h2>
     <p>
-      852kit所有計數機與日常小工具均於你嘅瀏覽器本地執行。你輸入嘅數值、文字、電話號碼、名單或記帳項目不會上傳至伺服器，亦無任何檔案上傳功能。
+      你在各工具內填寫的內容(例如金額、人數、尺寸、電話號碼或文字)，只會於你的裝置瀏覽器內本地運算及處理，不會傳送至我們的伺服器，亦不會儲存於任何雲端資料庫。
+    </p>
+    <p>
+      請勿於工具內輸入身份證號碼、銀行戶口或密碼等敏感個人資料，本站工具並不需要此類資料。
     </p>
   </section>
 
   <section class="card privacy-card">
-    <h2>2.LocalStorage本地儲存</h2>
+    <h2>【最近用過、收藏與外觀設定】</h2>
     <p>
-      為方便下次使用，部分功能(例如主題切換、我的收藏、最近使用、計分板、家電保養清單、外遊使費及自訂匯率)只會儲存於你裝置嘅瀏覽器<code>LocalStorage</code>。你可以隨時透過瀏覽器「清除網站資料」刪除所有紀錄。
+      「最近用過」、收藏清單及深淺色主題設定，只會儲存於你目前使用的瀏覽器本地空間(localStorage)，不會上傳至伺服器，方便你下次快速取用。你可以隨時透過瀏覽器設定清除網站資料，清除後相關紀錄與設定將會一併重設。
     </p>
   </section>
 
   <section class="card privacy-card">
-    <h2>3.網站統計與外部連結</h2>
+    <h2>【流量統計與Cookie】</h2>
     <p>
-      本站目前未有載入GA4或第三方追蹤程式碼。日後若啟用匿名流量統計(如GA4)，只會統計頁面瀏覽與匿名操作事件，絕不會傳送任何用戶輸入值，亦不會記錄<code>wa.me</code>外連連結所包含嘅電話號碼或訊息內容。
+      本站目前未有安裝Google Analytics(GA4)或其他第三方追蹤程式碼，不會透過cookie收集你的個人瀏覽紀錄。
+    </p>
+    <p>
+      網站託管服務供應商可能會按一般運作需要，記錄IP位址、瀏覽器類型及存取時間等基本伺服器日誌。
     </p>
   </section>
 
   <section class="card privacy-card">
-    <h2>4.資料來源與參考聲明</h2>
+    <h2>【聯盟連結(Affiliate)】</h2>
     <p>
-      本站部分工具內置預設參考值(例如集運除數公式、航空公司行李尺寸、參考電價、酒店稅率及外幣預設匯率)，均只供日常參考並支援手動修改，並非即時報價或官方最新收費。
+      本站部分頁面可能包含聯盟連結。你經由該等連結購買產品或服務，商戶可能會向本站支付佣金，不會令你支付額外費用。
     </p>
-    <p>工具結果僅供日常參考，實際內容以你輸入及即時處理為準。</p>
+    <p>
+      聯盟佣金不會影響工具的運算結果與格價排序；例如超市單位格價的平貴比較，純粹按你輸入的價格與優惠計算。任何付費推廣內容均會清楚標明。
+    </p>
+  </section>
+
+  <section class="card privacy-card">
+    <h2>【資料來源與工具原則】</h2>
+    <p>
+      本站專注於長期穩定的日常工具(evergreen)，大部分工具均按你輸入的數值及通用公式或香港日常習慣即時處理，不依賴會隨政策或收費表變動的外部資料。
+    </p>
+    <p>
+      部分工具(如集運體積重、行李尺寸重量、家電耗電抄錶、酒店連稅服務費及匯率計數機)內的預設數值只供參考，並非即時官方報價或收費標準，你可隨時按實際情況自行修改。
+    </p>
+  </section>
+
+  <section class="card privacy-card">
+    <h2>【準確性與免責聲明】</h2>
+    <p>
+      本站工具結果僅供日常參考，可能因四捨五入、包裝尺寸差異或輸入誤差而與實際情況有所不同。涉及實際交易、搬運或合約安排，請以相關商戶或現場實況為準。
+    </p>
+    <p>
+      本站不提供醫療診斷、法律、稅務、投資或保險意見，亦不能取代專業人士判斷。
+    </p>
+  </section>
+
+  <section class="card privacy-card">
+    <h2>【發現錯誤？】</h2>
+    <p>
+      如發現任何工具運算有誤、文字問題或功能異常，歡迎電郵[請於正式發布前填入聯絡電郵]告知，列明工具名稱、你的輸入內容及預期結果，我們會盡快核實修正。
+    </p>
   </section>
 </BaseLayout>
 
@@ -66,12 +101,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     margin-bottom: 14px;
   }
   .privacy-header h1 {
-    margin: 0 0 4px;
+    margin: 0 0 6px;
     font-size: 1.45rem;
+    line-height: 1.3;
   }
   .privacy-header p {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: 0.94rem;
+    line-height: 1.6;
     color: var(--text-muted);
   }
   .privacy-card {
@@ -80,12 +117,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .privacy-card h2 {
     margin: 0 0 8px;
     font-size: 1.02rem;
+    line-height: 1.35;
   }
   .privacy-card p {
     margin: 0 0 8px;
     font-size: 0.94rem;
     line-height: 1.65;
     color: var(--text);
+    overflow-wrap: anywhere;
   }
   .privacy-card p:last-child {
     margin-bottom: 0;
