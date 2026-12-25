@@ -477,8 +477,65 @@ export function buildCalendarConversion(
   };
 }
 
+export interface NextOccurrenceDisplay {
+  heading: string;
+  value: string;
+  copyLine: string;
+  note: string | null;
+  isSameAsSelected: boolean;
+  isToday: boolean;
+}
+
+export function formatNextOccurrenceDisplay(
+  data: CalendarConversion
+): NextOccurrenceDisplay | null {
+  const nxt = data.nextOccurrence;
+  if (!nxt) return null;
+
+  const monthDayLabel = `${data.lunarMonthName}${data.lunarDayName}`;
+  const heading = `下一次${monthDayLabel}`;
+  const nextIso = formatSolarIso(nxt.solar);
+  const isSameAsSelected = nextIso === data.solarIso;
+
+  if (nxt.isToday) {
+    return {
+      heading,
+      value: `今日就係${monthDayLabel}`,
+      copyLine: `今日就係${monthDayLabel}`,
+      note: nxt.note,
+      isSameAsSelected,
+      isToday: true,
+    };
+  }
+
+  if (isSameAsSelected) {
+    return {
+      heading,
+      value: `就係上面呢日，距今日仲有${nxt.daysUntil}日`,
+      copyLine: `下一次${monthDayLabel}就係呢日，距今日仲有${nxt.daysUntil}日`,
+      note: nxt.note,
+      isSameAsSelected: true,
+      isToday: false,
+    };
+  }
+
+  const nextDateStr = formatSolarDisplay(nxt.solar);
+  return {
+    heading,
+    value: `${nextDateStr}・距今日仲有${nxt.daysUntil}日`,
+    copyLine: `下一次${monthDayLabel}：${nextDateStr}・距今日仲有${nxt.daysUntil}日`,
+    note: nxt.note,
+    isSameAsSelected: false,
+    isToday: false,
+  };
+}
+
 export function buildLunarSummary(data: CalendarConversion): string {
-  return `西曆：${data.solarDisplay}\n農曆：${data.lunarDisplay}\n生肖：${data.zodiac}`;
+  const base = `西曆：${data.solarDisplay}\n農曆：${data.lunarDisplay}\n生肖：${data.zodiac}`;
+  const nextDisplay = formatNextOccurrenceDisplay(data);
+  if (!nextDisplay) return base;
+  const noteSuffix = nextDisplay.note ? `(${nextDisplay.note})` : '';
+  return `${base}\n${nextDisplay.copyLine}${noteSuffix}`;
 }
 
 export function buildLunarShareText(data: CalendarConversion): string {

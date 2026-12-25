@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import {
   buildLunarShareText,
   buildLunarSummary,
+  formatNextOccurrenceDisplay,
   getFixedFestival,
   getLeapMonth,
   getLunarDayName,
@@ -158,11 +159,68 @@ describe('calc-lunar-calendar', () => {
     expect(day30?.note).toContain('只有廿九');
   });
 
+  it('deduplicates next-occurrence display across future-same, today, past, far-future, and leap cases', () => {
+    const today = { year: 2026, month: 12, day: 25 };
+
+    // 1. Future & same as selected: 2026-12-30 (冬月廿二), today 2026-12-25
+    const futureSame = solarToLunar({ year: 2026, month: 12, day: 30 }, today).data!;
+    const d1 = formatNextOccurrenceDisplay(futureSame)!;
+    expect(d1.heading).toBe('下一次冬月廿二');
+    expect(d1.value).toBe('就係上面呢日，距今日仲有5日');
+    expect(d1.value).not.toContain('2026年12月30日');
+    const c1 = buildLunarSummary(futureSame);
+    expect((c1.match(/2026年12月30日/g) ?? []).length).toBe(1);
+    expect(c1).toContain('下一次冬月廿二就係呢日，距今日仲有5日');
+    expect(c1).not.toContain('http');
+    const s1 = buildLunarShareText(futureSame);
+    expect(s1).toContain(c1);
+    expect((s1.match(/2026年12月30日/g) ?? []).length).toBe(1);
+    expect((s1.match(/https:\/\/www\.852kit\.com/g) ?? []).length).toBe(1);
+
+    // 2. Today matches selected: 2026-12-25 (冬月十七)
+    const sameToday = solarToLunar(today, today).data!;
+    const d2 = formatNextOccurrenceDisplay(sameToday)!;
+    expect(d2.heading).toBe('下一次冬月十七');
+    expect(d2.value).toBe('今日就係冬月十七');
+    expect(d2.value).not.toContain('0日');
+    expect(d2.value).not.toContain('2026年12月25日');
+    const c2 = buildLunarSummary(sameToday);
+    expect((c2.match(/2026年12月25日/g) ?? []).length).toBe(1);
+    expect(c2).toContain('今日就係冬月十七');
+    expect(c2).not.toContain('0日');
+
+    // 3. Past selected date: 2026-02-17 (正月初一)
+    const past = solarToLunar({ year: 2026, month: 2, day: 17 }, today).data!;
+    const d3 = formatNextOccurrenceDisplay(past)!;
+    expect(d3.heading).toBe('下一次正月初一');
+    expect(d3.isSameAsSelected).toBe(false);
+    expect(d3.value).toBe('2027年2月6日(星期六)・距今日仲有43日');
+    expect(buildLunarSummary(past)).toContain('下一次正月初一：2027年2月6日(星期六)・距今日仲有43日');
+
+    // 4. Far future date (2030 正月初一): next occurrence is still 2027-02-06, NOT 2030 or 2031
+    const farFuture = lunarToSolar(2030, 1, 1, false, today).data!;
+    const d4 = formatNextOccurrenceDisplay(farFuture)!;
+    expect(d4.heading).toBe('下一次正月初一');
+    expect(d4.isSameAsSelected).toBe(false);
+    expect(d4.value).toBe('2027年2月6日(星期六)・距今日仲有43日');
+
+    // 5. Leap month date (2023 閏二月初一): heading keeps 「閏」and note explains fallback
+    const leap = lunarToSolar(2023, 2, 1, true, today).data!;
+    const d5 = formatNextOccurrenceDisplay(leap)!;
+    expect(d5.heading).toBe('下一次閏二月初一');
+    expect(d5.note).toContain('冇閏二月');
+    expect(d5.note).toContain('二月同日計');
+    expect(buildLunarSummary(leap)).toContain('冇閏二月');
+  });
+
   it('produces clean copy summary and UTM share text with single URL and no user date in URL', () => {
-    const res = solarToLunar({ year: 2026, month: 2, day: 17 });
+    const today = { year: 2026, month: 12, day: 25 };
+    const res = solarToLunar({ year: 2026, month: 2, day: 17 }, today);
     expect(res.valid).toBe(true);
     const copy = buildLunarSummary(res.data!);
-    expect(copy).toBe('西曆：2026年2月17日(星期二)\n農曆：丙午年正月初一\n生肖：馬');
+    expect(copy).toBe(
+      '西曆：2026年2月17日(星期二)\n農曆：丙午年正月初一\n生肖：馬\n下一次正月初一：2027年2月6日(星期六)・距今日仲有43日'
+    );
     expect(copy).not.toContain('852kit');
     expect(copy).not.toContain('http');
 

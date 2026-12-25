@@ -84,7 +84,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
 
       <div class="lc-next-box" id="nextBox" hidden>
-        <div class="lc-next-title">下一個同月同日農曆日期</div>
+        <div class="lc-next-title" id="nextTitle">下一次同月同日農曆日期</div>
         <div class="lc-next-value" id="nextValue">—</div>
         <div class="lc-next-note" id="nextNote" hidden></div>
       </div>
@@ -123,7 +123,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       MAX_LUNAR_YEAR,
       buildLunarShareText,
       buildLunarSummary,
-      formatSolarDisplay,
+      formatNextOccurrenceDisplay,
       formatSolarIso,
       getGanzhiYear,
       getLeapMonth,
@@ -164,6 +164,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const resZodiac = document.getElementById('resZodiac')!;
     const resGanzhi = document.getElementById('resGanzhi')!;
     const nextBox = document.getElementById('nextBox')!;
+    const nextTitle = document.getElementById('nextTitle')!;
     const nextValue = document.getElementById('nextValue')!;
     const nextNote = document.getElementById('nextNote')!;
     const copyBtn = document.getElementById('lcCopyBtn') as HTMLButtonElement;
@@ -296,12 +297,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         resFestivalWrap.hidden = true;
       }
 
-      if (data.nextOccurrence) {
-        const nxt = data.nextOccurrence;
-        const distText = nxt.isToday ? '今日就係' : `距離今日仲有${nxt.daysUntil}日`;
-        nextValue.textContent = `${formatSolarDisplay(nxt.solar)}・${distText}`;
-        if (nxt.note) {
-          nextNote.textContent = nxt.note;
+      const nextDisplay = formatNextOccurrenceDisplay(data);
+      if (nextDisplay) {
+        nextTitle.textContent = nextDisplay.heading;
+        nextValue.textContent = nextDisplay.value;
+        if (nextDisplay.note) {
+          nextNote.textContent = nextDisplay.note;
           nextNote.hidden = false;
         } else {
           nextNote.hidden = true;
