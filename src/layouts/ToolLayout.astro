@@ -6,12 +6,16 @@ interface Props {
   toolId: string;
   extraNote?: string;
   disclaimer?: string;
+  pageTitle?: string;
+  pageDescription?: string;
 }
 
 const {
   toolId,
   extraNote,
   disclaimer = '計算結果僅供日常參考',
+  pageTitle,
+  pageDescription,
 } = Astro.props;
 const tool = TOOLS.find((t) => t.id === toolId);
 
@@ -23,8 +27,8 @@ const relatedTools = getRelatedTools(tool, 3);
 ---
 
 <BaseLayout
-  title={`${tool.title} | 852kit`}
-  description={tool.shortDesc}
+  title={pageTitle ?? `${tool.title} | 852kit`}
+  description={pageDescription ?? tool.shortDesc}
   containerClass="tool-container"
 >
   <nav class="tool-nav" aria-label="工具導航">

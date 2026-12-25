@@ -382,6 +382,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'furniture-lift-check',
+    title: '傢俬入唔入到𨋢？梳化雪櫃尺寸檢查',
+    shortDesc: '輸入傢俬與𨋢尺寸，保守檢查能否入𨋢及建議擺放方向',
+    category: 'home',
+    tags: ['搬屋裝修'],
+    keywords: ['入𨋢', '𨋢門', '傢俬', '梳化', '雪櫃', '床褥', '搬屋', '升降機', '尺寸'],
+    url: '/tools/furniture-lift-check/',
+    icon: '🛗',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'breathing-guide',
     title: '呼吸引導圓圈',
     shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音並支援減少動態',
