@@ -1,3 +1,5 @@
+import { buildResultShareText } from './share';
+
 export interface ExpenseItem {
   id: string;
   title: string;
@@ -80,4 +82,82 @@ export function calcTripBudget(input: TripBudgetInput): TripBudgetResult {
     isFixedOverBudget: fixedCents > totalCents,
     isOverSpent: remainingCents < 0,
   };
+}
+
+export function formatTripHkd(n: number): string {
+  const safe = Number.isFinite(n) ? n : 0;
+  return `${safe < 0 ? '-' : ''}HK$${Math.abs(safe).toLocaleString('en-HK', {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function getTripBudgetSummaryParts(
+  input: TripBudgetInput,
+  res: TripBudgetResult
+): { title: string; body: string } | null {
+  if (!res.valid) return null;
+  if (
+    !Number.isFinite(input.totalBudget) ||
+    !Number.isFinite(input.fixedCost) ||
+    !Number.isFinite(input.days) ||
+    !Number.isFinite(res.availableTotal) ||
+    !Number.isFinite(res.dailyBudget) ||
+    !Number.isFinite(res.remainingTotal) ||
+    !Number.isFinite(res.spentTotal)
+  ) {
+    return null;
+  }
+  const days = Math.floor(input.days);
+  if (days <= 0 || input.totalBudget < 0 || input.fixedCost < 0) return null;
+
+  const rate = nonNeg(input.hkdToForeignRate);
+  const lines: string[] = [
+    `總預算：${formatTripHkd(nonNeg(input.totalBudget))}`,
+    `固定開支：${formatTripHkd(nonNeg(input.fixedCost))}`,
+    `可動用總額：${formatTripHkd(res.availableTotal)}`,
+    `每日平均：${formatTripHkd(res.dailyBudget)}`,
+  ];
+
+  if (res.spentTotal > 0) {
+    lines.push(`已紀錄使費：${formatTripHkd(res.spentTotal)}`);
+    lines.push(`剩餘預算：${formatTripHkd(res.remainingTotal)}`);
+  }
+
+  if (rate > 0 && Number.isFinite(res.dailyBudgetForeign)) {
+    lines.push(
+      `每日外幣：約 ${res.dailyBudgetForeign.toLocaleString('en-HK', {
+        maximumFractionDigits: 2,
+      })} 外幣`
+    );
+  }
+
+  return {
+    title: `外遊預算(${days}日)`,
+    body: lines.join('\n'),
+  };
+}
+
+export function buildTripBudgetSummary(
+  input: TripBudgetInput,
+  res: TripBudgetResult
+): string {
+  const parts = getTripBudgetSummaryParts(input, res);
+  if (!parts) return '';
+  return `✈️ ${parts.title}\n${parts.body}`;
+}
+
+export function buildTripBudgetShareText(
+  input: TripBudgetInput,
+  res: TripBudgetResult
+): string {
+  const parts = getTripBudgetSummaryParts(input, res);
+  if (!parts) return '';
+  return buildResultShareText({
+    icon: '✈️',
+    title: parts.title,
+    resultText: parts.body,
+    cta: '你都計吓：',
+    slug: 'trip-budget',
+    url: '/tools/trip-budget/',
+  });
 }

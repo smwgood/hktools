@@ -26,6 +26,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <span class="metric-value" id="tbRemainForeign">95,000</span>
       </div>
     </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+      <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
+      <button id="tbShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
+    </div>
   </section>
 
   <section class="card form-stack">
@@ -70,7 +74,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
-    import { calcTripBudget, type ExpenseItem } from '../../lib/calc-trip-budget';
+    import { shareOrCopy } from '../../lib/share';
+    import {
+      calcTripBudget,
+      buildTripBudgetSummary,
+      buildTripBudgetShareText,
+      type ExpenseItem,
+    } from '../../lib/calc-trip-budget';
 
     const STORE_KEY = 'hktools:trip-budget';
     const panel = document.getElementById('tbPanel')!;
@@ -91,8 +101,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const expAmtEl = document.getElementById('expAmt') as HTMLInputElement;
     const expAddBtn = document.getElementById('expAddBtn')!;
     const expListEl = document.getElementById('expList')!;
+    const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('tbShareBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast');
 
     let expenses: ExpenseItem[] = [];
+    let lastCopyText = '';
+    let lastShareText = '';
+
+    function showToast(msg: string) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
 
     function loadSaved() {
       try {
@@ -180,20 +202,35 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     function update() {
       const rate = parseFloat(rateEl.value) || 0;
-      const res = calcTripBudget({
+      const inputData = {
         totalBudget: parseFloat(totalEl.value),
         fixedCost: parseFloat(fixedEl.value),
         days: parseInt(daysEl.value, 10),
         hkdToForeignRate: rate,
         expenses,
-      });
+      };
+      const res = calcTripBudget(inputData);
 
       panel.classList.remove('is-ok', 'is-warn');
-      if (!res.valid) {
+      const invalidNumbers =
+        !Number.isFinite(inputData.totalBudget) ||
+        inputData.totalBudget < 0 ||
+        !Number.isFinite(inputData.fixedCost) ||
+        inputData.fixedCost < 0;
+
+      if (!res.valid || invalidNumbers) {
         panel.classList.add('is-warn');
         labelEl.textContent = '輸入有誤';
         dailyEl.textContent = '—';
-        subEl.textContent = res.error || '';
+        subEl.textContent = res.error || '請輸入大於或等於0嘅有效金額';
+        availEl.textContent = '—';
+        remainEl.textContent = '—';
+        spentEl.textContent = '—';
+        remainForeignEl.textContent = '—';
+        lastCopyText = '';
+        lastShareText = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
         return;
       }
 
@@ -219,9 +256,32 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       remainForeignEl.textContent =
         rate > 0 ? res.remainingForeign.toLocaleString('en-HK') : '—';
 
+      lastCopyText = buildTripBudgetSummary(inputData, res);
+      lastShareText = buildTripBudgetShareText(inputData, res);
+      const canShare = Boolean(lastCopyText && lastShareText);
+      copyBtn.disabled = !canShare;
+      shareBtn.disabled = !canShare;
+
       renderExpenses();
       save();
     }
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
 
     expAddBtn.addEventListener('click', () => {
       const amt = parseFloat(expAmtEl.value);

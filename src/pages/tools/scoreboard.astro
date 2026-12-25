@@ -42,6 +42,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <button type="button" class="btn" id="sbResetBtn">↺ 重設</button>
   </section>
 
+  <!-- Copy / Share controls -->
+  <section class="sb-share-row">
+    <button type="button" class="btn btn-primary btn-block" id="sbCopyBtn">📋 複製結果</button>
+    <button type="button" class="btn btn-block" id="sbShareBtn">↗ 分享結果</button>
+  </section>
+
   <!-- Settings -->
   <section class="card form-stack" style="margin-top: 12px;">
     <div class="field">
@@ -73,10 +79,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { shareOrCopy } from '../../lib/share';
     import {
       createInitialScoreState,
       evaluateScoreStatus,
       addScore,
+      buildScoreboardSummary,
+      buildScoreboardShareText,
       type ScoreState,
       type ScorePreset,
       type SideKey,
@@ -125,9 +134,19 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const swapBtn = document.getElementById('sbSwapBtn')!;
     const serveBtn = document.getElementById('sbServeBtn')!;
     const resetBtn = document.getElementById('sbResetBtn')!;
+    const copyBtn = document.getElementById('sbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('sbShareBtn') as HTMLButtonElement;
     const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
     const nameAInput = document.getElementById('nameAInput') as HTMLInputElement;
     const nameBInput = document.getElementById('nameBInput') as HTMLInputElement;
+    const toast = document.getElementById('toast');
+
+    function showToast(msg: string) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
 
     function save() {
       try {
@@ -220,16 +239,43 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     });
 
     nameAInput.addEventListener('input', () => {
-      state.nameA = nameAInput.value || '主場 A';
+      state.nameA = nameAInput.value.trim() ? nameAInput.value : '主場 A';
       save();
       leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
       rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
+      const status = evaluateScoreStatus(state);
+      if (status.winner) {
+        const winName = status.winner === 'A' ? state.nameA : state.nameB;
+        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+      }
     });
     nameBInput.addEventListener('input', () => {
-      state.nameB = nameBInput.value || '客場 B';
+      state.nameB = nameBInput.value.trim() ? nameBInput.value : '客場 B';
       save();
       leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
       rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
+      const status = evaluateScoreStatus(state);
+      if (status.winner) {
+        const winName = status.winner === 'A' ? state.nameA : state.nameB;
+        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = buildScoreboardSummary(state);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      const text = buildScoreboardShareText(state);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     render();
@@ -363,5 +409,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     padding: 8px 6px;
     font-size: 0.88rem;
     white-space: nowrap;
+  }
+
+  .sb-share-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
   }
 </style>

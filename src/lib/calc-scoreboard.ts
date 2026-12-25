@@ -1,3 +1,5 @@
+import { buildResultShareText } from './share';
+
 export type ScorePreset = 'badminton-21' | 'table-tennis-11' | 'free';
 export type SideKey = 'A' | 'B';
 
@@ -112,4 +114,43 @@ export function addScore(state: ScoreState, side: SideKey, delta: number): Score
   }
 
   return next;
+}
+
+export function getScoreboardParts(state: ScoreState): {
+  title: string;
+  scoreLine: string;
+  nameA: string;
+  nameB: string;
+  scoreA: number;
+  scoreB: number;
+} {
+  const nameA = typeof state.nameA === 'string' && state.nameA.trim() ? state.nameA.trim() : '主場 A';
+  const nameB = typeof state.nameB === 'string' && state.nameB.trim() ? state.nameB.trim() : '客場 B';
+  const scoreA = Number.isFinite(state.scoreA) ? Math.max(0, Math.floor(state.scoreA)) : 0;
+  const scoreB = Number.isFinite(state.scoreB) ? Math.max(0, Math.floor(state.scoreB)) : 0;
+  const status = evaluateScoreStatus({ ...state, nameA, nameB, scoreA, scoreB });
+
+  const title = status.winner
+    ? `比分結果(${status.winner === 'A' ? nameA : nameB}勝出)`
+    : '目前比分';
+  const scoreLine = `${nameA} ${scoreA}：${scoreB} ${nameB}`;
+
+  return { title, scoreLine, nameA, nameB, scoreA, scoreB };
+}
+
+export function buildScoreboardSummary(state: ScoreState): string {
+  const { title, scoreLine } = getScoreboardParts(state);
+  return `🏆 ${title}\n${scoreLine}`;
+}
+
+export function buildScoreboardShareText(state: ScoreState): string {
+  const { title, scoreLine } = getScoreboardParts(state);
+  return buildResultShareText({
+    icon: '🏆',
+    title,
+    resultText: scoreLine,
+    cta: '下次計分用呢個：',
+    slug: 'scoreboard',
+    url: '/tools/scoreboard/',
+  });
 }
