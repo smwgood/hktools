@@ -215,5 +215,18 @@ describe('calc-mark-six', () => {
     const scriptPart = page.split('<script>')[1] ?? '';
     expect(scriptPart).not.toContain('localStorage');
     expect(scriptPart).not.toContain('Math.random');
+    expect(scriptPart).toContain('function invalidateResults(');
+    expect(scriptPart).toContain("invalidateResults(res.error || '生成失敗', true)");
+    expect(scriptPart).toContain("['advOdd', 'advSmall', 'advConsec', 'advTail', 'advSumMin', 'advSumMax']");
+  });
+
+  it('14. homepage uses 2-row 4-col category grid and hides tag bar on mobile while preserving desktop', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
+    expect(home).toContain('@media (max-width: 640px)');
+    expect(home).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
+    expect(home).toContain('.tag-bar {\n      display: none;\n    }');
+    expect(home).toContain('cat-label-mobile');
+    expect(home).toContain('cat-label-desktop');
+    expect(home).toContain('aria-selected="true"');
   });
 });

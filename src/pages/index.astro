@@ -2,6 +2,15 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
 
+const shortCatLabelMap: Record<string, string> = {
+  food: '飲食',
+  travel: '旅遊',
+  sports: '運動',
+  shopping: '購物',
+  home: '住屋',
+  utils: '日常',
+  relax: '唞吓',
+};
 const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id === id)).filter(
   (t): t is NonNullable<typeof t> => Boolean(t && t.ready)
 );
@@ -40,7 +49,8 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         aria-selected="false"
         data-cat={cat.id}
       >
-        <span aria-hidden="true">{cat.icon}</span> {cat.label}
+        <span class="cat-label-desktop"><span aria-hidden="true">{cat.icon}</span> {cat.label}</span>
+        <span class="cat-label-mobile">{shortCatLabelMap[cat.id] ?? cat.label}</span>
       </button>
     ))}
   </div>
@@ -371,6 +381,10 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     margin-bottom: 8px;
   }
 
+  .cat-label-mobile {
+    display: none;
+  }
+
   .cat-tab {
     appearance: none;
     min-height: 44px;
@@ -393,6 +407,41 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
   .tag-bar {
     margin-bottom: 18px;
+  }
+
+  @media (max-width: 640px) {
+    .cat-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      overflow-x: visible;
+      white-space: normal;
+      margin-bottom: 14px;
+    }
+
+    .cat-tab {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 4px;
+      font-size: 14px;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .cat-label-desktop {
+      display: none;
+    }
+
+    .cat-label-mobile {
+      display: inline;
+    }
+
+    .tag-bar {
+      display: none;
+    }
   }
 
   .tag-pill {

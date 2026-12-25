@@ -593,6 +593,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       }
       showError(null);
       updateModeUI();
+      invalidateResults();
     }
 
     function createBallEl(n: number, opts?: { lockable?: boolean; locked?: boolean; onToggle?: () => void }): HTMLElement {
@@ -812,6 +813,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       }
     }
 
+    function invalidateResults(msg = '設定已更新，請再撳「生成號碼」。', isError = false) {
+      resultList.innerHTML = '';
+      resultList.hidden = true;
+      comboList.innerHTML = '';
+      comboList.hidden = true;
+      comboWrap.hidden = true;
+      combosExpanded = false;
+      expandBtn.textContent = '展開全部組合';
+      resultEmpty.textContent = isError
+        ? '未能按目前條件生成，請調整設定後再試。'
+        : msg;
+      resultEmpty.hidden = false;
+      updateShareState('');
+    }
+
     function runGenerate() {
       const targetColor = colorCustom ? colorTarget : null;
       const filters = getFilters();
@@ -830,9 +846,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
         if (!res.ok || !res.data) {
           showError(res.error || '生成失敗');
+          invalidateResults(res.error || '生成失敗', true);
           return;
         }
         showError(null);
+        resultEmpty.textContent = '撳上面「生成號碼」開始隨機抽號';
         singleTickets = res.data;
         renderResults();
       } else if (mode === 'multiple') {
@@ -847,9 +865,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
         if (!res.ok || !res.data) {
           showError(res.error || '生成失敗');
+          invalidateResults(res.error || '生成失敗', true);
           return;
         }
         showError(null);
+        resultEmpty.textContent = '撳上面「生成號碼」開始隨機抽號';
         multiResult = res.data;
         renderResults();
       } else {
@@ -865,6 +885,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           });
           if (!bDraw.ok || !bDraw.data) {
             showError(bDraw.error || '膽數生成失敗');
+            invalidateResults(bDraw.error || '膽數生成失敗', true);
             return;
           }
           bankersToUse = bDraw.data;
@@ -880,9 +901,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
         if (!res.ok || !res.data) {
           showError(res.error || '生成失敗');
+          invalidateResults(res.error || '生成失敗', true);
           return;
         }
         showError(null);
+        resultEmpty.textContent = '撳上面「生成號碼」開始隨機抽號';
         bankerResult = res.data;
         renderResults();
       }
@@ -899,51 +922,64 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
         showError(null);
         updateModeUI();
-        renderResults();
+        invalidateResults();
       });
     });
 
     document.getElementById('singleMinus')!.addEventListener('click', () => {
       singleCount = Math.max(1, singleCount - 1);
       updateModeUI();
+      invalidateResults();
     });
     document.getElementById('singlePlus')!.addEventListener('click', () => {
       singleCount = Math.min(20, singleCount + 1);
       updateModeUI();
+      invalidateResults();
     });
     document.querySelectorAll<HTMLButtonElement>('[data-scount]').forEach((b) => {
       b.addEventListener('click', () => {
         singleCount = parseInt(b.dataset.scount || '1', 10);
         updateModeUI();
+        invalidateResults();
       });
+    });
+
+    spreadCheck.addEventListener('change', () => {
+      invalidateResults();
     });
 
     document.getElementById('multiMinus')!.addEventListener('click', () => {
       multiSize = Math.max(7, multiSize - 1);
       updateModeUI();
+      invalidateResults();
     });
     document.getElementById('multiPlus')!.addEventListener('click', () => {
       multiSize = Math.min(12, multiSize + 1);
       updateModeUI();
+      invalidateResults();
     });
 
     document.getElementById('bankerMinus')!.addEventListener('click', () => {
       bankerTargetCount = Math.max(1, bankerTargetCount - 1);
       updateModeUI();
+      invalidateResults();
     });
     document.getElementById('bankerPlus')!.addEventListener('click', () => {
       bankerTargetCount = Math.min(5, bankerTargetCount + 1);
       updateModeUI();
+      invalidateResults();
     });
     document.getElementById('legMinus')!.addEventListener('click', () => {
       const minLegs = 6 - (selectedBankers.size > 0 ? selectedBankers.size : bankerTargetCount);
       legCount = Math.max(minLegs, legCount - 1);
       updateModeUI();
+      invalidateResults();
     });
     document.getElementById('legPlus')!.addEventListener('click', () => {
       const bCount = selectedBankers.size > 0 ? selectedBankers.size : bankerTargetCount;
       legCount = Math.min(49 - bCount, legCount + 1);
       updateModeUI();
+      invalidateResults();
     });
 
     colorAnyBtn.addEventListener('click', () => {
@@ -952,6 +988,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       colorCustomBtn.classList.remove('active');
       colorCustomBox.hidden = true;
       updateColorUI();
+      invalidateResults();
     });
     colorCustomBtn.addEventListener('click', () => {
       colorCustom = true;
@@ -959,6 +996,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       colorAnyBtn.classList.remove('active');
       colorCustomBox.hidden = false;
       updateColorUI();
+      invalidateResults();
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-cminus]').forEach((b) => {
@@ -966,6 +1004,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const k = b.dataset.cminus as keyof ColorTarget;
         colorTarget[k] = Math.max(0, colorTarget[k] - 1);
         updateColorUI();
+        invalidateResults();
       });
     });
     document.querySelectorAll<HTMLButtonElement>('[data-cplus]').forEach((b) => {
@@ -973,6 +1012,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const k = b.dataset.cplus as keyof ColorTarget;
         colorTarget[k] = Math.min(49, colorTarget[k] + 1);
         updateColorUI();
+        invalidateResults();
       });
     });
     document.querySelectorAll<HTMLButtonElement>('[data-cpreset]').forEach((b) => {
@@ -980,6 +1020,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const [r, bl, g] = (b.dataset.cpreset || '2,2,2').split(',').map((x) => parseInt(x, 10));
         colorTarget = { red: r, blue: bl, green: g };
         updateColorUI();
+        invalidateResults();
       });
     });
 
@@ -990,6 +1031,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           x.classList.toggle('active', x.dataset.pool === poolPreset);
         });
         updateModeUI();
+        invalidateResults();
       });
     });
 
@@ -1008,6 +1050,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
       showError(null);
       updateModeUI();
+      invalidateResults();
+    });
+
+    ['advOdd', 'advSmall', 'advConsec', 'advTail', 'advSumMin', 'advSumMax'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => {
+          showError(null);
+          invalidateResults();
+        });
+        el.addEventListener('change', () => {
+          showError(null);
+          invalidateResults();
+        });
+      }
     });
 
     expandBtn.addEventListener('click', () => {
