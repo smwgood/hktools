@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { checkFurnitureLift, cmToInchDisplay, inchToCm } from './calc-furniture-lift';
+import {
+  checkFurnitureLift,
+  cmToInch,
+  formatLength,
+  formatSignedMargin,
+  inchToCm,
+} from './calc-furniture-lift';
 
-describe('calc-furniture-lift', () => {
-  it('sofa 200x90x85 fits tightly upright in lift 140x150x230, door 90x210', () => {
+describe('calc-furniture-lift acceptance tests', () => {
+  it('1. 梳化200×90×85、內籠140×150×230、𨋢門90×210、不連包裝、唔填大門 → 僅僅入到，最窄餘裕5cm', () => {
     const res = checkFurnitureLift({
       furnitureLengthCm: 200,
       furnitureWidthCm: 90,
@@ -16,33 +22,21 @@ describe('calc-furniture-lift', () => {
       doorHeightCm: 210,
     });
     expect(res.status).toBe('tight');
-    expect(res.best?.shortOrientationLabel).toBe('需打直企');
-    expect(res.best?.minMargin).toBeLessThanOrEqual(5);
-    expect(res.best?.doorWidthMargin).toBeGreaterThanOrEqual(0);
-    expect(res.warningText).toBe('量度誤差及包裝都可能令傢俬無法進入');
+    expect(res.best?.heightAxis).toBe('length');
+    expect(res.best?.orientW).toBe(85);
+    expect(res.best?.orientD).toBe(90);
+    expect(res.best?.orientH).toBe(200);
+    expect(res.best?.doorWidthMargin).toBe(5);
+    expect(res.best?.doorHeightMargin).toBe(10);
+    expect(res.best?.liftWidthMargin).toBe(55);
+    expect(res.best?.liftDepthMargin).toBe(60);
+    expect(res.best?.liftHeightMargin).toBe(30);
+    expect(res.best?.minMargin).toBe(5);
     expect(res.homeDoorChecked).toBe(false);
-    expect(res.shareText).toContain('852kit判斷：僅僅入到(需打直企)');
+    expect(res.warningText).toBe('量度誤差及包裝都可能令傢俬無法進入');
   });
 
-  it('sofa 200x90x85 with 85cm door hits exact 0cm door margin', () => {
-    const res = checkFurnitureLift({
-      furnitureLengthCm: 200,
-      furnitureWidthCm: 90,
-      furnitureHeightCm: 85,
-      includePackaging: false,
-      packagingMarginCm: 2,
-      liftWidthCm: 140,
-      liftDepthCm: 150,
-      liftHeightCm: 230,
-      doorWidthCm: 85,
-      doorHeightCm: 210,
-    });
-    expect(res.status).toBe('tight');
-    expect(res.best?.doorWidthMargin).toBe(0);
-    expect(res.best?.shortOrientationLabel).toBe('需打直企');
-  });
-
-  it('fridge 70x70x180 fits easily in lift 110x120x220, door 80x210', () => {
+  it('2. 雪櫃70×70×180、內籠110×120×220、𨋢門80×210 → 輕鬆入到，最窄餘裕10cm', () => {
     const res = checkFurnitureLift({
       furnitureLengthCm: 70,
       furnitureWidthCm: 70,
@@ -56,11 +50,10 @@ describe('calc-furniture-lift', () => {
       doorHeightCm: 210,
     });
     expect(res.status).toBe('easy');
-    expect(res.best?.passesAll).toBe(true);
-    expect(res.best?.minMargin).toBeGreaterThanOrEqual(5);
+    expect(res.best?.minMargin).toBe(10);
   });
 
-  it('mattress 190x150x25 fails lift 110x120x220, door 80x210 and identifies door width blocker', () => {
+  it('3. 床褥190×150×25、內籠110×120×220、𨋢門80×210 → 入唔到，只卡內籠深度差30cm，唔寫卡𨋢門闊度', () => {
     const res = checkFurnitureLift({
       furnitureLengthCm: 190,
       furnitureWidthCm: 150,
@@ -74,96 +67,110 @@ describe('calc-furniture-lift', () => {
       doorHeightCm: 210,
     });
     expect(res.status).toBe('fail');
-    expect(res.allFailureLabels.some((lbl) => lbl.includes('𨋢門闊度'))).toBe(true);
+    expect(res.best?.orientW).toBe(25);
+    expect(res.best?.orientD).toBe(150);
+    expect(res.best?.orientH).toBe(190);
+    expect(res.best?.doorWidthMargin).toBe(55);
+    expect(res.best?.doorHeightMargin).toBe(20);
+    expect(res.best?.liftWidthMargin).toBe(85);
+    expect(res.best?.liftDepthMargin).toBe(-30);
+    expect(res.best?.liftHeightMargin).toBe(30);
+    expect(res.allFailureLabels).toEqual(['內籠深度(差30cm)']);
+    expect(res.shareText).not.toContain('𨋢門闊度');
   });
 
-  it('converts cm and inches back and forth without significant drift', () => {
-    const originalCm = 140;
-    const inches = cmToInchDisplay(originalCm);
-    const backCm = inchToCm(inches);
-    expect(Math.abs(backCm - originalCm)).toBeLessThan(0.05);
-  });
-
-  it('handles empty, zero, negative, and extreme values without NaN', () => {
-    expect(
-      checkFurnitureLift({
-        furnitureLengthCm: null,
-        furnitureWidthCm: 90,
-        furnitureHeightCm: 85,
-        includePackaging: false,
-        packagingMarginCm: 2,
-        liftWidthCm: 140,
-        liftDepthCm: 150,
-        liftHeightCm: 230,
-        doorWidthCm: 90,
-        doorHeightCm: 210,
-      }).status
-    ).toBe('empty');
-
-    expect(
-      checkFurnitureLift({
-        furnitureLengthCm: 0,
-        furnitureWidthCm: 90,
-        furnitureHeightCm: 85,
-        includePackaging: false,
-        packagingMarginCm: 2,
-        liftWidthCm: 140,
-        liftDepthCm: 150,
-        liftHeightCm: 230,
-        doorWidthCm: 90,
-        doorHeightCm: 210,
-      }).status
-    ).toBe('invalid');
-
-    expect(
-      checkFurnitureLift({
-        furnitureLengthCm: -10,
-        furnitureWidthCm: 90,
-        furnitureHeightCm: 85,
-        includePackaging: false,
-        packagingMarginCm: 2,
-        liftWidthCm: 140,
-        liftDepthCm: 150,
-        liftHeightCm: 230,
-        doorWidthCm: 90,
-        doorHeightCm: 210,
-      }).status
-    ).toBe('invalid');
-
-    expect(
-      checkFurnitureLift({
-        furnitureLengthCm: 99999,
-        furnitureWidthCm: 90,
-        furnitureHeightCm: 85,
-        includePackaging: false,
-        packagingMarginCm: 2,
-        liftWidthCm: 140,
-        liftDepthCm: 150,
-        liftHeightCm: 230,
-        doorWidthCm: 90,
-        doorHeightCm: 210,
-      }).status
-    ).toBe('invalid');
-  });
-
-  it('applies packaging margin and home door check accurately', () => {
+  it('4. 梳化200×90×85、內籠140×150×230、𨋢門90×210、大門85×205 → 僅僅入到，最窄餘裕0cm', () => {
     const res = checkFurnitureLift({
-      furnitureLengthCm: 100,
-      furnitureWidthCm: 60,
-      furnitureHeightCm: 80,
-      includePackaging: true,
+      furnitureLengthCm: 200,
+      furnitureWidthCm: 90,
+      furnitureHeightCm: 85,
+      includePackaging: false,
       packagingMarginCm: 2,
-      liftWidthCm: 120,
-      liftDepthCm: 120,
-      liftHeightCm: 220,
+      liftWidthCm: 140,
+      liftDepthCm: 150,
+      liftHeightCm: 230,
       doorWidthCm: 90,
       doorHeightCm: 210,
-      homeDoorWidthCm: 61,
-      homeDoorHeightCm: 200,
+      homeDoorWidthCm: 85,
+      homeDoorHeightCm: 205,
     });
-    expect(res.effectiveFurnitureCm).toEqual({ length: 102, width: 62, height: 82 });
+    expect(res.status).toBe('tight');
     expect(res.homeDoorChecked).toBe(true);
-    expect(res.status).toBe('fail');
-    expect(res.allFailureLabels.some((l) => l.includes('大門闊度'))).toBe(true);
+    expect(res.homeDoorNote).toBe('已連同大門尺寸一併檢查');
+    expect(res.best?.minMargin).toBe(0);
+    expect(res.best?.homeDoorWidthMargin).toBe(0);
+    expect(res.best?.homeDoorHeightMargin).toBe(5);
+  });
+
+  it('5. 包裝測試：傢俬200×90×85，每邊加2cm → 204×94×89cm', () => {
+    const res = checkFurnitureLift({
+      furnitureLengthCm: 200,
+      furnitureWidthCm: 90,
+      furnitureHeightCm: 85,
+      includePackaging: true,
+      packagingMarginCm: 2,
+      liftWidthCm: 140,
+      liftDepthCm: 150,
+      liftHeightCm: 230,
+      doorWidthCm: 90,
+      doorHeightCm: 210,
+    });
+    expect(res.effectiveFurnitureCm).toEqual({ length: 204, width: 94, height: 89 });
+    expect(res.shareText).toContain('204×94×89cm');
+    expect(res.shareText).toContain('連包裝(每邊加2cm)');
+  });
+
+  it('6. 單位測試：cm與吋來回3次無漂移，吋模式顯示至小數後1位', () => {
+    let val = 200;
+    for (let i = 0; i < 3; i++) {
+      val = inchToCm(cmToInch(val));
+    }
+    expect(Math.abs(val - 200)).toBeLessThan(1e-9);
+    expect(formatLength(5, 'in')).toBe('2.0吋');
+    expect(formatSignedMargin(-30, 'in')).toBe('-11.8吋');
+
+    const resIn = checkFurnitureLift(
+      {
+        furnitureLengthCm: 200,
+        furnitureWidthCm: 90,
+        furnitureHeightCm: 85,
+        includePackaging: false,
+        packagingMarginCm: 2,
+        liftWidthCm: 140,
+        liftDepthCm: 150,
+        liftHeightCm: 230,
+        doorWidthCm: 90,
+        doorHeightCm: 210,
+      },
+      'in'
+    );
+    expect(resIn.shareText).toContain('吋');
+    expect(resIn.shareText).not.toContain('cm');
+  });
+
+  it('7. 異常輸入：空值、0、負數、999999999均有清楚提示且無NaN及空複製文字', () => {
+    const base = {
+      furnitureLengthCm: 200,
+      furnitureWidthCm: 90,
+      furnitureHeightCm: 85,
+      includePackaging: false,
+      packagingMarginCm: 2,
+      liftWidthCm: 140,
+      liftDepthCm: 150,
+      liftHeightCm: 230,
+      doorWidthCm: 90,
+      doorHeightCm: 210,
+    };
+    const emptyRes = checkFurnitureLift({ ...base, liftWidthCm: null });
+    expect(emptyRes.status).toBe('empty');
+    expect(emptyRes.shareText).toBe('');
+
+    for (const bad of [0, -10, 999999999, NaN]) {
+      const r = checkFurnitureLift({ ...base, furnitureLengthCm: bad });
+      expect(r.status).toBe('invalid');
+      expect(r.errorMessage).toBeTruthy();
+      expect(r.shareText).toBe('');
+      expect(r.errorMessage).not.toContain('NaN');
+    }
   });
 });

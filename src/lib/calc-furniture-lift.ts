@@ -19,6 +19,12 @@ export interface FurnitureLiftInput {
   homeDoorHeightCm?: number | null;
 }
 
+export interface OrientationFailure {
+  gate: '𨋢門' | '內籠' | '大門';
+  fieldLabel: string;
+  deficitCm: number;
+}
+
 export interface OrientationMargins {
   orientW: number;
   orientD: number;
@@ -35,7 +41,7 @@ export interface OrientationMargins {
   homeDoorHeightMargin: number | null;
   minMargin: number;
   passesAll: boolean;
-  failures: { gate: '𨋢門' | '內籠' | '大門'; label: string; deficitCm: number }[];
+  failures: OrientationFailure[];
   orientationText: string;
   shortOrientationLabel: string;
 }
@@ -44,6 +50,10 @@ export interface FurnitureLiftResult {
   status: FitStatus;
   errorMessage?: string;
   effectiveFurnitureCm?: { length: number; width: number; height: number };
+  packagingAppliedPerSideCm: number;
+  liftCm?: { width: number; depth: number; height: number };
+  doorCm?: { width: number; height: number };
+  homeDoorCm?: { width: number; height: number } | null;
   homeDoorChecked: boolean;
   homeDoorNote: string;
   best?: OrientationMargins;
@@ -54,21 +64,53 @@ export interface FurnitureLiftResult {
 
 const MAX_REASONABLE_CM = 10000;
 
-export function cmToInchDisplay(cm: number): number {
-  return Math.round((cm / CM_PER_INCH) * 100) / 100;
+export function cmToInch(cm: number): number {
+  return cm / CM_PER_INCH;
 }
 
 export function inchToCm(inch: number): number {
-  return Math.round(inch * CM_PER_INCH * 100) / 100;
+  return inch * CM_PER_INCH;
+}
+
+export function formatLength(cm: number, unit: LengthUnit = 'cm'): string {
+  if (unit === 'in') {
+    const val = Math.round(cmToInch(cm) * 10) / 10;
+    return `${val.toFixed(1)}吋`;
+  }
+  const r = Math.round(cm * 10) / 10;
+  return `${Number.isInteger(r) ? r : r.toFixed(1)}cm`;
+}
+
+export function formatRawNum(cm: number, unit: LengthUnit = 'cm'): string {
+  if (unit === 'in') {
+    return (Math.round(cmToInch(cm) * 10) / 10).toFixed(1);
+  }
+  const r = Math.round(cm * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
+export function formatSignedMargin(cm: number, unit: LengthUnit = 'cm'): string {
+  const num = unit === 'in' ? Math.round(cmToInch(cm) * 10) / 10 : Math.round(cm * 10) / 10;
+  const suffix = unit === 'in' ? '吋' : 'cm';
+  const normalized = Object.is(num, -0) ? 0 : num;
+  const absText = unit === 'in' ? Math.abs(normalized).toFixed(1) : Number.isInteger(normalized) ? String(Math.abs(normalized)) : Math.abs(normalized).toFixed(1);
+  if (normalized > 0) return `+${absText}${suffix}`;
+  if (normalized < 0) return `-${absText}${suffix}`;
+  return `${unit === 'in' ? '0.0' : '0'}${suffix}`;
+}
+
+export function formatUnitTriple(l: number, w: number, h: number, unit: LengthUnit): string {
+  const suffix = unit === 'in' ? '吋' : 'cm';
+  return `${formatRawNum(l, unit)}×${formatRawNum(w, unit)}×${formatRawNum(h, unit)}${suffix}`;
+}
+
+export function formatUnitPair(a: number, b: number, unit: LengthUnit): string {
+  const suffix = unit === 'in' ? '吋' : 'cm';
+  return `${formatRawNum(a, unit)}×${formatRawNum(b, unit)}${suffix}`;
 }
 
 function round1(val: number): number {
   return Math.round(val * 10) / 10;
-}
-
-function fmtNum(val: number): string {
-  const r = round1(val);
-  return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
 const AXIS_LABEL: Record<'length' | 'width' | 'height', string> = {
@@ -80,22 +122,29 @@ const AXIS_LABEL: Record<'length' | 'width' | 'height', string> = {
 function describeOrientation(
   heightAxis: 'length' | 'width' | 'height',
   widthAxis: 'length' | 'width' | 'height',
-  depthAxis: 'length' | 'width' | 'height'
+  depthAxis: 'length' | 'width' | 'height',
+  orientW: number,
+  orientD: number,
+  orientH: number,
+  unit: LengthUnit
 ): { full: string; short: string } {
+  const wStr = formatLength(orientW, unit);
+  const dStr = formatLength(orientD, unit);
+  const hStr = formatLength(orientH, unit);
   if (heightAxis === 'length') {
     return {
-      full: `將傢俬打直企，${AXIS_LABEL[heightAxis]}向上(${AXIS_LABEL[widthAxis]}對門闊、${AXIS_LABEL[depthAxis]}入內籠深)`,
-      short: '需打直企',
+      full: `將傢俬打直企，${AXIS_LABEL[heightAxis]}向上(${wStr}對𨋢門闊、${dStr}入內籠深、${hStr}向上)`,
+      short: '打直企',
     };
   }
   if (heightAxis === 'width') {
     return {
-      full: `將傢俬側放直企，${AXIS_LABEL[heightAxis]}向上(${AXIS_LABEL[widthAxis]}對門闊、${AXIS_LABEL[depthAxis]}入內籠深)`,
-      short: '需側放直企',
+      full: `將傢俬側放直企，${AXIS_LABEL[heightAxis]}向上(${wStr}對𨋢門闊、${dStr}入內籠深、${hStr}向上)`,
+      short: '側放直企',
     };
   }
   return {
-    full: `按原本方向平擺，${AXIS_LABEL[heightAxis]}向上(${AXIS_LABEL[widthAxis]}對門闊、${AXIS_LABEL[depthAxis]}入內籠深)`,
+    full: `按原本方向平擺，${AXIS_LABEL[heightAxis]}向上(${wStr}對𨋢門闊、${dStr}入內籠深、${hStr}向上)`,
     short: '正常擺放',
   };
 }
@@ -104,7 +153,65 @@ function checkPositiveFinite(v: number | null | undefined): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= MAX_REASONABLE_CM;
 }
 
-export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResult {
+export function buildFailureLabels(failures: OrientationFailure[], unit: LengthUnit = 'cm'): string[] {
+  return failures.map((f) => `${f.fieldLabel}(差${formatLength(f.deficitCm, unit)})`);
+}
+
+export function buildShareText(result: FurnitureLiftResult, unit: LengthUnit = 'cm'): string {
+  if (
+    !result.best ||
+    !result.effectiveFurnitureCm ||
+    !result.liftCm ||
+    !result.doorCm ||
+    result.status === 'empty' ||
+    result.status === 'invalid'
+  ) {
+    return '';
+  }
+
+  const pkgNote =
+    result.packagingAppliedPerSideCm > 0
+      ? `連包裝(每邊加${formatLength(result.packagingAppliedPerSideCm, unit)})`
+      : '不連包裝';
+  const fText = formatUnitTriple(
+    result.effectiveFurnitureCm.length,
+    result.effectiveFurnitureCm.width,
+    result.effectiveFurnitureCm.height,
+    unit
+  );
+  const lText = formatUnitTriple(result.liftCm.width, result.liftCm.depth, result.liftCm.height, unit);
+  const dText = formatUnitPair(result.doorCm.width, result.doorCm.height, unit);
+  const hText = result.homeDoorCm
+    ? `，大門${formatUnitPair(result.homeDoorCm.width, result.homeDoorCm.height, unit)}`
+    : '，未填大門尺寸';
+
+  const statusText =
+    result.status === 'easy'
+      ? '輕鬆入到'
+      : result.status === 'tight'
+        ? '僅僅入到'
+        : '入唔到';
+
+  const orientDesc = describeOrientation(
+    result.best.heightAxis,
+    result.best.widthAxis,
+    result.best.depthAxis,
+    result.best.orientW,
+    result.best.orientD,
+    result.best.orientH,
+    unit
+  );
+
+  const minMarginText = formatSignedMargin(result.best.minMargin, unit);
+  const extraFail =
+    result.status === 'fail' && result.best.failures.length > 0
+      ? `，卡喺：${buildFailureLabels(result.best.failures, unit).join('、')}`
+      : '';
+
+  return `傢俬${fText}(${pkgNote})，𨋢內籠${lText}，𨋢門${dText}${hText}，852kit判斷：${statusText}(${orientDesc.short}，最窄餘裕${minMarginText}${extraFail})。請幫忙確認。`;
+}
+
+export function checkFurnitureLift(input: FurnitureLiftInput, displayUnit: LengthUnit = 'cm'): FurnitureLiftResult {
   const required = [
     input.furnitureLengthCm,
     input.furnitureWidthCm,
@@ -117,9 +224,10 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
   ];
 
   // Empty check
-  if (required.some((v) => v === null || v === undefined || Number.isNaN(v))) {
+  if (required.some((v) => v === null || v === undefined)) {
     return {
       status: 'empty',
+      packagingAppliedPerSideCm: 0,
       homeDoorChecked: false,
       homeDoorNote: '',
       allFailureLabels: [],
@@ -127,21 +235,24 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
     };
   }
 
-  // Zero / negative / extreme validation
-  if (required.some((v) => !Number.isFinite(v!) || v! <= 0)) {
+  // NaN / non-finite / zero / negative validation
+  if (required.some((v) => typeof v !== 'number' || !Number.isFinite(v) || v <= 0)) {
     return {
       status: 'invalid',
-      errorMessage: '所有必填尺寸必須大於0cm。',
+      errorMessage: '所有必填尺寸必須為大於0嘅有效數字。',
+      packagingAppliedPerSideCm: 0,
       homeDoorChecked: false,
       homeDoorNote: '',
       allFailureLabels: [],
       shareText: '',
     };
   }
+
   if (required.some((v) => v! > MAX_REASONABLE_CM)) {
     return {
       status: 'invalid',
       errorMessage: '輸入數值過大(上限10,000cm)，請檢查單位是否正確。',
+      packagingAppliedPerSideCm: 0,
       homeDoorChecked: false,
       homeDoorNote: '',
       allFailureLabels: [],
@@ -155,18 +266,21 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
     return {
       status: 'invalid',
       errorMessage: '大門尺寸請同時填寫闊度與高度，或同時留空以跳過。',
+      packagingAppliedPerSideCm: 0,
       homeDoorChecked: false,
       homeDoorNote: '',
       allFailureLabels: [],
       shareText: '',
     };
   }
+
   const homeDoorChecked = hasHomeW && hasHomeH;
   if (homeDoorChecked) {
     if (!checkPositiveFinite(input.homeDoorWidthCm) || !checkPositiveFinite(input.homeDoorHeightCm)) {
       return {
         status: 'invalid',
-        errorMessage: '大門尺寸必須介乎大於0至10,000cm。',
+        errorMessage: '大門尺寸必須為大於0且不超過10,000cm嘅有效數字。',
+        packagingAppliedPerSideCm: 0,
         homeDoorChecked: false,
         homeDoorNote: '',
         allFailureLabels: [],
@@ -175,15 +289,27 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
     }
   }
 
-  const pkg = input.includePackaging
-    ? Number.isFinite(input.packagingMarginCm) && input.packagingMarginCm >= 0 && input.packagingMarginCm <= 200
-      ? input.packagingMarginCm
-      : 0
-    : 0;
+  // Packaging: per side = X cm, so total added to EACH dimension (L, W, H) is 2 * X cm
+  let packagingPerSide = 0;
+  if (input.includePackaging) {
+    if (!Number.isFinite(input.packagingMarginCm) || input.packagingMarginCm < 0 || input.packagingMarginCm > 200) {
+      return {
+        status: 'invalid',
+        errorMessage: '包裝預留必須為0至200cm之間嘅有效數字。',
+        packagingAppliedPerSideCm: 0,
+        homeDoorChecked: false,
+        homeDoorNote: '',
+        allFailureLabels: [],
+        shareText: '',
+      };
+    }
+    packagingPerSide = input.packagingMarginCm;
+  }
 
-  const effL = round1(input.furnitureLengthCm! + pkg);
-  const effW = round1(input.furnitureWidthCm! + pkg);
-  const effH = round1(input.furnitureHeightCm! + pkg);
+  const pkgTotalPerAxis = packagingPerSide * 2;
+  const effL = round1(input.furnitureLengthCm! + pkgTotalPerAxis);
+  const effW = round1(input.furnitureWidthCm! + pkgTotalPerAxis);
+  const effH = round1(input.furnitureHeightCm! + pkgTotalPerAxis);
 
   const liftW = input.liftWidthCm!;
   const liftD = input.liftDepthCm!;
@@ -224,34 +350,34 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
     const homeDoorWidthMargin = homeW !== null ? round1(homeW - orientW) : null;
     const homeDoorHeightMargin = homeH !== null ? round1(homeH - orientH) : null;
 
-    const failures: OrientationMargins['failures'] = [];
+    const failures: OrientationFailure[] = [];
     if (doorWidthMargin < 0) {
-      failures.push({ gate: '𨋢門', label: `𨋢門闊度(差${fmtNum(-doorWidthMargin)}cm)`, deficitCm: -doorWidthMargin });
+      failures.push({ gate: '𨋢門', fieldLabel: '𨋢門闊度', deficitCm: round1(-doorWidthMargin) });
     }
     if (doorHeightMargin < 0) {
-      failures.push({ gate: '𨋢門', label: `𨋢門高度(差${fmtNum(-doorHeightMargin)}cm)`, deficitCm: -doorHeightMargin });
+      failures.push({ gate: '𨋢門', fieldLabel: '𨋢門高度', deficitCm: round1(-doorHeightMargin) });
     }
     if (liftWidthMargin < 0) {
-      failures.push({ gate: '內籠', label: `內籠闊度(差${fmtNum(-liftWidthMargin)}cm)`, deficitCm: -liftWidthMargin });
+      failures.push({ gate: '內籠', fieldLabel: '內籠闊度', deficitCm: round1(-liftWidthMargin) });
     }
     if (liftDepthMargin < 0) {
-      failures.push({ gate: '內籠', label: `內籠深度(差${fmtNum(-liftDepthMargin)}cm)`, deficitCm: -liftDepthMargin });
+      failures.push({ gate: '內籠', fieldLabel: '內籠深度', deficitCm: round1(-liftDepthMargin) });
     }
     if (liftHeightMargin < 0) {
-      failures.push({ gate: '內籠', label: `內籠高度(差${fmtNum(-liftHeightMargin)}cm)`, deficitCm: -liftHeightMargin });
+      failures.push({ gate: '內籠', fieldLabel: '內籠高度', deficitCm: round1(-liftHeightMargin) });
     }
     if (homeDoorWidthMargin !== null && homeDoorWidthMargin < 0) {
-      failures.push({ gate: '大門', label: `大門闊度(差${fmtNum(-homeDoorWidthMargin)}cm)`, deficitCm: -homeDoorWidthMargin });
+      failures.push({ gate: '大門', fieldLabel: '大門闊度', deficitCm: round1(-homeDoorWidthMargin) });
     }
     if (homeDoorHeightMargin !== null && homeDoorHeightMargin < 0) {
-      failures.push({ gate: '大門', label: `大門高度(差${fmtNum(-homeDoorHeightMargin)}cm)`, deficitCm: -homeDoorHeightMargin });
+      failures.push({ gate: '大門', fieldLabel: '大門高度', deficitCm: round1(-homeDoorHeightMargin) });
     }
 
     const margins = [doorWidthMargin, doorHeightMargin, liftWidthMargin, liftDepthMargin, liftHeightMargin];
     if (homeDoorWidthMargin !== null) margins.push(homeDoorWidthMargin);
     if (homeDoorHeightMargin !== null) margins.push(homeDoorHeightMargin);
     const minMargin = Math.min(...margins);
-    const desc = describeOrientation(heightAxis, widthAxis, depthAxis);
+    const desc = describeOrientation(heightAxis, widthAxis, depthAxis, orientW, orientD, orientH, displayUnit);
 
     return {
       orientW,
@@ -275,11 +401,10 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
     };
   });
 
-  // Pick passing orientation with largest minimum margin; otherwise orientation with highest minMargin (smallest deficit)
+  // Always pick single best orientation: largest minMargin among passing (or among all if none pass)
   const passing = evaluated.filter((e) => e.passesAll);
   const best = (passing.length > 0 ? passing : evaluated).sort((a, b) => {
     if (b.minMargin !== a.minMargin) return b.minMargin - a.minMargin;
-    // Prefer normal upright (heightAxis === 'height') on exact ties
     if (a.heightAxis === 'height' && b.heightAxis !== 'height') return -1;
     if (b.heightAxis === 'height' && a.heightAxis !== 'height') return 1;
     return 0;
@@ -291,52 +416,35 @@ export function checkFurnitureLift(input: FurnitureLiftInput): FurnitureLiftResu
 
   let status: FitStatus;
   let warningText: string | undefined;
-  let statusSummary: string;
 
   if (best.passesAll) {
     if (best.minMargin > 5) {
       status = 'easy';
-      statusSummary = `輕鬆入到(${best.shortOrientationLabel})`;
     } else {
       status = 'tight';
       warningText = '量度誤差及包裝都可能令傢俬無法進入';
-      statusSummary = `僅僅入到(${best.shortOrientationLabel})`;
     }
   } else {
     status = 'fail';
-    statusSummary = '入唔到';
   }
 
-  // Build clear failure summary including key blocker gates across orientations
-  const allFailureLabels: string[] = [];
-  if (status === 'fail') {
-    for (const f of best.failures) {
-      if (!allFailureLabels.includes(f.label)) allFailureLabels.push(f.label);
-    }
-    // Also surface door-width deficit when another intuitive orientation (e.g. non-edge-on) fails at the lift door
-    const doorWidthFail = evaluated
-      .flatMap((e) => e.failures)
-      .filter((f) => f.label.startsWith('𨋢門闊度'))
-      .sort((a, b) => a.deficitCm - b.deficitCm)[0];
-    if (doorWidthFail && !allFailureLabels.some((lbl) => lbl.startsWith('𨋢門闊度'))) {
-      allFailureLabels.unshift(doorWidthFail.label);
-    }
-  }
+  // Strictly only report failures from the selected `best` orientation!
+  const allFailureLabels = status === 'fail' ? buildFailureLabels(best.failures, displayUnit) : [];
 
-  const fText = `${fmtNum(effL)}×${fmtNum(effW)}×${fmtNum(effH)}cm`;
-  const lText = `${fmtNum(liftW)}×${fmtNum(liftD)}×${fmtNum(liftH)}cm`;
-  const dText = `${fmtNum(doorW)}×${fmtNum(doorH)}cm`;
-  const hText = homeDoorChecked ? `，大門${fmtNum(homeW!)}×${fmtNum(homeH!)}cm` : '';
-  const shareText = `傢俬${fText}，𨋢內籠${lText}，𨋢門${dText}${hText}，852kit判斷：${statusSummary}。請幫忙確認。`;
-
-  return {
+  const result: FurnitureLiftResult = {
     status,
     effectiveFurnitureCm: { length: effL, width: effW, height: effH },
+    packagingAppliedPerSideCm: packagingPerSide,
+    liftCm: { width: liftW, depth: liftD, height: liftH },
+    doorCm: { width: doorW, height: doorH },
+    homeDoorCm: homeDoorChecked ? { width: homeW!, height: homeH! } : null,
     homeDoorChecked,
     homeDoorNote,
     best,
     allFailureLabels,
-    shareText,
+    shareText: '',
     warningText,
   };
+  result.shareText = buildShareText(result, displayUnit);
+  return result;
 }

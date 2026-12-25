@@ -8,40 +8,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   pageDescription="輸入傢俬與𨋢的尺寸，即時檢查能否入𨋢及建議擺放方向。"
   disclaimer="估算結果按你輸入尺寸保守計算，落單前請再實地量度一次；包裝、扶手、門鉸及門框厚度均可能影響實際搬運。"
 >
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel flc-panel" id="flcPanel" aria-live="polite">
-    <div class="result-hero-label" id="flcStatusLabel">尺寸檢查結果</div>
-    <div class="result-hero-value" id="flcHero">請輸入尺寸</div>
-    <p class="result-hero-sub" id="flcSub">請自行量度並輸入傢俬、𨋢內籠及𨋢門尺寸</p>
-    <p class="flc-warning" id="flcWarning" hidden></p>
-    <p class="flc-home-note" id="flcHomeNote" hidden></p>
-
-    <div class="flc-diagrams" id="flcDiagrams" hidden>
-      <figure class="flc-fig">
-        <figcaption>俯視圖(𨋢內籠闊×深)</figcaption>
-        <svg id="flcSvgTop" viewBox="0 0 180 140" role="img" aria-label="俯視比例示意圖"></svg>
-      </figure>
-      <figure class="flc-fig">
-        <figcaption>側視圖(𨋢內籠深×高)</figcaption>
-        <svg id="flcSvgSide" viewBox="0 0 180 140" role="img" aria-label="側視比例示意圖"></svg>
-      </figure>
-    </div>
-
-    <div class="flc-margins" id="flcMargins" hidden></div>
-
-    <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;" disabled>
-      📋一鍵複製結果畀搬屋公司/賣家
-    </button>
-
-    <p class="flc-scope-note">
-      註：不使用對角線長度計算；走廊轉角、樓梯、斜入角度及拆件建議屬MVP範圍外。
-    </p>
-  </section>
-
-  <!-- Unit toggle & inputs -->
+  <!-- Input form FIRST on both mobile and desktop -->
   <section class="card form-stack">
     <div class="flc-unit-row" role="group" aria-label="輸入單位">
-      <button type="button" class="flc-unit-btn active" data-unit="cm" aria-pressed="true">公分(cm)</button>
+      <button type="button" class="flc-unit-btn active" data-unit="cm" aria-pressed="true">厘米(cm)</button>
       <button type="button" class="flc-unit-btn" data-unit="in" aria-pressed="false">吋(inch)</button>
     </div>
 
@@ -131,6 +101,41 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
   </section>
 
+  <!-- Result section AFTER inputs -->
+  <section class="result-panel flc-panel is-compact" id="flcPanel" aria-live="polite" style="margin-top: 12px;">
+    <p class="flc-empty-hint" id="flcEmptyHint">填妥傢俬、𨋢內籠及𨋢門尺寸後會即時顯示判斷結果。</p>
+
+    <div id="flcResultBody" hidden>
+      <div class="result-hero-label" id="flcStatusLabel">尺寸檢查結果</div>
+      <div class="result-hero-value" id="flcHero">—</div>
+      <p class="result-hero-sub" id="flcSub"></p>
+      <p class="flc-min-margin" id="flcMinMargin" hidden></p>
+      <p class="flc-warning" id="flcWarning" hidden></p>
+      <p class="flc-home-note" id="flcHomeNote" hidden></p>
+
+      <div class="flc-diagrams" id="flcDiagrams" hidden>
+        <figure class="flc-fig">
+          <figcaption>俯視圖(內籠闊×深)</figcaption>
+          <svg id="flcSvgTop" viewBox="0 0 180 154" role="img" aria-label="俯視比例示意圖"></svg>
+        </figure>
+        <figure class="flc-fig">
+          <figcaption>側視圖(內籠深×高)</figcaption>
+          <svg id="flcSvgSide" viewBox="0 0 180 154" role="img" aria-label="側視比例示意圖"></svg>
+        </figure>
+      </div>
+
+      <div class="flc-margins" id="flcMargins" hidden></div>
+
+      <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;" disabled>
+        📋一鍵複製結果畀搬屋公司/賣家
+      </button>
+
+      <p class="flc-scope-note">
+        註：不使用對角線長度計算；走廊轉角同斜入角度未有計算在內。
+      </p>
+    </div>
+  </section>
+
   <!-- Concise FAQ -->
   <section class="card form-stack" style="margin-top: 12px;">
     <h2 class="flc-heading">常見問題(FAQ)</h2>
@@ -140,18 +145,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </details>
     <details class="flc-faq">
       <summary>包裝需預留多少空間？</summary>
-      <p>一般紙皮箱或氣泡紙每邊約增加2cm至5cm；如連木架或厚保護角運送，建議將「連包裝」預留調高並向賣家確認外箱尺寸。</p>
+      <p>勾選「連包裝(每邊加)」後，每個尺寸會加上兩邊合計數值(例如每邊加2cm，長闊高各加4cm)。如連木架或厚保護角運送，建議調高預留數值並向賣家確認外箱尺寸。</p>
     </details>
     <details class="flc-faq">
       <summary>僅僅入到點算？</summary>
-      <p>當最窄一邊餘裕少於5cm，些微量度誤差、門鉸或保護墊都可能令傢俬卡住。建議先向搬屋公司或賣家確認，或留意能否拆腳/拆門。</p>
+      <p>當最窄一邊餘裕為0至5cm(包括啱啱5cm)，些微量度誤差、門鉸或保護墊都可能令傢俬卡住。建議先向搬屋公司或賣家確認，或留意能否拆腳/拆門。</p>
     </details>
   </section>
 
   <script>
     import {
       checkFurnitureLift,
-      cmToInchDisplay,
+      formatLength,
+      formatRawNum,
+      formatSignedMargin,
+      formatUnitTriple,
       inchToCm,
       type LengthUnit,
     } from '../../lib/calc-furniture-lift';
@@ -183,7 +191,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       homeH: document.getElementById('flcHomeH') as HTMLInputElement,
     };
 
-    // Store canonical values in cm to prevent drift on repeated unit toggling
+    // Canonical exact values stored in cm so repeated cm <-> inch toggles never drift
     const cmState: Record<FieldKey, number | null> = {
       fL: null,
       fW: null,
@@ -202,9 +210,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     let lastShareText = '';
 
     const panelEl = document.getElementById('flcPanel')!;
+    const emptyHintEl = document.getElementById('flcEmptyHint')!;
+    const resultBodyEl = document.getElementById('flcResultBody')!;
     const statusLabelEl = document.getElementById('flcStatusLabel')!;
     const heroEl = document.getElementById('flcHero')!;
     const subEl = document.getElementById('flcSub')!;
+    const minMarginEl = document.getElementById('flcMinMargin')!;
     const warnEl = document.getElementById('flcWarning')!;
     const homeNoteEl = document.getElementById('flcHomeNote')!;
     const diagramsEl = document.getElementById('flcDiagrams')!;
@@ -224,11 +235,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       setTimeout(() => toast.classList.remove('show'), 2000);
     }
 
-    function fmtCm(val: number): string {
-      const r = Math.round(val * 10) / 10;
-      return Number.isInteger(r) ? `${r}cm` : `${r.toFixed(1)}cm`;
-    }
-
     function drawBoxSvg(
       svg: SVGElement,
       outerW: number,
@@ -236,11 +242,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       innerW: number,
       innerH: number,
       outerLabel: string,
+      innerLabel: string,
       innerColor: string
     ) {
-      const pad = 18;
-      const boxMaxW = 180 - pad * 2;
-      const boxMaxH = 140 - pad * 2;
+      const padX = 18;
+      const padTop = 20;
+      const padBottom = 20;
+      const boxMaxW = 180 - padX * 2;
+      const boxMaxH = 154 - padTop - padBottom;
       const refW = Math.max(outerW, innerW, 1);
       const refH = Math.max(outerH, innerH, 1);
       const scale = Math.min(boxMaxW / refW, boxMaxH / refH);
@@ -248,37 +257,42 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       const ow = outerW * scale;
       const oh = outerH * scale;
       const ox = (180 - ow) / 2;
-      const oy = (140 - oh) / 2;
+      const oy = padTop + (boxMaxH - oh) / 2;
 
       const iw = innerW * scale;
       const ih = innerH * scale;
       const ix = (180 - iw) / 2;
-      const iy = 140 - pad - ih - Math.max(0, (boxMaxH - refH * scale) / 2);
+      const iy = oy + oh - ih;
 
       svg.innerHTML = `
-        <rect x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${ow.toFixed(1)}" height="${oh.toFixed(1)}" rx="3" fill="var(--bg)" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="4 3" />
-        <rect x="${ix.toFixed(1)}" y="${iy.toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" rx="2" fill="${innerColor}" fill-opacity="0.32" stroke="${innerColor}" stroke-width="2" />
         <text x="90" y="13" text-anchor="middle" font-size="10" fill="var(--text-muted)">${outerLabel}</text>
+        <rect x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${ow.toFixed(1)}" height="${oh.toFixed(1)}" rx="3" fill="var(--bg)" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="4 3" />
+        <rect x="${ix.toFixed(1)}" y="${iy.toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" rx="2" fill="${innerColor}" fill-opacity="0.3" stroke="${innerColor}" stroke-width="2" />
+        <text x="90" y="148" text-anchor="middle" font-size="10" font-weight="700" fill="${innerColor}">${innerLabel}</text>
       `;
     }
 
     function render() {
-      const res = checkFurnitureLift({
-        furnitureLengthCm: cmState.fL,
-        furnitureWidthCm: cmState.fW,
-        furnitureHeightCm: cmState.fH,
-        includePackaging: pkgOnEl.checked,
-        packagingMarginCm: cmState.pkg ?? 0,
-        liftWidthCm: cmState.liftW,
-        liftDepthCm: cmState.liftD,
-        liftHeightCm: cmState.liftH,
-        doorWidthCm: cmState.doorW,
-        doorHeightCm: cmState.doorH,
-        homeDoorWidthCm: cmState.homeW,
-        homeDoorHeightCm: cmState.homeH,
-      });
+      const res = checkFurnitureLift(
+        {
+          furnitureLengthCm: cmState.fL,
+          furnitureWidthCm: cmState.fW,
+          furnitureHeightCm: cmState.fH,
+          includePackaging: pkgOnEl.checked,
+          packagingMarginCm: cmState.pkg ?? NaN,
+          liftWidthCm: cmState.liftW,
+          liftDepthCm: cmState.liftD,
+          liftHeightCm: cmState.liftH,
+          doorWidthCm: cmState.doorW,
+          doorHeightCm: cmState.doorH,
+          homeDoorWidthCm: cmState.homeW,
+          homeDoorHeightCm: cmState.homeH,
+        },
+        unit
+      );
 
-      panelEl.classList.remove('is-easy', 'is-tight', 'is-fail');
+      panelEl.classList.remove('is-easy', 'is-tight', 'is-fail', 'is-compact');
+      minMarginEl.hidden = true;
       warnEl.hidden = true;
       homeNoteEl.hidden = true;
       diagramsEl.hidden = true;
@@ -287,12 +301,38 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       copyBtn.disabled = true;
       lastShareText = '';
 
+      // Show packaged size preview whenever furniture dimensions are valid and packaging is checked
+      if (
+        pkgOnEl.checked &&
+        cmState.fL !== null &&
+        cmState.fW !== null &&
+        cmState.fH !== null &&
+        cmState.pkg !== null &&
+        Number.isFinite(cmState.fL) &&
+        Number.isFinite(cmState.fW) &&
+        Number.isFinite(cmState.fH) &&
+        Number.isFinite(cmState.pkg) &&
+        cmState.fL > 0 &&
+        cmState.fW > 0 &&
+        cmState.fH > 0 &&
+        cmState.pkg >= 0 &&
+        cmState.pkg <= 200
+      ) {
+        const extra = cmState.pkg * 2;
+        const triple = formatUnitTriple(cmState.fL + extra, cmState.fW + extra, cmState.fH + extra, unit);
+        effNoteEl.textContent = `連包裝後尺寸(每邊加${formatLength(cmState.pkg, unit)})：${triple}`;
+        effNoteEl.hidden = false;
+      }
+
       if (res.status === 'empty') {
-        statusLabelEl.textContent = '尺寸檢查結果';
-        heroEl.textContent = '請輸入尺寸';
-        subEl.textContent = '請自行量度並輸入傢俬、𨋢內籠及𨋢門尺寸';
+        panelEl.classList.add('is-compact');
+        emptyHintEl.hidden = false;
+        resultBodyEl.hidden = true;
         return;
       }
+
+      emptyHintEl.hidden = true;
+      resultBodyEl.hidden = false;
 
       if (res.status === 'invalid') {
         panelEl.classList.add('is-fail');
@@ -302,27 +342,25 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         return;
       }
 
-      if (pkgOnEl.checked && res.effectiveFurnitureCm) {
-        effNoteEl.textContent = `計入包裝後：${fmtCm(res.effectiveFurnitureCm.length)}×${fmtCm(res.effectiveFurnitureCm.width)}×${fmtCm(res.effectiveFurnitureCm.height)}`;
-        effNoteEl.hidden = false;
-      }
-
       const best = res.best!;
       homeNoteEl.textContent = res.homeDoorNote;
       homeNoteEl.hidden = false;
       lastShareText = res.shareText;
-      copyBtn.disabled = false;
+      copyBtn.disabled = !lastShareText;
+
+      minMarginEl.textContent = `最窄餘裕：${formatSignedMargin(best.minMargin, unit).replace(/^\+/, '')}`;
+      minMarginEl.hidden = false;
 
       let color = '#16a34a';
       if (res.status === 'easy') {
         panelEl.classList.add('is-easy');
-        statusLabelEl.textContent = '最窄餘裕>5cm';
+        statusLabelEl.textContent = '判斷結果';
         heroEl.textContent = '輕鬆入到';
         subEl.textContent = best.orientationText;
         color = '#16a34a';
       } else if (res.status === 'tight') {
         panelEl.classList.add('is-tight');
-        statusLabelEl.textContent = `最窄餘裕${fmtCm(best.minMargin)}`;
+        statusLabelEl.textContent = '判斷結果';
         heroEl.textContent = '僅僅入到';
         subEl.textContent = best.orientationText;
         warnEl.textContent = res.warningText ?? '';
@@ -330,20 +368,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         color = '#d97706';
       } else {
         panelEl.classList.add('is-fail');
-        statusLabelEl.textContent = '保守檢查未能通過';
+        statusLabelEl.textContent = '判斷結果(最接近擺法)';
         heroEl.textContent = '入唔到';
-        subEl.textContent = `卡喺：${res.allFailureLabels.join('、')}`;
+        subEl.textContent = `卡喺：${res.allFailureLabels.join('、')} · ${best.orientationText}`;
         color = '#dc2626';
       }
 
-      // Draw proportional SVG diagrams
+      const uSuffix = unit === 'in' ? '吋' : 'cm';
       drawBoxSvg(
         svgTop,
         cmState.liftW!,
         cmState.liftD!,
         best.orientW,
         best.orientD,
-        `𨋢${fmtCm(cmState.liftW!)}×${fmtCm(cmState.liftD!)}`,
+        `𨋢${formatRawNum(cmState.liftW!, unit)}×${formatRawNum(cmState.liftD!, unit)}${uSuffix}`,
+        `傢俬${formatRawNum(best.orientW, unit)}×${formatRawNum(best.orientD, unit)}${uSuffix}`,
         color
       );
       drawBoxSvg(
@@ -352,12 +391,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         cmState.liftH!,
         best.orientD,
         best.orientH,
-        `𨋢${fmtCm(cmState.liftD!)}×${fmtCm(cmState.liftH!)}`,
+        `𨋢${formatRawNum(cmState.liftD!, unit)}×${formatRawNum(cmState.liftH!, unit)}${uSuffix}`,
+        `傢俬${formatRawNum(best.orientD, unit)}×${formatRawNum(best.orientH, unit)}${uSuffix}`,
         color
       );
       diagramsEl.hidden = false;
 
-      // Per-side margins
       const items: Array<[string, number]> = [
         ['𨋢門闊餘裕', best.doorWidthMargin],
         ['𨋢門高餘裕', best.doorHeightMargin],
@@ -373,11 +412,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       marginsEl.innerHTML = '';
       for (const [label, val] of items) {
         const div = document.createElement('div');
-        div.className = `flc-m-cell${val < 0 ? ' is-neg' : val < 5 ? ' is-low' : ''}`;
+        div.className = `flc-m-cell${val < 0 ? ' is-neg' : val <= 5 ? ' is-low' : ''}`;
         const lSpan = document.createElement('span');
         lSpan.textContent = label;
         const vStrong = document.createElement('strong');
-        vStrong.textContent = val >= 0 ? `+${fmtCm(val)}` : fmtCm(val);
+        vStrong.textContent = formatSignedMargin(val, unit);
         div.append(lSpan, vStrong);
         marginsEl.appendChild(div);
       }
@@ -415,8 +454,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           inputs[key].value = '';
           return;
         }
-        inputs[key].value =
-          nextUnit === 'in' ? String(cmToInchDisplay(cmVal)) : String(Math.round(cmVal * 100) / 100);
+        inputs[key].value = formatRawNum(cmVal, nextUnit);
       });
       render();
     }
@@ -449,6 +487,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </script>
 
   <style is:global>
+    .flc-panel.is-compact {
+      padding: 12px 14px;
+    }
+    .flc-empty-hint {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
     .flc-panel.is-easy {
       border-color: #16a34a;
       background: color-mix(in srgb, #16a34a 9%, var(--surface));
@@ -460,6 +507,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     .flc-panel.is-fail {
       border-color: #dc2626;
       background: color-mix(in srgb, #dc2626 9%, var(--surface));
+    }
+    .flc-min-margin {
+      margin: 6px 0 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
     .flc-warning {
       margin: 8px 0 0;
@@ -519,6 +573,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       border: 1px solid var(--border);
       background: var(--surface);
       font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
     }
     .flc-m-cell.is-low strong {
       color: #b45309;
