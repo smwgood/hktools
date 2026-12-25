@@ -541,3 +541,38 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     display: none;
   }
 </style>
+
+<style is:global>
+  #favGrid .sig-card,
+  #recentGrid .sig-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  #favGrid .sig-card:hover,
+  #recentGrid .sig-card:hover {
+    border-color: var(--accent);
+  }
+
+  #favGrid .sig-icon,
+  #recentGrid .sig-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  #favGrid .sig-title,
+  #recentGrid .sig-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+</style>
