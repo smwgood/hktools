@@ -6,7 +6,7 @@
   },
   "routes": [
     {
-      "pattern": "www.852tools.com",
+      "pattern": "www.852kit.com",
       "custom_domain": true
     }
   ],

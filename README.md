@@ -2,7 +2,7 @@
 
 香港日常實用生活工具集合。
 
-- 線上網址：https://www.852tools.com/
+- 線上網址：https://www.852kit.com/
 - 專案規則：[.antigravity/rules.md](.antigravity/rules.md)
 - 工具總數：共6大分類、30個純輸入生活工具
 - 技術架構：Astro(靜態輸出)+ TypeScript + Vitest + Cloudflare Workers Static Assets + PWA

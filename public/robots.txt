@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.852tools.com/sitemap.xml
+Sitemap: https://www.852kit.com/sitemap.xml

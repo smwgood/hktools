@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { TOOLS } from '../data/tools';
 
 export const GET: APIRoute = ({ site }) => {
-  const baseUrl = site ?? new URL('https://www.852tools.com');
+  const baseUrl = site ?? new URL('https://www.852kit.com');
   const paths = ['/', ...TOOLS.filter((t) => t.ready).map((t) => t.url)];
 
   const urlsXml = paths

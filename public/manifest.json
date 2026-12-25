@@ -1,8 +1,8 @@
 {
-  "id": "https://www.852tools.com/",
-  "name": "852tools.com",
-  "short_name": "852tools.com",
-  "description": "852tools.com係專為香港人而設嘅免費日常工具箱。集合超過30款實用計數機與生活小工具，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
+  "id": "https://www.852kit.com/",
+  "name": "852kit.com",
+  "short_name": "852kit.com",
+  "description": "852kit.com係專為香港人而設嘅免費日常工具箱。集合超過50款實用計數機與生活小工具，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
