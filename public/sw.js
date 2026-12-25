@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v9';
+const CACHE_NAME = '852kit-v10';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -32,6 +32,7 @@ const CORE_ASSETS = [
   '/tools/furniture-lift-check/',
   '/tools/message-template-generator/',
   '/tools/decision-wheel/',
+  '/tools/tau-ha-la/',
   '/tools/breathing-guide/',
   '/tools/bubble-wrap/',
   '/tools/tap-counter/',

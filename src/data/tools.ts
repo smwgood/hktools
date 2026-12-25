@@ -418,6 +418,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'tau-ha-la',
+    title: '唞吓啦(舒壓角落)',
+    shortDesc: '舒壓角落：按當刻感覺揀呼吸引導、撳泡泡紙或電子木魚',
+    category: 'relax',
+    tags: ['唞吓啦'],
+    keywords: ['唞吓啦', '舒壓角落', '放鬆', '減壓', '呼吸引導', '泡泡紙', '木魚'],
+    url: '/tools/tau-ha-la/',
+    icon: '🌿',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'breathing-guide',
     title: '呼吸引導圓圈',
     shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音並支援減少動態',

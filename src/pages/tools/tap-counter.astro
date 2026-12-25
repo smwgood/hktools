@@ -5,7 +5,9 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
 
 <ToolLayout
   toolId="tap-counter"
-  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+  hubLink={{ href: '/tools/tau-ha-la/', label: '唞吓啦 · 舒壓角落' }}
+  disclaimer="計數同標題只儲存喺你瀏覽器LocalStorage，不會上傳伺服器。"
+  relatedToolIds={['tau-ha-la', 'breathing-guide', 'bubble-wrap']}
 >
   <!-- Count pinned ABOVE inputs -->
   <section class="result-panel tc-panel" aria-live="polite">
@@ -30,10 +32,16 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
         <button type="button" class="tc-preset-btn" data-preset={p}>{p}</button>
       ))}
     </div>
-    <label class="tc-sound-row">
-      <input id="tcSound" type="checkbox" />
-      <span>開啟木魚輕微音效(預設靜音)</span>
-    </label>
+    <div class="tc-toggles">
+      <label class="tc-sound-row">
+        <input id="tcSound" type="checkbox" />
+        <span>開啟木魚輕微音效(預設靜音)</span>
+      </label>
+      <label class="tc-sound-row">
+        <input id="tcVibrate" type="checkbox" />
+        <span>開啟輕微震動(預設關閉)</span>
+      </label>
+    </div>
   </section>
 
   <script>
@@ -48,6 +56,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     const resetBtn = document.getElementById('tcResetBtn') as HTMLButtonElement;
     const titleInput = document.getElementById('tcTitleInput') as HTMLInputElement;
     const soundEl = document.getElementById('tcSound') as HTMLInputElement;
+    const vibrateEl = document.getElementById('tcVibrate') as HTMLInputElement;
     const toast = document.getElementById('toast')!;
 
     let title = '今日忍住唔鬧人';
@@ -112,11 +121,13 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
       save();
       render();
       playWoodblock();
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(10);
-        }
-      } catch {}
+      if (vibrateEl.checked) {
+        try {
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(10);
+          }
+        } catch {}
+      }
     });
 
     minusBtn.addEventListener('click', () => {
@@ -206,6 +217,11 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
+    }
+    .tc-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
     .tc-sound-row {
       display: flex;

@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
+---
+
+<BaseLayout
+  title="唞吓啦｜呼吸引導、撳泡泡紙、電子木魚舒壓角落 | 852kit"
+  description="香港日常舒壓角落「唞吓啦」：提供呼吸引導圓圈、撳泡泡紙及電子木魚/自訂計次器，預設靜音、純前端即開即用。"
+  containerClass="tool-container"
+>
+  <nav class="thl-nav" aria-label="頁面導航">
+    <a href="/" class="thl-back">← 返回全部工具</a>
+  </nav>
+
+  <header class="thl-header">
+    <h1><span aria-hidden="true">🌿</span> 唞吓啦</h1>
+    <p>攰就唞一唞。想慢落嚟、想撳啲嘢，定想敲吓？</p>
+  </header>
+
+  <section class="thl-cards" aria-label="選擇舒壓小工具">
+    {RELAX_HUB_CARDS.map((card) => (
+      <a href={card.url} class="thl-card">
+        <span class="thl-card-icon" aria-hidden="true">{card.icon}</span>
+        <div class="thl-card-body">
+          <span class="thl-mood">{card.moodLabel}</span>
+          <h2 class="thl-tool-name">{card.toolName}</h2>
+          <p class="thl-desc">{card.desc}</p>
+        </div>
+        <span class="thl-arrow" aria-hidden="true">→</span>
+      </a>
+    ))}
+  </section>
+
+  <section class="thl-random-wrap">
+    <button id="thlRandomBtn" type="button" class="btn btn-primary btn-block thl-random-btn">
+      唔知揀邊款？求其去一款
+    </button>
+    <p class="thl-note">純前端運作，預設靜音、無廣告、唔記錄你嘅情緒或選擇。</p>
+  </section>
+
+  <script>
+    import { pickRandomRelaxUrl } from '../../lib/calc-tau-ha-la';
+
+    const randomBtn = document.getElementById('thlRandomBtn');
+    if (randomBtn) {
+      randomBtn.addEventListener('click', () => {
+        window.location.href = pickRandomRelaxUrl();
+      });
+    }
+  </script>
+
+  <style>
+    .thl-nav {
+      margin-bottom: 10px;
+    }
+    .thl-back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .thl-back:hover {
+      color: var(--accent);
+    }
+    .thl-header {
+      margin-bottom: 16px;
+    }
+    .thl-header h1 {
+      margin: 0 0 6px;
+      font-size: 1.7rem;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .thl-header p {
+      margin: 0;
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .thl-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .thl-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      min-height: 98px;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .thl-card:hover {
+      border-color: var(--accent);
+    }
+    .thl-card:active {
+      transform: scale(0.99);
+    }
+    .thl-card-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+    .thl-card-body {
+      min-width: 0;
+    }
+    .thl-mood {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .thl-tool-name {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .thl-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .thl-arrow {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+    }
+    .thl-random-wrap {
+      margin-top: 16px;
+      text-align: center;
+    }
+    .thl-random-btn {
+      min-height: 50px;
+      font-size: 1rem;
+    }
+    .thl-note {
+      margin: 10px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .thl-card {
+        transition: none;
+      }
+    }
+  </style>
+</BaseLayout>

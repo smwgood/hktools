@@ -5,8 +5,9 @@ import { BREATHING_MODES } from '../../lib/calc-breathing';
 
 <ToolLayout
   toolId="breathing-guide"
-  extraNote="如感到頭暈或不適請即停止"
-  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+  hubLink={{ href: '/tools/tau-ha-la/', label: '唞吓啦 · 舒壓角落' }}
+  disclaimer=""
+  relatedToolIds={['tau-ha-la', 'bubble-wrap', 'tap-counter']}
 >
   <!-- Breathing visual pinned ABOVE controls -->
   <section class="result-panel br-panel" aria-live="polite">

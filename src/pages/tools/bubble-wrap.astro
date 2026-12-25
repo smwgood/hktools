@@ -4,7 +4,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
 <ToolLayout
   toolId="bubble-wrap"
-  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+  hubLink={{ href: '/tools/tau-ha-la/', label: '唞吓啦 · 舒壓角落' }}
+  disclaimer="預設靜音、無閃爍，無須輸入或上傳資料。"
+  relatedToolIds={['tau-ha-la', 'breathing-guide', 'tap-counter']}
 >
   <!-- Summary pinned ABOVE bubble grid -->
   <section class="result-panel bw-top" aria-live="polite">
@@ -16,13 +18,23 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <button id="bwResetBtn" type="button" class="btn btn-primary">一鍵重設</button>
     </div>
     <p class="result-hero-sub" id="bwSub">輕撳氣泡感受凹陷回饋，無閃爍</p>
+    <div id="bwDoneLinks" class="bw-done-links" hidden>
+      <a href="/tools/breathing-guide/" class="btn btn-primary">去呼吸引導</a>
+      <a href="/tools/tau-ha-la/" class="btn">返唞吓啦</a>
+    </div>
   </section>
 
   <section class="card form-stack">
-    <label class="bw-sound-row">
-      <input id="bwSound" type="checkbox" />
-      <span>開啟輕微音效(預設靜音)</span>
-    </label>
+    <div class="bw-toggles">
+      <label class="bw-sound-row">
+        <input id="bwSound" type="checkbox" />
+        <span>開啟輕微音效(預設靜音)</span>
+      </label>
+      <label class="bw-sound-row">
+        <input id="bwVibrate" type="checkbox" />
+        <span>開啟輕微震動(預設關閉)</span>
+      </label>
+    </div>
     <div id="bwGrid" class="bw-grid" role="group" aria-label="泡泡紙氣泡網格"></div>
   </section>
 
@@ -32,8 +44,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const TOTAL = 30;
     const countEl = document.getElementById('bwCount')!;
     const subEl = document.getElementById('bwSub')!;
+    const doneLinksEl = document.getElementById('bwDoneLinks')!;
     const resetBtn = document.getElementById('bwResetBtn') as HTMLButtonElement;
     const soundEl = document.getElementById('bwSound') as HTMLInputElement;
+    const vibrateEl = document.getElementById('bwVibrate') as HTMLInputElement;
     const gridEl = document.getElementById('bwGrid')!;
 
     let state = createBubbleSheet(TOTAL);
@@ -60,6 +74,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     function buzzOptional() {
+      if (!vibrateEl.checked) return;
       try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
           navigator.vibrate(12);
@@ -69,7 +84,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     function updateSummary() {
       countEl.textContent = `${state.poppedCount}/${state.total}`;
-      subEl.textContent = state.allPopped ? '整版已撳完，可以撳「一鍵重設」再來' : '輕撳氣泡感受凹陷回饋，無閃爍';
+      if (state.allPopped) {
+        subEl.textContent = '全部撳爆，唞一唞再重設';
+        doneLinksEl.hidden = false;
+      } else {
+        subEl.textContent = '輕撳氣泡感受凹陷回饋，無閃爍';
+        doneLinksEl.hidden = true;
+      }
     }
 
     function renderGrid() {
@@ -110,6 +131,17 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+    }
+    .bw-done-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .bw-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
     .bw-sound-row {
       display: flex;
@@ -159,13 +191,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       transform: scale(0.92);
     }
     .bw-bubble.is-popped {
-      transform: scale(0.93);
-      border-style: dashed;
-      border-color: var(--border);
-      background: var(--bg);
-      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.2);
-      opacity: 0.58;
+      transform: scale(0.88);
+      border: 2px dashed #6b7280;
+      background: #cbd5e1;
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.35);
+      opacity: 0.9;
       cursor: default;
+    }
+    [data-theme='dark'] .bw-bubble.is-popped {
+      border-color: #6b7280;
+      background: #0f172a;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7);
+      opacity: 0.85;
     }
     @media (prefers-reduced-motion: reduce) {
       .bw-bubble {
