@@ -133,6 +133,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import {
       buildSlices,
       buildWheelShareText,
@@ -201,6 +202,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     let lastWinnerIndex: number | null = null;
     let lastWinnerName = '';
     let lastDrawNum = 0;
+    let lastCopyText = '';
     let lastShareText = '';
     let history: Array<{ num: number; title: string; winner: string }> = [];
 
@@ -325,6 +327,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     function invalidateResult(message = '名單已更新，請再轉一次。') {
       lastWinnerIndex = null;
       lastWinnerName = '';
+      lastCopyText = '';
       lastShareText = '';
       resultLabelEl.textContent = '轉盤結果';
       winnerEl.textContent = '—';
@@ -479,7 +482,18 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
           ? '如移除中獎者只剩1項，將唔會自動再轉'
           : `共${currentEntries.length}個選項`;
 
-      lastShareText = buildWheelShareText(labelTitle, winnerEntry.name, drawNum, currentPreset.isRaffle);
+      lastCopyText = buildWheelShareText(labelTitle, winnerEntry.name, drawNum, currentPreset.isRaffle);
+      const resLine = currentPreset.isRaffle
+        ? `第${drawNum}次中獎：${winnerEntry.name}`
+        : `第${drawNum}次抽中：${winnerEntry.name}`;
+      lastShareText = buildResultShareText({
+        icon: '🎡',
+        title: labelTitle,
+        resultText: resLine,
+        cta: '你都轉吓：',
+        slug: 'decision-wheel',
+        url: '/tools/decision-wheel/',
+      });
       copyBtn.disabled = false;
       shareBtn.disabled = false;
 
@@ -622,9 +636,9 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     });
 
     copyBtn.addEventListener('click', async () => {
-      if (!lastShareText) return;
+      if (!lastCopyText) return;
       try {
-        await navigator.clipboard.writeText(lastShareText);
+        await navigator.clipboard.writeText(lastCopyText);
         showToast('已複製結果');
       } catch {
         showToast('複製失敗，請手動選取');
@@ -633,18 +647,9 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
     shareBtn.addEventListener('click', async () => {
       if (!lastShareText) return;
-      if (canWebShare) {
-        try {
-          await navigator.share({ text: lastShareText });
-          return;
-        } catch {}
-      }
-      try {
-        await navigator.clipboard.writeText(lastShareText);
-        showToast('已複製結果');
-      } catch {
-        showToast('複製失敗，請手動選取');
-      }
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     // Init

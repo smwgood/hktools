@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { TOOLS, getRelatedTools } from '../data/tools';
+import { buildToolShareText } from '../lib/share';
 
 interface Props {
   toolId: string;
@@ -32,6 +33,8 @@ const relatedTools = relatedToolIds
       .map((id) => TOOLS.find((t) => t.id === id && t.ready))
       .filter((t): t is NonNullable<typeof t> => Boolean(t))
   : getRelatedTools(tool, 3);
+
+const toolShareText = buildToolShareText(tool);
 ---
 
 <BaseLayout
@@ -80,6 +83,18 @@ const relatedTools = relatedToolIds
     </div>
   )}
 
+  <div class="share-tool-row">
+    <button
+      type="button"
+      class="share-tool-btn"
+      id="layoutShareToolBtn"
+      data-share-text={toolShareText}
+    >
+      <span aria-hidden="true">↗</span>
+      <span>分享呢款工具</span>
+    </button>
+  </div>
+
   {relatedTools.length > 0 && (
     <section class="related-section" aria-label="相關工具">
       <h2 class="section-title">相關工具</h2>
@@ -96,6 +111,31 @@ const relatedTools = relatedToolIds
       </div>
     </section>
   )}
+
+  <script>
+    import { shareOrCopy } from '../lib/share';
+
+    const btn = document.getElementById('layoutShareToolBtn') as HTMLButtonElement | null;
+    const toast = document.getElementById('toast');
+    if (btn) {
+      btn.addEventListener('click', async () => {
+        const text = btn.dataset.shareText ?? '';
+        if (!text) return;
+        const outcome = await shareOrCopy(text);
+        if (toast) {
+          if (outcome === 'copied') {
+            toast.textContent = '已複製分享文字';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+          } else if (outcome === 'failed') {
+            toast.textContent = '複製失敗，請手動選取';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+          }
+        }
+      });
+    }
+  </script>
 
   <script is:inline define:vars={{ currentToolId: tool.id }}>
     (function () {
@@ -250,6 +290,33 @@ const relatedTools = relatedToolIds
     margin: 0;
     font-size: 0.9rem;
     color: var(--text-muted);
+  }
+
+  .share-tool-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .share-tool-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .share-tool-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .related-section {

@@ -126,9 +126,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       <div class="flc-margins" id="flcMargins" hidden></div>
 
-      <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;" disabled>
-        📋一鍵複製結果畀搬屋公司/賣家
-      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" disabled>
+          📋 複製結果
+        </button>
+        <button id="flcShareBtn" type="button" class="btn btn-block" disabled>
+          ↗ 分享結果
+        </button>
+      </div>
 
       <p class="flc-scope-note">
         註：不使用對角線長度計算；走廊轉角同斜入角度未有計算在內。
@@ -154,6 +159,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import {
       checkFurnitureLift,
       formatLength,
@@ -223,6 +229,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const svgSide = document.getElementById('flcSvgSide')!;
     const marginsEl = document.getElementById('flcMargins')!;
     const copyBtn = document.getElementById('flcCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('flcShareBtn') as HTMLButtonElement;
     const pkgOnEl = document.getElementById('flcPkgOn') as HTMLInputElement;
     const effNoteEl = document.getElementById('flcEffNote')!;
     const unitBtns = document.querySelectorAll<HTMLButtonElement>('.flc-unit-btn');
@@ -299,6 +306,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       marginsEl.hidden = true;
       effNoteEl.hidden = true;
       copyBtn.disabled = true;
+      shareBtn.disabled = true;
       lastShareText = '';
 
       // Show packaged size preview whenever furniture dimensions are valid and packaging is checked
@@ -347,6 +355,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       homeNoteEl.hidden = false;
       lastShareText = res.shareText;
       copyBtn.disabled = !lastShareText;
+      shareBtn.disabled = !lastShareText;
 
       minMarginEl.textContent = `最窄餘裕：${formatSignedMargin(best.minMargin, unit).replace(/^\+/, '')}`;
       minMarginEl.hidden = false;
@@ -481,6 +490,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       } catch {
         showToast('複製失敗，請手動選取');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const text = buildResultShareText({
+        icon: '🛗',
+        title: '傢俬入唔入到𨋢',
+        resultText: lastShareText,
+        cta: '你都試吓：',
+        slug: 'furniture-lift-check',
+        url: '/tools/furniture-lift-check/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     render();

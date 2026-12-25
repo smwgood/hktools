@@ -35,16 +35,39 @@ import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
     <button id="thlRandomBtn" type="button" class="btn btn-primary btn-block thl-random-btn">
       唔知揀邊款？求其去一款
     </button>
+    <div style="margin-top: 10px;">
+      <button id="thlShareHubBtn" type="button" class="btn">↗ 分享唞吓啦</button>
+    </div>
     <p class="thl-note">純前端運作，預設靜音、無廣告、唔記錄你嘅情緒或選擇。</p>
   </section>
 
   <script>
     import { pickRandomRelaxUrl } from '../../lib/calc-tau-ha-la';
+    import { buildToolShareText, shareOrCopy } from '../../lib/share';
 
     const randomBtn = document.getElementById('thlRandomBtn');
     if (randomBtn) {
       randomBtn.addEventListener('click', () => {
         window.location.href = pickRandomRelaxUrl();
+      });
+    }
+
+    const shareHubBtn = document.getElementById('thlShareHubBtn');
+    const toast = document.getElementById('toast');
+    if (shareHubBtn) {
+      shareHubBtn.addEventListener('click', async () => {
+        const text = buildToolShareText({
+          id: 'tau-ha-la',
+          title: '唞吓啦(舒壓角落)',
+          shortDesc: '攰就唞一唞：呼吸引導、撳泡泡紙、電子木魚，預設靜音即開即用。',
+          url: '/tools/tau-ha-la/',
+        });
+        const outcome = await shareOrCopy(text);
+        if (toast && outcome === 'copied') {
+          toast.textContent = '已複製分享文字';
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 2000);
+        }
       });
     }
   </script>

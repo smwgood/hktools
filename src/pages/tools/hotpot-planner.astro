@@ -26,9 +26,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <span class="metric-value" id="hpDrinks">3.0 L（9 罐）</span>
       </div>
     </div>
-    <button id="hpCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 12px;">
-      📋 一鍵複製採購清單
-    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+      <button id="hpCopyBtn" type="button" class="btn btn-primary btn-block">
+        📋 複製清單
+      </button>
+      <button id="hpShareBtn" type="button" class="btn btn-block">
+        ↗ 分享結果
+      </button>
+    </div>
   </section>
 
   <section class="card form-stack">
@@ -68,6 +73,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import { calcHotpotPlan, buildPartyListText, type PartyMode } from '../../lib/calc-hotpot-planner';
 
     const labelEl = document.getElementById('hpLabel')!;
@@ -79,6 +85,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const stapleEl = document.getElementById('hpStaple')!;
     const drinksEl = document.getElementById('hpDrinks')!;
     const copyBtn = document.getElementById('hpCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('hpShareBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast')!;
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-hp-mode]');
@@ -150,6 +157,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         document.body.removeChild(ta);
         showToast('已複製採購清單');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🍲',
+        title: '打邊爐/BBQ採購清單',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'hotpot-planner',
+        url: '/tools/hotpot-planner/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     update();

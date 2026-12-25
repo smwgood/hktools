@@ -7,9 +7,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="result-panel" id="rsPanel" aria-live="polite">
     <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000.00)</div>
     <ul id="rsShareList" class="rs-share-list"></ul>
-    <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
-      📋一鍵複製夾錢明細
-    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+      <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block">
+        📋 複製明細
+      </button>
+      <button id="rsShareBtn" type="button" class="btn btn-block">
+        ↗ 分享結果
+      </button>
+    </div>
   </section>
 
   <section class="card form-stack">
@@ -26,6 +31,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import {
       calcRoomSplit,
       buildRoomSplitSummary,
@@ -35,6 +41,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const labelEl = document.getElementById('rsLabel')!;
     const shareListEl = document.getElementById('rsShareList')!;
     const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('rsShareBtn') as HTMLButtonElement;
     const totalEl = document.getElementById('rsTotal') as HTMLInputElement;
     const memberListEl = document.getElementById('rsMemberList')!;
     const addBtn = document.getElementById('rsAddBtn')!;
@@ -184,6 +191,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         document.body.removeChild(ta);
         showToast('已複製夾錢明細');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🛏️',
+        title: '夾酒店房錢明細',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'room-split-calc',
+        url: '/tools/room-split-calc/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     renderMembers();

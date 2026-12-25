@@ -84,12 +84,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
     </div>
 
-    <button id="copyBtn" type="button" class="btn btn-primary btn-block">
-      📋 一鍵複製分帳明細
-    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="copyBtn" type="button" class="btn btn-primary btn-block">
+        📋 複製結果
+      </button>
+      <button id="shareBtn" type="button" class="btn btn-block">
+        ↗ 分享結果
+      </button>
+    </div>
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import {
       calcSplitBill,
       buildSplitBillSummary,
@@ -102,6 +108,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const serviceEl = document.getElementById('serviceCharge') as HTMLInputElement;
     const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
     const copyBtn = document.getElementById('copyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('shareBtn') as HTMLButtonElement;
 
     const resPerPerson = document.getElementById('resPerPerson')!;
     const resDiffNote = document.getElementById('resDiffNote')!;
@@ -186,6 +193,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         document.body.removeChild(ta);
         showToast('已複製分帳明細');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🧾',
+        title: 'AA制夾錢明細',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'split-bill',
+        url: '/tools/split-bill/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     update();

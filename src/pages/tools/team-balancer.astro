@@ -12,7 +12,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         🎲 隨機洗牌分隊
       </button>
       <button id="tbCopyBtn" type="button" class="btn btn-block">
-        📋 一鍵複製分隊名單
+        📋 複製分隊名單
+      </button>
+      <button id="tbShareBtn" type="button" class="btn btn-block">
+        ↗ 分享結果
       </button>
     </div>
   </section>
@@ -46,12 +49,14 @@ Kelvin</textarea>
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import { parsePlayerList, balanceTeams, buildTeamSummary } from '../../lib/calc-team-balancer';
 
     const summaryLabel = document.getElementById('tbSummaryLabel')!;
     const teamsGrid = document.getElementById('tbTeamsGrid')!;
     const shuffleBtn = document.getElementById('tbShuffleBtn') as HTMLButtonElement;
     const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('tbShareBtn') as HTMLButtonElement;
     const playersInput = document.getElementById('playersInput') as HTMLTextAreaElement;
     const teamBtns = document.querySelectorAll<HTMLButtonElement>('[data-teams]');
     const toast = document.getElementById('toast')!;
@@ -122,6 +127,21 @@ Kelvin</textarea>
         document.body.removeChild(ta);
         showToast('已複製分隊名單');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🎲',
+        title: '隨機分隊結果',
+        resultText: lastSummary,
+        cta: '下次分隊用呢個：',
+        slug: 'team-balancer',
+        url: '/tools/team-balancer/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     runShuffle();

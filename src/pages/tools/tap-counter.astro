@@ -17,6 +17,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     <div class="tc-mini-actions">
       <button id="tcMinusBtn" type="button" class="btn">-1</button>
       <button id="tcCopyBtn" type="button" class="btn">複製摘要</button>
+      <button id="tcShareBtn" type="button" class="btn">↗ 分享結果</button>
       <button id="tcResetBtn" type="button" class="btn">重設</button>
     </div>
     <p class="result-hero-sub" style="margin-top: 8px;">計數只儲存於你瀏覽器LocalStorage，不會上傳伺服器</p>
@@ -45,6 +46,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import { buildTapSummaryText, decrementCount, incrementCount } from '../../lib/calc-tap-counter';
 
     const STORE_KEY = 'hktools:tap-counter';
@@ -53,6 +55,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     const tapBtn = document.getElementById('tcTapBtn') as HTMLButtonElement;
     const minusBtn = document.getElementById('tcMinusBtn') as HTMLButtonElement;
     const copyBtn = document.getElementById('tcCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('tcShareBtn') as HTMLButtonElement;
     const resetBtn = document.getElementById('tcResetBtn') as HTMLButtonElement;
     const titleInput = document.getElementById('tcTitleInput') as HTMLInputElement;
     const soundEl = document.getElementById('tcSound') as HTMLInputElement;
@@ -166,6 +169,20 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
         showToast('複製失敗，請手動選取');
       }
     });
+
+    shareBtn.addEventListener('click', async () => {
+      const text = buildResultShareText({
+        icon: '🪵',
+        title: '電子木魚/自訂計次器',
+        resultText: buildTapSummaryText(title, count),
+        cta: '你都試吓：',
+        slug: 'tap-counter',
+        url: '/tools/tap-counter/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
   </script>
 
   <style>
@@ -198,8 +215,8 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     }
     .tc-mini-actions {
       display: grid;
-      grid-template-columns: 72px 1fr 84px;
-      gap: 8px;
+      grid-template-columns: 52px 1fr 1fr 64px;
+      gap: 6px;
       margin-top: 10px;
     }
     .tc-presets {

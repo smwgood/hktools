@@ -74,12 +74,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
     </div>
 
-    <button id="csCopyBtn" type="button" class="btn btn-primary btn-block">
-      📋 一鍵複製夾錢明細
-    </button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="csCopyBtn" type="button" class="btn btn-primary btn-block">
+        📋 複製結果
+      </button>
+      <button id="csShareBtn" type="button" class="btn btn-block">
+        ↗ 分享結果
+      </button>
+    </div>
   </section>
 
   <script>
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
     import { calcCourtSplit, buildCourtSplitSummary } from '../../lib/calc-court-split';
     import { formatMoney, type RoundingMode } from '../../lib/calc-split-bill';
 
@@ -89,6 +95,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const playersEl = document.getElementById('players') as HTMLInputElement;
     const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
     const copyBtn = document.getElementById('csCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('csShareBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast')!;
 
     const perPlayerEl = document.getElementById('csPerPlayer')!;
@@ -168,6 +175,21 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         document.body.removeChild(ta);
         showToast('已複製夾錢明細');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🏸',
+        title: '打波場租與波錢分帳',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'court-split',
+        url: '/tools/court-split/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     update();
