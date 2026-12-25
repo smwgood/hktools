@@ -178,6 +178,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'cha-chaan-teng-order',
+    title: '茶餐廳落單紙生成器',
+    shortDesc: '揀飲品食物要求，即時生成落單紙縮寫、完整講法同意思解釋',
+    category: 'food',
+    tags: ['聚會', '快捷工具'],
+    keywords: ['茶餐廳', '落單', '凍檸茶', '飛沙走奶', '茶走', '奶茶', '鴛鴦', '鹹檸七', '港式'],
+    url: '/tools/cha-chaan-teng-order/',
+    icon: '🧋',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'volumetric-weight',
     title: '集運/寄件體積重計數機',
     shortDesc: '支援/6000及/5000公式，預設只供參考，可自訂數值',

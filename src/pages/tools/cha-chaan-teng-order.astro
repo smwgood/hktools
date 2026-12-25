@@ -1,0 +1,710 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { DRINKS, FOODS, QUICK_PRESETS } from '../../lib/calc-cct-order';
+---
+
+<ToolLayout
+  toolId="cha-chaan-teng-order"
+  pageTitle="茶餐廳落單紙生成器｜凍檸茶、飛沙走奶、茶走縮寫與解釋 | 852kit"
+  pageDescription="揀選茶餐廳飲品、冷熱、甜度、冰量同食物要求，即時生成落單紙縮寫、完整廣東話講法同意思解釋。"
+  relatedToolIds={['hotpot-planner', 'weight-converter']}
+  disclaimer="落單紙縮寫每間茶餐廳寫法略有不同，實際以店員理解為準。"
+>
+  <div class="cct-root" id="cctRoot">
+    <!-- Top live result card -->
+    <section class="result-panel is-ok" id="cctPanel" aria-live="polite">
+      <div class="result-hero-label">落單紙縮寫</div>
+      <div class="result-hero-value cct-short" id="cctShorthand">凍檸茶 少甜 走冰</div>
+      <p class="result-hero-sub cct-spoken" id="cctSpoken">唔該，一杯凍檸檬茶，少甜，走冰。</p>
+      <div class="cct-explain-list" id="cctExplainList"></div>
+      <div class="cct-actions">
+        <button type="button" class="btn-primary" id="cctCopyBtn">📋 複製落單講法</button>
+        <button type="button" class="btn-secondary" id="cctShareBtn">↗ 分享結果</button>
+      </div>
+      <div class="cct-toast" id="cctToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- Simple default: Drink selector -->
+    <section class="card form-stack">
+      <h2 class="cct-title">飲品落單</h2>
+      <div class="field">
+        <label for="cctDrink">飲品</label>
+        <select id="cctDrink">
+          {DRINKS.map((d) => (
+            <option value={d.id} selected={d.id === 'lemon-tea'}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="field">
+        <span class="cct-field-label">冷熱</span>
+        <div class="cct-chip-row" id="cctTempRow" role="group" aria-label="冷熱選擇"></div>
+      </div>
+
+      <div class="field" id="cctSweetField">
+        <span class="cct-field-label">甜度/奶</span>
+        <div class="cct-chip-row" id="cctSweetRow" role="group" aria-label="甜度或奶選擇"></div>
+      </div>
+
+      <div class="field" id="cctIceField">
+        <span class="cct-field-label">冰量</span>
+        <div class="cct-chip-row" id="cctIceRow" role="group" aria-label="冰量選擇"></div>
+      </div>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="cct-toolbar">
+      <button
+        type="button"
+        class="cct-subtle-btn"
+        id="cctAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="cctAdvSection"
+      >
+        ⚙ 進階設定(食物/多人落單紙/備註/快捷組合)
+      </button>
+    </div>
+
+    <!-- Advanced Section (collapsed by default) -->
+    <div class="adv-only cct-adv-section" id="cctAdvSection">
+      <!-- Quick presets -->
+      <section class="card form-stack">
+        <h2 class="cct-title">常用組合快捷掣</h2>
+        <div class="cct-chip-row">
+          {QUICK_PRESETS.map((p) => (
+            <button type="button" class="cct-preset-chip" data-preset={p.id}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <!-- Food selector -->
+      <section class="card form-stack">
+        <h2 class="cct-title">食物落單(可選)</h2>
+        <div class="field">
+          <label for="cctFood">食物</label>
+          <select id="cctFood">
+            <option value="">唔加食物</option>
+            {FOODS.map((f) => (
+              <option value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </div>
+        <div class="field" id="cctFoodModField" hidden>
+          <span class="cct-field-label">食物要求</span>
+          <div class="cct-chip-row" id="cctFoodModRow"></div>
+        </div>
+      </section>
+
+      <!-- Custom note -->
+      <section class="card form-stack">
+        <h2 class="cct-title">自訂備註(可選)</h2>
+        <input id="cctNote" type="text" maxlength="60" placeholder="例：飲品後上、另上餐具" />
+        <p class="field-hint">備註只作本機顯示同複製落單講法，唔會寫入分享連結。</p>
+      </section>
+
+      <!-- Multi-guest order list -->
+      <section class="card form-stack">
+        <div class="cct-group-head">
+          <h2 class="cct-title">多人落單清單</h2>
+          <button type="button" class="cct-add-btn" id="cctAddGuestBtn">＋加入目前落單</button>
+        </div>
+        <input id="cctGuestName" type="text" maxlength="20" placeholder="客人稱呼(可選，例：阿明)" />
+        <div class="cct-guest-list" id="cctGuestList"></div>
+        <button type="button" class="btn-secondary" id="cctCopyListBtn" hidden>📋 複製成張落單紙</button>
+      </section>
+    </div>
+
+    <!-- FAQ -->
+    <section class="card cct-faq-card">
+      <h2 class="cct-title">常見問題</h2>
+      <details class="cct-faq-item">
+        <summary>「飛沙走奶」係咩意思？</summary>
+        <p>即係咖啡或鴛鴦唔加糖(飛沙)、唔加奶(走奶)，保留純黑咖啡或原味。</p>
+      </details>
+      <details class="cct-faq-item">
+        <summary>「茶走」同普通奶茶有咩分別？</summary>
+        <p>普通奶茶用淡奶加白糖；茶走係用煉奶代替淡奶同糖，味道會更香滑濃厚。</p>
+      </details>
+      <details class="cct-faq-item">
+        <summary>「走冰」同「少冰」有咩分別？</summary>
+        <p>走冰係完全唔加冰塊；少冰係照加冰但份量少啲。注意部分茶餐廳走冰或少冰會按杯量調整，實際以店員安排為準。</p>
+      </details>
+      <details class="cct-faq-item">
+        <summary>落單紙縮寫係咪每間茶餐廳都一樣？</summary>
+        <p>唔一定。唔同店舖同師傅可能有各自簡寫(例如咖啡寫「啡」或「C」)，生成結果只作常見參考，以店員理解為準。</p>
+      </details>
+      <details class="cct-faq-item">
+        <summary>點樣禮貌落單？</summary>
+        <p>開口加句「唔該」，講清飲品、冷熱、甜度/奶同冰量就得，例如「唔該，一杯凍檸檬茶，少甜，走冰。」。</p>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    import {
+      DRINKS,
+      TEMP_LABELS,
+      SWEET_MILK_LABELS,
+      ICE_LABELS,
+      FOOD_MOD_LABELS,
+      QUICK_PRESETS,
+      getDrinkMeta,
+      getFoodMeta,
+      buildSingleOrder,
+      buildGroupOrderText,
+      buildOrderShareText,
+      type DrinkId,
+      type TempId,
+      type SweetMilkId,
+      type IceId,
+      type FoodId,
+      type FoodModId,
+      type GuestOrderItem,
+      type BuiltOrderResult,
+    } from '../../lib/calc-cct-order';
+
+    const root = document.getElementById('cctRoot')!;
+    const shorthandEl = document.getElementById('cctShorthand')!;
+    const spokenEl = document.getElementById('cctSpoken')!;
+    const explainList = document.getElementById('cctExplainList')!;
+    const copyBtn = document.getElementById('cctCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('cctShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('cctToast')!;
+
+    const drinkSel = document.getElementById('cctDrink') as HTMLSelectElement;
+    const tempRow = document.getElementById('cctTempRow')!;
+    const sweetField = document.getElementById('cctSweetField')!;
+    const sweetRow = document.getElementById('cctSweetRow')!;
+    const iceField = document.getElementById('cctIceField')!;
+    const iceRow = document.getElementById('cctIceRow')!;
+
+    const advToggleBtn = document.getElementById('cctAdvToggleBtn') as HTMLButtonElement;
+    const foodSel = document.getElementById('cctFood') as HTMLSelectElement;
+    const foodModField = document.getElementById('cctFoodModField')!;
+    const foodModRow = document.getElementById('cctFoodModRow')!;
+    const noteInput = document.getElementById('cctNote') as HTMLInputElement;
+    const guestNameInput = document.getElementById('cctGuestName') as HTMLInputElement;
+    const addGuestBtn = document.getElementById('cctAddGuestBtn') as HTMLButtonElement;
+    const guestListEl = document.getElementById('cctGuestList')!;
+    const copyListBtn = document.getElementById('cctCopyListBtn') as HTMLButtonElement;
+
+    let state = {
+      drinkId: 'lemon-tea' as DrinkId,
+      temp: 'iced' as TempId,
+      sweetMilk: 'less-sweet' as SweetMilkId,
+      ice: 'no-ice' as IceId,
+      foodId: '' as FoodId | '',
+      foodMods: [] as FoodModId[],
+    };
+
+    let advancedOpen = false;
+    let guestItems: GuestOrderItem[] = [];
+    let lastBuilt: BuiltOrderResult | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2200);
+    }
+
+    function renderChips<T extends string>(
+      container: HTMLElement,
+      options: T[],
+      activeVal: T,
+      getLabel: (val: T) => string,
+      onSelect: (val: T) => void
+    ) {
+      container.innerHTML = '';
+      options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cct-chip${opt === activeVal ? ' is-active' : ''}`;
+        btn.textContent = getLabel(opt);
+        btn.setAttribute('aria-pressed', opt === activeVal ? 'true' : 'false');
+        btn.addEventListener('click', () => onSelect(opt));
+        container.appendChild(btn);
+      });
+    }
+
+    function renderControls() {
+      const meta = getDrinkMeta(state.drinkId);
+      if (!meta.allowedTemps.includes(state.temp)) {
+        state.temp = meta.allowedTemps[0];
+      }
+      if (!meta.allowedSweetMilk.includes(state.sweetMilk)) {
+        state.sweetMilk = 'normal';
+      }
+
+      renderChips(
+        tempRow,
+        meta.allowedTemps,
+        state.temp,
+        (t) => TEMP_LABELS[t].label,
+        (t) => {
+          state.temp = t;
+          if (t !== 'iced') state.ice = 'normal';
+          renderControls();
+          updateResult();
+        }
+      );
+
+      if (meta.allowedSweetMilk.length <= 1) {
+        sweetField.hidden = true;
+      } else {
+        sweetField.hidden = false;
+        renderChips(
+          sweetRow,
+          meta.allowedSweetMilk,
+          state.sweetMilk,
+          (s) => SWEET_MILK_LABELS[s].label,
+          (s) => {
+            state.sweetMilk = s;
+            renderControls();
+            updateResult();
+          }
+        );
+      }
+
+      if (state.temp !== 'iced') {
+        iceField.hidden = true;
+      } else {
+        iceField.hidden = false;
+        renderChips(
+          iceRow,
+          ['normal', 'less-ice', 'no-ice'] as IceId[],
+          state.ice,
+          (i) => ICE_LABELS[i].label,
+          (i) => {
+            state.ice = i;
+            renderControls();
+            updateResult();
+          }
+        );
+      }
+
+      // Food modifiers
+      if (!state.foodId) {
+        foodModField.hidden = true;
+        foodModRow.innerHTML = '';
+      } else {
+        const fMeta = getFoodMeta(state.foodId);
+        state.foodMods = state.foodMods.filter((m) => fMeta.allowedMods.includes(m));
+        if (fMeta.allowedMods.length === 0) {
+          foodModField.hidden = true;
+          foodModRow.innerHTML = '';
+        } else {
+          foodModField.hidden = false;
+          foodModRow.innerHTML = '';
+          fMeta.allowedMods.forEach((mod) => {
+            const active = state.foodMods.includes(mod);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `cct-chip${active ? ' is-active' : ''}`;
+            btn.textContent = FOOD_MOD_LABELS[mod].label;
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.addEventListener('click', () => {
+              if (state.foodMods.includes(mod)) {
+                state.foodMods = state.foodMods.filter((m) => m !== mod);
+              } else {
+                state.foodMods.push(mod);
+              }
+              renderControls();
+              updateResult();
+            });
+            foodModRow.appendChild(btn);
+          });
+        }
+      }
+    }
+
+    function updateResult() {
+      const foodObj =
+        advancedOpen && state.foodId
+          ? { foodId: state.foodId, mods: state.foodMods }
+          : undefined;
+      const note = advancedOpen ? noteInput.value : '';
+
+      const built = buildSingleOrder(
+        {
+          drinkId: state.drinkId,
+          temp: state.temp,
+          sweetMilk: state.sweetMilk,
+          ice: state.ice,
+        },
+        foodObj,
+        note
+      );
+      lastBuilt = built;
+
+      shorthandEl.textContent = built.shorthand;
+      spokenEl.textContent = built.spoken;
+
+      explainList.innerHTML = '';
+      built.explanations.forEach((line) => {
+        const p = document.createElement('div');
+        p.className = 'cct-explain-item';
+        p.textContent = line;
+        explainList.appendChild(p);
+      });
+    }
+
+    function renderGuestList() {
+      guestListEl.innerHTML = '';
+      copyListBtn.hidden = guestItems.length === 0;
+      guestItems.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cct-guest-row';
+        const built = buildSingleOrder(item.drink, item.food, item.note);
+        const textWrap = document.createElement('div');
+        textWrap.className = 'cct-guest-text';
+        const title = document.createElement('strong');
+        title.textContent = `${idx + 1}. ${item.guestName.trim() || `客人${idx + 1}`}`;
+        const detail = document.createElement('span');
+        detail.textContent = `${built.shorthand}${item.note?.trim() ? `(${item.note.trim()})` : ''}`;
+        textWrap.append(title, detail);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'cct-del-btn';
+        delBtn.textContent = '刪';
+        delBtn.setAttribute('aria-label', `刪除第${idx + 1}位客人`);
+        delBtn.addEventListener('click', () => {
+          guestItems = guestItems.filter((g) => g.id !== item.id);
+          renderGuestList();
+        });
+
+        row.append(textWrap, delBtn);
+        guestListEl.appendChild(row);
+      });
+    }
+
+    drinkSel.addEventListener('change', () => {
+      state.drinkId = drinkSel.value as DrinkId;
+      renderControls();
+      updateResult();
+    });
+
+    foodSel.addEventListener('change', () => {
+      state.foodId = foodSel.value as FoodId | '';
+      state.foodMods = [];
+      renderControls();
+      updateResult();
+    });
+
+    noteInput.addEventListener('input', updateResult);
+
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = QUICK_PRESETS.find((p) => p.id === btn.dataset.preset);
+        if (!preset) return;
+        state.drinkId = preset.drink.drinkId;
+        state.temp = preset.drink.temp;
+        state.sweetMilk = preset.drink.sweetMilk;
+        state.ice = preset.drink.ice;
+        drinkSel.value = preset.drink.drinkId;
+        renderControls();
+        updateResult();
+        showToast(`已套用「${preset.label}」`);
+      });
+    });
+
+    addGuestBtn.addEventListener('click', () => {
+      guestItems.push({
+        id: `g_${Date.now()}_${guestItems.length}`,
+        guestName: guestNameInput.value,
+        drink: {
+          drinkId: state.drinkId,
+          temp: state.temp,
+          sweetMilk: state.sweetMilk,
+          ice: state.ice,
+        },
+        food: state.foodId ? { foodId: state.foodId, mods: [...state.foodMods] } : undefined,
+        note: noteInput.value.trim() || undefined,
+      });
+      guestNameInput.value = '';
+      renderGuestList();
+      showToast('已加入落單清單');
+    });
+
+    copyListBtn.addEventListener('click', async () => {
+      const text = buildGroupOrderText(guestItems);
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製成張落單紙');
+      } catch {
+        showToast('複製失敗，請手動選取文字');
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastBuilt) return;
+      try {
+        await navigator.clipboard.writeText(lastBuilt.spoken);
+        showToast('已複製落單講法');
+      } catch {
+        showToast('複製失敗，請手動選取文字');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      const foodObj =
+        advancedOpen && state.foodId
+          ? { foodId: state.foodId, mods: state.foodMods }
+          : undefined;
+      const text = buildOrderShareText(
+        {
+          drinkId: state.drinkId,
+          temp: state.temp,
+          sweetMilk: state.sweetMilk,
+          ice: state.ice,
+        },
+        foodObj
+      );
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (err: unknown) {
+          if (err && typeof err === 'object' && 'name' in err && (err as { name: string }).name === 'AbortError') {
+            return;
+          }
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製分享文字');
+      } catch {
+        showToast('未能分享，請手動複製');
+      }
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(食物/多人落單紙/備註/快捷組合)';
+      updateResult();
+    });
+
+    renderControls();
+    updateResult();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .cct-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
+  .cct-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .cct-short {
+    font-size: 1.55rem;
+    line-height: 1.3;
+  }
+
+  .cct-spoken {
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .cct-explain-list {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cct-explain-item {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .cct-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .cct-actions button {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .cct-toast {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .cct-field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text-muted);
+  }
+
+  .cct-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cct-chip,
+  .cct-preset-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cct-chip.is-active {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .cct-toolbar {
+    margin-top: 12px;
+  }
+
+  .cct-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cct-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .cct-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .cct-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cct-add-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ok-border);
+    background: var(--surface);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cct-guest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cct-guest-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .cct-guest-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    min-width: 0;
+  }
+
+  .cct-guest-text span {
+    color: var(--text-muted);
+    word-break: break-word;
+  }
+
+  .cct-del-btn {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.82rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .cct-faq-card {
+    margin-top: 14px;
+  }
+
+  .cct-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .cct-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .cct-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .cct-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>

@@ -1,8 +1,9 @@
-const CACHE_NAME = '852kit-v36';
+const CACHE_NAME = '852kit-v37';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
   '/manifest.json',
+  '/tools/cha-chaan-teng-order/',
   '/tools/lai-see-budget/',
   '/tools/split-bill/',
   '/tools/team-balancer/',
