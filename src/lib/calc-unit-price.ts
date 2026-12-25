@@ -147,7 +147,7 @@ export const ADVANCED_UNITS: UnitType[] = ['catty', 'tael', 'lb', 'oz'];
 
 export const UNIT_LABELS: Record<UnitType, string> = {
   g: '克(g)',
-  kg: '公斤(kg)',
+  kg: '千克(kg)',
   ml: '毫升(ml)',
   L: '公升(L)',
   pcs: '件',
@@ -156,8 +156,8 @@ export const UNIT_LABELS: Record<UnitType, string> = {
   bottle: '樽',
   can: '罐',
   sheet: '張',
-  catty: '司馬斤',
-  tael: '司馬兩',
+  catty: '斤',
+  tael: '兩',
   lb: '磅(lb)',
   oz: '安士(oz)',
 };

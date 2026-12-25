@@ -11,7 +11,7 @@ export interface PartyPlannerInput {
 export interface PartyPlannerResult {
   effectivePeople: number;
   meatG: number;
-  meatCatty: number; // 司馬斤（604.78982 g）
+  meatCatty: number; // 香港斤（604.78982 g）
   ballsAndSidesG: number;
   vegAndMushroomsG: number;
   noodlesOrBreadQty: number; // 烏冬/即食麵/方包份數
@@ -87,7 +87,7 @@ export function buildPartyListText(
     `【${modeLabel}採購清單】`,
     `人數：成人 ${input.adults} 位、小童 ${input.children} 位（折合 ${res.effectivePeople} 人份）`,
     `預計時長：${input.hours} 小時`,
-    `• 肉類：約 ${res.meatG} g（約 ${res.meatCatty} 司馬斤）`,
+    `• 肉類：約 ${res.meatG} g（約 ${res.meatCatty} 斤）`,
     `• 丸類／配料：約 ${res.ballsAndSidesG} g`,
     `• 蔬菜／菇類：約 ${res.vegAndMushroomsG} g`,
     `• ${stapleLabel}：約 ${res.noodlesOrBreadQty} 份`,

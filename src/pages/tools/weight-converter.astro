@@ -2,177 +2,723 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="weight-converter">
-  <!-- Summary pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label">重量即時換算</div>
-    <div class="result-hero-value" id="wHero">1 司馬斤</div>
-    <p class="result-hero-sub" id="wHeroSub">16 司馬兩 · 604.79 g · 1.333 磅</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">公斤 / 克</span>
-        <span class="metric-value" id="wMetricKg">0.6048 kg / 604.79 g</span>
+<ToolLayout
+  toolId="weight-converter"
+  pageTitle="港式斤兩換算機｜斤、兩、克、千克、磅、安士與單價對照 | 852kit"
+  pageDescription="支援香港斤兩(1斤=16兩=604.78982克)、克、千克、磅、安士雙向即時換算，支援1斤8兩複合輸入、錢分、市斤台斤對照及每斤每磅單價自動換算。"
+>
+  <div class="wc-root" id="wcRoot">
+    <!-- Summary pinned ABOVE inputs -->
+    <section class="result-panel is-ok" id="wcResultPanel" aria-live="polite">
+      <div class="result-hero-label" id="wcStatusLabel">重量即時換算</div>
+      <div class="result-hero-value" id="wHero">1斤</div>
+      <p class="result-hero-sub" id="wHeroSub">16兩 · 604.79克 · 1.333磅</p>
+      <div class="result-metrics">
+        <div class="metric">
+          <span class="metric-label">千克 / 克</span>
+          <span class="metric-value" id="wMetricKg">0.6048千克 / 604.79克</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">磅 / 安士</span>
+          <span class="metric-value" id="wMetricLb">1.333磅 / 21.33安士</span>
+        </div>
       </div>
-      <div class="metric">
-        <span class="metric-label">磅 / 安士</span>
-        <span class="metric-value" id="wMetricLb">1.333 lb / 21.33 oz</span>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="card form-stack">
-    <h2 class="group-title">重量換算（街市／海味／烘焙）</h2>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="wCatty">司馬斤</label>
-        <input id="wCatty" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="0" />
+    <!-- Simple default converter -->
+    <section class="card form-stack">
+      <div class="wc-mode-head">
+        <h2 class="group-title">重量換算(街市/海味/烘焙)</h2>
+        <button type="button" class="wc-mode-toggle" id="wcCompoundToggleBtn" aria-pressed="false">
+          切換斤＋兩模式
+        </button>
       </div>
-      <div class="field">
-        <label for="wTael">司馬兩</label>
-        <input id="wTael" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-    </div>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="wLb">磅 (lb)</label>
-        <input id="wLb" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="wOz">安士 (oz)</label>
-        <input id="wOz" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-    </div>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="wG">克 (g)</label>
-        <input id="wG" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="wKg">公斤 (kg)</label>
-        <input id="wKg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-    </div>
-    <p class="field-hint">香港標準：1 司馬斤 = 16 司馬兩 = 604.78982 g</p>
-  </section>
 
-  <!-- Price per unit converter -->
-  <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="group-title">街市／海味單價對照</h2>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="wpPrice">標價($，港幣)</label>
-        <input id="wpPrice" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="0" />
+      <!-- Compound catty + tael input -->
+      <div class="wc-compound-box" id="wcCompoundBox" hidden>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wCompCatty">斤(整數/小數)</label>
+            <input id="wCompCatty" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="1" />
+            <span class="wc-field-err" id="errCompCatty" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wCompTael">兩(0-15.99)</label>
+            <input id="wCompTael" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="8" />
+            <span class="wc-field-err" id="errCompTael" hidden></span>
+          </div>
+        </div>
+        <p class="field-hint" id="wcCompoundNote">例：1斤8兩=1.5斤=24兩=907.18克(填16兩以上會自動進位)</p>
       </div>
-      <div class="field">
-        <label for="wpUnit">計價單位</label>
-        <select id="wpUnit">
-          <option value="per-catty" selected>每司馬斤</option>
-          <option value="per-tael">每司馬兩</option>
-          <option value="per-lb">每磅 (lb)</option>
-          <option value="per-100g">每 100g</option>
-          <option value="per-kg">每公斤 (kg)</option>
-        </select>
+
+      <!-- Standard 6-unit fields -->
+      <div class="form-stack" id="wcStandardFields">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wCatty">總斤數(斤)</label>
+            <input id="wCatty" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="0" />
+            <span class="wc-field-err" id="errCatty" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wTael">總兩數(兩)</label>
+            <input id="wTael" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errTael" hidden></span>
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wG">克(g)</label>
+            <input id="wG" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errG" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wKg">千克(kg)</label>
+            <input id="wKg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errKg" hidden></span>
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wLb">磅(lb)</label>
+            <input id="wLb" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errLb" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wOz">安士(oz)</label>
+            <input id="wOz" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errOz" hidden></span>
+          </div>
+        </div>
       </div>
+
+      <p class="field-hint">香港標準：1斤=16兩=604.78982克(1兩精確值為37.79936375克)</p>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="wc-toolbar">
+      <button
+        type="button"
+        class="wc-subtle-btn"
+        id="wcAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="wcAdvSection"
+      >
+        ⚙ 進階設定(市斤/台斤/錢分/單價換算)
+      </button>
     </div>
-    <div class="price-grid">
-      <div class="price-item"><span>每司馬斤</span><strong id="outPerCatty">$60.00</strong></div>
-      <div class="price-item"><span>每司馬兩</span><strong id="outPerTael">$3.75</strong></div>
-      <div class="price-item"><span>每磅 (lb)</span><strong id="outPerLb">$45.00</strong></div>
-      <div class="price-item"><span>每 100g</span><strong id="outPer100g">$9.92</strong></div>
-      <div class="price-item"><span>每公斤 (kg)</span><strong id="outPerKg">$99.21</strong></div>
+
+    <!-- Advanced Section (collapsed by default) -->
+    <div class="adv-only wc-adv-section" id="wcAdvSection">
+      <!-- 1. Regional catty comparison & mace/candareen -->
+      <section class="card form-stack">
+        <h2 class="group-title">地區斤別與錢分換算</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wShijin">內地市斤(500克)</label>
+            <input id="wShijin" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errShijin" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wTaijin">台灣台斤(600克)</label>
+            <input id="wTaijin" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errTaijin" hidden></span>
+          </div>
+        </div>
+        <p class="field-hint">提醒：內地市斤(500克)同台灣台斤(600克)都唔等於香港1斤(604.79克)；台斤同香港斤只差4.79克，但唔好當一樣。</p>
+
+        <div class="field-row-2 wc-adv-divider">
+          <div class="field">
+            <label for="wMace">錢(0.1兩)</label>
+            <input id="wMace" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errMace" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wCandareen">分(0.01兩)</label>
+            <input id="wCandareen" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="wc-field-err" id="errCandareen" hidden></span>
+          </div>
+        </div>
+        <p class="field-hint">海味/中藥常用：1錢=3.7799克 · 1分=0.378克</p>
+      </section>
+
+      <!-- 2. Unit Price Converter (auto-converts on unit switch) -->
+      <section class="card form-stack">
+        <h2 class="group-title">街市/海味單價對照(港幣$)</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="wpPrice">標價($，港幣)</label>
+            <input id="wpPrice" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="0" />
+            <span class="wc-field-err" id="errWpPrice" hidden></span>
+          </div>
+          <div class="field">
+            <label for="wpUnit">計價單位</label>
+            <select id="wpUnit">
+              <option value="per-catty" selected>每斤</option>
+              <option value="per-tael">每兩</option>
+              <option value="per-lb">每磅(lb)</option>
+              <option value="per-100g">每100克</option>
+              <option value="per-kg">每千克(kg)</option>
+            </select>
+          </div>
+        </div>
+        <p class="field-hint">切換計價單位時，標價會自動折算至新單位數值。</p>
+
+        <div class="price-grid">
+          <div class="price-item"><span>每斤</span><strong id="outPerCatty">$60</strong></div>
+          <div class="price-item"><span>每兩</span><strong id="outPerTael">$3.75</strong></div>
+          <div class="price-item"><span>每磅(lb)</span><strong id="outPerLb">$45</strong></div>
+          <div class="price-item"><span>每100克</span><strong id="outPer100g">$9.92</strong></div>
+          <div class="price-item"><span>每千克(kg)</span><strong id="outPerKg">$99.21</strong></div>
+        </div>
+
+        <div class="field-row-2 wc-adv-divider">
+          <div class="field">
+            <label for="wpBuyQty">預計購買重量(可選)</label>
+            <input id="wpBuyQty" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.5" />
+          </div>
+          <div class="field">
+            <label for="wpBuyUnit">重量單位</label>
+            <select id="wpBuyUnit">
+              <option value="catty" selected>斤</option>
+              <option value="tael">兩</option>
+              <option value="g">克</option>
+              <option value="kg">千克</option>
+              <option value="lb">磅</option>
+              <option value="oz">安士</option>
+            </select>
+          </div>
+        </div>
+        <div class="wc-total-box" id="wpTotalBox" hidden></div>
+      </section>
     </div>
-  </section>
+
+    <!-- Copy & Share Card -->
+    <section class="card wc-share-card">
+      <details class="wc-preview-details">
+        <summary>換算結果預覽</summary>
+        <pre class="wc-preview-pre" id="wcPreviewText"></pre>
+      </details>
+      <div class="wc-share-actions">
+        <button type="button" class="btn-primary" id="wcCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="wcShareBtn">↗ 分享結果</button>
+      </div>
+      <div class="wc-toast" id="wcToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card wc-faq-card">
+      <h2 class="group-title">常見問題</h2>
+      <details class="wc-faq-item">
+        <summary>香港1斤點解係16兩？</summary>
+        <p>香港沿用傳統十六進制「斤兩」制度，1斤等於16兩(精確重量為604.78982克)，即俗語講嘅「半斤八兩」。</p>
+      </details>
+      <details class="wc-faq-item">
+        <summary>1兩等於幾多克？</summary>
+        <p>按香港標準，1兩等於604.78982÷16=37.79936375克，日常一般四捨五入約37.8克；而12兩剛好約等於1磅(453.59克)。</p>
+      </details>
+      <details class="wc-faq-item">
+        <summary>內地市斤、台灣台斤同香港斤有咩分別？</summary>
+        <p>內地1市斤=500克；台灣1台斤=600克；香港1斤=604.79克。三者並唔相同，尤其台斤同香港斤雖只差4.79克，但買海味或大宗貨品時要留意口徑。</p>
+      </details>
+      <details class="wc-faq-item">
+        <summary>海味/中藥嘅錢、分點換？</summary>
+        <p>香港沿用十進制細分：1兩=10錢，1錢=10分。因此1錢≈3.7799克，1分≈0.378克，可喺「進階設定」直接換算。</p>
+      </details>
+      <details class="wc-faq-item">
+        <summary>街市單價點計？切換計價單位會唔會計錯？</summary>
+        <p>打開「進階設定」輸入標價同計價單位，系統會即時折算每斤、每兩、每磅、每100克及每千克。切換計價單位時，輸入數字會自動換算(例：每斤$128轉每100克變約$21.16)，避免誤讀。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
     import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
     import {
+      FACTOR_TO_G,
+      UNIT_DISPLAY_NAMES,
       convertWeight,
+      convertCattyTael,
       convertUnitPrice,
+      translatePriceBetweenUnits,
+      formatSmartWeight,
+      smartRoundWeight,
+      buildWeightCopyText,
+      buildWeightShareText,
       type WeightUnit,
       type PriceUnit,
+      type WeightValues,
+      type EquivalentPrices,
     } from '../../lib/calc-weight';
 
+    const root = document.getElementById('wcRoot')!;
+    const panel = document.getElementById('wcResultPanel')!;
+    const statusLabel = document.getElementById('wcStatusLabel')!;
     const wHero = document.getElementById('wHero')!;
     const wHeroSub = document.getElementById('wHeroSub')!;
     const wMetricKg = document.getElementById('wMetricKg')!;
     const wMetricLb = document.getElementById('wMetricLb')!;
 
+    const compoundToggleBtn = document.getElementById('wcCompoundToggleBtn') as HTMLButtonElement;
+    const compoundBox = document.getElementById('wcCompoundBox')!;
+    const standardFields = document.getElementById('wcStandardFields')!;
+    const compCatty = document.getElementById('wCompCatty') as HTMLInputElement;
+    const compTael = document.getElementById('wCompTael') as HTMLInputElement;
+    const errCompCatty = document.getElementById('errCompCatty')!;
+    const errCompTael = document.getElementById('errCompTael')!;
+    const compoundNote = document.getElementById('wcCompoundNote')!;
+
+    const advToggleBtn = document.getElementById('wcAdvToggleBtn') as HTMLButtonElement;
+
+    const previewText = document.getElementById('wcPreviewText')!;
+    const copyBtn = document.getElementById('wcCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('wcShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('wcToast')!;
+
     const inputs: Record<WeightUnit, HTMLInputElement> = {
       catty: document.getElementById('wCatty') as HTMLInputElement,
       tael: document.getElementById('wTael') as HTMLInputElement,
-      lb: document.getElementById('wLb') as HTMLInputElement,
-      oz: document.getElementById('wOz') as HTMLInputElement,
       g: document.getElementById('wG') as HTMLInputElement,
       kg: document.getElementById('wKg') as HTMLInputElement,
+      lb: document.getElementById('wLb') as HTMLInputElement,
+      oz: document.getElementById('wOz') as HTMLInputElement,
+      shijin: document.getElementById('wShijin') as HTMLInputElement,
+      taijin: document.getElementById('wTaijin') as HTMLInputElement,
+      mace: document.getElementById('wMace') as HTMLInputElement,
+      candareen: document.getElementById('wCandareen') as HTMLInputElement,
     };
 
-    function updateWeight(from: WeightUnit) {
-      const res = convertWeight(parseFloat(inputs[from].value), from);
-      if (!res) {
-        (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
-          if (k !== from) inputs[k].value = '';
-        });
-        wHero.textContent = '—';
-        wHeroSub.textContent = '請輸入有效正數重量';
-        wMetricKg.textContent = '—';
-        wMetricLb.textContent = '—';
-        return;
-      }
-
-      (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
-        if (k !== from) inputs[k].value = String(res[k]);
-      });
-
-      wHero.textContent = `${res.catty} 司馬斤`;
-      wHeroSub.textContent = `${res.tael} 司馬兩 · ${res.g} g · ${res.lb} 磅`;
-      wMetricKg.textContent = `${res.kg} kg / ${res.g} g`;
-      wMetricLb.textContent = `${res.lb} lb / ${res.oz} oz`;
-    }
-
-    (Object.keys(inputs) as WeightUnit[]).forEach((u) => {
-      inputs[u].addEventListener('input', () => updateWeight(u));
-    });
+    const errs: Record<WeightUnit, HTMLElement> = {
+      catty: document.getElementById('errCatty')!,
+      tael: document.getElementById('errTael')!,
+      g: document.getElementById('errG')!,
+      kg: document.getElementById('errKg')!,
+      lb: document.getElementById('errLb')!,
+      oz: document.getElementById('errOz')!,
+      shijin: document.getElementById('errShijin')!,
+      taijin: document.getElementById('errTaijin')!,
+      mace: document.getElementById('errMace')!,
+      candareen: document.getElementById('errCandareen')!,
+    };
 
     const wpPrice = document.getElementById('wpPrice') as HTMLInputElement;
     const wpUnit = document.getElementById('wpUnit') as HTMLSelectElement;
+    const errWpPrice = document.getElementById('errWpPrice')!;
     const outCatty = document.getElementById('outPerCatty')!;
     const outTael = document.getElementById('outPerTael')!;
     const outLb = document.getElementById('outPerLb')!;
     const out100g = document.getElementById('outPer100g')!;
     const outKg = document.getElementById('outPerKg')!;
+    const wpBuyQty = document.getElementById('wpBuyQty') as HTMLInputElement;
+    const wpBuyUnit = document.getElementById('wpBuyUnit') as HTMLSelectElement;
+    const wpTotalBox = document.getElementById('wpTotalBox')!;
 
-    const fmt = (n: number) => formatHkdAmount(n);
+    let compoundMode = false;
+    let advancedOpen = false;
+    let lastPrimaryUnit: WeightUnit = 'catty';
+    let currentWeights: WeightValues | null = null;
+    let currentPrices: EquivalentPrices | null = null;
+    let currentBuyGrams: number | undefined;
+    let prevPriceUnit: PriceUnit = 'per-catty';
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2400);
+    }
+
+    function setErr(el: HTMLElement, input: HTMLInputElement | null, msg?: string) {
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+        input?.setAttribute('aria-invalid', 'true');
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+        input?.removeAttribute('aria-invalid');
+      }
+    }
+
+    function clearAllWeightErrs() {
+      (Object.keys(errs) as WeightUnit[]).forEach((k) => setErr(errs[k], inputs[k]));
+      setErr(errCompCatty, compCatty);
+      setErr(errCompTael, compTael);
+    }
+
+    function syncExportState() {
+      const hasValid = Boolean(currentWeights);
+      copyBtn.disabled = !hasValid;
+      shareBtn.disabled = !hasValid;
+      if (hasValid) {
+        previewText.textContent = buildWeightCopyText({
+          weights: currentWeights,
+          primaryUnit: lastPrimaryUnit,
+          prices: advancedOpen ? currentPrices : null,
+          buyGrams: advancedOpen ? currentBuyGrams : undefined,
+        });
+      } else {
+        previewText.textContent = '請先輸入有效重量，先可以複製或分享結果。';
+      }
+    }
+
+    function renderWeightSummary(w: WeightValues, primary: WeightUnit, customHero?: string) {
+      panel.classList.remove('is-warn');
+      panel.classList.add('is-ok');
+      statusLabel.textContent = '重量即時換算';
+
+      if (customHero) {
+        wHero.textContent = customHero;
+      } else if (primary === 'candareen' || (w.rawGrams > 0 && w.rawGrams < 1)) {
+        wHero.textContent = `${formatSmartWeight(w.g)}克`;
+      } else {
+        wHero.textContent = `${formatSmartWeight(w[primary])}${UNIT_DISPLAY_NAMES[primary]}`;
+      }
+
+      wHeroSub.textContent = `${formatSmartWeight(w.catty)}斤 · ${formatSmartWeight(w.tael)}兩 · ${formatSmartWeight(w.g)}克 · ${formatSmartWeight(w.lb)}磅`;
+      wMetricKg.textContent = `${formatSmartWeight(w.kg)}千克 / ${formatSmartWeight(w.g)}克`;
+      wMetricLb.textContent = `${formatSmartWeight(w.lb)}磅 / ${formatSmartWeight(w.oz)}安士`;
+    }
+
+    function updateWeight(from: WeightUnit) {
+      clearAllWeightErrs();
+      lastPrimaryUnit = from;
+      const rawStr = inputs[from].value.trim();
+
+      if (rawStr === '') {
+        currentWeights = null;
+        (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+          if (k !== from) inputs[k].value = '';
+        });
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '等待輸入';
+        wHero.textContent = '—';
+        wHeroSub.textContent = `請喺「${UNIT_DISPLAY_NAMES[from]}」輸入0或正數`;
+        wMetricKg.textContent = '—';
+        wMetricLb.textContent = '—';
+        syncExportState();
+        return;
+      }
+
+      const res = convertWeight(parseFloat(rawStr), from);
+      if (!res) {
+        currentWeights = null;
+        (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+          if (k !== from) inputs[k].value = '';
+        });
+        setErr(errs[from], inputs[from], `${UNIT_DISPLAY_NAMES[from]}唔可以係負數或無效文字`);
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '輸入有誤';
+        wHero.textContent = '無法換算';
+        wHeroSub.textContent = `請修正「${UNIT_DISPLAY_NAMES[from]}」欄位`;
+        wMetricKg.textContent = '—';
+        wMetricLb.textContent = '—';
+        syncExportState();
+        return;
+      }
+
+      currentWeights = res;
+      (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+        if (k !== from) inputs[k].value = String(smartRoundWeight(res[k]));
+      });
+
+      renderWeightSummary(res, from);
+      syncExportState();
+    }
+
+    function updateCompound() {
+      clearAllWeightErrs();
+      const cStr = compCatty.value.trim();
+      const tStr = compTael.value.trim();
+      const cVal = cStr === '' ? 0 : parseFloat(cStr);
+      const tVal = tStr === '' ? 0 : parseFloat(tStr);
+
+      let bad = false;
+      if (!Number.isFinite(cVal) || cVal < 0) {
+        setErr(errCompCatty, compCatty, '斤數唔可以係負數');
+        bad = true;
+      }
+      if (!Number.isFinite(tVal) || tVal < 0) {
+        setErr(errCompTael, compTael, '兩數唔可以係負數');
+        bad = true;
+      }
+      if (bad) {
+        currentWeights = null;
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '輸入有誤';
+        wHero.textContent = '無法換算';
+        wHeroSub.textContent = '請修正斤＋兩輸入';
+        wMetricKg.textContent = '—';
+        wMetricLb.textContent = '—';
+        syncExportState();
+        return;
+      }
+
+      const res = convertCattyTael(cVal, tVal);
+      if (!res) return;
+
+      currentWeights = res.weights;
+      (Object.keys(inputs) as WeightUnit[]).forEach((k) => {
+        inputs[k].value = String(smartRoundWeight(res.weights[k]));
+      });
+
+      if (res.didCarry) {
+        compoundNote.textContent = `已自動進位為${formatSmartWeight(res.normalizedCatty)}斤${formatSmartWeight(res.normalizedTael)}兩(總共${formatSmartWeight(res.weights.tael)}兩)`;
+      } else {
+        compoundNote.textContent = `等於${formatSmartWeight(res.weights.catty)}斤 · ${formatSmartWeight(res.weights.tael)}兩 · ${formatSmartWeight(res.weights.g)}克`;
+      }
+
+      lastPrimaryUnit = 'catty';
+      const heroLabel = `${formatSmartWeight(res.normalizedCatty)}斤${formatSmartWeight(res.normalizedTael)}兩`;
+      renderWeightSummary(res.weights, 'catty', heroLabel);
+      syncExportState();
+    }
 
     function updatePrices() {
-      const res = convertUnitPrice(parseFloat(wpPrice.value), wpUnit.value as PriceUnit);
-      if (!res) {
+      const rawStr = wpPrice.value.trim();
+      setErr(errWpPrice, wpPrice);
+
+      if (rawStr === '') {
+        currentPrices = null;
         outCatty.textContent = '—';
         outTael.textContent = '—';
         outLb.textContent = '—';
         out100g.textContent = '—';
         outKg.textContent = '—';
+        wpTotalBox.hidden = true;
+        syncExportState();
         return;
       }
-      outCatty.textContent = fmt(res.perCatty);
-      outTael.textContent = fmt(res.perTael);
-      outLb.textContent = fmt(res.perLb);
-      out100g.textContent = fmt(res.per100g);
-      outKg.textContent = fmt(res.perKg);
+
+      const res = convertUnitPrice(parseFloat(rawStr), wpUnit.value as PriceUnit);
+      if (!res) {
+        currentPrices = null;
+        setErr(errWpPrice, wpPrice, '標價唔可以係負數或無效文字');
+        outCatty.textContent = '—';
+        outTael.textContent = '—';
+        outLb.textContent = '—';
+        out100g.textContent = '—';
+        outKg.textContent = '—';
+        wpTotalBox.hidden = true;
+        syncExportState();
+        return;
+      }
+
+      currentPrices = res;
+      outCatty.textContent = formatHkdAmount(res.perCatty);
+      outTael.textContent = formatHkdAmount(res.perTael);
+      outLb.textContent = formatHkdAmount(res.perLb);
+      out100g.textContent = formatHkdAmount(res.per100g);
+      outKg.textContent = formatHkdAmount(res.perKg);
+
+      const buyRaw = wpBuyQty.value.trim();
+      if (buyRaw !== '') {
+        const bVal = parseFloat(buyRaw);
+        if (Number.isFinite(bVal) && bVal > 0) {
+          const bUnit = wpBuyUnit.value as WeightUnit;
+          const grams = bVal * FACTOR_TO_G[bUnit];
+          currentBuyGrams = grams;
+          const total = Math.round(res.pricePerGram * grams * 100) / 100;
+          wpTotalBox.textContent = `預計總價(${formatSmartWeight(bVal)}${UNIT_DISPLAY_NAMES[bUnit]})：${formatHkdAmount(total)}`;
+          wpTotalBox.hidden = false;
+        } else {
+          currentBuyGrams = undefined;
+          wpTotalBox.hidden = true;
+        }
+      } else {
+        currentBuyGrams = undefined;
+        wpTotalBox.hidden = true;
+      }
+
+      syncExportState();
     }
 
+    // Wire standard + advanced weight inputs
+    (Object.keys(inputs) as WeightUnit[]).forEach((u) => {
+      inputs[u].addEventListener('input', () => updateWeight(u));
+    });
+
+    compCatty.addEventListener('input', updateCompound);
+    compTael.addEventListener('input', updateCompound);
+
+    compoundToggleBtn.addEventListener('click', () => {
+      compoundMode = !compoundMode;
+      compoundToggleBtn.setAttribute('aria-pressed', compoundMode ? 'true' : 'false');
+      compoundToggleBtn.textContent = compoundMode ? '返去單一單位模式' : '切換斤＋兩模式';
+      compoundBox.hidden = !compoundMode;
+      standardFields.hidden = compoundMode;
+
+      // Preserve current weight when toggling between modes
+      if (compoundMode && currentWeights) {
+        const totalTael = currentWeights.rawGrams / (604.78982 / 16);
+        const wholeCatty = Math.floor(totalTael / 16);
+        const remTael = Math.round((totalTael - wholeCatty * 16) * 100) / 100;
+        compCatty.value = String(wholeCatty);
+        compTael.value = String(remTael);
+        updateCompound();
+      } else if (!compoundMode && currentWeights) {
+        inputs.catty.value = String(smartRoundWeight(currentWeights.catty));
+        updateWeight('catty');
+      }
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(市斤/台斤/錢分/單價換算)';
+      syncExportState();
+    });
+
+    // Auto-convert price value when switching计價單位!
+    wpUnit.addEventListener('change', () => {
+      const nextUnit = wpUnit.value as PriceUnit;
+      const curVal = parseFloat(wpPrice.value);
+      if (Number.isFinite(curVal) && curVal >= 0 && wpPrice.value.trim() !== '') {
+        const translated = translatePriceBetweenUnits(curVal, prevPriceUnit, nextUnit);
+        if (translated !== null) {
+          wpPrice.value = String(translated);
+        }
+      }
+      prevPriceUnit = nextUnit;
+      updatePrices();
+    });
+
     wpPrice.addEventListener('input', updatePrices);
-    wpUnit.addEventListener('change', updatePrices);
+    wpBuyQty.addEventListener('input', updatePrices);
+    wpBuyUnit.addEventListener('change', updatePrices);
+
+    copyBtn.addEventListener('click', async () => {
+      if (copyBtn.disabled) return;
+      const text = buildWeightCopyText({
+        weights: currentWeights,
+        primaryUnit: lastPrimaryUnit,
+        prices: advancedOpen ? currentPrices : null,
+        buyGrams: advancedOpen ? currentBuyGrams : undefined,
+      });
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製換算結果');
+      } catch {
+        showToast('複製失敗，請手動選取預覽文字');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (shareBtn.disabled) return;
+      const text = buildWeightShareText({
+        weights: currentWeights,
+        primaryUnit: lastPrimaryUnit,
+        prices: advancedOpen ? currentPrices : null,
+        buyGrams: advancedOpen ? currentBuyGrams : undefined,
+      });
+      if (!text) return;
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      if (outcome === 'failed') showToast('未能開啟分享，請手動複製預覽文字');
+    });
 
     updateWeight('catty');
     updatePrices();
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .wc-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
   .group-title {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
+  }
+
+  .wc-mode-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wc-mode-toggle {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wc-mode-toggle[aria-pressed='true'] {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .wc-compound-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wc-field-err {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #c62828;
+    font-weight: 600;
+  }
+
+  .wc-toolbar {
+    margin-top: 12px;
+  }
+
+  .wc-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wc-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .wc-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .wc-adv-divider {
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
   }
 
   .price-grid {
@@ -195,5 +741,85 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   .price-item span {
     color: var(--text-muted);
+  }
+
+  .wc-total-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.14);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .wc-share-card {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wc-preview-details summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+
+  .wc-preview-pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+  }
+
+  .wc-share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .wc-share-actions button {
+    min-height: 46px;
+    font-size: 0.95rem;
+  }
+
+  .wc-toast {
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .wc-faq-card {
+    margin-top: 14px;
+  }
+
+  .wc-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .wc-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .wc-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .wc-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 </style>

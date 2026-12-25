@@ -61,6 +61,6 @@ describe('calcHotpotPlanner', () => {
     const res = calcHotpotPlan(input);
     const text = buildPartyListText(input, res);
     expect(text).toContain('打邊爐採購清單');
-    expect(text).toContain('司馬斤');
+    expect(text).toContain('斤');
   });
 });

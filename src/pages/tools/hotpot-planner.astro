@@ -7,7 +7,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="result-panel" aria-live="polite">
     <div class="result-hero-label" id="hpLabel">建議肉類份量（折合 5.2 人份）</div>
     <div class="result-hero-value" id="hpMeat">1,140 g</div>
-    <p class="result-hero-sub" id="hpMeatCatty">約 1.88 司馬斤</p>
+    <p class="result-hero-sub" id="hpMeatCatty">約1.88斤</p>
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">丸類／配料</span>
@@ -115,7 +115,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       labelEl.textContent = `建議肉類份量（折合 ${res.effectivePeople} 人份）`;
       meatEl.textContent = `${res.meatG.toLocaleString('en-HK')} g`;
-      meatCattyEl.textContent = `約 ${res.meatCatty} 司馬斤`;
+      meatCattyEl.textContent = `約${res.meatCatty}斤`;
       sidesEl.textContent = `${res.ballsAndSidesG.toLocaleString('en-HK')} g`;
       vegEl.textContent = `${res.vegAndMushroomsG.toLocaleString('en-HK')} g`;
       stapleLabelEl.textContent = mode === 'bbq' ? '方包／法包份數' : '烏冬／即食麵';

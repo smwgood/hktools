@@ -132,7 +132,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'weight-converter',
     title: '港式斤兩/磅安士換算機',
-    shortDesc: 'g/kg/磅/安士/司馬斤兩雙向換算，附每斤每磅單價對照',
+    shortDesc: 'g/千克/磅/安士/斤兩雙向換算，附每斤每磅單價對照',
     category: 'shopping',
     tags: ['慳錢格價'],
     keywords: ['斤', '兩', '司馬斤', '司馬兩', '磅', '安士', 'oz', 'lb', '街市', '海味', '單價換算'],
