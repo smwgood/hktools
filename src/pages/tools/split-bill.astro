@@ -51,7 +51,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <input id="eqPeople" type="number" inputmode="numeric" step="1" min="2" value="4" placeholder="例：4" />
       <div class="chip-row" style="margin-top:6px;">
         {[2, 3, 4, 5, 6, 7, 8, 10].map((n) => (
-          <button type="button" class={`chip${n === 4 ? ' active' : ''}`} data-people={n}>{n}人</button>
+          <button
+            type="button"
+            class={`chip${n === 4 ? ' active' : ''}`}
+            data-people={n}
+            aria-pressed={n === 4 ? 'true' : 'false'}
+          >
+            {n}人
+          </button>
         ))}
       </div>
     </div>
@@ -375,7 +382,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         if (Array.isArray(d.extras)) extras = d.extras;
         if (typeof d.itemPayerId === 'string') itemPayerId = d.itemPayerId;
         if (typeof d.eqSubtotal === 'string') eqSubtotal.value = d.eqSubtotal;
-        if (typeof d.eqPeople === 'string') eqPeople.value = d.eqPeople;
+        if (typeof d.eqPeople === 'string' && parsePeopleCount(d.eqPeople).ok) {
+          eqPeople.value = d.eqPeople;
+        }
         if (typeof d.eqPayerName === 'string') eqPayerName.value = d.eqPayerName;
         if (typeof d.eqRounding === 'string') eqRounding.value = d.eqRounding;
         if (typeof d.eqDiffOwner === 'string') eqDiffOwner.value = d.eqDiffOwner;
@@ -435,6 +444,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       shareBtn.disabled = false;
     }
 
+    function syncPeopleChips() {
+      const raw = eqPeople.value.trim();
+      const isStrictInt = /^\d+$/.test(raw);
+      document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((btn) => {
+        const match = isStrictInt && btn.dataset.people === raw;
+        btn.classList.toggle('active', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
+
     function syncModeUI() {
       modeBtns.forEach((b) => {
         const active = b.dataset.mode === mode;
@@ -447,6 +466,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       paneMulti.hidden = mode !== 'multi';
       paneAdjustments.hidden = mode === 'multi';
       eqDiffOwnerWrap.hidden = eqRounding.value === 'exact';
+      syncPeopleChips();
     }
 
     function renderParticipants() {
@@ -800,7 +820,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         res.people.forEach((p) => {
           const row = document.createElement('div');
           row.className = 'sb-b-row';
-          row.textContent = `${p.name}${p.isPayer ? '(付款人)' : ''}：${formatHkd(p.finalPayableCents)} (小計${formatHkd(p.itemSubtotalCents)} / 服務費${formatHkd(p.serviceChargeCents)})`;
+          const label = p.isPayer ? (p.name === '付款人' ? '付款人' : `${p.name}(付款人)`) : p.name;
+          row.textContent = `${label}：${formatHkd(p.finalPayableCents)} (小計${formatHkd(p.itemSubtotalCents)} / 服務費${formatHkd(p.serviceChargeCents)})`;
           sbBreakdownList.appendChild(row);
         });
 
@@ -840,9 +861,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((btn) => {
       btn.addEventListener('click', () => {
         eqPeople.value = btn.dataset.people || '4';
-        document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((x) => {
-          x.classList.toggle('active', x === btn);
-        });
+        syncPeopleChips();
         recalculate();
       });
     });

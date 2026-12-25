@@ -262,4 +262,28 @@ describe('calc-split-bill-v2', () => {
       'utm_source',
     ]);
   });
+
+  it('11. formats payer label without duplicating 「付款人(付款人)」', () => {
+    const unnamed = calcEqualSplitV2({
+      subtotalCents: 100000,
+      people: 4,
+      payerName: '',
+      adjustments: { ...noAdj, serviceRate: 10 },
+      rounding: 'exact',
+      diffOwner: 'payer',
+    });
+    const unnamedPreview = buildEqualPreview(unnamed);
+    expect(unnamedPreview).toContain('付款人：自己份額 HK$275.00');
+    expect(unnamedPreview).not.toContain('付款人(付款人)');
+
+    const named = calcEqualSplitV2({
+      subtotalCents: 100000,
+      people: 4,
+      payerName: '阿明',
+      adjustments: { ...noAdj, serviceRate: 10 },
+      rounding: 'exact',
+      diffOwner: 'payer',
+    });
+    expect(buildEqualPreview(named)).toContain('阿明(付款人)：自己份額 HK$275.00');
+  });
 });

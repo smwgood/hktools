@@ -610,6 +610,12 @@ export function calcMultiPayerV2(opts: {
   };
 }
 
+export function formatPayerLabel(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed === '付款人') return '付款人';
+  return `${trimmed}(付款人)`;
+}
+
 export function buildEqualPreview(
   res: EqualSplitV2Result,
   opts?: { eventTitle?: string; payNote?: string }
@@ -630,7 +636,7 @@ export function buildEqualPreview(
     lines.push(`每人份額：${formatHkd(res.perPersonCents)}`);
   }
 
-  lines.push(`${res.payerName}(付款人)：自己份額 ${formatHkd(res.payerOwnShareCents)}`);
+  lines.push(`${formatPayerLabel(res.payerName)}：自己份額 ${formatHkd(res.payerOwnShareCents)}`);
   lines.push(`其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents)}`);
 
   if (res.rounding !== 'exact' && res.diffCents !== 0) {
@@ -655,7 +661,7 @@ export function buildItemizedPreview(
   const lines = [`【${heading}】`, `總額：${formatHkd(res.billTotalCents)}`];
   for (const p of res.people) {
     if (p.isPayer) {
-      lines.push(`${p.name}(付款人)：自己份額 ${formatHkd(p.finalPayableCents)}`);
+      lines.push(`${formatPayerLabel(p.name)}：自己份額 ${formatHkd(p.finalPayableCents)}`);
     } else {
       lines.push(`${p.name}：應轉帳 ${formatHkd(p.finalPayableCents)}`);
     }
