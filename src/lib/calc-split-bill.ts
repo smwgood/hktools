@@ -1,3 +1,5 @@
+import { formatHkdAmount } from './currency';
+
 export type RoundingMode = 'none' | 'ceil-1' | 'ceil-5';
 
 export interface SplitBillInput {
@@ -77,13 +79,7 @@ export function calcSplitBill(input: SplitBillInput): SplitBillResult {
 }
 
 export function formatMoney(amount: number): string {
-  const isWhole = Math.abs(amount - Math.round(amount)) < 1e-9;
-  return isWhole
-    ? `$${Math.round(amount).toLocaleString('en-HK')}`
-    : `$${amount.toLocaleString('en-HK', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
+  return formatHkdAmount(amount);
 }
 
 export function buildSplitBillSummary(

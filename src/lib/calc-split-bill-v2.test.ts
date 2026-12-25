@@ -47,9 +47,12 @@ describe('calc-split-bill-v2', () => {
       diffOwner: 'payer',
     });
     expect(res.ok).toBe(true);
-    expect(formatHkd(res.serviceChargeCents)).toBe('HK$88.80');
-    expect(formatHkd(res.billTotalCents)).toBe('HK$976.80');
-    expect(formatHkd(res.perPersonCents)).toBe('HK$325.60');
+    expect(formatHkd(res.serviceChargeCents, true)).toBe('$88.80');
+    expect(formatHkd(res.billTotalCents, true)).toBe('$976.80');
+    expect(formatHkd(res.perPersonCents, true)).toBe('$325.60');
+    expect(formatHkd(res.serviceChargeCents)).toBe('$88.8');
+    expect(formatHkd(res.billTotalCents)).toBe('$976.8');
+    expect(formatHkd(res.perPersonCents)).toBe('$325.6');
   });
 
   it('3. HK$100 / 3 exact => 33.34, 33.33, 33.33 sum = 100.00', () => {
@@ -169,8 +172,10 @@ describe('calc-split-bill-v2', () => {
     for (const v of after.values()) expect(v).toBe(0);
 
     const preview = buildMultiPayerPreview(res, expenses, participants);
-    expect(preview).toContain('阿強 → 阿明 HK$280.00');
-    expect(preview).toContain('阿May → 阿明 HK$220.00');
+    expect(preview).toContain('阿強 → 阿明 $280');
+    expect(preview).toContain('阿May → 阿明 $220');
+    expect(preview).not.toContain('HK$');
+    expect(preview).not.toContain('.00');
   });
 
   it('8. rounding modes: ceil-0.1, ceil-1, ceil-5, round-1 report exact diffs', () => {
@@ -246,8 +251,9 @@ describe('calc-split-bill-v2', () => {
     });
     const copy = buildEqualPreview(res, { eventTitle: '星期五飯局', payNote: 'FPS: 91234567' });
     expect(copy).toContain('【星期五飯局】');
-    expect(copy).toContain('HK$1,100.00');
-    expect(copy).toContain('其他人合共應轉帳：HK$825.00');
+    expect(copy).toContain('$1,100.00');
+    expect(copy).toContain('其他人合共應轉帳：$825.00');
+    expect(copy).not.toContain('HK$');
     expect(copy).not.toContain('http');
     expect(copy).not.toContain('852kit');
 
@@ -273,8 +279,9 @@ describe('calc-split-bill-v2', () => {
       diffOwner: 'payer',
     });
     const unnamedPreview = buildEqualPreview(unnamed);
-    expect(unnamedPreview).toContain('付款人：自己份額 HK$275.00');
+    expect(unnamedPreview).toContain('付款人：自己份額 $275.00');
     expect(unnamedPreview).not.toContain('付款人(付款人)');
+    expect(unnamedPreview).not.toContain('HK$');
 
     const named = calcEqualSplitV2({
       subtotalCents: 100000,
@@ -284,6 +291,43 @@ describe('calc-split-bill-v2', () => {
       rounding: 'exact',
       diffOwner: 'payer',
     });
-    expect(buildEqualPreview(named)).toContain('阿明(付款人)：自己份額 HK$275.00');
+    expect(buildEqualPreview(named)).toContain('阿明(付款人)：自己份額 $275.00');
+  });
+
+  it('12. non-exact rounding modes omit .00 / .0 and explain diff clearly', () => {
+    const ceil1 = calcEqualSplitV2({
+      subtotalCents: 10000,
+      people: 3,
+      adjustments: noAdj,
+      rounding: 'ceil-1',
+      diffOwner: 'payer',
+    });
+    const p1 = buildEqualPreview(ceil1);
+    expect(p1).toContain('每人份額：$34');
+    expect(p1).toContain('其他人合共應轉帳：$68');
+    expect(p1).toContain('多收$2(由付款人處理)');
+    expect(p1).not.toContain('.00');
+    expect(p1).not.toContain('HK$');
+
+    const ceil01 = calcEqualSplitV2({
+      subtotalCents: 10000,
+      people: 3,
+      adjustments: noAdj,
+      rounding: 'ceil-0.1',
+      diffOwner: 'payer',
+    });
+    const p01 = buildEqualPreview(ceil01);
+    expect(p01).toContain('$33.4');
+    expect(p01).not.toContain('.00');
+
+    const ceil01Exact = calcEqualSplitV2({
+      subtotalCents: 10200,
+      people: 3,
+      adjustments: noAdj,
+      rounding: 'ceil-0.1',
+      diffOwner: 'payer',
+    });
+    expect(buildEqualPreview(ceil01Exact)).toContain('每人份額：$34');
+    expect(buildEqualPreview(ceil01Exact)).not.toContain('$34.0');
   });
 });

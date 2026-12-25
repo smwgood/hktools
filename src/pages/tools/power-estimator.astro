@@ -72,12 +72,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <div class="field">
-      <label for="peRate">每度電參考價 (HK$/kWh)</label>
+      <label for="peRate">每度電參考價($/kWh，港幣)</label>
       <input id="peRate" type="number" inputmode="decimal" min="0" step="any" value="1.5" placeholder="1.5" />
     </div>
   </section>
 
   <script>
+    import { formatHkdAmount } from '../../lib/currency';
     import { calcAppliancePower, calcMeterDiff } from '../../lib/calc-power-estimator';
 
     const panel = document.getElementById('pePanel')!;
@@ -123,10 +124,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           return;
         }
         labelEl.textContent = '預計每月電費';
-        heroEl.textContent = `$${res.monthlyCost.toFixed(2)}`;
+        heroEl.textContent = formatHkdAmount(res.monthlyCost);
         subEl.textContent = `每月用電 ${res.monthlyKwh} 度（kWh）`;
         dailyKwhEl.textContent = `${res.dailyKwh} kWh`;
-        dailyCostEl.textContent = `$${res.dailyCost.toFixed(2)}`;
+        dailyCostEl.textContent = formatHkdAmount(res.dailyCost);
       } else {
         const res = calcMeterDiff({
           previousReading: parseFloat(prevEl.value),
@@ -142,7 +143,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           return;
         }
         labelEl.textContent = '估算期內電費';
-        heroEl.textContent = `$${res.estimatedCost.toFixed(2)}`;
+        heroEl.textContent = formatHkdAmount(res.estimatedCost);
         subEl.textContent = `實際用電 ${res.usedKwh} 度（kWh）`;
       }
     }

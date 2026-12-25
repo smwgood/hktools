@@ -22,8 +22,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <p id="sbError" class="sb-error" hidden></p>
     <div id="sbSummaryBody">
       <div class="result-hero-label" id="sbHeroLabel">每人份額</div>
-      <div class="result-hero-value" id="sbHeroVal">HK$275.00</div>
-      <p class="result-hero-sub" id="sbHeroSub">其他人合共應轉帳：HK$825.00</p>
+      <div class="result-hero-value" id="sbHeroVal">$275</div>
+      <p class="result-hero-sub" id="sbHeroSub">其他人合共應轉帳：$825</p>
+      <p style="margin:2px 0 6px;font-size:0.78rem;color:var(--text-muted);">金額：港幣($)</p>
       <div class="result-metrics" id="sbMetrics"></div>
       <div id="sbBreakdownList" class="sb-breakdown"></div>
     </div>
@@ -42,7 +43,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Mode 1: Equal Split Inputs -->
   <section id="paneEqual" class="card form-stack sb-card">
     <div class="field">
-      <label for="eqSubtotal">帳單小計(HK$，未計加一)</label>
+      <label for="eqSubtotal">帳單小計($，未計加一)</label>
       <input id="eqSubtotal" type="number" inputmode="decimal" step="0.01" min="0" value="1000" placeholder="例：1000" />
     </div>
 
@@ -81,11 +82,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div class="field">
       <label for="eqRounding">尾數處理</label>
       <select id="eqRounding">
-        <option value="exact">精確至仙(預設)</option>
-        <option value="ceil-0.1">向上進位至HK$0.10</option>
-        <option value="ceil-1">向上進位至HK$1.00</option>
-        <option value="ceil-5">向上進位至HK$5.00</option>
-        <option value="round-1">四捨五入至HK$1.00</option>
+        <option value="exact">精確至仙</option>
+        <option value="ceil-0.1">向上進位至$0.1</option>
+        <option value="ceil-1" selected>向上進位至$1(預設)</option>
+        <option value="ceil-5">向上進位至$5</option>
+        <option value="round-1">四捨五入至$1</option>
       </select>
     </div>
 
@@ -130,11 +131,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div class="field">
       <label for="itemRounding">尾數處理</label>
       <select id="itemRounding">
-        <option value="exact">精確至仙(預設)</option>
-        <option value="ceil-0.1">向上進位至HK$0.10</option>
-        <option value="ceil-1">向上進位至HK$1.00</option>
-        <option value="ceil-5">向上進位至HK$5.00</option>
-        <option value="round-1">四捨五入至HK$1.00</option>
+        <option value="exact">精確至仙</option>
+        <option value="ceil-0.1">向上進位至$0.1</option>
+        <option value="ceil-1" selected>向上進位至$1(預設)</option>
+        <option value="ceil-5">向上進位至$5</option>
+        <option value="round-1">四捨五入至$1</option>
       </select>
     </div>
   </section>
@@ -158,7 +159,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <select id="adjDiscountMode">
             <option value="none">無折扣</option>
             <option value="percent">百分比折扣(%)</option>
-            <option value="fixed">固定金額(HK$)</option>
+            <option value="fixed">固定金額($)</option>
           </select>
         </div>
         <div class="field">
@@ -222,15 +223,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </details>
     <details>
       <summary>折扣後加一同按原價加一有咩分別？</summary>
-      <p>例如HK$1,000八折：按折扣後金額加一總額係HK$880.00(HK$800+HK$80)；按原價加一則係HK$900.00(HK$800+HK$100)。香港大部分食肆習慣按原價收加一，可按帳單實際算法切換。</p>
+      <p>例如$1,000八折：按折扣後金額加一總額係$880($800+$80)；按原價加一則係$900($800+$100)。香港大部分食肆習慣按原價收加一，可按帳單實際算法切換。</p>
     </details>
     <details>
       <summary>夾錢人數係咪包括付款人？</summary>
-      <p>係。例如4個人食飯總額HK$1,100.00，每人HK$275.00，當中付款人自己份額係HK$275.00，其餘3人合共轉帳HK$825.00畀付款人。</p>
+      <p>係。例如4個人食飯總額$1,100，每人$275，當中付款人自己份額係$275，其餘3人合共轉帳$825畀付款人。</p>
     </details>
     <details>
       <summary>精確至仙點分配1仙差額？</summary>
-      <p>內部以整數「仙」運算，例如HK$100.00÷3會按穩定次序分配：第1位HK$33.34，其餘2位HK$33.33，確保總和準確等於HK$100.00，唔會憑空消失1仙。</p>
+      <p>預設向上進位至$1(例如$100÷3，其餘2人各$34，差額$2由付款人處理)。如揀「精確至仙」，內部以整數「仙」運算，會按穩定次序分配：第1位$33.34，其餘2位$33.33，確保總和準確等於$100.00。</p>
     </details>
     <details>
       <summary>逐項分攤點處理唔飲酒、小童半份、壽星免付？</summary>
@@ -347,6 +348,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         localStorage.setItem(
           DRAFT_KEY,
           JSON.stringify({
+            draftVersion: 2,
             mode,
             participants,
             items,
@@ -386,7 +388,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           eqPeople.value = d.eqPeople;
         }
         if (typeof d.eqPayerName === 'string') eqPayerName.value = d.eqPayerName;
-        if (typeof d.eqRounding === 'string') eqRounding.value = d.eqRounding;
+        if (typeof d.eqRounding === 'string') {
+          const isLegacyDraft = !d.draftVersion || d.draftVersion < 2;
+          if (isLegacyDraft && d.eqRounding === 'exact') {
+            eqRounding.value = 'ceil-1';
+          } else {
+            eqRounding.value = d.eqRounding;
+          }
+        }
         if (typeof d.eqDiffOwner === 'string') eqDiffOwner.value = d.eqDiffOwner;
         if (typeof d.adjDiscountMode === 'string') adjDiscountMode.value = d.adjDiscountMode;
         if (typeof d.adjDiscountVal === 'string') adjDiscountVal.value = d.adjDiscountVal;
@@ -641,7 +650,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         amtInp.type = 'number';
         amtInp.inputMode = 'decimal';
         amtInp.step = '0.01';
-        amtInp.placeholder = 'HK$';
+        amtInp.placeholder = '$';
         amtInp.value = item.amountCents > 0 ? String(item.amountCents / 100) : '';
         amtInp.addEventListener('input', () => {
           const parsed = parseAmountCents(amtInp.value);
@@ -694,7 +703,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         amtInp.type = 'number';
         amtInp.inputMode = 'decimal';
         amtInp.step = '0.01';
-        amtInp.placeholder = 'HK$';
+        amtInp.placeholder = '$';
         amtInp.value = exp.amountCents > 0 ? String(exp.amountCents / 100) : '';
         amtInp.addEventListener('input', () => {
           const parsed = parseAmountCents(amtInp.value);
@@ -773,17 +782,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           return;
         }
 
+        const eqF2 = res.rounding === 'exact';
         sbHeroLabel.textContent = '每人份額';
-        sbHeroVal.textContent = formatHkd(res.perPersonCents);
-        sbHeroSub.textContent = `其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents)}`;
+        sbHeroVal.textContent = formatHkd(res.perPersonCents, eqF2);
+        sbHeroSub.textContent = `其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents, eqF2)}`;
 
         const metrics = [
-          ['帳單應付總額', formatHkd(res.billTotalCents)],
-          [`${res.payerName}自己份額`, formatHkd(res.payerOwnShareCents)],
-          ['服務費', formatHkd(res.serviceChargeCents)],
+          ['帳單應付總額', formatHkd(res.billTotalCents, eqF2)],
+          [`${res.payerName}自己份額`, formatHkd(res.payerOwnShareCents, eqF2)],
+          ['服務費', formatHkd(res.serviceChargeCents, eqF2)],
           [
             res.diffCents === 0 ? '尾數差額' : res.diffCents > 0 ? '多收尾數' : '少收尾數',
-            res.diffCents === 0 ? 'HK$0.00' : formatHkd(Math.abs(res.diffCents)),
+            res.diffCents === 0 ? formatHkd(0, eqF2) : formatHkd(Math.abs(res.diffCents), eqF2),
           ],
         ];
         metrics.forEach(([k, v]) => {
@@ -812,20 +822,22 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           return;
         }
 
+        const itMode = itemRounding.value as V2RoundingMode;
+        const itF2 = itMode === 'exact';
         const others = res.people.filter((p) => !p.isPayer).reduce((s, p) => s + p.finalPayableCents, 0);
         sbHeroLabel.textContent = '帳單應付總額';
-        sbHeroVal.textContent = formatHkd(res.billTotalCents);
-        sbHeroSub.textContent = `其他人合共應轉帳畀${res.payerName}：${formatHkd(others)}`;
+        sbHeroVal.textContent = formatHkd(res.billTotalCents, itF2);
+        sbHeroSub.textContent = `其他人合共應轉帳畀${res.payerName}：${formatHkd(others, itF2)}`;
 
         res.people.forEach((p) => {
           const row = document.createElement('div');
           row.className = 'sb-b-row';
           const label = p.isPayer ? (p.name === '付款人' ? '付款人' : `${p.name}(付款人)`) : p.name;
-          row.textContent = `${label}：${formatHkd(p.finalPayableCents)} (小計${formatHkd(p.itemSubtotalCents)} / 服務費${formatHkd(p.serviceChargeCents)})`;
+          row.textContent = `${label}：${formatHkd(p.finalPayableCents, itF2)} (小計${formatHkd(p.itemSubtotalCents, itF2)} / 服務費${formatHkd(p.serviceChargeCents, itF2)})`;
           sbBreakdownList.appendChild(row);
         });
 
-        setValidOutput(buildItemizedPreview(res, meta));
+        setValidOutput(buildItemizedPreview(res, { ...meta, rounding: itMode }));
       } else {
         const res = calcMultiPayerV2({ participants, expenses });
         if (!res.ok) {
@@ -975,6 +987,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       eqSubtotal.value = '1000';
       eqPeople.value = '4';
       eqPayerName.value = '';
+      eqRounding.value = 'ceil-1';
+      itemRounding.value = 'ceil-1';
       adjDiscountMode.value = 'none';
       adjDiscountVal.value = '0';
       adjSvcRate.value = '10';

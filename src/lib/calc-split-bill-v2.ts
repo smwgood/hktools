@@ -1,4 +1,5 @@
 import { buildResultShareText } from './share';
+import { formatHkdCents } from './currency';
 
 export type SplitModeV2 = 'equal' | 'itemized' | 'multi';
 export type V2RoundingMode = 'exact' | 'ceil-0.1' | 'ceil-1' | 'ceil-5' | 'round-1';
@@ -47,14 +48,8 @@ export interface ParseResult<T> {
   error?: string;
 }
 
-export function formatHkd(cents: number): string {
-  const safe = Math.round(Number.isFinite(cents) ? cents : 0);
-  const sign = safe < 0 ? '-' : '';
-  const abs = Math.abs(safe) / 100;
-  return `${sign}HK$${abs.toLocaleString('en-HK', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+export function formatHkd(cents: number, fixed2 = false): string {
+  return formatHkdCents(cents, { fixed2 });
 }
 
 export function parseAmountCents(raw: string, allowZero = false): ParseResult<number> {
@@ -66,7 +61,7 @@ export function parseAmountCents(raw: string, allowZero = false): ParseResult<nu
   if (n < 0) return { ok: false, error: '金額唔可以係負數。' };
   if (/\.\d{3,}$/.test(s)) return { ok: false, error: '金額最多只支援兩位小數。' };
   const cents = Math.round(n * 100);
-  if (!allowZero && cents === 0) return { ok: false, error: '金額必須大於HK$0.00。' };
+  if (!allowZero && cents === 0) return { ok: false, error: '金額必須大於$0。' };
   return { ok: true, value: cents };
 }
 
@@ -109,13 +104,13 @@ export function getRoundingLabel(mode: V2RoundingMode): string {
     case 'exact':
       return '精確至仙';
     case 'ceil-0.1':
-      return '向上進位至HK$0.10';
+      return '向上進位至$0.1';
     case 'ceil-1':
-      return '向上進位至HK$1.00';
+      return '向上進位至$1';
     case 'ceil-5':
-      return '向上進位至HK$5.00';
+      return '向上進位至$5';
     case 'round-1':
-      return '四捨五入至HK$1.00';
+      return '四捨五入至$1';
   }
 }
 
@@ -287,7 +282,7 @@ export function calcEqualSplitV2(input: EqualSplitV2Input): EqualSplitV2Result {
     return { ...empty, error: '夾錢人數最少要有2位(包括付款人)。' };
   }
   if (!Number.isFinite(input.subtotalCents) || input.subtotalCents <= 0) {
-    return { ...empty, error: '帳單小計必須大於HK$0.00。' };
+    return { ...empty, error: '帳單小計必須大於$0。' };
   }
 
   const adj = calcAdjustments(input.subtotalCents, input.adjustments);
@@ -620,31 +615,33 @@ export function buildEqualPreview(
   res: EqualSplitV2Result,
   opts?: { eventTitle?: string; payNote?: string }
 ): string {
+  const f2 = res.rounding === 'exact';
+  const fmt = (c: number) => formatHkd(c, f2);
   const heading = opts?.eventTitle?.trim() || 'AA制夾錢明細';
-  const lines = [`【${heading}】`, `總額：${formatHkd(res.billTotalCents)}`];
-  if (res.discountCents > 0) lines.push(`折扣：-${formatHkd(res.discountCents)}`);
-  if (res.serviceChargeCents > 0) lines.push(`服務費：${formatHkd(res.serviceChargeCents)}`);
-  if (res.extrasTotalCents > 0) lines.push(`額外收費：${formatHkd(res.extrasTotalCents)}`);
+  const lines = [`【${heading}】`, `總額：${fmt(res.billTotalCents)}`];
+  if (res.discountCents > 0) lines.push(`折扣：-${fmt(res.discountCents)}`);
+  if (res.serviceChargeCents > 0) lines.push(`服務費：${fmt(res.serviceChargeCents)}`);
+  if (res.extrasTotalCents > 0) lines.push(`額外收費：${fmt(res.extrasTotalCents)}`);
   lines.push(`人數：${res.people}人(包括${res.payerName})`);
 
   if (res.rounding === 'exact' && res.extraCentCount > 0) {
     const base = Math.floor(res.billTotalCents / res.people);
     lines.push(
-      `每人份額：${res.extraCentCount}位${formatHkd(base + 1)}、${res.people - res.extraCentCount}位${formatHkd(base)}`
+      `每人份額：${res.extraCentCount}位${fmt(base + 1)}、${res.people - res.extraCentCount}位${fmt(base)}`
     );
   } else {
-    lines.push(`每人份額：${formatHkd(res.perPersonCents)}`);
+    lines.push(`每人份額：${fmt(res.perPersonCents)}`);
   }
 
-  lines.push(`${formatPayerLabel(res.payerName)}：自己份額 ${formatHkd(res.payerOwnShareCents)}`);
-  lines.push(`其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents)}`);
+  lines.push(`${formatPayerLabel(res.payerName)}：自己份額 ${fmt(res.payerOwnShareCents)}`);
+  lines.push(`其他人合共應轉帳：${fmt(res.othersTotalTransferCents)}`);
 
   if (res.rounding !== 'exact' && res.diffCents !== 0) {
     const owner = res.diffOwner === 'host' ? '主辦人' : res.payerName;
     if (res.diffCents > 0) {
-      lines.push(`尾數差額：${getRoundingLabel(res.rounding)}，多收${formatHkd(res.diffCents)}(歸${owner})`);
+      lines.push(`尾數差額：${getRoundingLabel(res.rounding)}，多收${fmt(res.diffCents)}(由${owner}處理)`);
     } else {
-      lines.push(`尾數差額：${getRoundingLabel(res.rounding)}，少收${formatHkd(-res.diffCents)}(由${owner}補貼)`);
+      lines.push(`尾數差額：${getRoundingLabel(res.rounding)}，少收${fmt(-res.diffCents)}(由${owner}補貼)`);
     }
   }
   if (opts?.payNote?.trim()) {
@@ -655,26 +652,28 @@ export function buildEqualPreview(
 
 export function buildItemizedPreview(
   res: ItemizedSplitV2Result,
-  opts?: { eventTitle?: string; payNote?: string }
+  opts?: { eventTitle?: string; payNote?: string; rounding?: V2RoundingMode }
 ): string {
+  const f2 = opts?.rounding === 'exact';
+  const fmt = (c: number) => formatHkd(c, f2);
   const heading = opts?.eventTitle?.trim() || '逐項分攤夾錢明細';
-  const lines = [`【${heading}】`, `總額：${formatHkd(res.billTotalCents)}`];
+  const lines = [`【${heading}】`, `總額：${fmt(res.billTotalCents)}`];
   for (const p of res.people) {
     if (p.isPayer) {
-      lines.push(`${formatPayerLabel(p.name)}：自己份額 ${formatHkd(p.finalPayableCents)}`);
+      lines.push(`${formatPayerLabel(p.name)}：自己份額 ${fmt(p.finalPayableCents)}`);
     } else {
-      lines.push(`${p.name}：應轉帳 ${formatHkd(p.finalPayableCents)}`);
+      lines.push(`${p.name}：應轉帳 ${fmt(p.finalPayableCents)}`);
     }
   }
   const others = res.people
     .filter((p) => !p.isPayer)
     .reduce((sum, p) => sum + p.finalPayableCents, 0);
-  lines.push(`其他人合共轉帳：${formatHkd(others)}`);
+  lines.push(`其他人合共轉帳：${fmt(others)}`);
   if (res.diffCents !== 0) {
     lines.push(
       res.diffCents > 0
-        ? `尾數差額：多收${formatHkd(res.diffCents)}`
-        : `尾數差額：少收${formatHkd(-res.diffCents)}`
+        ? `尾數差額：多收${fmt(res.diffCents)}(由${res.payerName}處理)`
+        : `尾數差額：少收${fmt(-res.diffCents)}(由${res.payerName}補貼)`
     );
   }
   if (opts?.payNote?.trim()) {
@@ -689,16 +688,17 @@ export function buildMultiPayerPreview(
   participants: Participant[],
   opts?: { eventTitle?: string; payNote?: string }
 ): string {
+  const fmt = (c: number) => formatHkd(c, false);
   const heading = opts?.eventTitle?.trim() || '多人墊付結算';
   const pMap = new Map(participants.map((p) => [p.id, p.name.trim()]));
-  const lines = [`【${heading}】`, `開支總額：${formatHkd(res.totalExpenseCents)}`];
+  const lines = [`【${heading}】`, `開支總額：${fmt(res.totalExpenseCents)}`];
   expenses.forEach((e) => {
-    lines.push(`・${e.name || '開支'}：${formatHkd(e.amountCents)}(${pMap.get(e.payerId) || '付款人'}先付)`);
+    lines.push(`・${e.name || '開支'}：${fmt(e.amountCents)}(${pMap.get(e.payerId) || '付款人'}先付)`);
   });
   lines.push('— 每位淨額 —');
   for (const b of res.balances) {
-    if (b.netCents > 0) lines.push(`${b.name}：應收回 ${formatHkd(b.netCents)}`);
-    else if (b.netCents < 0) lines.push(`${b.name}：應畀出 ${formatHkd(-b.netCents)}`);
+    if (b.netCents > 0) lines.push(`${b.name}：應收回 ${fmt(b.netCents)}`);
+    else if (b.netCents < 0) lines.push(`${b.name}：應畀出 ${fmt(-b.netCents)}`);
     else lines.push(`${b.name}：已結清`);
   }
   lines.push('— 最終轉帳 —');
@@ -706,7 +706,7 @@ export function buildMultiPayerPreview(
     lines.push('已經結清，唔使再轉帳');
   } else {
     for (const t of res.transfers) {
-      lines.push(`${t.fromName} → ${t.toName} ${formatHkd(t.amountCents)}`);
+      lines.push(`${t.fromName} → ${t.toName} ${fmt(t.amountCents)}`);
     }
   }
   if (opts?.payNote?.trim()) {

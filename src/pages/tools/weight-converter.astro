@@ -60,7 +60,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <h2 class="group-title">街市／海味單價對照</h2>
     <div class="field-row-2">
       <div class="field">
-        <label for="wpPrice">標價 (HK$)</label>
+        <label for="wpPrice">標價($，港幣)</label>
         <input id="wpPrice" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="0" />
       </div>
       <div class="field">
@@ -84,6 +84,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { formatHkdAmount } from '../../lib/currency';
     import {
       convertWeight,
       convertUnitPrice,
@@ -140,7 +141,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const out100g = document.getElementById('outPer100g')!;
     const outKg = document.getElementById('outPerKg')!;
 
-    const fmt = (n: number) => `$${n.toFixed(2)}`;
+    const fmt = (n: number) => formatHkdAmount(n);
 
     function updatePrices() {
       const res = convertUnitPrice(parseFloat(wpPrice.value), wpUnit.value as PriceUnit);
