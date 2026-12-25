@@ -1,0 +1,845 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
+---
+
+<ToolLayout
+  toolId="decision-wheel"
+  pageTitle="抽獎/決定轉盤 | 852kit"
+  pageDescription="純前端抽獎與決定轉盤，支援自訂名單與權重、即時機率表及複製結果去WhatsApp，不儲存用戶名單。"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+  relatedToolIds={['team-balancer', 'scoreboard', 'split-bill']}
+>
+  <!-- 1. 情景預設 -->
+  <section class="card form-stack">
+    <h2 class="dw-heading">情景預設</h2>
+    <div class="dw-presets" role="group" aria-label="轉盤情景預設">
+      {WHEEL_PRESETS.map((p, idx) => (
+        <button
+          type="button"
+          class={`dw-preset-btn${idx === 0 ? ' active' : ''}`}
+          data-preset={p.id}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+        >
+          {p.label}
+        </button>
+      ))}
+    </div>
+    <p class="dw-preset-hint" id="dwPresetHint" hidden></p>
+  </section>
+
+  <!-- 2. 轉盤 -->
+  <section class="card dw-wheel-card">
+    <div class="dw-wheel-wrap">
+      <div class="dw-pointer" aria-hidden="true"></div>
+      <div class="dw-rotor" id="dwRotor" aria-hidden="true">
+        <svg id="dwSvg" viewBox="0 0 320 320" width="320" height="320"></svg>
+      </div>
+    </div>
+    <button id="dwSpinBtn" type="button" class="btn btn-primary btn-block dw-spin-btn">
+      開始轉盤
+    </button>
+    <p class="dw-spin-hint" id="dwSpinHint" hidden></p>
+  </section>
+
+  <!-- 3. 結果 -->
+  <section class="result-panel dw-result-panel" id="dwResultPanel" aria-live="polite">
+    <div class="result-hero-label" id="dwResultLabel">轉盤結果</div>
+    <div class="result-hero-value dw-winner-text" id="dwWinner">—</div>
+    <p class="result-hero-sub" id="dwResultMeta">按下「開始轉盤」抽出結果</p>
+    <div class="dw-result-actions">
+      <button id="dwCopyBtn" type="button" class="btn btn-primary" disabled>複製結果</button>
+      <button id="dwShareBtn" type="button" class="btn" disabled hidden>分享結果</button>
+    </div>
+    <button id="dwRemoveBtn" type="button" class="btn btn-block" style="margin-top: 8px;" disabled>
+      移除中獎者再抽
+    </button>
+    <p class="dw-privacy-note">名單只喺你瀏覽器處理，唔會上載或儲存。</p>
+  </section>
+
+  <!-- 4. 名單輸入 -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <div class="dw-head-row">
+      <h2 class="dw-heading">名單輸入(每行1個選項)</h2>
+      <span class="dw-count-badge" id="dwCountBadge">10項</span>
+    </div>
+    <div class="field">
+      <label for="dwTitleInput" class="sr-only">自訂標題</label>
+      <input id="dwTitleInput" type="text" placeholder="轉盤標題(可選)" value="今日食咩好？" />
+    </div>
+    <div class="field">
+      <label for="dwTextarea" class="sr-only">選項名單</label>
+      <textarea
+        id="dwTextarea"
+        rows="7"
+        class="dw-textarea"
+        placeholder="每行輸入一個選項；加「*3」可設定權重(1至100整數)，例如：&#10;阿明*3&#10;阿強*1&#10;阿May*1"
+      ></textarea>
+    </div>
+    <div id="dwErrors" class="dw-errors" role="alert" hidden></div>
+    <div class="dw-list-actions">
+      <button id="dwShuffleBtn" type="button" class="btn">打亂名單</button>
+      <button id="dwClearBtn" type="button" class="btn">清空</button>
+      <button id="dwRestoreBtn" type="button" class="btn">回復預設</button>
+    </div>
+  </section>
+
+  <!-- 5. 機率表 -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="dw-heading">機率表(按權重比例)</h2>
+    <ul id="dwProbList" class="dw-prob-list"></ul>
+    <p class="dw-empty-note" id="dwProbEmpty" hidden>暫無有效選項</p>
+  </section>
+
+  <!-- 6. 歷史 -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <div class="dw-head-row">
+      <h2 class="dw-heading">今次抽選歷史</h2>
+      <span class="dw-history-note">重新整理會清空</span>
+    </div>
+    <ul id="dwHistoryList" class="dw-history-list"></ul>
+    <p class="dw-empty-note" id="dwHistoryEmpty">暫未有抽選紀錄</p>
+    <div class="dw-history-actions">
+      <button id="dwClearHistBtn" type="button" class="btn" disabled>清除歷史</button>
+      <button id="dwResetAllBtn" type="button" class="btn">全部重設</button>
+    </div>
+  </section>
+
+  <!-- 7. 使用說明 -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="dw-heading">使用說明</h2>
+    <ul class="dw-notes">
+      <li>最少輸入2個有效選項，最多100個，每個選項最多40個字。</li>
+      <li>支援權重寫法：例如「阿明*3」代表權重3(只接受1至100整數)；轉盤格仔大小會按權重比例繪製。</li>
+      <li>使用瀏覽器加密隨機數(`crypto.getRandomValues`)進行抽選，預設靜音不自動播放聲音。</li>
+    </ul>
+  </section>
+
+  <!-- 8. FAQ -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="dw-heading">常見問題(FAQ)</h2>
+    <details class="dw-faq">
+      <summary>呢款轉盤適合正式商業抽獎嗎？</summary>
+      <p>呢款工具適合日常決定同一般活動抽獎；如屬正式、商業或受規管抽獎，請自行確認適用規則同紀錄要求。本站使用瀏覽器加密隨機數，但並非官方認證抽獎系統。</p>
+    </details>
+    <details class="dw-faq">
+      <summary>名單同結果會唔會儲存？</summary>
+      <p>不會。名單、權重、結果與歷史只暫存於目前頁面記憶體，唔會寫入`localStorage`、cookie或上傳伺服器，重新整理頁面就會清空。</p>
+    </details>
+    <details class="dw-faq">
+      <summary>如果有多個相同名稱點計？</summary>
+      <p>重複名稱會保留為分開嘅名額，各自佔轉盤一格，並喺機率表逐項顯示權重同抽中百分比。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      buildSlices,
+      buildWheelShareText,
+      calcProbabilities,
+      calcTargetRotation,
+      cryptoRandomFloat,
+      parseWheelInput,
+      pickWeightedIndex,
+      removeEntryAt,
+      shouldSwitchPreset,
+      shuffleLines,
+      WHEEL_PRESETS,
+      type WheelEntry,
+      type WheelPreset,
+      type WheelSlice,
+    } from '../../lib/calc-decision-wheel';
+
+    const PALETTE = [
+      { bg: '#c8102e', fg: '#ffffff' },
+      { bg: '#1d4ed8', fg: '#ffffff' },
+      { bg: '#0f766e', fg: '#ffffff' },
+      { bg: '#b45309', fg: '#ffffff' },
+      { bg: '#6d28d9', fg: '#ffffff' },
+      { bg: '#374151', fg: '#ffffff' },
+      { bg: '#be185d', fg: '#ffffff' },
+      { bg: '#15803d', fg: '#ffffff' },
+    ];
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    const presetBtns = document.querySelectorAll<HTMLButtonElement>('.dw-preset-btn');
+    const presetHintEl = document.getElementById('dwPresetHint')!;
+    const rotorEl = document.getElementById('dwRotor')!;
+    const svgEl = document.getElementById('dwSvg')!;
+    const spinBtn = document.getElementById('dwSpinBtn') as HTMLButtonElement;
+    const spinHintEl = document.getElementById('dwSpinHint')!;
+    const resultLabelEl = document.getElementById('dwResultLabel')!;
+    const winnerEl = document.getElementById('dwWinner')!;
+    const resultMetaEl = document.getElementById('dwResultMeta')!;
+    const copyBtn = document.getElementById('dwCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('dwShareBtn') as HTMLButtonElement;
+    const removeBtn = document.getElementById('dwRemoveBtn') as HTMLButtonElement;
+    const countBadgeEl = document.getElementById('dwCountBadge')!;
+    const titleInput = document.getElementById('dwTitleInput') as HTMLInputElement;
+    const textarea = document.getElementById('dwTextarea') as HTMLTextAreaElement;
+    const errorsEl = document.getElementById('dwErrors')!;
+    const shuffleBtn = document.getElementById('dwShuffleBtn') as HTMLButtonElement;
+    const clearBtn = document.getElementById('dwClearBtn') as HTMLButtonElement;
+    const restoreBtn = document.getElementById('dwRestoreBtn') as HTMLButtonElement;
+    const probListEl = document.getElementById('dwProbList')!;
+    const probEmptyEl = document.getElementById('dwProbEmpty')!;
+    const histListEl = document.getElementById('dwHistoryList')!;
+    const histEmptyEl = document.getElementById('dwHistoryEmpty')!;
+    const clearHistBtn = document.getElementById('dwClearHistBtn') as HTMLButtonElement;
+    const resetAllBtn = document.getElementById('dwResetAllBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let currentPreset: WheelPreset = WHEEL_PRESETS[0];
+    let baselineText = currentPreset.items.join('\n');
+    let currentRotationDeg = 0;
+    let isSpinning = false;
+    let currentEntries: WheelEntry[] = [];
+    let currentSlices: WheelSlice[] = [];
+    let lastWinnerIndex: number | null = null;
+    let lastWinnerName = '';
+    let lastDrawNum = 0;
+    let lastShareText = '';
+    let history: Array<{ num: number; title: string; winner: string }> = [];
+
+    const canWebShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    if (canWebShare) shareBtn.hidden = false;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function polarToCartesian(cx: number, cy: number, r: number, degFromTop: number) {
+      const rad = ((degFromTop - 90) * Math.PI) / 180;
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad),
+      };
+    }
+
+    function describeArcSlice(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
+      const start = polarToCartesian(cx, cy, r, startDeg);
+      const end = polarToCartesian(cx, cy, r, endDeg);
+      const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+      return `M ${cx} ${cy} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
+    }
+
+    function truncateLabel(name: string, spanDeg: number): string {
+      const chars = Array.from(name);
+      const maxLen = spanDeg >= 45 ? 8 : spanDeg >= 25 ? 6 : 4;
+      if (chars.length <= maxLen) return name;
+      return `${chars.slice(0, maxLen).join('')}…`;
+    }
+
+    function drawWheelSvg(slices: WheelSlice[]) {
+      svgEl.innerHTML = '';
+      const cx = 160;
+      const cy = 160;
+      const r = 152;
+
+      if (slices.length === 0) {
+        const c = document.createElementNS(SVG_NS, 'circle');
+        c.setAttribute('cx', String(cx));
+        c.setAttribute('cy', String(cy));
+        c.setAttribute('r', String(r));
+        c.setAttribute('fill', 'var(--bg)');
+        c.setAttribute('stroke', 'var(--border)');
+        c.setAttribute('stroke-width', '3');
+        svgEl.appendChild(c);
+
+        const t = document.createElementNS(SVG_NS, 'text');
+        t.setAttribute('x', String(cx));
+        t.setAttribute('y', String(cy + 5));
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-size', '14');
+        t.setAttribute('fill', 'var(--text-muted)');
+        t.textContent = '請輸入最少2個選項';
+        svgEl.appendChild(t);
+        return;
+      }
+
+      slices.forEach((slice, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        if (slice.spanDeg >= 359.99) {
+          const full = document.createElementNS(SVG_NS, 'circle');
+          full.setAttribute('cx', String(cx));
+          full.setAttribute('cy', String(cy));
+          full.setAttribute('r', String(r));
+          full.setAttribute('fill', color.bg);
+          svgEl.appendChild(full);
+        } else {
+          const path = document.createElementNS(SVG_NS, 'path');
+          path.setAttribute('d', describeArcSlice(cx, cy, r, slice.startDeg, slice.endDeg));
+          path.setAttribute('fill', color.bg);
+          path.setAttribute('stroke', '#ffffff');
+          path.setAttribute('stroke-width', '2');
+          svgEl.appendChild(path);
+        }
+
+        // Hide labels on very narrow slices (<14°) or when >24 items to prevent overlap
+        if (slice.spanDeg >= 14 && slices.length <= 24) {
+          const mid = slice.midDeg;
+          const pos = polarToCartesian(cx, cy, r * 0.63, mid);
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', pos.x.toFixed(1));
+          text.setAttribute('y', pos.y.toFixed(1));
+          text.setAttribute('fill', color.fg);
+          text.setAttribute('font-size', slices.length > 14 ? '11' : '13');
+          text.setAttribute('font-weight', '700');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'middle');
+          const rot = mid > 180 ? mid + 90 : mid - 90;
+          text.setAttribute('transform', `rotate(${rot.toFixed(1)} ${pos.x.toFixed(1)} ${pos.y.toFixed(1)})`);
+          text.textContent = truncateLabel(slice.entry.name, slice.spanDeg);
+          svgEl.appendChild(text);
+        }
+      });
+
+      // Center hub
+      const hub = document.createElementNS(SVG_NS, 'circle');
+      hub.setAttribute('cx', String(cx));
+      hub.setAttribute('cy', String(cy));
+      hub.setAttribute('r', '18');
+      hub.setAttribute('fill', '#ffffff');
+      hub.setAttribute('stroke', 'var(--border)');
+      hub.setAttribute('stroke-width', '2');
+      svgEl.appendChild(hub);
+    }
+
+    function setControlsDisabled(disabled: boolean) {
+      spinBtn.disabled = disabled || currentEntries.length < 2 || !errorsEl.hidden;
+      textarea.disabled = disabled;
+      titleInput.disabled = disabled;
+      shuffleBtn.disabled = disabled;
+      clearBtn.disabled = disabled;
+      restoreBtn.disabled = disabled;
+      resetAllBtn.disabled = disabled;
+      presetBtns.forEach((b) => (b.disabled = disabled));
+      removeBtn.disabled = disabled || lastWinnerIndex === null || currentEntries.length <= 2;
+      clearHistBtn.disabled = disabled || history.length === 0;
+    }
+
+    function renderHistory() {
+      histListEl.innerHTML = '';
+      if (history.length === 0) {
+        histEmptyEl.hidden = false;
+        clearHistBtn.disabled = true;
+        return;
+      }
+      histEmptyEl.hidden = true;
+      clearHistBtn.disabled = isSpinning;
+      for (const h of history) {
+        const li = document.createElement('li');
+        li.className = 'dw-hist-row';
+        const num = document.createElement('span');
+        num.className = 'dw-hist-num';
+        num.textContent = `第${h.num}次`;
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'dw-hist-title';
+        titleSpan.textContent = h.title;
+        const winSpan = document.createElement('strong');
+        winSpan.className = 'dw-hist-win';
+        winSpan.textContent = h.winner;
+        li.append(num, titleSpan, winSpan);
+        histListEl.appendChild(li);
+      }
+    }
+
+    function renderProbTable(entries: WheelEntry[]) {
+      probListEl.innerHTML = '';
+      if (entries.length === 0) {
+        probEmptyEl.hidden = false;
+        return;
+      }
+      probEmptyEl.hidden = true;
+      const rows = calcProbabilities(entries);
+      rows.forEach((r, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        const li = document.createElement('li');
+        li.className = 'dw-prob-row';
+
+        const dot = document.createElement('span');
+        dot.className = 'dw-dot';
+        dot.style.backgroundColor = color.bg;
+        dot.setAttribute('aria-hidden', 'true');
+
+        const name = document.createElement('span');
+        name.className = 'dw-prob-name';
+        name.textContent = r.entry.name;
+
+        const meta = document.createElement('span');
+        meta.className = 'dw-prob-meta';
+        meta.textContent = `權重${r.entry.weight}・${r.percentLabel}`;
+
+        li.append(dot, name, meta);
+        probListEl.appendChild(li);
+      });
+    }
+
+    function syncFromTextarea() {
+      const parsed = parseWheelInput(textarea.value);
+      currentEntries = parsed.entries;
+      currentSlices = buildSlices(currentEntries);
+      countBadgeEl.textContent = `${currentEntries.length}項`;
+
+      errorsEl.innerHTML = '';
+      if (parsed.errors.length > 0) {
+        errorsEl.hidden = false;
+        for (const err of parsed.errors.slice(0, 6)) {
+          const p = document.createElement('p');
+          p.textContent = err.message;
+          errorsEl.appendChild(p);
+        }
+        if (parsed.errors.length > 6) {
+          const more = document.createElement('p');
+          more.textContent = `另有${parsed.errors.length - 6}行錯誤`;
+          errorsEl.appendChild(more);
+        }
+      } else {
+        errorsEl.hidden = true;
+      }
+
+      if (!parsed.canSpin) {
+        spinBtn.disabled = true;
+        spinHintEl.hidden = false;
+        spinHintEl.textContent =
+          parsed.errors.length > 0
+            ? '請先修正上方名單錯誤'
+            : '最少需要2個有效選項先可以轉';
+      } else {
+        spinBtn.disabled = isSpinning;
+        spinHintEl.hidden = true;
+      }
+
+      drawWheelSvg(currentSlices);
+      renderProbTable(currentEntries);
+      removeBtn.disabled = isSpinning || lastWinnerIndex === null || currentEntries.length <= 2;
+    }
+
+    function loadPreset(preset: WheelPreset, force = false) {
+      const isDirty = textarea.value.trim() !== baselineText.trim();
+      if (!force && !shouldSwitchPreset(isDirty, () => window.confirm('你已經修改過名單，切換預設會覆寫目前內容，確定切換？'))) {
+        return;
+      }
+      currentPreset = preset;
+      const nextText = preset.items.join('\n');
+      textarea.value = nextText;
+      baselineText = nextText;
+      titleInput.value = preset.title;
+      lastWinnerIndex = null;
+      lastWinnerName = '';
+      lastShareText = '';
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+      removeBtn.disabled = true;
+      winnerEl.textContent = '—';
+      resultMetaEl.textContent = '按下「開始轉盤」抽出結果';
+
+      if (preset.exampleHint) {
+        presetHintEl.textContent = preset.exampleHint;
+        presetHintEl.hidden = false;
+      } else {
+        presetHintEl.hidden = true;
+      }
+
+      presetBtns.forEach((b) => {
+        const active = b.dataset.preset === preset.id;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+
+      syncFromTextarea();
+    }
+
+    function finishSpin(winIdx: number, drawNum: number) {
+      const winnerEntry = currentEntries[winIdx];
+      isSpinning = false;
+      lastWinnerIndex = winIdx;
+      lastWinnerName = winnerEntry.name;
+      lastDrawNum = drawNum;
+
+      const labelTitle = titleInput.value.trim() || currentPreset.title;
+      const prefix = currentPreset.isRaffle ? '中獎：' : '抽中：';
+      resultLabelEl.textContent = `第${drawNum}次結果`;
+      winnerEl.textContent = `${prefix}${winnerEntry.name}`;
+      resultMetaEl.textContent =
+        currentEntries.length <= 2
+          ? '如移除中獎者只剩1項，將唔可以再抽'
+          : `共${currentEntries.length}個選項`;
+
+      lastShareText = buildWheelShareText(labelTitle, winnerEntry.name, drawNum, currentPreset.isRaffle);
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      history.unshift({ num: drawNum, title: labelTitle, winner: winnerEntry.name });
+      renderHistory();
+      setControlsDisabled(false);
+    }
+
+    spinBtn.addEventListener('click', () => {
+      if (isSpinning) return;
+      const parsed = parseWheelInput(textarea.value);
+      if (!parsed.canSpin) {
+        syncFromTextarea();
+        return;
+      }
+
+      currentEntries = parsed.entries;
+      currentSlices = buildSlices(currentEntries);
+      const winIdx = pickWeightedIndex(currentEntries, cryptoRandomFloat());
+      const winSlice = currentSlices[winIdx];
+      const nextDrawNum = history.length + 1;
+
+      isSpinning = true;
+      lastWinnerIndex = null;
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+      setControlsDisabled(true);
+
+      const innerOffset = 0.2 + 0.6 * cryptoRandomFloat();
+      const targetDeg = calcTargetRotation(currentRotationDeg, winSlice, innerOffset, 6);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+      if (reduced) {
+        rotorEl.style.transition = 'none';
+        currentRotationDeg = targetDeg;
+        rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
+        finishSpin(winIdx, nextDrawNum);
+        return;
+      }
+
+      rotorEl.style.transition = 'transform 4.8s cubic-bezier(0.15, 0.85, 0.2, 1)';
+      currentRotationDeg = targetDeg;
+      rotorEl.style.transform = `rotate(${currentRotationDeg}deg)`;
+
+      window.setTimeout(() => {
+        finishSpin(winIdx, nextDrawNum);
+      }, 4900);
+    });
+
+    removeBtn.addEventListener('click', () => {
+      if (isSpinning || lastWinnerIndex === null) return;
+      const removedName = currentEntries[lastWinnerIndex]?.name ?? '';
+      textarea.value = removeEntryAt(currentEntries, lastWinnerIndex);
+      lastWinnerIndex = null;
+      syncFromTextarea();
+      if (currentEntries.length < 2) {
+        resultMetaEl.textContent = `已移除「${removedName}」，剩低少於2項未能再抽`;
+      } else {
+        resultMetaEl.textContent = `已移除「${removedName}」，目前剩${currentEntries.length}項`;
+      }
+      showToast(`已移除${removedName}`);
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = WHEEL_PRESETS.find((p) => p.id === btn.dataset.preset);
+        if (preset) loadPreset(preset);
+      });
+    });
+
+    textarea.addEventListener('input', () => {
+      lastWinnerIndex = null;
+      syncFromTextarea();
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      textarea.value = shuffleLines(textarea.value);
+      lastWinnerIndex = null;
+      syncFromTextarea();
+      showToast('已打亂名單');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      textarea.value = '';
+      lastWinnerIndex = null;
+      syncFromTextarea();
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      loadPreset(currentPreset, true);
+      showToast('已回復預設');
+    });
+
+    clearHistBtn.addEventListener('click', () => {
+      history = [];
+      renderHistory();
+      showToast('已清除歷史');
+    });
+
+    resetAllBtn.addEventListener('click', () => {
+      history = [];
+      renderHistory();
+      currentRotationDeg = 0;
+      rotorEl.style.transition = 'none';
+      rotorEl.style.transform = 'rotate(0deg)';
+      loadPreset(currentPreset, true);
+      showToast('已全部重設');
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      try {
+        await navigator.clipboard.writeText(lastShareText);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      if (canWebShare) {
+        try {
+          await navigator.share({ text: lastShareText });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(lastShareText);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    // Init
+    loadPreset(WHEEL_PRESETS[0], true);
+    renderHistory();
+  </script>
+
+  <style is:global>
+    .dw-heading {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .dw-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .dw-preset-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dw-preset-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .dw-preset-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .dw-preset-hint {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .dw-wheel-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .dw-wheel-wrap {
+      position: relative;
+      width: min(300px, 82vw);
+      height: min(300px, 82vw);
+      margin: 6px auto 0;
+    }
+    .dw-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid #111827;
+      z-index: 3;
+      filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.8));
+    }
+    [data-theme='dark'] .dw-pointer {
+      border-top-color: #f9fafb;
+    }
+    .dw-rotor {
+      width: 100%;
+      height: 100%;
+      transform: rotate(0deg);
+      will-change: transform;
+    }
+    .dw-rotor svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .dw-spin-btn {
+      font-size: 1.05rem;
+      min-height: 50px;
+    }
+    .dw-spin-hint {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .dw-result-panel {
+      margin-top: 12px;
+      text-align: center;
+    }
+    .dw-winner-text {
+      overflow-wrap: anywhere;
+    }
+    .dw-result-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dw-result-actions .btn {
+      flex: 1;
+    }
+    .dw-privacy-note {
+      margin: 8px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .dw-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dw-count-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .dw-textarea {
+      width: 100%;
+      font-size: 16px;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+    }
+    .dw-errors p {
+      margin: 0 0 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .dw-list-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .dw-prob-list,
+    .dw-history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dw-prob-row,
+    .dw-hist-row {
+      display: grid;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+    .dw-prob-row {
+      grid-template-columns: 14px 1fr auto;
+    }
+    .dw-hist-row {
+      grid-template-columns: auto 1fr auto;
+    }
+    .dw-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dw-prob-name,
+    .dw-hist-title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .dw-prob-meta,
+    .dw-hist-num,
+    .dw-history-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .dw-hist-win {
+      overflow-wrap: anywhere;
+    }
+    .dw-history-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dw-empty-note {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .dw-notes {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    .dw-faq {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+    .dw-faq summary {
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+    }
+    .dw-faq p {
+      margin: 6px 0 2px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dw-rotor {
+        transition: none !important;
+      }
+    }
+  </style>
+</ToolLayout>
