@@ -20,7 +20,7 @@ export const G_PER_CATTY = 604.78982;
 export const G_PER_TAEL = G_PER_CATTY / 16; // 37.79936375 克
 export const G_PER_MACE = G_PER_TAEL / 10; // 1 錢 = 0.1 兩 = 3.779936375 克
 export const G_PER_CANDAREEN = G_PER_TAEL / 100; // 1 分 = 0.01 兩 = 0.3779936375 克
-export const G_PER_SHIJIN = 500; // 內地市斤 = 500 克
+export const G_PER_SHIJIN = 500; // 大陸市斤 = 500 克
 export const G_PER_TAIJIN = 600; // 台灣台斤 = 600 克
 export const G_PER_KG = 1000;
 export const G_PER_LB = 453.59237;
