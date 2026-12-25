@@ -96,7 +96,7 @@ describe('calc-lunar-calendar', () => {
 
   it('keeps related tools focused, clears native picker on invalid date, and styles disabled buttons', () => {
     const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/lunar-calendar.astro'), 'utf8');
-    expect(page).toContain("relatedToolIds={['world-clock']}");
+    expect(page).toContain("relatedToolIds={['world-clock', 'lai-see-budget']}");
     expect(page).not.toContain('home-maintenance');
     expect(page).toContain("solarPicker.value = ''");
     expect(page).toContain("solarPicker.setAttribute('aria-invalid', 'true')");

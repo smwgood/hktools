@@ -1,0 +1,964 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="lai-see-budget"
+  pageTitle="利是預算分配｜總封數、總預算與新鈔張數計算 | 852kit"
+  pageDescription="按你自訂嘅組別、人數同每封金額，即時計算利是總封數、總預算同要準備嘅新鈔張數清單。"
+  relatedToolIds={['lunar-calendar']}
+  disclaimer="金額由你決定，計算結果僅供日常預算及換錢參考。"
+>
+  <div class="ls-root" id="lsRoot">
+    <!-- Top result panel -->
+    <section class="result-panel is-ok" id="lsResultPanel" aria-live="polite">
+      <div class="result-hero-label" id="lsStatusLabel">總預算(港幣$)</div>
+      <div class="result-hero-value" id="lsTotalBudget">$2,100</div>
+      <p class="result-hero-sub" id="lsTotalPackets">共18封</p>
+
+      <div class="ls-budget-bar" id="lsBudgetStatus" hidden></div>
+      <div class="ls-four-hint" id="lsFourHint" hidden></div>
+
+      <div class="ls-notes-wrap" id="lsNotesWrap">
+        <div class="ls-notes-title" id="lsNotesTitle">要準備嘅鈔票數量</div>
+        <div class="ls-notes-grid" id="lsNotesGrid"></div>
+        <div class="ls-coin-note" id="lsCoinNote" hidden></div>
+      </div>
+    </section>
+
+    <!-- Groups card -->
+    <section class="card form-stack ls-groups-card">
+      <div class="ls-section-head">
+        <h2 class="ls-title">利是組別(港幣$)</h2>
+        <span class="ls-example-note">金額由你決定，以下只係例子</span>
+      </div>
+
+      <div class="ls-groups-list" id="lsGroupsList"></div>
+
+      <div class="adv-only ls-add-row">
+        <button type="button" class="ls-add-btn" id="lsAddGroupBtn">＋新增自訂組別(最多12組)</button>
+      </div>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="ls-toolbar">
+      <button
+        type="button"
+        class="ls-subtle-btn"
+        id="lsAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="lsAdvSection"
+      >
+        ⚙ 進階設定(自訂組別/雙封/後備封/已有新鈔/上限)
+      </button>
+    </div>
+
+    <!-- Advanced Section (hidden by default) -->
+    <div class="adv-only ls-adv-section" id="lsAdvSection">
+      <!-- Reserve packets -->
+      <section class="card form-stack">
+        <h2 class="ls-title">預留後備封(可選)</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="lsReserveCount">後備封數</label>
+            <input id="lsReserveCount" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+            <span class="ls-field-err" id="errReserveCount" hidden></span>
+          </div>
+          <div class="field">
+            <label for="lsReserveAmount">每封金額($)</label>
+            <input id="lsReserveAmount" type="number" inputmode="numeric" min="1" step="1" value="20" placeholder="20" />
+            <span class="ls-field-err" id="errReserveAmount" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Existing notes -->
+      <section class="card form-stack">
+        <h2 class="ls-title">已有新鈔張數(可選)</h2>
+        <p class="field-hint">填入你手頭已有嘅各面額張數，結果會分開顯示「總共需要」同「仲要換」。</p>
+        <div class="ls-existing-grid" id="lsExistingGrid"></div>
+      </section>
+
+      <!-- Total budget cap -->
+      <section class="card form-stack">
+        <h2 class="ls-title">總預算上限(可選)</h2>
+        <div class="field">
+          <label for="lsBudgetCap">上限金額($，港幣)</label>
+          <input id="lsBudgetCap" type="number" inputmode="numeric" min="1" step="1" placeholder="留空即不設上限" />
+          <span class="ls-field-err" id="errBudgetCap" hidden></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Copy exchange list -->
+    <section class="card ls-copy-card">
+      <details class="ls-preview-details">
+        <summary>換錢清單預覽</summary>
+        <pre class="ls-preview-pre" id="lsPreviewText"></pre>
+      </details>
+      <button type="button" class="btn-primary ls-copy-btn" id="lsCopyBtn">📋 複製換錢清單</button>
+      <div class="ls-toast" id="lsToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card ls-faq-card">
+      <h2 class="ls-title">常見問題</h2>
+      <details class="ls-faq-item">
+        <summary>應該封幾多錢？呢度嘅數字係建議嗎？</summary>
+        <p>唔係。頁面預設數字只係方便示範嘅例子，金額完全由你按自己情況同習慣決定，工具唔會建議任何禮儀金額。</p>
+      </details>
+      <details class="ls-faq-item">
+        <summary>「雙封」點計？</summary>
+        <p>每組「每封金額」係指單封入面嘅金額。展開「進階設定」轉做「雙封」後，每人會計2封，總封數同總額都會乘2。</p>
+      </details>
+      <details class="ls-faq-item">
+        <summary>如果自訂金額係$88等非$10倍數點拆？</summary>
+        <p>系統會按最少張數拆出$10或以上嘅鈔票(例如$88拆$50×1、$20×1、$10×1)，其餘$8會清楚標示另需硬幣或細面額補足，唔會靜靜四捨五入。</p>
+      </details>
+      <details class="ls-faq-item">
+        <summary>「已有新鈔」點扣減？</summary>
+        <p>喺進階設定填入你手頭已有嘅各面額張數，結果會同時顯示「總共需要」同「仲要換」。如果已有張數多過需要，仲要換會顯示0張，唔會出現負數。</p>
+      </details>
+      <details class="ls-faq-item">
+        <summary>我輸入嘅組別同金額會唔會上載？</summary>
+        <p>唔會。所有計算只喺你嘅瀏覽器本地進行，唔會要求填寫任何姓名，亦唔會將組別、人數或金額寫入URL、統計或工具分享文字。</p>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    import { formatHkdAmount } from '../../lib/currency';
+    import {
+      DENOMINATIONS,
+      QUICK_AMOUNTS,
+      MAX_GROUPS,
+      createDefaultGroups,
+      emptyNoteMap,
+      calculateLaiSeeBudget,
+      buildLaiSeeCopyText,
+      type Denomination,
+      type LaiSeeGroupInput,
+      type LaiSeeBudgetResult,
+    } from '../../lib/calc-lai-see-budget';
+
+    const root = document.getElementById('lsRoot')!;
+    const panel = document.getElementById('lsResultPanel')!;
+    const statusLabel = document.getElementById('lsStatusLabel')!;
+    const totalBudgetEl = document.getElementById('lsTotalBudget')!;
+    const totalPacketsEl = document.getElementById('lsTotalPackets')!;
+    const budgetStatusEl = document.getElementById('lsBudgetStatus')!;
+    const fourHintEl = document.getElementById('lsFourHint')!;
+    const notesWrap = document.getElementById('lsNotesWrap')!;
+    const notesTitle = document.getElementById('lsNotesTitle')!;
+    const notesGrid = document.getElementById('lsNotesGrid')!;
+    const coinNoteEl = document.getElementById('lsCoinNote')!;
+
+    const groupsList = document.getElementById('lsGroupsList')!;
+    const addGroupBtn = document.getElementById('lsAddGroupBtn') as HTMLButtonElement;
+    const advToggleBtn = document.getElementById('lsAdvToggleBtn') as HTMLButtonElement;
+
+    const reserveCountInput = document.getElementById('lsReserveCount') as HTMLInputElement;
+    const reserveAmountInput = document.getElementById('lsReserveAmount') as HTMLInputElement;
+    const errReserveCount = document.getElementById('errReserveCount')!;
+    const errReserveAmount = document.getElementById('errReserveAmount')!;
+    const existingGrid = document.getElementById('lsExistingGrid')!;
+    const budgetCapInput = document.getElementById('lsBudgetCap') as HTMLInputElement;
+    const errBudgetCap = document.getElementById('errBudgetCap')!;
+
+    const previewText = document.getElementById('lsPreviewText')!;
+    const copyBtn = document.getElementById('lsCopyBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('lsToast')!;
+
+    interface RawGroupState {
+      id: string;
+      name: string;
+      peopleStr: string;
+      amountStr: string;
+      packetsPerPerson: 1 | 2;
+    }
+
+    let groups: RawGroupState[] = createDefaultGroups().map((g) => ({
+      id: g.id,
+      name: g.name,
+      peopleStr: String(g.people),
+      amountStr: String(g.amount),
+      packetsPerPerson: g.packetsPerPerson,
+    }));
+
+    const existingStrs: Record<Denomination, string> = {
+      1000: '',
+      500: '',
+      100: '',
+      50: '',
+      20: '',
+      10: '',
+    };
+
+    const existingInputs: Partial<Record<Denomination, HTMLInputElement>> = {};
+    const existingErrEls: Partial<Record<Denomination, HTMLElement>> = {};
+
+    let advancedOpen = false;
+    let customSeq = 1;
+    let lastResult: LaiSeeBudgetResult | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2400);
+    }
+
+    function setErr(el: HTMLElement | undefined, input: HTMLInputElement | null, msg?: string) {
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+        input?.setAttribute('aria-invalid', 'true');
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+        input?.removeAttribute('aria-invalid');
+      }
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const t = raw.trim();
+      if (t === '') return NaN;
+      return Number(t);
+    }
+
+    function buildExistingInputs() {
+      existingGrid.innerHTML = '';
+      DENOMINATIONS.forEach((d) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'field';
+        const label = document.createElement('label');
+        label.htmlFor = `lsExist${d}`;
+        label.textContent = `${formatHkdAmount(d)}現有張數`;
+        const input = document.createElement('input');
+        input.id = `lsExist${d}`;
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.min = '0';
+        input.step = '1';
+        input.placeholder = '0';
+        input.value = existingStrs[d];
+        const err = document.createElement('span');
+        err.className = 'ls-field-err';
+        err.hidden = true;
+
+        input.addEventListener('input', () => {
+          existingStrs[d] = input.value;
+          update();
+        });
+
+        existingInputs[d] = input;
+        existingErrEls[d] = err;
+        wrap.append(label, input, err);
+        existingGrid.appendChild(wrap);
+      });
+    }
+
+    function renderGroupRows() {
+      groupsList.innerHTML = '';
+      groups.forEach((g, idx) => {
+        const row = document.createElement('div');
+        row.className = 'ls-group-row';
+        row.dataset.groupId = g.id;
+
+        const head = document.createElement('div');
+        head.className = 'ls-group-head';
+
+        // Simple name label vs Advanced editable name
+        const nameLabel = document.createElement('span');
+        nameLabel.className = 'ls-group-name simple-only';
+        nameLabel.textContent = g.name.trim() || `組別${idx + 1}`;
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'ls-group-name-input adv-only';
+        nameInput.maxLength = 20;
+        nameInput.value = g.name;
+        nameInput.placeholder = '組別名稱';
+        nameInput.setAttribute('aria-label', `組別${idx + 1}名稱`);
+        nameInput.addEventListener('input', () => {
+          g.name = nameInput.value;
+          nameLabel.textContent = g.name.trim() || `組別${idx + 1}`;
+          update();
+        });
+
+        const subtotalEl = document.createElement('span');
+        subtotalEl.className = 'ls-group-subtotal';
+        subtotalEl.id = `lsSub_${g.id}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'ls-del-btn adv-only';
+        delBtn.textContent = '刪';
+        delBtn.setAttribute('aria-label', `刪除${g.name}`);
+        delBtn.disabled = groups.length <= 1;
+        delBtn.addEventListener('click', () => {
+          if (groups.length <= 1) return;
+          groups = groups.filter((item) => item.id !== g.id);
+          renderGroupRows();
+          update();
+        });
+
+        const headRight = document.createElement('div');
+        headRight.className = 'ls-group-head-right';
+        headRight.append(subtotalEl, delBtn);
+        head.append(nameLabel, nameInput, headRight);
+
+        const inputsGrid = document.createElement('div');
+        inputsGrid.className = 'field-row-2';
+
+        // People field
+        const pField = document.createElement('div');
+        pField.className = 'field';
+        const pLabel = document.createElement('label');
+        pLabel.htmlFor = `lsPeople_${g.id}`;
+        pLabel.textContent = '人數';
+        const pInput = document.createElement('input');
+        pInput.id = `lsPeople_${g.id}`;
+        pInput.type = 'number';
+        pInput.inputMode = 'numeric';
+        pInput.min = '0';
+        pInput.step = '1';
+        pInput.value = g.peopleStr;
+        pInput.placeholder = '0';
+        const pErr = document.createElement('span');
+        pErr.className = 'ls-field-err';
+        pErr.id = `lsErrP_${g.id}`;
+        pErr.hidden = true;
+        pInput.addEventListener('input', () => {
+          g.peopleStr = pInput.value;
+          update();
+        });
+        pField.append(pLabel, pInput, pErr);
+
+        // Amount field
+        const aField = document.createElement('div');
+        aField.className = 'field';
+        const aLabel = document.createElement('label');
+        aLabel.htmlFor = `lsAmt_${g.id}`;
+        aLabel.textContent = '每封金額($)';
+        const aInput = document.createElement('input');
+        aInput.id = `lsAmt_${g.id}`;
+        aInput.type = 'number';
+        aInput.inputMode = 'numeric';
+        aInput.min = '1';
+        aInput.step = '1';
+        aInput.value = g.amountStr;
+        aInput.placeholder = '20';
+        const aErr = document.createElement('span');
+        aErr.className = 'ls-field-err';
+        aErr.id = `lsErrA_${g.id}`;
+        aErr.hidden = true;
+        aInput.addEventListener('input', () => {
+          g.amountStr = aInput.value;
+          update();
+        });
+        aField.append(aLabel, aInput, aErr);
+
+        inputsGrid.append(pField, aField);
+
+        // Advanced row: single/double toggle + quick amount chips
+        const advRow = document.createElement('div');
+        advRow.className = 'ls-group-adv adv-only';
+
+        const modeRow = document.createElement('div');
+        modeRow.className = 'ls-mode-row';
+        const singleBtn = document.createElement('button');
+        singleBtn.type = 'button';
+        singleBtn.className = `ls-chip${g.packetsPerPerson === 1 ? ' is-active' : ''}`;
+        singleBtn.textContent = '單封(×1)';
+        singleBtn.setAttribute('aria-pressed', g.packetsPerPerson === 1 ? 'true' : 'false');
+        const doubleBtn = document.createElement('button');
+        doubleBtn.type = 'button';
+        doubleBtn.className = `ls-chip${g.packetsPerPerson === 2 ? ' is-active' : ''}`;
+        doubleBtn.textContent = '雙封(×2)';
+        doubleBtn.setAttribute('aria-pressed', g.packetsPerPerson === 2 ? 'true' : 'false');
+
+        singleBtn.addEventListener('click', () => {
+          g.packetsPerPerson = 1;
+          singleBtn.classList.add('is-active');
+          singleBtn.setAttribute('aria-pressed', 'true');
+          doubleBtn.classList.remove('is-active');
+          doubleBtn.setAttribute('aria-pressed', 'false');
+          update();
+        });
+        doubleBtn.addEventListener('click', () => {
+          g.packetsPerPerson = 2;
+          doubleBtn.classList.add('is-active');
+          doubleBtn.setAttribute('aria-pressed', 'true');
+          singleBtn.classList.remove('is-active');
+          singleBtn.setAttribute('aria-pressed', 'false');
+          update();
+        });
+        modeRow.append(singleBtn, doubleBtn);
+
+        const quickWrap = document.createElement('div');
+        quickWrap.className = 'ls-quick-amounts';
+        QUICK_AMOUNTS.forEach((amt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ls-amt-chip';
+          btn.textContent = formatHkdAmount(amt);
+          btn.addEventListener('click', () => {
+            g.amountStr = String(amt);
+            aInput.value = String(amt);
+            update();
+          });
+          quickWrap.appendChild(btn);
+        });
+
+        advRow.append(modeRow, quickWrap);
+        row.append(head, inputsGrid, advRow);
+        groupsList.appendChild(row);
+      });
+
+      addGroupBtn.disabled = groups.length >= MAX_GROUPS;
+    }
+
+    function update() {
+      const parsedGroups: LaiSeeGroupInput[] = groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        people: g.peopleStr.trim() === '' ? 0 : parseStrictNumber(g.peopleStr),
+        amount: parseStrictNumber(g.amountStr),
+        packetsPerPerson: g.packetsPerPerson,
+      }));
+
+      const reserveCount =
+        reserveCountInput.value.trim() === '' ? 0 : parseStrictNumber(reserveCountInput.value);
+      const reserveAmount =
+        reserveCount > 0 ? parseStrictNumber(reserveAmountInput.value) : 20;
+
+      const existingNotes = emptyNoteMap();
+      DENOMINATIONS.forEach((d) => {
+        const s = existingStrs[d].trim();
+        existingNotes[d] = s === '' ? 0 : parseStrictNumber(s);
+      });
+
+      const budgetCapRaw = budgetCapInput.value.trim();
+      const budgetCap = budgetCapRaw === '' ? undefined : parseStrictNumber(budgetCapRaw);
+
+      const res = calculateLaiSeeBudget({
+        groups: parsedGroups,
+        reserveCount,
+        reserveAmount,
+        existingNotes,
+        budgetCap,
+      });
+      lastResult = res;
+
+      // Per-group subtotals & errors
+      res.groups.forEach((ev) => {
+        const subEl = document.getElementById(`lsSub_${ev.id}`);
+        const pInput = document.getElementById(`lsPeople_${ev.id}`) as HTMLInputElement | null;
+        const aInput = document.getElementById(`lsAmt_${ev.id}`) as HTMLInputElement | null;
+        const pErr = document.getElementById(`lsErrP_${ev.id}`);
+        const aErr = document.getElementById(`lsErrA_${ev.id}`);
+
+        setErr(pErr ?? undefined, pInput, ev.errors.people);
+        setErr(aErr ?? undefined, aInput, ev.errors.amount);
+
+        if (subEl) {
+          if (ev.errors.people || ev.errors.amount) {
+            subEl.textContent = '請修正輸入';
+          } else if (ev.packets === 0) {
+            subEl.textContent = '0封 · $0';
+          } else {
+            subEl.textContent = `${ev.packets}封 · ${formatHkdAmount(ev.subtotal)}`;
+          }
+        }
+      });
+
+      // Reserve, existing, budget cap errors
+      setErr(errReserveCount, reserveCountInput, res.reserveErrors.reserveCount);
+      setErr(errReserveAmount, reserveAmountInput, res.reserveErrors.reserveAmount);
+      setErr(errBudgetCap, budgetCapInput, res.budgetCapError);
+      DENOMINATIONS.forEach((d) => {
+        setErr(existingErrEls[d], existingInputs[d] ?? null, res.existingErrors[d]);
+      });
+
+      // Result panel state
+      panel.classList.remove('is-ok', 'is-warn');
+      if (res.status === 'invalid') {
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '輸入有誤';
+        totalBudgetEl.textContent = '暫未能計算';
+        totalPacketsEl.textContent = '請修正下面標紅嘅欄位';
+        notesWrap.hidden = true;
+        budgetStatusEl.hidden = true;
+        fourHintEl.hidden = true;
+        copyBtn.disabled = true;
+        previewText.textContent = '請先修正輸入錯誤，先可以複製換錢清單。';
+        return;
+      }
+
+      if (res.status === 'empty') {
+        statusLabel.textContent = '總預算(港幣$)';
+        totalBudgetEl.textContent = '$0';
+        totalPacketsEl.textContent = '填人數後就會計到總預算';
+        notesWrap.hidden = true;
+        budgetStatusEl.hidden = true;
+        fourHintEl.hidden = true;
+        copyBtn.disabled = true;
+        previewText.textContent = '填人數後就會計到總預算同換錢清單。';
+        return;
+      }
+
+      panel.classList.add('is-ok');
+      statusLabel.textContent = '總預算(港幣$)';
+      totalBudgetEl.textContent = formatHkdAmount(res.totalBudget);
+      totalPacketsEl.textContent =
+        res.reservePackets > 0
+          ? `共${res.totalPackets}封(含後備${res.reservePackets}封)`
+          : `共${res.totalPackets}封`;
+
+      // Budget cap status
+      if (res.budgetCap !== undefined && res.budgetRemaining !== undefined) {
+        budgetStatusEl.hidden = false;
+        budgetStatusEl.classList.toggle('is-over', res.budgetRemaining < 0);
+        budgetStatusEl.textContent =
+          res.budgetRemaining >= 0
+            ? `距離上限${formatHkdAmount(res.budgetCap)}仲剩${formatHkdAmount(res.budgetRemaining)}`
+            : `超出上限${formatHkdAmount(res.budgetCap)}共${formatHkdAmount(Math.abs(res.budgetRemaining))}`;
+      } else {
+        budgetStatusEl.hidden = true;
+      }
+
+      // Gentle $40 / $400 hint
+      if (res.fourHintAmounts.length > 0) {
+        fourHintEl.hidden = false;
+        fourHintEl.textContent = '有啲人會避開4字尾金額，可按自己習慣調整。';
+      } else {
+        fourHintEl.hidden = true;
+      }
+
+      // Banknote breakdown (only show needed denominations)
+      notesWrap.hidden = false;
+      notesTitle.textContent = res.notes.hasAnyExisting
+        ? '新鈔張數(總共需要 / 仲要換)'
+        : '要準備嘅鈔票數量';
+      notesGrid.innerHTML = '';
+      DENOMINATIONS.forEach((d) => {
+        const need = res.notes.needed[d];
+        if (need <= 0) return;
+        const chip = document.createElement('div');
+        chip.className = 'ls-note-chip';
+        const denomSpan = document.createElement('span');
+        denomSpan.className = 'ls-note-denom';
+        denomSpan.textContent = formatHkdAmount(d);
+        const countSpan = document.createElement('strong');
+        countSpan.className = 'ls-note-count';
+        countSpan.textContent = `×${need}`;
+        chip.append(denomSpan, countSpan);
+
+        if (res.notes.hasAnyExisting) {
+          const exSpan = document.createElement('span');
+          exSpan.className = 'ls-note-ex';
+          exSpan.textContent = `仲要換×${res.notes.toExchange[d]}`;
+          chip.appendChild(exSpan);
+        }
+        notesGrid.appendChild(chip);
+      });
+
+      if (res.notes.coinRemainderTotal > 0) {
+        coinNoteEl.hidden = false;
+        const detailStr = res.notes.coinRemainderDetails
+          .map((item) => `${item.label}每封餘${formatHkdAmount(item.amount)}×${item.count}封`)
+          .join('、');
+        coinNoteEl.textContent = `另需硬幣/細面額：${formatHkdAmount(res.notes.coinRemainderTotal)}(${detailStr})`;
+      } else {
+        coinNoteEl.hidden = true;
+      }
+
+      const copyStr = buildLaiSeeCopyText(res);
+      previewText.textContent = copyStr;
+      copyBtn.disabled = false;
+    }
+
+    addGroupBtn.addEventListener('click', () => {
+      if (groups.length >= MAX_GROUPS) return;
+      customSeq += 1;
+      groups.push({
+        id: `custom_${customSeq}`,
+        name: `自訂組別${customSeq}`,
+        peopleStr: '1',
+        amountStr: '50',
+        packetsPerPerson: 1,
+      });
+      renderGroupRows();
+      update();
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(自訂組別/雙封/後備封/已有新鈔/上限)';
+    });
+
+    [reserveCountInput, reserveAmountInput, budgetCapInput].forEach((el) => {
+      el.addEventListener('input', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || copyBtn.disabled) return;
+      const text = buildLaiSeeCopyText(lastResult);
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製換錢清單');
+      } catch {
+        showToast('複製失敗，請手動選取預覽文字');
+      }
+    });
+
+    buildExistingInputs();
+    renderGroupRows();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .ls-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
+  .ls-root.is-adv .simple-only {
+    display: none !important;
+  }
+
+  .ls-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ls-section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ls-example-note {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .ls-groups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ls-group-row {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ls-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ls-group-head-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .ls-group-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .ls-group-name-input {
+    max-width: 150px;
+    min-height: 38px !important;
+    padding: 6px 8px !important;
+    font-size: 16px !important;
+  }
+
+  .ls-group-subtotal {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ls-del-btn {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ls-group-adv {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .ls-mode-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .ls-chip {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ls-chip.is-active {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .ls-quick-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ls-amt-chip {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ls-field-err {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+    color: #c62828;
+    font-weight: 600;
+  }
+
+  .ls-add-btn {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ls-toolbar {
+    margin-top: 12px;
+  }
+
+  .ls-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ls-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .ls-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .ls-existing-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .ls-notes-wrap {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ls-notes-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .ls-notes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ls-note-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 78px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ls-note-denom {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .ls-note-count {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ls-note-ex {
+    margin-top: 2px;
+    font-size: 0.74rem;
+    color: var(--accent, #c8102e);
+    font-weight: 600;
+  }
+
+  .ls-coin-note {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .ls-budget-bar {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.14);
+  }
+
+  .ls-budget-bar.is-over {
+    background: rgba(239, 68, 68, 0.14);
+    color: #c62828;
+  }
+
+  .ls-four-hint {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .ls-copy-card {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ls-copy-btn {
+    width: 100%;
+    min-height: 46px;
+    font-size: 0.95rem;
+  }
+
+  .ls-preview-details summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+
+  .ls-preview-pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+  }
+
+  .ls-toast {
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .ls-faq-card {
+    margin-top: 14px;
+  }
+
+  .ls-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .ls-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .ls-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .ls-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>

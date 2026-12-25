@@ -430,6 +430,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'lai-see-budget',
+    title: '利是預算分配',
+    shortDesc: '自訂組別人數同金額，即時計算總封數、總預算同新鈔張數清單',
+    category: 'utils',
+    tags: ['聚會', '快捷工具'],
+    keywords: ['利是', '預算', '封數', '換新鈔', '新鈔', '鈔票', '農曆新年', '紅包', '雙封', '單封'],
+    url: '/tools/lai-see-budget/',
+    icon: '🧧',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'mark-six-random',
     title: '六合彩隨機號碼',
     shortDesc: '單式、複式、膽拖及紅藍綠顏色配搭，一撳生成隨機號碼',
