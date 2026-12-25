@@ -418,6 +418,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'lunar-calendar',
+    title: '農曆西曆互換加生肖',
+    shortDesc: '1900-2100年農曆西曆雙向互換，支援閏月、干支、生肖及下次農曆日期',
+    category: 'utils',
+    tags: ['快捷工具'],
+    keywords: ['農曆', '西曆', '陽曆', '陰曆', '新曆', '舊曆', '生肖', '干支', '閏月', '農曆生日', '農曆轉西曆', '西曆轉農曆'],
+    url: '/tools/lunar-calendar/',
+    icon: '🗓️',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'tau-ha-la',
     title: '唞吓啦(舒壓角落)',
     shortDesc: '舒壓角落：按當刻感覺揀呼吸引導、撳泡泡紙或電子木魚',

@@ -1,0 +1,614 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="lunar-calendar"
+  pageTitle="農曆西曆互換加生肖｜農曆轉西曆、西曆轉農曆與閏月查詢 | 852kit"
+  pageDescription="支援西曆1900至2100年與農曆雙向互換，即時顯示干支、生肖、固定節日及下一個農曆同月同日西曆日期，支援閏月與大小月。"
+  relatedToolIds={['world-clock', 'home-maintenance']}
+  disclaimer="曆法換算及節日資料僅供日常參考，並不構成通勝擇日或命理建議。"
+>
+  <section class="card lc-mode-card">
+    <div class="segmented" role="tablist" aria-label="換算模式">
+      <button type="button" class="seg-btn active" id="modeSolarBtn" role="tab" aria-selected="true">
+        西曆轉農曆
+      </button>
+      <button type="button" class="seg-btn" id="modeLunarBtn" role="tab" aria-selected="false">
+        農曆轉西曆
+      </button>
+    </div>
+
+    <div id="solarInputs" class="lc-inputs">
+      <div class="field">
+        <label for="solarPicker">選擇西曆日期</label>
+        <input id="solarPicker" type="date" min="1900-01-31" max="2100-12-31" />
+      </div>
+      <div class="lc-ymd-grid">
+        <div class="field">
+          <label for="solarYear">年</label>
+          <input id="solarYear" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2026" />
+        </div>
+        <div class="field">
+          <label for="solarMonth">月</label>
+          <input id="solarMonth" type="number" inputmode="numeric" min="1" max="12" placeholder="2" />
+        </div>
+        <div class="field">
+          <label for="solarDay">日</label>
+          <input id="solarDay" type="number" inputmode="numeric" min="1" max="31" placeholder="17" />
+        </div>
+      </div>
+      <button type="button" class="btn lc-today-btn" id="todayBtn">回到今日(香港時間)</button>
+    </div>
+
+    <div id="lunarInputs" class="lc-inputs" hidden>
+      <div class="lc-ymd-grid">
+        <div class="field">
+          <label for="lunarYear">農曆年</label>
+          <select id="lunarYear"></select>
+        </div>
+        <div class="field">
+          <label for="lunarMonth">農曆月</label>
+          <select id="lunarMonth"></select>
+        </div>
+        <div class="field">
+          <label for="lunarDay">農曆日</label>
+          <select id="lunarDay"></select>
+        </div>
+      </div>
+      <p id="lunarAdjustNote" class="lc-adjust-note" hidden></p>
+    </div>
+  </section>
+
+  <section class="result-panel lc-result-panel" id="lcResultPanel" aria-live="polite">
+    <p id="lcError" class="lc-error" hidden></p>
+
+    <div id="lcResultBody">
+      <div class="result-hero-label">農曆換算結果</div>
+      <div class="result-hero-value lc-lunar-main" id="resLunar">—</div>
+      <p class="result-hero-sub" id="resSolar">—</p>
+
+      <div id="resFestivalWrap" class="lc-festival-wrap" hidden>
+        <span class="lc-festival-badge" id="resFestival"></span>
+      </div>
+
+      <div class="result-metrics lc-metrics">
+        <div class="metric">
+          <span class="metric-label">生肖</span>
+          <span class="metric-value" id="resZodiac">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">干支</span>
+          <span class="metric-value" id="resGanzhi">—</span>
+        </div>
+      </div>
+
+      <div class="lc-next-box" id="nextBox" hidden>
+        <div class="lc-next-title">下一個同月同日農曆日期</div>
+        <div class="lc-next-value" id="nextValue">—</div>
+        <div class="lc-next-note" id="nextNote" hidden></div>
+      </div>
+    </div>
+
+    <div class="lc-btn-row">
+      <button id="lcCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
+      <button id="lcShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <section class="card lc-faq">
+    <h2 class="lc-faq-title">常見問題</h2>
+    <details>
+      <summary>生肖幾時轉？</summary>
+      <p>本工具以農曆正月初一為生肖及干支年分界線，唔係西曆1月1日，亦唔係立春。例如2026年2月16日仍屬乙巳蛇年，2026年2月17日正月初一先轉為丙午馬年。</p>
+    </details>
+    <details>
+      <summary>閏月生日點計？</summary>
+      <p>如果原本日期係閏月(例如閏二月初一)，而下一年冇同一閏月，計算「下一個同月同日農曆日期」時會以當年嘅非閏二月同日計算，並清楚標註。原本係三十而該年該月只有廿九，則以廿九計算。</p>
+    </details>
+    <details>
+      <summary>點解農曆生日每年西曆日期都唔同？</summary>
+      <p>農曆跟隨月相盈虧計算，平年約354至355日，比西曆少約11日。為配合四季週期，每隔數年會有一個閏月，所以同一個農曆月日每年對應嘅西曆日期都會浮動。</p>
+    </details>
+    <details>
+      <summary>工具支援邊段年份？</summary>
+      <p>本工具支援西曆1900年1月31日至2100年12月31日(含首尾兩日)嘅農曆與西曆雙向互換，完全喺瀏覽器本地運算，唔使用外部API。</p>
+    </details>
+  </section>
+
+  <script>
+    import { shareOrCopy } from '../../lib/share';
+    import {
+      MIN_LUNAR_YEAR,
+      MAX_LUNAR_YEAR,
+      buildLunarShareText,
+      buildLunarSummary,
+      formatSolarDisplay,
+      formatSolarIso,
+      getGanzhiYear,
+      getLeapMonth,
+      getLunarDayName,
+      getLunarMonthDays,
+      getLunarMonthName,
+      getLunarMonthOptions,
+      getTodayInHongKong,
+      lunarToSolar,
+      parseSolarIso,
+      solarToLunar,
+      type CalendarConversion,
+    } from '../../lib/calc-lunar-calendar';
+
+    const modeSolarBtn = document.getElementById('modeSolarBtn') as HTMLButtonElement;
+    const modeLunarBtn = document.getElementById('modeLunarBtn') as HTMLButtonElement;
+    const solarInputs = document.getElementById('solarInputs')!;
+    const lunarInputs = document.getElementById('lunarInputs')!;
+
+    const solarPicker = document.getElementById('solarPicker') as HTMLInputElement;
+    const solarYear = document.getElementById('solarYear') as HTMLInputElement;
+    const solarMonth = document.getElementById('solarMonth') as HTMLInputElement;
+    const solarDay = document.getElementById('solarDay') as HTMLInputElement;
+    const todayBtn = document.getElementById('todayBtn') as HTMLButtonElement;
+
+    const lunarYear = document.getElementById('lunarYear') as HTMLSelectElement;
+    const lunarMonth = document.getElementById('lunarMonth') as HTMLSelectElement;
+    const lunarDay = document.getElementById('lunarDay') as HTMLSelectElement;
+    const lunarAdjustNote = document.getElementById('lunarAdjustNote')!;
+
+    const panel = document.getElementById('lcResultPanel')!;
+    const errorEl = document.getElementById('lcError')!;
+    const resultBody = document.getElementById('lcResultBody')!;
+    const resLunar = document.getElementById('resLunar')!;
+    const resSolar = document.getElementById('resSolar')!;
+    const resFestivalWrap = document.getElementById('resFestivalWrap')!;
+    const resFestival = document.getElementById('resFestival')!;
+    const resZodiac = document.getElementById('resZodiac')!;
+    const resGanzhi = document.getElementById('resGanzhi')!;
+    const nextBox = document.getElementById('nextBox')!;
+    const nextValue = document.getElementById('nextValue')!;
+    const nextNote = document.getElementById('nextNote')!;
+    const copyBtn = document.getElementById('lcCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('lcShareBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast');
+
+    let mode: 'solar' | 'lunar' = 'solar';
+    let lastValid: CalendarConversion | null = null;
+    let lastCopyText = '';
+    let lastShareText = '';
+
+    function showToast(msg: string) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function populateLunarYears() {
+      const frag = document.createDocumentFragment();
+      for (let y = MIN_LUNAR_YEAR; y <= MAX_LUNAR_YEAR; y += 1) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = `${y}(${getGanzhiYear(y)})`;
+        frag.appendChild(opt);
+      }
+      lunarYear.appendChild(frag);
+    }
+
+    function populateLunarMonths(year: number, preferredValue: string): { adjustedMsg: string | null } {
+      const opts = getLunarMonthOptions(year);
+      lunarMonth.innerHTML = '';
+      opts.forEach((o) => {
+        const el = document.createElement('option');
+        el.value = o.value;
+        el.textContent = o.label;
+        lunarMonth.appendChild(el);
+      });
+
+      const exists = opts.some((o) => o.value === preferredValue);
+      if (exists) {
+        lunarMonth.value = preferredValue;
+        return { adjustedMsg: null };
+      }
+
+      const wasLeap = preferredValue.endsWith('L');
+      const mNum = parseInt(preferredValue, 10) || 1;
+      lunarMonth.value = String(Math.min(12, Math.max(1, mNum)));
+      if (wasLeap && getLeapMonth(year) !== mNum) {
+        return {
+          adjustedMsg: `${year}年冇${getLunarMonthName(mNum, true)}，已自動改為${getLunarMonthName(mNum, false)}。`,
+        };
+      }
+      return { adjustedMsg: null };
+    }
+
+    function populateLunarDays(year: number, monthVal: string, preferredDay: number): { adjustedMsg: string | null } {
+      const isLeap = monthVal.endsWith('L');
+      const mNum = parseInt(monthVal, 10) || 1;
+      const maxDay = getLunarMonthDays(year, mNum, isLeap);
+      lunarDay.innerHTML = '';
+      for (let d = 1; d <= maxDay; d += 1) {
+        const el = document.createElement('option');
+        el.value = String(d);
+        el.textContent = getLunarDayName(d);
+        lunarDay.appendChild(el);
+      }
+
+      if (preferredDay >= 1 && preferredDay <= maxDay) {
+        lunarDay.value = String(preferredDay);
+        return { adjustedMsg: null };
+      }
+      lunarDay.value = String(maxDay);
+      if (preferredDay === 30 && maxDay === 29) {
+        return {
+          adjustedMsg: `${year}年${getLunarMonthName(mNum, isLeap)}係小月，只有廿九，已自動調整為廿九。`,
+        };
+      }
+      return { adjustedMsg: null };
+    }
+
+    function setSolarFields(y: number, m: number, d: number) {
+      solarYear.value = String(y);
+      solarMonth.value = String(m);
+      solarDay.value = String(d);
+      const iso = formatSolarIso({ year: y, month: m, day: d });
+      solarPicker.value = iso;
+    }
+
+    function setLunarFields(y: number, m: number, d: number, isLeap: boolean) {
+      lunarYear.value = String(y);
+      const mVal = `${m}${isLeap ? 'L' : ''}`;
+      populateLunarMonths(y, mVal);
+      populateLunarDays(y, mVal, d);
+      lunarAdjustNote.hidden = true;
+      lunarAdjustNote.textContent = '';
+    }
+
+    function renderError(msg: string) {
+      panel.classList.add('is-warn');
+      errorEl.textContent = msg;
+      errorEl.hidden = false;
+      resultBody.hidden = true;
+      lastValid = null;
+      lastCopyText = '';
+      lastShareText = '';
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+    }
+
+    function renderSuccess(data: CalendarConversion) {
+      panel.classList.remove('is-warn');
+      errorEl.hidden = true;
+      resultBody.hidden = false;
+
+      resLunar.textContent = data.lunarDisplay;
+      resSolar.textContent = `西曆：${data.solarDisplay}`;
+      resZodiac.textContent = data.zodiac;
+      resGanzhi.textContent = data.ganzhi;
+
+      if (data.festival) {
+        resFestival.textContent = data.festival;
+        resFestivalWrap.hidden = false;
+      } else {
+        resFestivalWrap.hidden = true;
+      }
+
+      if (data.nextOccurrence) {
+        const nxt = data.nextOccurrence;
+        const distText = nxt.isToday ? '今日就係' : `距離今日仲有${nxt.daysUntil}日`;
+        nextValue.textContent = `${formatSolarDisplay(nxt.solar)}・${distText}`;
+        if (nxt.note) {
+          nextNote.textContent = nxt.note;
+          nextNote.hidden = false;
+        } else {
+          nextNote.hidden = true;
+        }
+        nextBox.hidden = false;
+      } else {
+        nextBox.hidden = true;
+      }
+
+      lastValid = data;
+      lastCopyText = buildLunarSummary(data);
+      lastShareText = buildLunarShareText(data);
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+    }
+
+    function runSolarConversion() {
+      const y = parseInt(solarYear.value, 10);
+      const m = parseInt(solarMonth.value, 10);
+      const d = parseInt(solarDay.value, 10);
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
+        renderError('請填寫完整西曆年/月/日。');
+        return;
+      }
+      const res = solarToLunar({ year: y, month: m, day: d }, getTodayInHongKong());
+      if (!res.valid || !res.data) {
+        renderError(res.error || '西曆日期無效。');
+        return;
+      }
+      solarPicker.value = res.data.solarIso;
+      renderSuccess(res.data);
+    }
+
+    function runLunarConversion(notes: string[] = []) {
+      const y = parseInt(lunarYear.value, 10);
+      const mVal = lunarMonth.value;
+      const isLeap = mVal.endsWith('L');
+      const m = parseInt(mVal, 10);
+      const d = parseInt(lunarDay.value, 10);
+
+      if (notes.length > 0) {
+        lunarAdjustNote.textContent = notes.join(' ');
+        lunarAdjustNote.hidden = false;
+      } else {
+        lunarAdjustNote.hidden = true;
+      }
+
+      const res = lunarToSolar(y, m, d, isLeap, getTodayInHongKong());
+      if (!res.valid || !res.data) {
+        renderError(res.error || '農曆日期無效。');
+        return;
+      }
+      renderSuccess(res.data);
+    }
+
+    function switchMode(nextMode: 'solar' | 'lunar') {
+      if (mode === nextMode) return;
+      mode = nextMode;
+      const isSolar = mode === 'solar';
+      modeSolarBtn.classList.toggle('active', isSolar);
+      modeSolarBtn.setAttribute('aria-selected', isSolar ? 'true' : 'false');
+      modeLunarBtn.classList.toggle('active', !isSolar);
+      modeLunarBtn.setAttribute('aria-selected', !isSolar ? 'true' : 'false');
+      solarInputs.hidden = !isSolar;
+      lunarInputs.hidden = isSolar;
+
+      if (lastValid) {
+        if (isSolar) {
+          setSolarFields(lastValid.solar.year, lastValid.solar.month, lastValid.solar.day);
+          runSolarConversion();
+        } else {
+          setLunarFields(
+            lastValid.lunar.year,
+            lastValid.lunar.month,
+            lastValid.lunar.day,
+            lastValid.lunar.isLeap
+          );
+          runLunarConversion();
+        }
+      } else if (isSolar) {
+        runSolarConversion();
+      } else {
+        runLunarConversion();
+      }
+    }
+
+    modeSolarBtn.addEventListener('click', () => switchMode('solar'));
+    modeLunarBtn.addEventListener('click', () => switchMode('lunar'));
+
+    solarPicker.addEventListener('input', () => {
+      const parsed = parseSolarIso(solarPicker.value);
+      if (!parsed) return;
+      solarYear.value = String(parsed.year);
+      solarMonth.value = String(parsed.month);
+      solarDay.value = String(parsed.day);
+      runSolarConversion();
+    });
+
+    [solarYear, solarMonth, solarDay].forEach((el) => {
+      el.addEventListener('input', runSolarConversion);
+      el.addEventListener('change', runSolarConversion);
+    });
+
+    todayBtn.addEventListener('click', () => {
+      const today = getTodayInHongKong();
+      setSolarFields(today.year, today.month, today.day);
+      runSolarConversion();
+    });
+
+    lunarYear.addEventListener('change', () => {
+      const y = parseInt(lunarYear.value, 10);
+      const prevMonth = lunarMonth.value;
+      const prevDay = parseInt(lunarDay.value, 10) || 1;
+      const mAdj = populateLunarMonths(y, prevMonth);
+      const dAdj = populateLunarDays(y, lunarMonth.value, prevDay);
+      const notes = [mAdj.adjustedMsg, dAdj.adjustedMsg].filter((x): x is string => Boolean(x));
+      runLunarConversion(notes);
+    });
+
+    lunarMonth.addEventListener('change', () => {
+      const y = parseInt(lunarYear.value, 10);
+      const prevDay = parseInt(lunarDay.value, 10) || 1;
+      const dAdj = populateLunarDays(y, lunarMonth.value, prevDay);
+      const notes = dAdj.adjustedMsg ? [dAdj.adjustedMsg] : [];
+      runLunarConversion(notes);
+    });
+
+    lunarDay.addEventListener('change', () => {
+      runLunarConversion();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    // Init with Asia/Hong_Kong today
+    populateLunarYears();
+    const today = getTodayInHongKong();
+    setSolarFields(today.year, today.month, today.day);
+    const initRes = solarToLunar(today, today);
+    if (initRes.valid && initRes.data) {
+      setLunarFields(
+        initRes.data.lunar.year,
+        initRes.data.lunar.month,
+        initRes.data.lunar.day,
+        initRes.data.lunar.isLeap
+      );
+      renderSuccess(initRes.data);
+    }
+  </script>
+</ToolLayout>
+
+<style>
+  .lc-mode-card {
+    margin-bottom: 12px;
+  }
+
+  .lc-inputs {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lc-ymd-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .lc-ymd-grid input,
+  .lc-ymd-grid select,
+  #solarPicker {
+    font-size: 16px;
+    min-height: 44px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .lc-today-btn {
+    min-height: 44px;
+    font-size: 0.92rem;
+  }
+
+  .lc-adjust-note {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.88rem;
+  }
+
+  .lc-result-panel {
+    margin-bottom: 12px;
+  }
+
+  .lc-error {
+    margin: 0 0 10px;
+    font-weight: 700;
+    color: var(--warn-text);
+    font-size: 0.96rem;
+  }
+
+  .lc-lunar-main {
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    line-height: 1.25;
+  }
+
+  .lc-festival-wrap {
+    margin: 6px 0 8px;
+    text-align: center;
+  }
+
+  .lc-festival-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .lc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 10px;
+  }
+
+  .lc-next-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .lc-next-title {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .lc-next-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .lc-next-note {
+    margin-top: 4px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .lc-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .lc-faq {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lc-faq-title {
+    margin: 0 0 2px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .lc-faq details {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    background: var(--surface-muted);
+  }
+
+  .lc-faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--text);
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .lc-faq p {
+    margin: 6px 0 2px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
