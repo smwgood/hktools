@@ -47,8 +47,8 @@ export const COUNTRY_CODES: readonly CountryCodeMeta[] = [
   },
   {
     code: '86',
-    label: '大陸(+86)',
-    name: '大陸',
+    label: '中國(+86)',
+    name: '中國',
     placeholder: '例如：138 0013 8000',
     hint: '11位手機號碼，支援貼上+86完整號碼',
     stripTrunkZero: false,
