@@ -2,214 +2,1240 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="split-bill">
-  <!-- Result pinned ABOVE inputs so mobile virtual keyboard never hides the answer -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label">每人應付</div>
-    <div class="result-hero-value" id="resPerPerson">$275</div>
-    <p class="result-hero-sub" id="resDiffNote">剛好平分，無尾數差額</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">應付總額</span>
-        <span class="metric-value" id="resTotal">$1,100</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">加一服務費</span>
-        <span class="metric-value" id="resService">$100</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">總共收回</span>
-        <span class="metric-value" id="resCollected">$1,100</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">尾數差額</span>
-        <span class="metric-value" id="resDiff">$0</span>
-      </div>
+<ToolLayout
+  toolId="split-bill"
+  pageTitle="AA制夾錢神器｜均分、逐項分攤與多人墊付結算 | 852kit"
+  pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人墊付最少轉帳結算，純瀏覽器本地運算。"
+  disclaimer="所有分帳資料只喺你瀏覽器本地計算，唔會上載；收款備註預設唔儲存。計算結果僅供日常參考。"
+>
+  <!-- Mode Switcher -->
+  <section class="card sb-card">
+    <div class="segmented" role="tablist" aria-label="分帳模式">
+      <button type="button" class="seg-btn active" data-mode="equal" role="tab" aria-selected="true">簡單均分</button>
+      <button type="button" class="seg-btn" data-mode="itemized" role="tab" aria-selected="false">逐項分攤</button>
+      <button type="button" class="seg-btn" data-mode="multi" role="tab" aria-selected="false">多人墊付</button>
     </div>
   </section>
 
-  <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="subtotal">帳單小計 (HK$)</label>
-        <input
-          id="subtotal"
-          type="number"
-          inputmode="decimal"
-          min="0"
-          step="any"
-          value="1000"
-          placeholder="0"
-        />
-      </div>
-      <div class="field">
-        <label for="people">夾錢人數</label>
-        <input
-          id="people"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          step="1"
-          value="4"
-          placeholder="1"
-        />
-      </div>
+  <!-- Result Panel (pinned near top) -->
+  <section class="result-panel sb-result" id="sbResultPanel" aria-live="polite">
+    <p id="sbError" class="sb-error" hidden></p>
+    <div id="sbSummaryBody">
+      <div class="result-hero-label" id="sbHeroLabel">每人份額</div>
+      <div class="result-hero-value" id="sbHeroVal">HK$275.00</div>
+      <p class="result-hero-sub" id="sbHeroSub">其他人合共應轉帳：HK$825.00</p>
+      <div class="result-metrics" id="sbMetrics"></div>
+      <div id="sbBreakdownList" class="sb-breakdown"></div>
     </div>
 
-    <div class="chip-row" aria-label="常用人數快捷鍵">
-      <button type="button" class="chip" data-people="2">2 人</button>
-      <button type="button" class="chip" data-people="3">3 人</button>
-      <button type="button" class="chip" data-people="4">4 人</button>
-      <button type="button" class="chip" data-people="6">6 人</button>
-      <button type="button" class="chip" data-people="8">8 人</button>
-    </div>
+    <details class="sb-preview-box" open>
+      <summary>訊息預覽(複製前睇清楚)</summary>
+      <pre id="sbPreviewText" class="sb-preview-pre"></pre>
+    </details>
 
-    <label class="toggle-row" for="serviceCharge">
-      <span><strong>加一服務費 (+10%)</strong></span>
-      <input id="serviceCharge" type="checkbox" checked />
-    </label>
+    <div class="sb-btn-row">
+      <button id="sbCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
+      <button id="sbShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- Mode 1: Equal Split Inputs -->
+  <section id="paneEqual" class="card form-stack sb-card">
+    <div class="field">
+      <label for="eqSubtotal">帳單小計(HK$，未計加一)</label>
+      <input id="eqSubtotal" type="number" inputmode="decimal" step="0.01" min="0" value="1000" placeholder="例：1000" />
+    </div>
 
     <div class="field">
-      <label>每位尾數進位</label>
-      <div class="segmented" role="radiogroup" aria-label="尾數進位選項">
-        <button type="button" class="seg-btn active" data-round="none" aria-pressed="true">
-          不進位
-        </button>
-        <button type="button" class="seg-btn" data-round="ceil-1" aria-pressed="false">
-          進位至 $1
-        </button>
-        <button type="button" class="seg-btn" data-round="ceil-5" aria-pressed="false">
-          進位至 $5
-        </button>
+      <label for="eqPeople">夾錢人數(包括付款人)</label>
+      <input id="eqPeople" type="number" inputmode="numeric" step="1" min="2" value="4" placeholder="例：4" />
+      <div class="chip-row" style="margin-top:6px;">
+        {[2, 3, 4, 5, 6, 7, 8, 10].map((n) => (
+          <button type="button" class={`chip${n === 4 ? ' active' : ''}`} data-people={n}>{n}人</button>
+        ))}
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button id="copyBtn" type="button" class="btn btn-primary btn-block">
-        📋 複製結果
-      </button>
-      <button id="shareBtn" type="button" class="btn btn-block">
-        ↗ 分享結果
-      </button>
+    <div class="field">
+      <label for="eqPayerName">付款人姓名(選填，未填顯示「付款人」)</label>
+      <input id="eqPayerName" type="text" maxlength="20" placeholder="例：阿明" />
     </div>
+
+    <div class="field">
+      <label>服務費</label>
+      <div class="chip-row">
+        <button type="button" class="chip" data-svc="0">0%</button>
+        <button type="button" class="chip active" data-svc="10">加一10%</button>
+        <button type="button" class="chip" data-svc="custom">自訂%</button>
+      </div>
+      <input id="eqSvcCustom" type="number" inputmode="decimal" step="0.1" min="0" max="50" value="10" placeholder="輸入服務費率%" hidden style="margin-top:6px;" />
+    </div>
+
+    <div class="field">
+      <label for="eqRounding">尾數處理</label>
+      <select id="eqRounding">
+        <option value="exact">精確至仙(預設)</option>
+        <option value="ceil-0.1">向上進位至HK$0.10</option>
+        <option value="ceil-1">向上進位至HK$1.00</option>
+        <option value="ceil-5">向上進位至HK$5.00</option>
+        <option value="round-1">四捨五入至HK$1.00</option>
+      </select>
+    </div>
+
+    <div class="field" id="eqDiffOwnerWrap" hidden>
+      <label for="eqDiffOwner">尾數差額歸屬</label>
+      <select id="eqDiffOwner">
+        <option value="payer">付款人</option>
+        <option value="host">主辦人</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Shared Participants (used by Itemized & Multi modes) -->
+  <section id="paneParticipants" class="card form-stack sb-card" hidden>
+    <div class="sb-sec-head">
+      <h2>參加者名單(2-30人)</h2>
+      <button type="button" class="sb-mini-btn" id="toggleBulkAdd">+ 批量貼上</button>
+    </div>
+    <div id="bulkAddBox" class="sb-bulk-box" hidden>
+      <textarea id="bulkNamesInput" rows="3" placeholder="每行一個姓名，例如：&#10;阿明&#10;阿May&#10;阿強"></textarea>
+      <button type="button" class="btn btn-block" id="bulkAddBtn">加入名單</button>
+    </div>
+    <div id="participantsList" class="sb-plist"></div>
+    <div class="sb-add-row">
+      <input id="newPersonName" type="text" maxlength="20" placeholder="輸入姓名新增參加者" />
+      <button type="button" class="btn" id="addPersonBtn">新增</button>
+    </div>
+    <p id="participantError" class="sb-inline-err" hidden></p>
+  </section>
+
+  <!-- Mode 2: Itemized Split -->
+  <section id="paneItemized" class="card form-stack sb-card" hidden>
+    <div class="sb-sec-head">
+      <h2>逐項清單</h2>
+      <button type="button" class="sb-mini-btn" id="addItemBtn">+ 新增項目</button>
+    </div>
+    <div class="field">
+      <label for="itemPayerSelect">付款人</label>
+      <select id="itemPayerSelect"></select>
+    </div>
+    <div id="itemsList" class="sb-dyn-list"></div>
+    <div class="field">
+      <label for="itemRounding">尾數處理</label>
+      <select id="itemRounding">
+        <option value="exact">精確至仙(預設)</option>
+        <option value="ceil-0.1">向上進位至HK$0.10</option>
+        <option value="ceil-1">向上進位至HK$1.00</option>
+        <option value="ceil-5">向上進位至HK$5.00</option>
+        <option value="round-1">四捨五入至HK$1.00</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Mode 3: Multi-Payer Expenses -->
+  <section id="paneMulti" class="card form-stack sb-card" hidden>
+    <div class="sb-sec-head">
+      <h2>多人墊付開支</h2>
+      <button type="button" class="sb-mini-btn" id="addExpenseBtn">+ 新增開支</button>
+    </div>
+    <div id="expensesList" class="sb-dyn-list"></div>
+  </section>
+
+  <!-- Shared Discount, Service Charge & Extra Fees (for Equal & Itemized) -->
+  <details id="paneAdjustments" class="card sb-card sb-details">
+    <summary>折扣、服務費及額外收費</summary>
+    <div class="form-stack" style="margin-top:10px;">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="adjDiscountMode">折扣方式</label>
+          <select id="adjDiscountMode">
+            <option value="none">無折扣</option>
+            <option value="percent">百分比折扣(%)</option>
+            <option value="fixed">固定金額(HK$)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="adjDiscountVal">折扣數值</label>
+          <input id="adjDiscountVal" type="number" inputmode="decimal" step="0.01" min="0" value="0" placeholder="例：20" />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="adjSvcRate">服務費率(%)</label>
+          <input id="adjSvcRate" type="number" inputmode="decimal" step="0.1" min="0" max="50" value="10" />
+        </div>
+        <div class="field">
+          <label for="adjSvcBase">服務費計算基準</label>
+          <select id="adjSvcBase">
+            <option value="afterDiscount">按折扣後金額</option>
+            <option value="original">按原價</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sb-sec-head">
+        <span class="sb-sublabel">額外收費(茶錢/開瓶費/切餅費/貼士)</span>
+        <button type="button" class="sb-mini-btn" id="addExtraBtn">+ 新增收費</button>
+      </div>
+      <div id="extrasList" class="sb-dyn-list"></div>
+    </div>
+  </details>
+
+  <!-- Optional Message Meta -->
+  <details class="card sb-card sb-details">
+    <summary>訊息標題及收款備註(選填)</summary>
+    <div class="form-stack" style="margin-top:10px;">
+      <div class="field">
+        <label for="eventTitleInput">聚餐名稱/日期</label>
+        <input id="eventTitleInput" type="text" maxlength="40" placeholder="例：星期五飯局夾錢" />
+      </div>
+      <div class="field">
+        <label for="payNoteInput">收款備註(FPS/PayMe資料，預設唔保存)</label>
+        <input id="payNoteInput" type="text" maxlength="80" placeholder="例：FPS 9123 4567" />
+      </div>
+      <label class="sb-check">
+        <input id="savePayNoteCheck" type="checkbox" />
+        <span>記住今次收款備註於此瀏覽器localStorage</span>
+      </label>
+    </div>
+  </details>
+
+  <!-- Draft & Reset Controls -->
+  <div class="sb-reset-row">
+    <button type="button" class="btn" id="sbResetBtn">重新開始(清除全部資料)</button>
+  </div>
+
+  <!-- FAQ -->
+  <section class="card sb-faq">
+    <h2>常見問題</h2>
+    <details>
+      <summary>小計應否已包服務費？</summary>
+      <p>帳單小計應填未計加一服務費嘅原價總和，工具會自動按你揀選嘅服務費率計出加一金額及最終應付總額。</p>
+    </details>
+    <details>
+      <summary>折扣後加一同按原價加一有咩分別？</summary>
+      <p>例如HK$1,000八折：按折扣後金額加一總額係HK$880.00(HK$800+HK$80)；按原價加一則係HK$900.00(HK$800+HK$100)。香港大部分食肆習慣按原價收加一，可按帳單實際算法切換。</p>
+    </details>
+    <details>
+      <summary>夾錢人數係咪包括付款人？</summary>
+      <p>係。例如4個人食飯總額HK$1,100.00，每人HK$275.00，當中付款人自己份額係HK$275.00，其餘3人合共轉帳HK$825.00畀付款人。</p>
+    </details>
+    <details>
+      <summary>精確至仙點分配1仙差額？</summary>
+      <p>內部以整數「仙」運算，例如HK$100.00÷3會按穩定次序分配：第1位HK$33.34，其餘2位HK$33.33，確保總和準確等於HK$100.00，唔會憑空消失1仙。</p>
+    </details>
+    <details>
+      <summary>逐項分攤點處理唔飲酒、小童半份、壽星免付？</summary>
+      <p>每個項目可以獨立設定每位參加者嘅權重：唔飲酒/壽星設0、小童設0.5、成人設1，大食份額亦可設2或自訂數字。</p>
+    </details>
+    <details>
+      <summary>多人墊付點計淨額同最少轉帳？</summary>
+      <p>每人淨額=「已墊付總額」減「應分攤總額」。正數代表應收回，負數代表應畀出；工具會將最大應付與最大應收配對，計算最少轉帳次數，令所有人最終歸零。</p>
+    </details>
   </section>
 
   <script>
-    import { buildResultShareText, shareOrCopy } from '../../lib/share';
+    import { shareOrCopy } from '../../lib/share';
     import {
-      calcSplitBill,
-      buildSplitBillSummary,
-      formatMoney,
-      type RoundingMode,
-    } from '../../lib/calc-split-bill';
+      buildEqualPreview,
+      buildItemizedPreview,
+      buildMultiPayerPreview,
+      buildSplitBillV2ShareText,
+      calcEqualSplitV2,
+      calcItemizedSplitV2,
+      calcMultiPayerV2,
+      formatHkd,
+      parseAmountCents,
+      parsePeopleCount,
+      validateParticipants,
+      type BillAdjustments,
+      type BillItem,
+      type DiffOwnerMode,
+      type DiscountMode,
+      type ExtraFee,
+      type MultiExpense,
+      type Participant,
+      type ServiceBaseMode,
+      type SplitModeV2,
+      type V2RoundingMode,
+    } from '../../lib/calc-split-bill-v2';
 
-    const subtotalEl = document.getElementById('subtotal') as HTMLInputElement;
-    const peopleEl = document.getElementById('people') as HTMLInputElement;
-    const serviceEl = document.getElementById('serviceCharge') as HTMLInputElement;
-    const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
-    const copyBtn = document.getElementById('copyBtn') as HTMLButtonElement;
-    const shareBtn = document.getElementById('shareBtn') as HTMLButtonElement;
+    const DRAFT_KEY = 'hktools:split-bill-v2';
 
-    const resPerPerson = document.getElementById('resPerPerson')!;
-    const resDiffNote = document.getElementById('resDiffNote')!;
-    const resTotal = document.getElementById('resTotal')!;
-    const resService = document.getElementById('resService')!;
-    const resCollected = document.getElementById('resCollected')!;
-    const resDiff = document.getElementById('resDiff')!;
-    const toast = document.getElementById('toast')!;
+    let mode: SplitModeV2 = 'equal';
+    let participants: Participant[] = [
+      { id: 'p1', name: '阿明' },
+      { id: 'p2', name: '阿May' },
+      { id: 'p3', name: '阿強' },
+    ];
+    let items: BillItem[] = [
+      { id: 'i1', name: '食物', amountCents: 60000, weights: { p1: 1, p2: 1, p3: 1 } },
+      { id: 'i2', name: '飲品', amountCents: 15000, weights: { p1: 1, p2: 1, p3: 0 } },
+    ];
+    let expenses: MultiExpense[] = [
+      { id: 'e1', name: '晚飯', amountCents: 60000, payerId: 'p1', weights: { p1: 1, p2: 1, p3: 1 } },
+      { id: 'e2', name: '甜品', amountCents: 15000, payerId: 'p2', weights: { p1: 1, p2: 1, p3: 1 } },
+    ];
+    let extras: ExtraFee[] = [];
+    let itemPayerId = 'p1';
+    let lastCopyText = '';
+    let lastShareText = '';
+    let uidCounter = 100;
+    const nextId = (prefix: string) => `${prefix}${uidCounter++}`;
 
-    let rounding: RoundingMode = 'none';
-    let lastSummary = '';
+    // DOM refs
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const paneEqual = document.getElementById('paneEqual')!;
+    const paneParticipants = document.getElementById('paneParticipants')!;
+    const paneItemized = document.getElementById('paneItemized')!;
+    const paneMulti = document.getElementById('paneMulti')!;
+    const paneAdjustments = document.getElementById('paneAdjustments')!;
+
+    const sbError = document.getElementById('sbError')!;
+    const sbSummaryBody = document.getElementById('sbSummaryBody')!;
+    const sbHeroLabel = document.getElementById('sbHeroLabel')!;
+    const sbHeroVal = document.getElementById('sbHeroVal')!;
+    const sbHeroSub = document.getElementById('sbHeroSub')!;
+    const sbMetrics = document.getElementById('sbMetrics')!;
+    const sbBreakdownList = document.getElementById('sbBreakdownList')!;
+    const sbPreviewText = document.getElementById('sbPreviewText')!;
+    const copyBtn = document.getElementById('sbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('sbShareBtn') as HTMLButtonElement;
+
+    const eqSubtotal = document.getElementById('eqSubtotal') as HTMLInputElement;
+    const eqPeople = document.getElementById('eqPeople') as HTMLInputElement;
+    const eqPayerName = document.getElementById('eqPayerName') as HTMLInputElement;
+    const eqSvcCustom = document.getElementById('eqSvcCustom') as HTMLInputElement;
+    const eqRounding = document.getElementById('eqRounding') as HTMLSelectElement;
+    const eqDiffOwnerWrap = document.getElementById('eqDiffOwnerWrap')!;
+    const eqDiffOwner = document.getElementById('eqDiffOwner') as HTMLSelectElement;
+
+    const adjDiscountMode = document.getElementById('adjDiscountMode') as HTMLSelectElement;
+    const adjDiscountVal = document.getElementById('adjDiscountVal') as HTMLInputElement;
+    const adjSvcRate = document.getElementById('adjSvcRate') as HTMLInputElement;
+    const adjSvcBase = document.getElementById('adjSvcBase') as HTMLSelectElement;
+    const extrasList = document.getElementById('extrasList')!;
+
+    const itemPayerSelect = document.getElementById('itemPayerSelect') as HTMLSelectElement;
+    const itemRounding = document.getElementById('itemRounding') as HTMLSelectElement;
+    const participantsList = document.getElementById('participantsList')!;
+    const participantError = document.getElementById('participantError')!;
+    const itemsList = document.getElementById('itemsList')!;
+    const expensesList = document.getElementById('expensesList')!;
+    const eventTitleInput = document.getElementById('eventTitleInput') as HTMLInputElement;
+    const payNoteInput = document.getElementById('payNoteInput') as HTMLInputElement;
+    const savePayNoteCheck = document.getElementById('savePayNoteCheck') as HTMLInputElement;
+    const toast = document.getElementById('toast');
 
     function showToast(msg: string) {
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2000);
     }
 
-    function update() {
-      const subtotal = parseFloat(subtotalEl.value);
-      const people = parseInt(peopleEl.value, 10);
-      const hasServiceCharge = serviceEl.checked;
-
-      const res = calcSplitBill({
-        subtotal: Number.isFinite(subtotal) ? subtotal : 0,
-        people: Number.isFinite(people) ? people : 1,
-        hasServiceCharge,
-        rounding,
-      });
-
-      resPerPerson.textContent = formatMoney(res.perPerson);
-      resTotal.textContent = formatMoney(res.total);
-      resService.textContent = formatMoney(res.serviceCharge);
-      resCollected.textContent = formatMoney(res.collectedTotal);
-      resDiff.textContent = `${res.diff > 0 ? '+' : ''}${formatMoney(res.diff)}`;
-
-      if (res.diff > 0) {
-        resDiffNote.textContent = `進位後共多收 ${formatMoney(res.diff)}（方便夾錢唔使搵毫子）`;
-      } else if (res.diff < 0) {
-        resDiffNote.textContent = `尾數差額 ${formatMoney(res.diff)}`;
-      } else {
-        resDiffNote.textContent = '剛好平分，無尾數差額';
-      }
-
-      lastSummary = buildSplitBillSummary(res, hasServiceCharge, rounding);
+    function saveDraft() {
+      try {
+        localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            mode,
+            participants,
+            items,
+            expenses,
+            extras,
+            itemPayerId,
+            eqSubtotal: eqSubtotal.value,
+            eqPeople: eqPeople.value,
+            eqPayerName: eqPayerName.value,
+            eqRounding: eqRounding.value,
+            eqDiffOwner: eqDiffOwner.value,
+            adjDiscountMode: adjDiscountMode.value,
+            adjDiscountVal: adjDiscountVal.value,
+            adjSvcRate: adjSvcRate.value,
+            adjSvcBase: adjSvcBase.value,
+            eventTitle: eventTitleInput.value,
+            savePayNote: savePayNoteCheck.checked,
+            payNote: savePayNoteCheck.checked ? payNoteInput.value : '',
+          })
+        );
+      } catch {}
     }
 
-    [subtotalEl, peopleEl, serviceEl].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.mode === 'equal' || d.mode === 'itemized' || d.mode === 'multi') mode = d.mode;
+        if (Array.isArray(d.participants) && d.participants.length >= 2) participants = d.participants;
+        if (Array.isArray(d.items)) items = d.items;
+        if (Array.isArray(d.expenses)) expenses = d.expenses;
+        if (Array.isArray(d.extras)) extras = d.extras;
+        if (typeof d.itemPayerId === 'string') itemPayerId = d.itemPayerId;
+        if (typeof d.eqSubtotal === 'string') eqSubtotal.value = d.eqSubtotal;
+        if (typeof d.eqPeople === 'string') eqPeople.value = d.eqPeople;
+        if (typeof d.eqPayerName === 'string') eqPayerName.value = d.eqPayerName;
+        if (typeof d.eqRounding === 'string') eqRounding.value = d.eqRounding;
+        if (typeof d.eqDiffOwner === 'string') eqDiffOwner.value = d.eqDiffOwner;
+        if (typeof d.adjDiscountMode === 'string') adjDiscountMode.value = d.adjDiscountMode;
+        if (typeof d.adjDiscountVal === 'string') adjDiscountVal.value = d.adjDiscountVal;
+        if (typeof d.adjSvcRate === 'string') adjSvcRate.value = d.adjSvcRate;
+        if (typeof d.adjSvcBase === 'string') adjSvcBase.value = d.adjSvcBase;
+        if (typeof d.eventTitle === 'string') eventTitleInput.value = d.eventTitle;
+        if (d.savePayNote && typeof d.payNote === 'string') {
+          savePayNoteCheck.checked = true;
+          payNoteInput.value = d.payNote;
+        }
+      } catch {}
+    }
+
+    function getAdjustments(): BillAdjustments | { error: string } {
+      const dm = adjDiscountMode.value as DiscountMode;
+      let dv = 0;
+      if (dm === 'percent') {
+        const v = Number(adjDiscountVal.value || '0');
+        if (!Number.isFinite(v) || v < 0 || v > 100) return { error: '折扣百分比須介乎0%至100%。' };
+        dv = v;
+      } else if (dm === 'fixed') {
+        const p = parseAmountCents(adjDiscountVal.value || '0', true);
+        if (!p.ok) return { error: p.error || '折扣金額無效。' };
+        dv = p.value!;
+      }
+      const rate = Number(adjSvcRate.value || '0');
+      if (!Number.isFinite(rate) || rate < 0 || rate > 50) return { error: '服務費率須介乎0%至50%。' };
+      return {
+        discountMode: dm,
+        discountValue: dv,
+        serviceRate: rate,
+        serviceBase: adjSvcBase.value as ServiceBaseMode,
+        extras,
+      };
+    }
+
+    function setError(msg: string) {
+      sbError.textContent = msg;
+      sbError.hidden = false;
+      sbSummaryBody.hidden = true;
+      sbPreviewText.textContent = '';
+      lastCopyText = '';
+      lastShareText = '';
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+    }
+
+    function setValidOutput(copyText: string) {
+      sbError.hidden = true;
+      sbSummaryBody.hidden = false;
+      sbPreviewText.textContent = copyText;
+      lastCopyText = copyText;
+      lastShareText = buildSplitBillV2ShareText(copyText);
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+    }
+
+    function syncModeUI() {
+      modeBtns.forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      paneEqual.hidden = mode !== 'equal';
+      paneParticipants.hidden = mode === 'equal';
+      paneItemized.hidden = mode !== 'itemized';
+      paneMulti.hidden = mode !== 'multi';
+      paneAdjustments.hidden = mode === 'multi';
+      eqDiffOwnerWrap.hidden = eqRounding.value === 'exact';
+    }
+
+    function renderParticipants() {
+      participantsList.innerHTML = '';
+      const pErr = validateParticipants(participants);
+      if (pErr) {
+        participantError.textContent = pErr;
+        participantError.hidden = false;
+      } else {
+        participantError.hidden = true;
+      }
+
+      participants.forEach((p) => {
+        const row = document.createElement('div');
+        row.className = 'sb-prow';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 20;
+        inp.value = p.name;
+        inp.setAttribute('aria-label', '參加者姓名');
+        inp.addEventListener('input', () => {
+          p.name = inp.value;
+          renderPayerSelect();
+          recalculate();
+        });
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'sb-mini-btn';
+        del.textContent = '刪';
+        del.disabled = participants.length <= 2;
+        del.addEventListener('click', () => {
+          participants = participants.filter((x) => x.id !== p.id);
+          if (itemPayerId === p.id && participants[0]) itemPayerId = participants[0].id;
+          renderParticipants();
+          renderItems();
+          renderExpenses();
+          recalculate();
+        });
+        row.append(inp, del);
+        participantsList.appendChild(row);
+      });
+      renderPayerSelect();
+    }
+
+    function renderPayerSelect() {
+      if (!participants.some((p) => p.id === itemPayerId) && participants[0]) {
+        itemPayerId = participants[0].id;
+      }
+      itemPayerSelect.innerHTML = '';
+      participants.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name || '未命名';
+        itemPayerSelect.appendChild(opt);
+      });
+      itemPayerSelect.value = itemPayerId;
+    }
+
+    function renderExtras() {
+      extrasList.innerHTML = '';
+      extras.forEach((ex) => {
+        const row = document.createElement('div');
+        row.className = 'sb-extra-row';
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.placeholder = '例：茶錢/開瓶費';
+        nameInp.value = ex.label;
+        nameInp.addEventListener('input', () => {
+          ex.label = nameInp.value;
+          recalculate();
+        });
+        const amtInp = document.createElement('input');
+        amtInp.type = 'number';
+        amtInp.inputMode = 'decimal';
+        amtInp.step = '0.01';
+        amtInp.placeholder = '金額';
+        amtInp.value = ex.amountCents > 0 ? String(ex.amountCents / 100) : '';
+        amtInp.addEventListener('input', () => {
+          const parsed = parseAmountCents(amtInp.value || '0', true);
+          ex.amountCents = parsed.ok ? parsed.value! : 0;
+          recalculate();
+        });
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'sb-mini-btn';
+        del.textContent = '刪';
+        del.addEventListener('click', () => {
+          extras = extras.filter((x) => x.id !== ex.id);
+          renderExtras();
+          recalculate();
+        });
+        row.append(nameInp, amtInp, del);
+        extrasList.appendChild(row);
+      });
+    }
+
+    function renderWeightGrid(
+      container: HTMLElement,
+      weights: Record<string, number>,
+      onChange: () => void
+    ) {
+      const quickRow = document.createElement('div');
+      quickRow.className = 'chip-row';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = 'sb-mini-btn';
+      allBtn.textContent = '全員分';
+      allBtn.addEventListener('click', () => {
+        participants.forEach((p) => (weights[p.id] = 1));
+        renderItems();
+        renderExpenses();
+        onChange();
+      });
+      const noneBtn = document.createElement('button');
+      noneBtn.type = 'button';
+      noneBtn.className = 'sb-mini-btn';
+      noneBtn.textContent = '取消全選';
+      noneBtn.addEventListener('click', () => {
+        participants.forEach((p) => (weights[p.id] = 0));
+        renderItems();
+        renderExpenses();
+        onChange();
+      });
+      quickRow.append(allBtn, noneBtn);
+      container.appendChild(quickRow);
+
+      const grid = document.createElement('div');
+      grid.className = 'sb-wgrid';
+      participants.forEach((p) => {
+        const w = weights[p.id] ?? 0;
+        const cell = document.createElement('div');
+        cell.className = `sb-wcell${w > 0 ? ' is-on' : ''}`;
+        const nm = document.createElement('span');
+        nm.textContent = p.name || '未命名';
+        const sel = document.createElement('select');
+        sel.setAttribute('aria-label', `${p.name}份額`);
+        [0, 0.5, 1, 2].forEach((val) => {
+          const opt = document.createElement('option');
+          opt.value = String(val);
+          opt.textContent = val === 0 ? '0(唔計)' : val === 0.5 ? '0.5份' : `${val}份`;
+          sel.appendChild(opt);
+        });
+        sel.value = [0, 0.5, 1, 2].includes(w) ? String(w) : '1';
+        sel.addEventListener('change', () => {
+          weights[p.id] = Number(sel.value);
+          cell.classList.toggle('is-on', weights[p.id] > 0);
+          onChange();
+        });
+        cell.append(nm, sel);
+        grid.appendChild(cell);
+      });
+      container.appendChild(grid);
+    }
+
+    function renderItems() {
+      itemsList.innerHTML = '';
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'sb-dyn-card';
+
+        const top = document.createElement('div');
+        top.className = 'sb-dyn-top';
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.placeholder = '項目名';
+        nameInp.value = item.name;
+        nameInp.addEventListener('input', () => {
+          item.name = nameInp.value;
+          recalculate();
+        });
+        const amtInp = document.createElement('input');
+        amtInp.type = 'number';
+        amtInp.inputMode = 'decimal';
+        amtInp.step = '0.01';
+        amtInp.placeholder = 'HK$';
+        amtInp.value = item.amountCents > 0 ? String(item.amountCents / 100) : '';
+        amtInp.addEventListener('input', () => {
+          const parsed = parseAmountCents(amtInp.value);
+          item.amountCents = parsed.ok ? parsed.value! : -1;
+          recalculate();
+        });
+        const dupBtn = document.createElement('button');
+        dupBtn.type = 'button';
+        dupBtn.className = 'sb-mini-btn';
+        dupBtn.textContent = '複製';
+        dupBtn.addEventListener('click', () => {
+          items.push({ ...item, id: nextId('i'), weights: { ...item.weights } });
+          renderItems();
+          recalculate();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sb-mini-btn';
+        delBtn.textContent = '刪';
+        delBtn.addEventListener('click', () => {
+          if (item.amountCents > 0 && !confirm(`確定刪除「${item.name || '未命名項目'}」？`)) return;
+          items = items.filter((x) => x.id !== item.id);
+          renderItems();
+          recalculate();
+        });
+        top.append(nameInp, amtInp, dupBtn, delBtn);
+        card.appendChild(top);
+        renderWeightGrid(card, item.weights, recalculate);
+        itemsList.appendChild(card);
+      });
+    }
+
+    function renderExpenses() {
+      expensesList.innerHTML = '';
+      expenses.forEach((exp) => {
+        const card = document.createElement('div');
+        card.className = 'sb-dyn-card';
+
+        const top = document.createElement('div');
+        top.className = 'sb-dyn-top';
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.placeholder = '開支名';
+        nameInp.value = exp.name;
+        nameInp.addEventListener('input', () => {
+          exp.name = nameInp.value;
+          recalculate();
+        });
+        const amtInp = document.createElement('input');
+        amtInp.type = 'number';
+        amtInp.inputMode = 'decimal';
+        amtInp.step = '0.01';
+        amtInp.placeholder = 'HK$';
+        amtInp.value = exp.amountCents > 0 ? String(exp.amountCents / 100) : '';
+        amtInp.addEventListener('input', () => {
+          const parsed = parseAmountCents(amtInp.value);
+          exp.amountCents = parsed.ok ? parsed.value! : -1;
+          recalculate();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sb-mini-btn';
+        delBtn.textContent = '刪';
+        delBtn.addEventListener('click', () => {
+          if (exp.amountCents > 0 && !confirm(`確定刪除「${exp.name || '未命名開支'}」？`)) return;
+          expenses = expenses.filter((x) => x.id !== exp.id);
+          renderExpenses();
+          recalculate();
+        });
+        top.append(nameInp, amtInp, delBtn);
+
+        const payerRow = document.createElement('div');
+        payerRow.className = 'field';
+        payerRow.style.margin = '6px 0';
+        const pLbl = document.createElement('label');
+        pLbl.textContent = '先墊付者';
+        const pSel = document.createElement('select');
+        participants.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.name || '未命名';
+          pSel.appendChild(opt);
+        });
+        pSel.value = exp.payerId;
+        pSel.addEventListener('change', () => {
+          exp.payerId = pSel.value;
+          recalculate();
+        });
+        payerRow.append(pLbl, pSel);
+
+        card.append(top, payerRow);
+        renderWeightGrid(card, exp.weights, recalculate);
+        expensesList.appendChild(card);
+      });
+    }
+
+    function recalculate() {
+      syncModeUI();
+      const meta = { eventTitle: eventTitleInput.value, payNote: payNoteInput.value };
+      sbMetrics.innerHTML = '';
+      sbBreakdownList.innerHTML = '';
+
+      if (mode === 'equal') {
+        const subP = parseAmountCents(eqSubtotal.value);
+        if (!subP.ok) {
+          setError(subP.error!);
+          return;
+        }
+        const pplP = parsePeopleCount(eqPeople.value);
+        if (!pplP.ok) {
+          setError(pplP.error!);
+          return;
+        }
+        const adj = getAdjustments();
+        if ('error' in adj) {
+          setError(adj.error);
+          return;
+        }
+        const res = calcEqualSplitV2({
+          subtotalCents: subP.value!,
+          people: pplP.value!,
+          payerName: eqPayerName.value,
+          adjustments: adj,
+          rounding: eqRounding.value as V2RoundingMode,
+          diffOwner: eqDiffOwner.value as DiffOwnerMode,
+        });
+        if (!res.ok) {
+          setError(res.error || '計算失敗');
+          return;
+        }
+
+        sbHeroLabel.textContent = '每人份額';
+        sbHeroVal.textContent = formatHkd(res.perPersonCents);
+        sbHeroSub.textContent = `其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents)}`;
+
+        const metrics = [
+          ['帳單應付總額', formatHkd(res.billTotalCents)],
+          [`${res.payerName}自己份額`, formatHkd(res.payerOwnShareCents)],
+          ['服務費', formatHkd(res.serviceChargeCents)],
+          [
+            res.diffCents === 0 ? '尾數差額' : res.diffCents > 0 ? '多收尾數' : '少收尾數',
+            res.diffCents === 0 ? 'HK$0.00' : formatHkd(Math.abs(res.diffCents)),
+          ],
+        ];
+        metrics.forEach(([k, v]) => {
+          const d = document.createElement('div');
+          d.className = 'metric';
+          d.innerHTML = `<span class="metric-label">${k}</span><span class="metric-value">${v}</span>`;
+          sbMetrics.appendChild(d);
+        });
+
+        setValidOutput(buildEqualPreview(res, meta));
+      } else if (mode === 'itemized') {
+        const adj = getAdjustments();
+        if ('error' in adj) {
+          setError(adj.error);
+          return;
+        }
+        const res = calcItemizedSplitV2({
+          participants,
+          items,
+          adjustments: adj,
+          payerId: itemPayerId,
+          rounding: itemRounding.value as V2RoundingMode,
+        });
+        if (!res.ok) {
+          setError(res.error || '計算失敗');
+          return;
+        }
+
+        const others = res.people.filter((p) => !p.isPayer).reduce((s, p) => s + p.finalPayableCents, 0);
+        sbHeroLabel.textContent = '帳單應付總額';
+        sbHeroVal.textContent = formatHkd(res.billTotalCents);
+        sbHeroSub.textContent = `其他人合共應轉帳畀${res.payerName}：${formatHkd(others)}`;
+
+        res.people.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'sb-b-row';
+          row.textContent = `${p.name}${p.isPayer ? '(付款人)' : ''}：${formatHkd(p.finalPayableCents)} (小計${formatHkd(p.itemSubtotalCents)} / 服務費${formatHkd(p.serviceChargeCents)})`;
+          sbBreakdownList.appendChild(row);
+        });
+
+        setValidOutput(buildItemizedPreview(res, meta));
+      } else {
+        const res = calcMultiPayerV2({ participants, expenses });
+        if (!res.ok) {
+          setError(res.error || '計算失敗');
+          return;
+        }
+
+        sbHeroLabel.textContent = '開支總額';
+        sbHeroVal.textContent = formatHkd(res.totalExpenseCents);
+        sbHeroSub.textContent =
+          res.transfers.length === 0 ? '已經結清，唔使再轉帳' : `最少需要 ${res.transfers.length} 筆轉帳結清`;
+
+        res.transfers.forEach((t) => {
+          const row = document.createElement('div');
+          row.className = 'sb-b-row';
+          row.textContent = `${t.fromName} → ${t.toName} ${formatHkd(t.amountCents)}`;
+          sbBreakdownList.appendChild(row);
+        });
+
+        setValidOutput(buildMultiPayerPreview(res, expenses, participants, meta));
+      }
+      saveDraft();
+    }
+
+    // Bind events
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode as SplitModeV2;
+        recalculate();
+      });
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        peopleEl.value = btn.dataset.people || '4';
-        update();
+        eqPeople.value = btn.dataset.people || '4';
+        document.querySelectorAll<HTMLButtonElement>('[data-people]').forEach((x) => {
+          x.classList.toggle('active', x === btn);
+        });
+        recalculate();
       });
     });
 
-    roundBtns.forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        rounding = (btn.dataset.round as RoundingMode) || 'none';
-        roundBtns.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const val = btn.dataset.svc;
+        document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((x) => {
+          x.classList.toggle('active', x === btn);
         });
-        update();
+        if (val === 'custom') {
+          eqSvcCustom.hidden = false;
+          adjSvcRate.value = eqSvcCustom.value || '10';
+        } else {
+          eqSvcCustom.hidden = true;
+          adjSvcRate.value = val || '0';
+        }
+        recalculate();
       });
+    });
+
+    eqSvcCustom.addEventListener('input', () => {
+      adjSvcRate.value = eqSvcCustom.value;
+      recalculate();
+    });
+
+    [eqSubtotal, eqPeople, eqPayerName, eqRounding, eqDiffOwner, adjDiscountMode, adjDiscountVal, adjSvcRate, adjSvcBase, itemRounding, eventTitleInput, payNoteInput, savePayNoteCheck].forEach((el) => {
+      el.addEventListener('input', recalculate);
+      el.addEventListener('change', recalculate);
+    });
+
+    itemPayerSelect.addEventListener('change', () => {
+      itemPayerId = itemPayerSelect.value;
+      recalculate();
+    });
+
+    document.getElementById('addPersonBtn')!.addEventListener('click', () => {
+      const inp = document.getElementById('newPersonName') as HTMLInputElement;
+      const name = inp.value.trim();
+      if (!name) return;
+      if (participants.length >= 30) return;
+      const np = { id: nextId('p'), name };
+      participants.push(np);
+      items.forEach((i) => (i.weights[np.id] = 1));
+      expenses.forEach((e) => (e.weights[np.id] = 1));
+      inp.value = '';
+      renderParticipants();
+      renderItems();
+      renderExpenses();
+      recalculate();
+    });
+
+    document.getElementById('toggleBulkAdd')!.addEventListener('click', () => {
+      const box = document.getElementById('bulkAddBox')!;
+      box.hidden = !box.hidden;
+    });
+
+    document.getElementById('bulkAddBtn')!.addEventListener('click', () => {
+      const ta = document.getElementById('bulkNamesInput') as HTMLTextAreaElement;
+      const names = ta.value
+        .split(/[\n,，]+/)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      names.forEach((n) => {
+        if (participants.length < 30) {
+          const np = { id: nextId('p'), name: n };
+          participants.push(np);
+          items.forEach((i) => (i.weights[np.id] = 1));
+          expenses.forEach((e) => (e.weights[np.id] = 1));
+        }
+      });
+      ta.value = '';
+      document.getElementById('bulkAddBox')!.hidden = true;
+      renderParticipants();
+      renderItems();
+      renderExpenses();
+      recalculate();
+    });
+
+    document.getElementById('addItemBtn')!.addEventListener('click', () => {
+      const ws: Record<string, number> = {};
+      participants.forEach((p) => (ws[p.id] = 1));
+      items.push({ id: nextId('i'), name: '', amountCents: 0, weights: ws });
+      renderItems();
+      recalculate();
+    });
+
+    document.getElementById('addExpenseBtn')!.addEventListener('click', () => {
+      const ws: Record<string, number> = {};
+      participants.forEach((p) => (ws[p.id] = 1));
+      expenses.push({
+        id: nextId('e'),
+        name: '',
+        amountCents: 0,
+        payerId: participants[0]?.id || '',
+        weights: ws,
+      });
+      renderExpenses();
+      recalculate();
+    });
+
+    document.getElementById('addExtraBtn')!.addEventListener('click', () => {
+      extras.push({ id: nextId('x'), label: '茶錢', amountCents: 0 });
+      renderExtras();
+      recalculate();
+    });
+
+    document.getElementById('sbResetBtn')!.addEventListener('click', () => {
+      if (!confirm('確定清除全部資料並重新開始？')) return;
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      eqSubtotal.value = '1000';
+      eqPeople.value = '4';
+      eqPayerName.value = '';
+      adjDiscountMode.value = 'none';
+      adjDiscountVal.value = '0';
+      adjSvcRate.value = '10';
+      adjSvcBase.value = 'afterDiscount';
+      eventTitleInput.value = '';
+      payNoteInput.value = '';
+      savePayNoteCheck.checked = false;
+      extras = [];
+      participants = [
+        { id: 'p1', name: '阿明' },
+        { id: 'p2', name: '阿May' },
+        { id: 'p3', name: '阿強' },
+      ];
+      items = [
+        { id: 'i1', name: '食物', amountCents: 60000, weights: { p1: 1, p2: 1, p3: 1 } },
+        { id: 'i2', name: '飲品', amountCents: 15000, weights: { p1: 1, p2: 1, p3: 0 } },
+      ];
+      expenses = [
+        { id: 'e1', name: '晚飯', amountCents: 60000, payerId: 'p1', weights: { p1: 1, p2: 1, p3: 1 } },
+        { id: 'e2', name: '甜品', amountCents: 15000, payerId: 'p2', weights: { p1: 1, p2: 1, p3: 1 } },
+      ];
+      renderParticipants();
+      renderExtras();
+      renderItems();
+      renderExpenses();
+      recalculate();
     });
 
     copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
       try {
-        await navigator.clipboard.writeText(lastSummary);
-        showToast('已複製分帳明細');
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製結果');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製分帳明細');
+        showToast('複製失敗，請手動選取');
       }
     });
 
     shareBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
-      const text = buildResultShareText({
-        icon: '🧾',
-        title: 'AA制夾錢明細',
-        resultText: lastSummary,
-        cta: '你都計吓：',
-        slug: 'split-bill',
-        url: '/tools/split-bill/',
-      });
-      const outcome = await shareOrCopy(text);
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
       if (outcome === 'copied') showToast('已複製分享文字');
       else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
-    update();
+    loadDraft();
+    renderParticipants();
+    renderExtras();
+    renderItems();
+    renderExpenses();
+    recalculate();
   </script>
 </ToolLayout>
+
+<style is:global>
+  .sb-card,
+  .sb-result,
+  .sb-faq {
+    margin-bottom: 12px;
+  }
+
+  .sb-error {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .sb-breakdown {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sb-b-row {
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .sb-preview-box {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  .sb-preview-box summary {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .sb-preview-pre {
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text);
+  }
+
+  .sb-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .sb-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sb-sec-head h2,
+  .sb-faq h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .sb-sublabel {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .sb-mini-btn {
+    appearance: none;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sb-plist,
+  .sb-dyn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sb-prow,
+  .sb-add-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+
+  .sb-extra-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr auto;
+    gap: 6px;
+  }
+
+  .sb-dyn-card {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sb-dyn-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .sb-dyn-top input[type='text'] {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .sb-dyn-top input[type='number'] {
+    flex: 0 1 110px;
+    min-width: 0;
+  }
+
+  .sb-wgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sb-wcell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.82rem;
+  }
+  .sb-wcell.is-on {
+    border-color: var(--accent);
+  }
+  .sb-wcell select {
+    min-height: 36px;
+    font-size: 16px;
+    padding: 2px 4px;
+  }
+
+  .sb-bulk-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sb-inline-err {
+    margin: 0;
+    color: var(--warn-text);
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .sb-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+
+  .sb-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+  .sb-check input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sb-reset-row {
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .sb-faq details {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    background: var(--surface-muted);
+    margin-top: 6px;
+  }
+
+  .sb-faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+
+  .sb-faq p {
+    margin: 6px 0 2px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
