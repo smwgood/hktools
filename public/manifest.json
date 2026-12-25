@@ -2,7 +2,7 @@
   "id": "https://www.852kit.com/",
   "name": "852kit",
   "short_name": "852kit",
-  "description": "852kit係專為香港人而設嘅免費日常工具箱。集合超過50款實用計數機與生活小工具，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
+  "description": "852kit係專為香港人而設嘅免費日常工具箱：夾錢、格價、換算與生活小幫手，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

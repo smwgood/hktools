@@ -3,7 +3,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
 ---
 
-<ToolLayout toolId="whatsapp-link">
+<ToolLayout
+  toolId="whatsapp-link"
+  extraNote="電話號碼與訊息只喺你瀏覽器本地生成連結，不會上傳至伺服器"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+>
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel is-warn" id="waPanel" aria-live="polite">
     <div class="result-hero-label" id="waStatus">請輸入電話號碼</div>
@@ -47,7 +51,7 @@ import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
         autocomplete="tel"
         placeholder="例如：9123 4567 或 +852 9123-4567"
       />
-      <p class="field-hint">會自動清走空格、hyphen (-) 同 +852 前綴</p>
+      <p class="field-hint">會自動清走空格、hyphen(-)同+852前綴；電話號碼與訊息只喺你瀏覽器本地生成連結，不會上傳至伺服器。</p>
     </div>
 
     <div class="field">

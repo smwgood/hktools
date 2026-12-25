@@ -5,9 +5,14 @@ import { TOOLS, getRelatedTools } from '../data/tools';
 interface Props {
   toolId: string;
   extraNote?: string;
+  disclaimer?: string;
 }
 
-const { toolId, extraNote } = Astro.props;
+const {
+  toolId,
+  extraNote,
+  disclaimer = '計算結果僅供日常參考',
+} = Astro.props;
 const tool = TOOLS.find((t) => t.id === toolId);
 
 if (!tool) {
@@ -49,7 +54,7 @@ const relatedTools = getRelatedTools(tool, 3);
 
   <div class="disclaimer-box">
     {extraNote && <p>{extraNote}</p>}
-    <p>計算結果僅供日常參考</p>
+    <p>{disclaimer}</p>
   </div>
 
   {relatedTools.length > 0 && (

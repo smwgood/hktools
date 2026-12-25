@@ -1,15 +1,19 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CATEGORIES, FEATURED_TAGS, TOOLS } from '../data/tools';
+import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
+
+const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id === id)).filter(
+  (t): t is NonNullable<typeof t> => Boolean(t && t.ready)
+);
 ---
 
 <BaseLayout
   title="852kit | 香港日常實用工具箱"
-  description="852kit係專為香港人而設嘅免費日常工具箱。集合超過50款實用計數機與生活小工具，無須登入、零廣告、即開即用，全面支援手機瀏覽。"
+  description="852kit係專為香港人而設嘅免費日常工具箱：夾錢、格價、換算與生活小幫手，無須登入、零廣告、即開即用，全面支援手機瀏覽。"
 >
   <section class="home-hero">
     <h1>852kit</h1>
-    <p>香港日常生活計算與換算工具。</p>
+    <p>香港日常小工具：夾錢、格價、換算與生活小幫手</p>
   </section>
 
   <!-- Search box -->
@@ -18,7 +22,7 @@ import { CATEGORIES, FEATURED_TAGS, TOOLS } from '../data/tools';
     <input
       id="toolSearch"
       type="search"
-      placeholder="搜尋工具（例如：夾錢、日本退稅、配速、場租…）"
+      placeholder="搜尋工具(例如：夾錢、格價、換算、場租…)"
       autocomplete="off"
     />
   </div>
@@ -49,6 +53,19 @@ import { CATEGORIES, FEATURED_TAGS, TOOLS } from '../data/tools';
       </button>
     ))}
   </div>
+
+  <!-- Signature 10 tools pinned at top -->
+  <section id="signatureSection" class="quick-section">
+    <h2 class="section-title">常用招牌</h2>
+    <div class="sig-grid">
+      {signatureTools.map((tool) => (
+        <a href={tool.url} class="sig-card">
+          <span class="sig-icon" aria-hidden="true">{tool.icon}</span>
+          <span class="sig-title">{tool.title}</span>
+        </a>
+      ))}
+    </div>
+  </section>
 
   <!-- Favorites section (LocalStorage) -->
   <section id="favSection" class="quick-section" hidden>
@@ -396,6 +413,41 @@ import { CATEGORIES, FEATURED_TAGS, TOOLS } from '../data/tools';
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent-text);
+  }
+
+  .sig-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .sig-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .sig-card:hover {
+    border-color: var(--accent);
+  }
+
+  .sig-icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .sig-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   .quick-section {
