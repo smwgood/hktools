@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TOOLS } from '../data/tools';
 import {
   DEFAULT_OG_IMAGE_PATH,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
+  SPECIAL_PAGE_OG_MAP,
   getToolOgImagePath,
+  resolveOgMeta,
 } from './og';
 
 function readPngDimensions(filePath: string): { width: number; height: number; isPng: boolean } {
@@ -66,5 +68,27 @@ describe('OG images and metadata', () => {
 
     const sw = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
     expect(sw).not.toContain('/og/og-');
+  });
+
+  it('resolves special hub pages like /tools/tau-ha-la/ to dedicated OG images and leaves zero unused PNGs', () => {
+    const thl = resolveOgMeta('/tools/tau-ha-la/', { title: '唞吓啦 | 852kit' });
+    expect(thl.ogImage).toBe('/og/og-tau-ha-la-v1.png');
+    expect(thl.ogImageAlt).toBe('唞吓啦舒壓角落｜852kit');
+
+    const home = resolveOgMeta('/', { title: '852kit | 香港日常實用工具箱' });
+    expect(home.ogImage).toBe(DEFAULT_OG_IMAGE_PATH);
+
+    // Ensure every PNG file under public/og/ is mapped to default, a tool in TOOLS, or SPECIAL_PAGE_OG_MAP
+    const mapped = new Set<string>([DEFAULT_OG_IMAGE_PATH.split('/').pop()!]);
+    for (const tool of TOOLS) {
+      mapped.add(getToolOgImagePath(tool.id).split('/').pop()!);
+    }
+    for (const entry of Object.values(SPECIAL_PAGE_OG_MAP)) {
+      mapped.add(entry.image.split('/').pop()!);
+    }
+
+    const diskPngs = readdirSync(join(process.cwd(), 'public/og')).filter((f) => f.endsWith('.png'));
+    const unmapped = diskPngs.filter((f) => !mapped.has(f));
+    expect(unmapped).toEqual([]);
   });
 });

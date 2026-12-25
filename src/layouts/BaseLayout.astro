@@ -1,10 +1,10 @@
 ---
 import '../styles/global.css';
 import {
-  DEFAULT_OG_IMAGE_PATH,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_TYPE,
   OG_IMAGE_WIDTH,
+  resolveOgMeta,
 } from '../lib/og';
 
 interface Props {
@@ -19,14 +19,15 @@ const {
   title = '852kit',
   description = '852kit係專為香港人而設嘅免費日常工具箱：夾錢、格價、換算與生活小幫手，無須登入、零廣告、即開即用，全面支援手機瀏覽。',
   containerClass = '',
-  ogImage = DEFAULT_OG_IMAGE_PATH,
+  ogImage,
   ogImageAlt,
 } = Astro.props;
 
 const siteBase = Astro.site ?? new URL('https://www.852kit.com');
 const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
-const ogImageUrl = new URL(ogImage || DEFAULT_OG_IMAGE_PATH, siteBase).toString();
-const resolvedOgImageAlt = ogImageAlt ?? (title === '852kit' ? '852kit｜香港日常工具箱' : title);
+const resolvedOg = resolveOgMeta(Astro.url.pathname, { ogImage, ogImageAlt, title });
+const ogImageUrl = new URL(resolvedOg.ogImage, siteBase).toString();
+const resolvedOgImageAlt = resolvedOg.ogImageAlt;
 ---
 
 <!doctype html>
