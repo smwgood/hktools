@@ -96,7 +96,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'unit-price',
     title: '超市單位格價機',
-    shortDesc: '比較正價、買二送一、第二件半價，換算每100g/ml',
+    shortDesc: '比較正價、買二送一、第二件半價及多件價，換算每100g/ml/每件',
     category: 'shopping',
     tags: ['慳錢格價'],
     keywords: ['格價', '超市', '比較', '買二送一', '第二件半價', '抵唔抵'],

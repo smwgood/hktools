@@ -3,222 +3,1071 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
 <ToolLayout toolId="unit-price">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel is-ok" id="upResultPanel" aria-live="polite">
-    <div class="result-hero-label" id="upStatusLabel">比較結果</div>
-    <div class="result-hero-value" id="upHeroValue">B 貨抵 10%</div>
-    <p class="result-hero-sub" id="upHeroSub">每 100ml 平 $0.20</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">A 貨單價</span>
-        <span class="metric-value" id="upUnitA">$2.00 / 100ml</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">B 貨單價</span>
-        <span class="metric-value" id="upUnitB">$1.80 / 100ml</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">A 組合總價／量</span>
-        <span class="metric-value" id="upPackA">$15 · 750ml</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">B 組合總價／量</span>
-        <span class="metric-value" id="upPackB">$21.60 · 1200ml</span>
-      </div>
-    </div>
-  </section>
+  <div class="up-root" id="upRoot">
+    <!-- Result pinned ABOVE inputs -->
+    <section class="result-panel is-ok" id="upResultPanel" aria-live="polite">
+      <div class="result-hero-label" id="upStatusLabel">比較結果</div>
+      <div class="result-hero-value" id="upHeroValue">B比A平10%</div>
+      <p class="result-hero-sub" id="upHeroSub">每100ml平$0.2</p>
 
-  <!-- Product A -->
-  <section class="card form-stack product-card" id="cardA">
-    <h2 class="product-title">貨品 A</h2>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="priceA">單件售價($，港幣)</label>
-        <input id="priceA" type="number" inputmode="decimal" min="0" step="any" value="15" placeholder="0" />
+      <div class="up-notice is-warn" id="upRollWarning" hidden>
+        提示：紙巾/廁紙用「卷」比較時，每卷張數、層數或長度唔同會影響實際抵唔抵。
       </div>
-      <div class="field">
-        <label for="qtyA">容量／數量</label>
-        <input id="qtyA" type="number" inputmode="decimal" min="0" step="any" value="750" placeholder="0" />
-      </div>
-    </div>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="unitA">單位</label>
-        <select id="unitA">
-          <option value="g">克 (g)</option>
-          <option value="kg">公斤 (kg)</option>
-          <option value="ml" selected>毫升 (ml)</option>
-          <option value="L">公升 (L)</option>
-          <option value="pcs">件</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="promoA">優惠</label>
-        <select id="promoA">
-          <option value="regular" selected>正價</option>
-          <option value="buy2get1">買二送一</option>
-          <option value="secondHalf">第二件半價</option>
-          <option value="buy1get1">買一送一</option>
-        </select>
-      </div>
-    </div>
-  </section>
+      <div class="up-notice is-warn" id="upWasteWarning" hidden></div>
 
-  <!-- Product B -->
-  <section class="card form-stack product-card" id="cardB" style="margin-top: 12px;">
-    <h2 class="product-title">貨品 B</h2>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="priceB">單件售價($)</label>
-        <input id="priceB" type="number" inputmode="decimal" min="0" step="any" value="21.6" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="qtyB">容量／數量</label>
-        <input id="qtyB" type="number" inputmode="decimal" min="0" step="any" value="1.2" placeholder="0" />
-      </div>
+      <div class="result-metrics" id="upMetricsGrid"></div>
+    </section>
+
+    <!-- Product Cards -->
+    <div class="up-cards" id="upCardsContainer">
+      <!-- Card A -->
+      <section class="card form-stack product-card" id="cardA" data-slot="A">
+        <div class="up-card-head">
+          <h2 class="product-title">貨品A</h2>
+          <input
+            class="up-name-input"
+            id="nameA"
+            type="text"
+            maxlength="24"
+            placeholder="名稱(可選)"
+            aria-label="貨品A名稱"
+          />
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="priceA" id="priceLabelA">單件售價($，港幣)</label>
+            <input id="priceA" type="number" inputmode="decimal" min="0" step="any" value="15" placeholder="0" />
+            <span class="up-field-err" id="errPriceA" hidden></span>
+          </div>
+          <div class="field">
+            <label for="qtyA" id="qtyLabelA">容量/數量</label>
+            <input id="qtyA" type="number" inputmode="decimal" min="0" step="any" value="750" placeholder="0" />
+            <span class="up-field-err" id="errQtyA" hidden></span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="unitA">單位</label>
+            <select id="unitA">
+              <option value="g">克(g)</option>
+              <option value="kg">公斤(kg)</option>
+              <option value="ml" selected>毫升(ml)</option>
+              <option value="L">公升(L)</option>
+              <option value="pcs">件</option>
+              <option value="pack">包</option>
+              <option value="roll">卷</option>
+              <option value="bottle">樽</option>
+              <option value="can">罐</option>
+              <option value="sheet">張</option>
+              <optgroup label="傳統/英制重量" class="up-adv-optgroup" hidden>
+                <option value="catty" class="up-adv-opt" hidden>司馬斤</option>
+                <option value="tael" class="up-adv-opt" hidden>司馬兩</option>
+                <option value="lb" class="up-adv-opt" hidden>磅(lb)</option>
+                <option value="oz" class="up-adv-opt" hidden>安士(oz)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label for="promoA">優惠</label>
+            <select id="promoA">
+              <option value="regular" selected>正價</option>
+              <option value="buy1get1">買一送一</option>
+              <option value="buy2get1">買二送一</option>
+              <option value="secondHalf">第二件半價</option>
+              <optgroup label="進階優惠" class="up-adv-optgroup" hidden>
+                <option value="multiBuy" class="up-adv-opt" hidden>多件價(X件共$Y)</option>
+                <option value="customTotal" class="up-adv-opt" hidden>自訂實付($Y/總量Z)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <!-- Advanced per-card controls -->
+        <div class="up-card-adv adv-only">
+          <div class="field-row-2" id="multiRowA" hidden>
+            <div class="field">
+              <label for="multiCountA">要買件數(X件)</label>
+              <input id="multiCountA" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <span class="up-field-err" id="errMultiA" hidden></span>
+            </div>
+            <div class="field up-adv-note-box">
+              <span>提示：售價欄填「X件共$Y」，容量欄填每件容量</span>
+            </div>
+          </div>
+          <div class="up-inline-hint" id="customHintA" hidden>
+            門檻同其他貨品分攤未計入，請填分攤後實付總價及總量。
+          </div>
+
+          <div class="field-row-2">
+            <div class="field" id="packMultWrapA">
+              <label for="packMultA">包裝乘數(×包/樽/罐)</label>
+              <input id="packMultA" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <span class="up-field-err" id="errPackA" hidden></span>
+            </div>
+            <div class="field">
+              <label for="usableA">預計用得晒(%)</label>
+              <input id="usableA" type="number" inputmode="decimal" min="1" max="100" step="any" value="100" placeholder="100" />
+              <span class="up-field-err" id="errUsableA" hidden></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="servingsA">可用次數/每份數量換算(可選)</label>
+            <input id="servingsA" type="number" inputmode="decimal" min="0" step="any" value="" placeholder="例：30蓋/20杯" />
+            <span class="up-field-err" id="errServingsA" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card B -->
+      <section class="card form-stack product-card" id="cardB" data-slot="B">
+        <div class="up-card-head">
+          <h2 class="product-title">貨品B</h2>
+          <input
+            class="up-name-input"
+            id="nameB"
+            type="text"
+            maxlength="24"
+            placeholder="名稱(可選)"
+            aria-label="貨品B名稱"
+          />
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="priceB" id="priceLabelB">單件售價($，港幣)</label>
+            <input id="priceB" type="number" inputmode="decimal" min="0" step="any" value="21.6" placeholder="0" />
+            <span class="up-field-err" id="errPriceB" hidden></span>
+          </div>
+          <div class="field">
+            <label for="qtyB" id="qtyLabelB">容量/數量</label>
+            <input id="qtyB" type="number" inputmode="decimal" min="0" step="any" value="1.2" placeholder="0" />
+            <span class="up-field-err" id="errQtyB" hidden></span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="unitB">單位</label>
+            <select id="unitB">
+              <option value="g">克(g)</option>
+              <option value="kg">公斤(kg)</option>
+              <option value="ml">毫升(ml)</option>
+              <option value="L" selected>公升(L)</option>
+              <option value="pcs">件</option>
+              <option value="pack">包</option>
+              <option value="roll">卷</option>
+              <option value="bottle">樽</option>
+              <option value="can">罐</option>
+              <option value="sheet">張</option>
+              <optgroup label="傳統/英制重量" class="up-adv-optgroup" hidden>
+                <option value="catty" class="up-adv-opt" hidden>司馬斤</option>
+                <option value="tael" class="up-adv-opt" hidden>司馬兩</option>
+                <option value="lb" class="up-adv-opt" hidden>磅(lb)</option>
+                <option value="oz" class="up-adv-opt" hidden>安士(oz)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label for="promoB">優惠</label>
+            <select id="promoB">
+              <option value="regular" selected>正價</option>
+              <option value="buy1get1">買一送一</option>
+              <option value="buy2get1">買二送一</option>
+              <option value="secondHalf">第二件半價</option>
+              <optgroup label="進階優惠" class="up-adv-optgroup" hidden>
+                <option value="multiBuy" class="up-adv-opt" hidden>多件價(X件共$Y)</option>
+                <option value="customTotal" class="up-adv-opt" hidden>自訂實付($Y/總量Z)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <!-- Advanced per-card controls -->
+        <div class="up-card-adv adv-only">
+          <div class="field-row-2" id="multiRowB" hidden>
+            <div class="field">
+              <label for="multiCountB">要買件數(X件)</label>
+              <input id="multiCountB" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <span class="up-field-err" id="errMultiB" hidden></span>
+            </div>
+            <div class="field up-adv-note-box">
+              <span>提示：售價欄填「X件共$Y」，容量欄填每件容量</span>
+            </div>
+          </div>
+          <div class="up-inline-hint" id="customHintB" hidden>
+            門檻同其他貨品分攤未計入，請填分攤後實付總價及總量。
+          </div>
+
+          <div class="field-row-2">
+            <div class="field" id="packMultWrapB">
+              <label for="packMultB">包裝乘數(×包/樽/罐)</label>
+              <input id="packMultB" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <span class="up-field-err" id="errPackB" hidden></span>
+            </div>
+            <div class="field">
+              <label for="usableB">預計用得晒(%)</label>
+              <input id="usableB" type="number" inputmode="decimal" min="1" max="100" step="any" value="100" placeholder="100" />
+              <span class="up-field-err" id="errUsableB" hidden></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="servingsB">可用次數/每份數量換算(可選)</label>
+            <input id="servingsB" type="number" inputmode="decimal" min="0" step="any" value="" placeholder="例：30蓋/20杯" />
+            <span class="up-field-err" id="errServingsB" hidden></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card C (hidden until user taps ＋加第三款) -->
+      <section class="card form-stack product-card" id="cardC" data-slot="C" hidden>
+        <div class="up-card-head">
+          <h2 class="product-title">貨品C</h2>
+          <div class="up-card-head-right">
+            <input
+              class="up-name-input"
+              id="nameC"
+              type="text"
+              maxlength="24"
+              placeholder="名稱(可選)"
+              aria-label="貨品C名稱"
+            />
+            <button type="button" class="up-remove-btn" id="removeCBtn">移除</button>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="priceC" id="priceLabelC">單件售價($，港幣)</label>
+            <input id="priceC" type="number" inputmode="decimal" min="0" step="any" value="" placeholder="0" />
+            <span class="up-field-err" id="errPriceC" hidden></span>
+          </div>
+          <div class="field">
+            <label for="qtyC" id="qtyLabelC">容量/數量</label>
+            <input id="qtyC" type="number" inputmode="decimal" min="0" step="any" value="" placeholder="0" />
+            <span class="up-field-err" id="errQtyC" hidden></span>
+          </div>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="unitC">單位</label>
+            <select id="unitC">
+              <option value="g">克(g)</option>
+              <option value="kg">公斤(kg)</option>
+              <option value="ml">毫升(ml)</option>
+              <option value="L" selected>公升(L)</option>
+              <option value="pcs">件</option>
+              <option value="pack">包</option>
+              <option value="roll">卷</option>
+              <option value="bottle">樽</option>
+              <option value="can">罐</option>
+              <option value="sheet">張</option>
+              <optgroup label="傳統/英制重量" class="up-adv-optgroup" hidden>
+                <option value="catty" class="up-adv-opt" hidden>司馬斤</option>
+                <option value="tael" class="up-adv-opt" hidden>司馬兩</option>
+                <option value="lb" class="up-adv-opt" hidden>磅(lb)</option>
+                <option value="oz" class="up-adv-opt" hidden>安士(oz)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label for="promoC">優惠</label>
+            <select id="promoC">
+              <option value="regular" selected>正價</option>
+              <option value="buy1get1">買一送一</option>
+              <option value="buy2get1">買二送一</option>
+              <option value="secondHalf">第二件半價</option>
+              <optgroup label="進階優惠" class="up-adv-optgroup" hidden>
+                <option value="multiBuy" class="up-adv-opt" hidden>多件價(X件共$Y)</option>
+                <option value="customTotal" class="up-adv-opt" hidden>自訂實付($Y/總量Z)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <!-- Advanced per-card controls -->
+        <div class="up-card-adv adv-only">
+          <div class="field-row-2" id="multiRowC" hidden>
+            <div class="field">
+              <label for="multiCountC">要買件數(X件)</label>
+              <input id="multiCountC" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <span class="up-field-err" id="errMultiC" hidden></span>
+            </div>
+            <div class="field up-adv-note-box">
+              <span>提示：售價欄填「X件共$Y」，容量欄填每件容量</span>
+            </div>
+          </div>
+          <div class="up-inline-hint" id="customHintC" hidden>
+            門檻同其他貨品分攤未計入，請填分攤後實付總價及總量。
+          </div>
+
+          <div class="field-row-2">
+            <div class="field" id="packMultWrapC">
+              <label for="packMultC">包裝乘數(×包/樽/罐)</label>
+              <input id="packMultC" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <span class="up-field-err" id="errPackC" hidden></span>
+            </div>
+            <div class="field">
+              <label for="usableC">預計用得晒(%)</label>
+              <input id="usableC" type="number" inputmode="decimal" min="1" max="100" step="any" value="100" placeholder="100" />
+              <span class="up-field-err" id="errUsableC" hidden></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="servingsC">可用次數/每份數量換算(可選)</label>
+            <input id="servingsC" type="number" inputmode="decimal" min="0" step="any" value="" placeholder="例：30蓋/20杯" />
+            <span class="up-field-err" id="errServingsC" hidden></span>
+          </div>
+        </div>
+      </section>
     </div>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="unitB">單位</label>
-        <select id="unitB">
-          <option value="g">克 (g)</option>
-          <option value="kg">公斤 (kg)</option>
-          <option value="ml">毫升 (ml)</option>
-          <option value="L" selected>公升 (L)</option>
-          <option value="pcs">件</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="promoB">優惠</label>
-        <select id="promoB">
-          <option value="regular" selected>正價</option>
-          <option value="buy2get1">買二送一</option>
-          <option value="secondHalf">第二件半價</option>
-          <option value="buy1get1">買一送一</option>
-        </select>
-      </div>
+
+    <!-- Subtle action row -->
+    <div class="up-toolbar">
+      <button type="button" class="up-subtle-btn" id="upAddThirdBtn">＋加第三款</button>
+      <button
+        type="button"
+        class="up-subtle-btn"
+        id="upAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="upRoot"
+      >
+        ⚙ 進階設定
+      </button>
     </div>
-  </section>
+
+    <!-- Copy / Share Preview & Actions -->
+    <section class="card up-share-card">
+      <details class="up-preview-details" id="upPreviewDetails">
+        <summary>格價結果預覽</summary>
+        <pre class="up-preview-pre" id="upPreviewText"></pre>
+      </details>
+      <div class="up-share-actions">
+        <button type="button" class="btn-primary" id="upCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="upShareBtn">↗ 分享結果</button>
+      </div>
+      <div class="up-toast" id="upToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card up-faq-card">
+      <h2 class="up-faq-title">常見問題</h2>
+
+      <details class="up-faq-item">
+        <summary>買二送一、第二件半價點計？</summary>
+        <p>買二送一按實付2件價錢、拎走3件總量計算；第二件半價按實付1.5件價錢、拎走2件總量計算。買一送一則係實付1件價錢、拎走2件總量。</p>
+      </details>
+
+      <details class="up-faq-item">
+        <summary>「$25/2件」「任選3件$40」點入？</summary>
+        <p>打開「進階設定」，優惠揀「多件價(X件共$Y)」。件數填2或3，售價欄填總價($25或$40)，容量欄填每件容量即可。</p>
+      </details>
+
+      <details class="up-faq-item">
+        <summary>會員價、電子券、滿額減點入？</summary>
+        <p>打開「進階設定」，優惠揀「自訂實付($Y/總量Z)」，直接填扣除優惠或分攤後嘅實付總價同拎走總量。</p>
+      </details>
+
+      <details class="up-faq-item">
+        <summary>6×330ml點入？</summary>
+        <p>打開「進階設定」，容量填330、單位揀ml、「包裝乘數」填6，系統會自動按1,980ml計算。</p>
+      </details>
+
+      <details class="up-faq-item">
+        <summary>g同ml點解唔可以直接比較？</summary>
+        <p>g係重量，ml係容量；唔同液體密度唔同(例如蜜糖比水重)，所以系統唔會直接將g同ml比較。同樣地，件、包、卷、樽、罐亦需設為同類單位。</p>
+      </details>
+
+      <details class="up-faq-item">
+        <summary>家庭裝單位價平，係咪一定抵？</summary>
+        <p>唔一定。如果過期前用唔晒，或者濃縮洗衣液、罐頭固形物淨重、紙巾層數、尿片吸量唔同，單睇每100g/ml未必最準。可喺進階設定調整「預計用得晒%」或填「可用次數」比較每份成本。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
-    import { formatHkdAmount } from '../../lib/currency';
+    import { formatHkdAmount, formatHkdCents } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
     import {
-      compareUnitPrices,
+      compareProducts,
+      formatQtyNumber,
+      type ProductInput,
+      type ProductEvaluation,
       type UnitType,
       type PromoType,
-      type ProductEvaluation,
+      type MultiCompareResult,
     } from '../../lib/calc-unit-price';
 
+    const root = document.getElementById('upRoot')!;
     const panel = document.getElementById('upResultPanel')!;
     const statusLabel = document.getElementById('upStatusLabel')!;
     const heroValue = document.getElementById('upHeroValue')!;
     const heroSub = document.getElementById('upHeroSub')!;
-    const unitAOut = document.getElementById('upUnitA')!;
-    const unitBOut = document.getElementById('upUnitB')!;
-    const packAOut = document.getElementById('upPackA')!;
-    const packBOut = document.getElementById('upPackB')!;
-    const cardA = document.getElementById('cardA')!;
-    const cardB = document.getElementById('cardB')!;
+    const rollWarning = document.getElementById('upRollWarning')!;
+    const wasteWarning = document.getElementById('upWasteWarning')!;
+    const metricsGrid = document.getElementById('upMetricsGrid')!;
 
-    const priceA = document.getElementById('priceA') as HTMLInputElement;
-    const qtyA = document.getElementById('qtyA') as HTMLInputElement;
-    const unitA = document.getElementById('unitA') as HTMLSelectElement;
-    const promoA = document.getElementById('promoA') as HTMLSelectElement;
+    const addThirdBtn = document.getElementById('upAddThirdBtn') as HTMLButtonElement;
+    const removeCBtn = document.getElementById('removeCBtn') as HTMLButtonElement;
+    const advToggleBtn = document.getElementById('upAdvToggleBtn') as HTMLButtonElement;
 
-    const priceB = document.getElementById('priceB') as HTMLInputElement;
-    const qtyB = document.getElementById('qtyB') as HTMLInputElement;
-    const unitB = document.getElementById('unitB') as HTMLSelectElement;
-    const promoB = document.getElementById('promoB') as HTMLSelectElement;
+    const previewText = document.getElementById('upPreviewText')!;
+    const copyBtn = document.getElementById('upCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('upShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('upToast')!;
 
-    function formatPrice(val: number): string {
-      return formatHkdAmount(val);
+    type SlotId = 'A' | 'B' | 'C';
+
+    interface SlotEls {
+      id: SlotId;
+      card: HTMLElement;
+      name: HTMLInputElement;
+      price: HTMLInputElement;
+      priceLabel: HTMLElement;
+      qty: HTMLInputElement;
+      qtyLabel: HTMLElement;
+      unit: HTMLSelectElement;
+      promo: HTMLSelectElement;
+      multiRow: HTMLElement;
+      multiCount: HTMLInputElement;
+      customHint: HTMLElement;
+      packMultWrap: HTMLElement;
+      packMult: HTMLInputElement;
+      usable: HTMLInputElement;
+      servings: HTMLInputElement;
+      errPrice: HTMLElement;
+      errQty: HTMLElement;
+      errMulti: HTMLElement;
+      errPack: HTMLElement;
+      errUsable: HTMLElement;
+      errServings: HTMLElement;
     }
 
-    function formatPack(ev: ProductEvaluation): string {
-      if (!ev.valid) return '—';
-      const unitName = ev.group === 'weight' ? 'g' : ev.group === 'volume' ? 'ml' : '件';
-      const costText = Number.isInteger(ev.totalCost)
-        ? `$${ev.totalCost.toLocaleString('en-HK')}`
-        : formatPrice(ev.totalCost);
-      const qtyText = Number.isInteger(ev.baseQuantity)
-        ? `${ev.baseQuantity.toLocaleString('en-HK')}`
-        : ev.baseQuantity.toFixed(1);
-      return `${costText} · ${qtyText}${unitName}`;
+    function getSlotEls(id: SlotId): SlotEls {
+      return {
+        id,
+        card: document.getElementById(`card${id}`)!,
+        name: document.getElementById(`name${id}`) as HTMLInputElement,
+        price: document.getElementById(`price${id}`) as HTMLInputElement,
+        priceLabel: document.getElementById(`priceLabel${id}`)!,
+        qty: document.getElementById(`qty${id}`) as HTMLInputElement,
+        qtyLabel: document.getElementById(`qtyLabel${id}`)!,
+        unit: document.getElementById(`unit${id}`) as HTMLSelectElement,
+        promo: document.getElementById(`promo${id}`) as HTMLSelectElement,
+        multiRow: document.getElementById(`multiRow${id}`)!,
+        multiCount: document.getElementById(`multiCount${id}`) as HTMLInputElement,
+        customHint: document.getElementById(`customHint${id}`)!,
+        packMultWrap: document.getElementById(`packMultWrap${id}`)!,
+        packMult: document.getElementById(`packMult${id}`) as HTMLInputElement,
+        usable: document.getElementById(`usable${id}`) as HTMLInputElement,
+        servings: document.getElementById(`servings${id}`) as HTMLInputElement,
+        errPrice: document.getElementById(`errPrice${id}`)!,
+        errQty: document.getElementById(`errQty${id}`)!,
+        errMulti: document.getElementById(`errMulti${id}`)!,
+        errPack: document.getElementById(`errPack${id}`)!,
+        errUsable: document.getElementById(`errUsable${id}`)!,
+        errServings: document.getElementById(`errServings${id}`)!,
+      };
     }
 
-    function update() {
-      const res = compareUnitPrices(
-        {
-          price: parseFloat(priceA.value),
-          quantity: parseFloat(qtyA.value),
-          unit: unitA.value as UnitType,
-          promo: promoA.value as PromoType,
-        },
-        {
-          price: parseFloat(priceB.value),
-          quantity: parseFloat(qtyB.value),
-          unit: unitB.value as UnitType,
-          promo: promoB.value as PromoType,
+    const slots: Record<SlotId, SlotEls> = {
+      A: getSlotEls('A'),
+      B: getSlotEls('B'),
+      C: getSlotEls('C'),
+    };
+
+    let hasThird = false;
+    let advancedOpen = false;
+    let lastResult: MultiCompareResult | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2400);
+    }
+
+    function syncAdvancedVisibility() {
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen ? '▴ 收起進階設定' : '⚙ 進階設定';
+
+      // Toggle optgroups/options visibility in selects
+      document.querySelectorAll<HTMLElement>('.up-adv-optgroup, .up-adv-opt').forEach((el) => {
+        el.hidden = !advancedOpen;
+        if ('disabled' in el) {
+          (el as HTMLOptionElement | HTMLOptGroupElement).disabled = !advancedOpen;
         }
-      );
+      });
 
-      unitAOut.textContent = res.productA.valid
-        ? `${formatPrice(res.productA.unitPrice)} ${res.productA.unitLabel}`
-        : '—';
-      unitBOut.textContent = res.productB.valid
-        ? `${formatPrice(res.productB.unitPrice)} ${res.productB.unitLabel}`
-        : '—';
-      packAOut.textContent = formatPack(res.productA);
-      packBOut.textContent = formatPack(res.productB);
+      // If closing advanced while an advanced unit/promo is selected, keep UI safe visually
+      (['A', 'B', 'C'] as SlotId[]).forEach((id) => {
+        const s = slots[id];
+        if (!advancedOpen) {
+          const isAdvUnit = ['catty', 'tael', 'lb', 'oz'].includes(s.unit.value);
+          if (isAdvUnit) s.unit.value = 'g';
+          const isAdvPromo = ['multiBuy', 'customTotal'].includes(s.promo.value);
+          if (isAdvPromo) s.promo.value = 'regular';
+        }
+      });
+    }
 
-      cardA.classList.toggle('is-winner', res.status === 'a-cheaper');
-      cardB.classList.toggle('is-winner', res.status === 'b-cheaper');
-      panel.classList.remove('is-ok', 'is-warn');
+    function syncSlotPromoUI(s: SlotEls) {
+      const promo = s.promo.value as PromoType;
+      s.multiRow.hidden = promo !== 'multiBuy';
+      s.customHint.hidden = promo !== 'customTotal';
+      s.packMultWrap.hidden = promo === 'customTotal';
 
-      if (res.status === 'a-cheaper') {
-        panel.classList.add('is-ok');
-        statusLabel.textContent = '✅ 比較結果';
-        heroValue.textContent = `A 貨抵 ${res.cheaperPercent}%`;
-        heroSub.textContent = `每 ${res.productA.unitLabel.replace('/ ', '')} 平 ${formatPrice(res.diffPerUnit)}`;
-      } else if (res.status === 'b-cheaper') {
-        panel.classList.add('is-ok');
-        statusLabel.textContent = '✅ 比較結果';
-        heroValue.textContent = `B 貨抵 ${res.cheaperPercent}%`;
-        heroSub.textContent = `每 ${res.productB.unitLabel.replace('/ ', '')} 平 ${formatPrice(res.diffPerUnit)}`;
-      } else if (res.status === 'tie') {
-        statusLabel.textContent = '比較結果';
-        heroValue.textContent = '兩件同價';
-        heroSub.textContent = `折算單價一樣抵`;
-      } else if (res.status === 'incompatible') {
-        panel.classList.add('is-warn');
-        statusLabel.textContent = '無法直接比較';
-        heroValue.textContent = '單位唔同類';
-        heroSub.textContent = '請將 A、B 設為同類單位（重量／容量／件）';
+      if (promo === 'multiBuy') {
+        s.priceLabel.textContent = '多件總價($，港幣)';
+        s.qtyLabel.textContent = '每件容量/數量';
+      } else if (promo === 'customTotal') {
+        s.priceLabel.textContent = '實付總價($，港幣)';
+        s.qtyLabel.textContent = '拎走總量';
       } else {
-        panel.classList.add('is-warn');
-        statusLabel.textContent = '等待輸入';
-        heroValue.textContent = '請填妥資料';
-        heroSub.textContent = '輸入大於 0 嘅售價同容量／數量即可比較';
+        s.priceLabel.textContent = '單件售價($，港幣)';
+        s.qtyLabel.textContent = '容量/數量';
       }
     }
 
-    [priceA, qtyA, unitA, promoA, priceB, qtyB, unitB, promoB].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+    function readSlotInput(s: SlotEls): ProductInput {
+      const promo = s.promo.value as PromoType;
+      const packRaw = s.packMult.value.trim();
+      const usableRaw = s.usable.value.trim();
+      const servingsRaw = s.servings.value.trim();
+      const multiRaw = s.multiCount.value.trim();
+
+      return {
+        id: s.id,
+        name: s.name.value,
+        price: parseFloat(s.price.value),
+        quantity: parseFloat(s.qty.value),
+        unit: s.unit.value as UnitType,
+        promo,
+        packMultiplier: packRaw === '' ? 1 : parseFloat(packRaw),
+        multiCount: promo === 'multiBuy' ? (multiRaw === '' ? NaN : Number(multiRaw)) : undefined,
+        usablePercent: usableRaw === '' ? 100 : parseFloat(usableRaw),
+        servings: servingsRaw === '' ? undefined : parseFloat(servingsRaw),
+      };
+    }
+
+    function setFieldErr(el: HTMLElement, input: HTMLInputElement, msg?: string) {
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+        input.removeAttribute('aria-invalid');
+      }
+    }
+
+    function formatPackLine(ev: ProductEvaluation): string {
+      if (!ev.valid) return '—';
+      const qtyText = `${formatQtyNumber(ev.baseQuantity)}${ev.qtyUnitShort}`;
+      const costText = formatHkdCents(ev.totalCostCents);
+      if (ev.promo === 'multiBuy' || ev.packCount > 1) {
+        return `買${ev.packCount}件・實付${costText}・拎走${qtyText}`;
+      }
+      return `實付${costText} · ${qtyText}`;
+    }
+
+    function renderMetrics(res: MultiCompareResult) {
+      metricsGrid.innerHTML = '';
+
+      const canRank = res.status === 'ok' || res.status === 'tie' || res.status === 'near-tie';
+      if (canRank && res.ranked.length >= 3) {
+        metricsGrid.classList.add('is-rank-list');
+        res.ranked.forEach((r) => {
+          const ev = r.evaluation;
+          const row = document.createElement('div');
+          row.className = `up-rank-row${r.isCheapest ? ' is-best' : ''}`;
+
+          const top = document.createElement('div');
+          top.className = 'up-rank-top';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'up-rank-name';
+          nameSpan.textContent = `${r.rank}. ${ev.label}${r.isCheapest ? '(最平)' : ''}`;
+          const unitSpan = document.createElement('span');
+          unitSpan.className = 'up-rank-unit';
+          const displayPrice = ev.usablePercent < 100 ? ev.effectiveUnitPrice : ev.unitPrice;
+          unitSpan.textContent = `${formatHkdAmount(displayPrice)} ${ev.unitLabel}`;
+          top.append(nameSpan, unitSpan);
+
+          const sub = document.createElement('div');
+          sub.className = 'up-rank-sub';
+          const diffPart = r.vsBestDiff
+            ? r.vsBestDiff.kind === 'near-tie'
+              ? '｜近乎同價'
+              : r.vsBestDiff.kind === 'tie'
+                ? '｜並列最平'
+                : `｜貴${r.vsBestDiff.percent}%`
+            : '';
+          const servingPart =
+            ev.costPerServing !== undefined ? `｜每份${formatHkdAmount(ev.costPerServing)}` : '';
+          sub.textContent = `${formatPackLine(ev)}${diffPart}${servingPart}`;
+
+          row.append(top, sub);
+          metricsGrid.appendChild(row);
+        });
+        return;
+      }
+
+      metricsGrid.classList.remove('is-rank-list');
+      res.items.forEach((ev) => {
+        const unitCell = document.createElement('div');
+        unitCell.className = `metric${!ev.valid && res.status === 'incomplete' ? ' is-invalid' : ''}`;
+        const uLabel = document.createElement('span');
+        uLabel.className = 'metric-label';
+        uLabel.textContent = ev.usablePercent < 100 ? `${ev.label}有效單價` : `${ev.label}單價`;
+        const uVal = document.createElement('span');
+        uVal.className = 'metric-value';
+        uVal.textContent = ev.valid
+          ? `${formatHkdAmount(ev.usablePercent < 100 ? ev.effectiveUnitPrice : ev.unitPrice)} ${ev.unitLabel}`
+          : '—';
+        unitCell.append(uLabel, uVal);
+        if (ev.valid && ev.usablePercent < 100) {
+          const rawNote = document.createElement('span');
+          rawNote.className = 'up-metric-sub';
+          rawNote.textContent = `原價${formatHkdAmount(ev.unitPrice)}/可用${ev.usablePercent}%`;
+          unitCell.appendChild(rawNote);
+        }
+        if (ev.valid && ev.costPerServing !== undefined) {
+          const sNote = document.createElement('span');
+          sNote.className = 'up-metric-sub';
+          sNote.textContent = `每份約${formatHkdAmount(ev.costPerServing)}`;
+          unitCell.appendChild(sNote);
+        }
+        metricsGrid.appendChild(unitCell);
+      });
+
+      res.items.forEach((ev) => {
+        const packCell = document.createElement('div');
+        packCell.className = 'metric';
+        const pLabel = document.createElement('span');
+        pLabel.className = 'metric-label';
+        pLabel.textContent = `${ev.label}實付/總量`;
+        const pVal = document.createElement('span');
+        pVal.className = 'metric-value up-metric-pack';
+        pVal.textContent = formatPackLine(ev);
+        packCell.append(pLabel, pVal);
+        metricsGrid.appendChild(packCell);
+      });
+    }
+
+    function update() {
+      const activeIds: SlotId[] = hasThird ? ['A', 'B', 'C'] : ['A', 'B'];
+      activeIds.forEach((id) => syncSlotPromoUI(slots[id]));
+
+      const inputs = activeIds.map((id) => readSlotInput(slots[id]));
+      const res = compareProducts(inputs);
+      lastResult = res;
+
+      // Per-field validation messages & card highlight
+      const canCompare = res.status === 'ok' || res.status === 'tie' || res.status === 'near-tie';
+      activeIds.forEach((id, idx) => {
+        const s = slots[id];
+        const ev = res.items[idx];
+        setFieldErr(s.errPrice, s.price, ev.errors.price);
+        setFieldErr(s.errQty, s.qty, ev.errors.quantity);
+        setFieldErr(s.errMulti, s.multiCount, ev.errors.multiCount);
+        setFieldErr(s.errPack, s.packMult, ev.errors.packMultiplier);
+        setFieldErr(s.errUsable, s.usable, ev.errors.usablePercent);
+        setFieldErr(s.errServings, s.servings, ev.errors.servings);
+
+        s.card.classList.toggle('is-winner', canCompare && res.cheapestId === id);
+        s.card.classList.toggle('is-dim', !canCompare && ev.valid && res.status === 'incomplete');
+      });
+
+      // Notices
+      rollWarning.hidden = !res.hasRollWarning;
+      if (res.wasteWarning && canCompare) {
+        wasteWarning.textContent = res.wasteWarning;
+        wasteWarning.hidden = false;
+      } else {
+        wasteWarning.hidden = true;
+      }
+
+      // Hero result panel
+      panel.classList.remove('is-ok', 'is-warn');
+      if (res.status === 'ok') {
+        panel.classList.add('is-ok');
+        statusLabel.textContent = '✅ 比較結果';
+      } else if (res.status === 'tie' || res.status === 'near-tie') {
+        panel.classList.add('is-ok');
+        statusLabel.textContent = '比較結果';
+      } else if (res.status === 'incompatible') {
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '無法直接比較';
+      } else {
+        panel.classList.add('is-warn');
+        statusLabel.textContent = '輸入未完成';
+      }
+      heroValue.textContent = res.headline;
+      heroSub.textContent = res.subline;
+
+      renderMetrics(res);
+
+      // Copy & Share state
+      const canExport = canCompare;
+      copyBtn.disabled = !canExport;
+      shareBtn.disabled = !canExport;
+
+      if (canExport) {
+        import('../../lib/calc-unit-price').then(({ buildUnitPriceCopyText }) => {
+          if (lastResult === res) {
+            previewText.textContent = buildUnitPriceCopyText(res);
+          }
+        });
+      } else {
+        previewText.textContent = '請先完成有效輸入並確保單位同類，先可以複製或分享結果。';
+      }
+    }
+
+    // Add / remove 3rd product
+    addThirdBtn.addEventListener('click', () => {
+      hasThird = true;
+      slots.C.card.hidden = false;
+      addThirdBtn.hidden = true;
+      update();
+      slots.C.price.focus();
     });
 
+    removeCBtn.addEventListener('click', () => {
+      hasThird = false;
+      slots.C.card.hidden = true;
+      addThirdBtn.hidden = false;
+      update();
+    });
+
+    // Advanced toggle
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      syncAdvancedVisibility();
+      update();
+    });
+
+    // Copy & Share
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || copyBtn.disabled) return;
+      const { buildUnitPriceCopyText } = await import('../../lib/calc-unit-price');
+      const text = buildUnitPriceCopyText(lastResult);
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製格價結果');
+      } catch {
+        showToast('複製失敗，請手動選取預覽文字');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || shareBtn.disabled) return;
+      const { buildUnitPriceShareText } = await import('../../lib/calc-unit-price');
+      const text = buildUnitPriceShareText(lastResult);
+      if (!text) return;
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      if (outcome === 'failed') showToast('未能開啟分享，請手動複製預覽文字');
+    });
+
+    // Wire all inputs
+    (['A', 'B', 'C'] as SlotId[]).forEach((id) => {
+      const s = slots[id];
+      [
+        s.name,
+        s.price,
+        s.qty,
+        s.unit,
+        s.promo,
+        s.multiCount,
+        s.packMult,
+        s.usable,
+        s.servings,
+      ].forEach((el) => {
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      });
+    });
+
+    syncAdvancedVisibility();
     update();
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .up-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
+  .up-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .up-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .up-card-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+
   .product-title {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .up-name-input {
+    max-width: 150px;
+    min-height: 40px !important;
+    padding: 6px 10px !important;
+    font-size: 16px !important;
+  }
+
+  .up-remove-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
   }
 
   .product-card.is-winner {
     border-color: var(--ok-border);
+  }
+
+  .product-card.is-dim {
+    opacity: 0.72;
+  }
+
+  .up-card-adv {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .up-adv-note-box {
+    display: flex;
+    align-items: flex-end;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    padding-bottom: 8px;
+  }
+
+  .up-inline-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 8px 10px;
+    line-height: 1.45;
+  }
+
+  .up-field-err {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: #c62828;
+    font-weight: 600;
+  }
+
+  .up-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .up-subtle-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .up-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .up-notice {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--text);
+  }
+
+  .result-metrics.is-rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .up-rank-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .up-rank-row.is-best {
+    border-color: var(--ok-border);
+  }
+
+  .up-rank-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .up-rank-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .up-rank-unit {
+    font-weight: 700;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .up-rank-sub {
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .up-metric-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .up-metric-pack {
+    font-size: 0.88rem !important;
+    line-height: 1.35;
+  }
+
+  .up-share-card {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .up-preview-details summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+
+  .up-preview-pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+  }
+
+  .up-share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .up-share-actions button {
+    min-height: 46px;
+    font-size: 0.95rem;
+  }
+
+  .up-toast {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--ok-text, var(--text));
+    font-weight: 600;
+  }
+
+  .up-faq-card {
+    margin-top: 14px;
+  }
+
+  .up-faq-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .up-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .up-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .up-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .up-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 </style>
