@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v17';
+const CACHE_NAME = '852kit-v18';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -33,6 +33,7 @@ const CORE_ASSETS = [
   '/tools/message-template-generator/',
   '/tools/decision-wheel/',
   '/tools/lunar-calendar/',
+  '/tools/mark-six-random/',
   '/tools/tau-ha-la/',
   '/tools/breathing-guide/',
   '/tools/bubble-wrap/',

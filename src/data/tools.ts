@@ -430,6 +430,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'mark-six-random',
+    title: '六合彩隨機號碼',
+    shortDesc: '單式、複式、膽拖及紅藍綠顏色配搭，一撳生成隨機號碼',
+    category: 'utils',
+    tags: ['快捷工具'],
+    keywords: ['六合彩', '隨機號碼', 'mark six', '單式', '複式', '膽拖', '紅波', '藍波', '綠波', '隨機'],
+    url: '/tools/mark-six-random/',
+    icon: '🎱',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'tau-ha-la',
     title: '唞吓啦(舒壓角落)',
     shortDesc: '舒壓角落：按當刻感覺揀呼吸引導、撳泡泡紙或電子木魚',

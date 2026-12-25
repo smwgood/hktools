@@ -1,0 +1,1395 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="mark-six-random"
+  pageTitle="六合彩隨機號碼｜單式、複式、膽拖及紅藍綠顏色配搭 | 852kit"
+  pageDescription="純前端六合彩隨機號碼生成器，支援單式、複式、膽拖、紅藍綠顏色配搭、必選排除與複製分享，不儲存號碼、無外部API。"
+  relatedToolIds={['decision-wheel']}
+  disclaimer="只供娛樂。隨機篩選唔會提高任何一注嘅中獎機會；買多注會增加覆蓋組合，同時增加成本。未滿18歲唔可以投注。"
+>
+  <p class="ms-top-note">只供娛樂，使用瀏覽器安全隨機數生成；唔會儲存或上載任何號碼。未滿18歲唔可以投注。</p>
+
+  <!-- Mode Switcher -->
+  <section class="card ms-card">
+    <div class="segmented" role="tablist" aria-label="生成模式">
+      <button type="button" class="seg-btn active" data-mode="single" role="tab" aria-selected="true">單式隨機</button>
+      <button type="button" class="seg-btn" data-mode="multiple" role="tab" aria-selected="false">複式</button>
+      <button type="button" class="seg-btn" data-mode="banker" role="tab" aria-selected="false">膽拖</button>
+    </div>
+
+    <!-- Single Controls -->
+    <div id="ctrlSingle" class="ms-section">
+      <div class="ms-label-row">
+        <span class="ms-label">生成注數(1-20)</span>
+        <div class="ms-stepper">
+          <button type="button" class="ms-step-btn" id="singleMinus" aria-label="減少注數">-</button>
+          <span id="singleCountVal" class="ms-step-val">1</span>
+          <button type="button" class="ms-step-btn" id="singlePlus" aria-label="增加注數">+</button>
+        </div>
+      </div>
+      <div class="chip-row">
+        <button type="button" class="chip active" data-scount="1">1注</button>
+        <button type="button" class="chip" data-scount="2">2注</button>
+        <button type="button" class="chip" data-scount="5">5注</button>
+        <button type="button" class="chip" data-scount="10">10注</button>
+        <button type="button" class="chip" data-scount="20">20注</button>
+      </div>
+      <label class="ms-check">
+        <input type="checkbox" id="spreadCheck" />
+        <span>盡量唔重複號碼(分散抽號，唔會無限重試)</span>
+      </label>
+    </div>
+
+    <!-- Multiple Controls -->
+    <div id="ctrlMultiple" class="ms-section" hidden>
+      <div class="ms-label-row">
+        <span class="ms-label">號碼池大小(7-12)</span>
+        <div class="ms-stepper">
+          <button type="button" class="ms-step-btn" id="multiMinus" aria-label="減少號碼數">-</button>
+          <span id="multiSizeVal" class="ms-step-val">7</span>
+          <button type="button" class="ms-step-btn" id="multiPlus" aria-label="增加號碼數">+</button>
+        </div>
+      </div>
+      <p class="ms-hint" id="multiBetHint">拆成 7 注(注數會隨號碼增加而急升)</p>
+    </div>
+
+    <!-- Banker Controls -->
+    <div id="ctrlBanker" class="ms-section" hidden>
+      <div class="ms-label-row">
+        <span class="ms-label">膽數(1-5)</span>
+        <div class="ms-stepper">
+          <button type="button" class="ms-step-btn" id="bankerMinus" aria-label="減少膽數">-</button>
+          <span id="bankerCountVal" class="ms-step-val">2</span>
+          <button type="button" class="ms-step-btn" id="bankerPlus" aria-label="增加膽數">+</button>
+        </div>
+      </div>
+      <div class="ms-label-row">
+        <span class="ms-label">腳數(最少<span id="minLegsVal">4</span>個)</span>
+        <div class="ms-stepper">
+          <button type="button" class="ms-step-btn" id="legMinus" aria-label="減少腳數">-</button>
+          <span id="legCountVal" class="ms-step-val">5</span>
+          <button type="button" class="ms-step-btn" id="legPlus" aria-label="增加腳數">+</button>
+        </div>
+      </div>
+      <p class="ms-hint" id="bankerBetHint">膽拖組合：C(5,4)=5注</p>
+    </div>
+
+    <!-- Color Settings -->
+    <div class="ms-section ms-divider">
+      <div class="ms-label-row">
+        <span class="ms-label" id="colorScopeLabel">顏色配搭(每注紅/藍/綠)</span>
+        <div class="ms-toggle-pair">
+          <button type="button" class="chip active" id="colorAnyBtn">全隨機</button>
+          <button type="button" class="chip" id="colorCustomBtn">自訂數量</button>
+        </div>
+      </div>
+      <div id="colorCustomBox" class="ms-color-box" hidden>
+        <div class="ms-color-steppers">
+          <div class="ms-cstep">
+            <span class="ms-cdot is-red" aria-hidden="true"></span>紅
+            <button type="button" class="ms-step-btn sm" data-cminus="red">-</button>
+            <strong id="cRedVal">2</strong>
+            <button type="button" class="ms-step-btn sm" data-cplus="red">+</button>
+          </div>
+          <div class="ms-cstep">
+            <span class="ms-cdot is-blue" aria-hidden="true"></span>藍
+            <button type="button" class="ms-step-btn sm" data-cminus="blue">-</button>
+            <strong id="cBlueVal">2</strong>
+            <button type="button" class="ms-step-btn sm" data-cplus="blue">+</button>
+          </div>
+          <div class="ms-cstep">
+            <span class="ms-cdot is-green" aria-hidden="true"></span>綠
+            <button type="button" class="ms-step-btn sm" data-cminus="green">-</button>
+            <strong id="cGreenVal">2</strong>
+            <button type="button" class="ms-step-btn sm" data-cplus="green">+</button>
+          </div>
+        </div>
+        <div class="chip-row" id="colorPresetsRow">
+          <button type="button" class="chip" data-cpreset="2,2,2">2紅2藍2綠</button>
+          <button type="button" class="chip" data-cpreset="3,2,1">3紅2藍1綠</button>
+          <button type="button" class="chip" data-cpreset="3,1,2">3紅1藍2綠</button>
+          <button type="button" class="chip" data-cpreset="1,2,3">1紅2藍3綠</button>
+        </div>
+        <p class="ms-hint" id="colorTotalStatus">目前總數：6 / 目標總數：6</p>
+      </div>
+    </div>
+
+    <!-- Pool Presets -->
+    <div class="ms-section ms-divider">
+      <span class="ms-label">號碼池</span>
+      <div class="chip-row">
+        <button type="button" class="chip active" data-pool="all">全部1–49</button>
+        <button type="button" class="chip" data-pool="birthday">生日1–31</button>
+        <button type="button" class="chip" data-pool="custom">自訂號碼池</button>
+      </div>
+      <p class="ms-hint" id="poolHint" hidden></p>
+    </div>
+
+    <!-- Generate button -->
+    <div class="ms-gen-row">
+      <button type="button" id="generateBtn" class="btn btn-primary btn-block">🎱 生成號碼</button>
+    </div>
+    <p id="msError" class="ms-error" hidden></p>
+  </section>
+
+  <!-- Result Panel -->
+  <section class="result-panel ms-result" id="msResultPanel" aria-live="polite">
+    <div id="msResultEmpty" class="ms-empty">撳上面「生成號碼」開始隨機抽號</div>
+    <div id="msResultList" class="ms-result-list" hidden></div>
+
+    <div id="msComboWrap" class="ms-combo-wrap" hidden>
+      <button type="button" id="msExpandBtn" class="btn btn-block">展開全部組合</button>
+      <div id="msComboList" class="ms-combo-list" hidden></div>
+    </div>
+
+    <div class="ms-btn-row">
+      <button type="button" id="msCopyBtn" class="btn btn-primary btn-block" disabled>📋 複製結果</button>
+      <button type="button" id="msShareBtn" class="btn btn-block" disabled>↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 1-49 Ball Picker -->
+  <details class="card ms-details" id="pickerDetails">
+    <summary>號碼選擇(必選/排除/膽/腳/自訂池)</summary>
+    <div class="ms-picker-body">
+      <div class="chip-row" id="pickerTargetRow"></div>
+      <p class="ms-hint" id="pickerStatus"></p>
+      <div class="ms-ball-grid" id="ballGrid" aria-label="1至49號碼選擇器"></div>
+      <button type="button" class="btn btn-block" id="clearPickerBtn" style="margin-top:8px;">清除選擇</button>
+    </div>
+  </details>
+
+  <!-- Advanced Filters (collapsed by default) -->
+  <details class="card ms-details">
+    <summary>進階篩選(個人喜好，唔會提高中獎機會)</summary>
+    <div class="ms-adv-body">
+      <p class="ms-hint" id="advScopeHint">單式：套用到每一注；複式/膽拖：只套用到生成嘅號碼池，拆注後每注未必符合相同條件。</p>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="advOdd">單數數量</label>
+          <select id="advOdd">
+            <option value="">全隨機</option>
+            <option value="0">0單6雙</option>
+            <option value="1">1單5雙</option>
+            <option value="2">2單4雙</option>
+            <option value="3">3單3雙</option>
+            <option value="4">4單2雙</option>
+            <option value="5">5單1雙</option>
+            <option value="6">6單0雙</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="advSmall">細號碼(1–24)數量</label>
+          <select id="advSmall">
+            <option value="">全隨機</option>
+            <option value="0">0細6大</option>
+            <option value="1">1細5大</option>
+            <option value="2">2細4大</option>
+            <option value="3">3細3大</option>
+            <option value="4">4細2大</option>
+            <option value="5">5細1大</option>
+            <option value="6">6細0大</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="advConsec">連號限制</label>
+          <select id="advConsec">
+            <option value="any">不限</option>
+            <option value="none">唔要連號</option>
+            <option value="maxOnePair">最多一組兩連</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="advTail">同一尾數上限</label>
+          <select id="advTail">
+            <option value="">不限</option>
+            <option value="1">最多1個</option>
+            <option value="2">最多2個</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="advSumMin">總和下限(選填)</label>
+          <input id="advSumMin" type="number" inputmode="numeric" min="21" max="279" placeholder="例：100" />
+        </div>
+        <div class="field">
+          <label for="advSumMax">總和上限(選填)</label>
+          <input id="advSumMax" type="number" inputmode="numeric" min="21" max="279" placeholder="例：200" />
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- FAQ -->
+  <section class="card ms-faq">
+    <h2>常見問題</h2>
+    <details>
+      <summary>隨機生成會唔會提高中獎機會？</summary>
+      <p>唔會。任何合法嘅6個號碼組合喺獨立開彩入面機會完全相同。無論係全隨機、顏色配搭定進階篩選，都只係個人喜好，唔會改變任何一注嘅中獎機會。</p>
+    </details>
+    <details>
+      <summary>複式點解注數增加得咁快？</summary>
+      <p>複式係由選出嘅號碼池入面拆出所有6個號碼組合：7個=7注、8個=28注、9個=84注、10個=210注、11個=462注、12個=924注。號碼愈多，組合數以倍數上升，成本亦同步增加。</p>
+    </details>
+    <details>
+      <summary>膽拖嘅膽同腳有咩分別？</summary>
+      <p>「膽」會出現喺每一注入面；「腳」則用來填補剩餘位置(6減膽數)。膽同腳唔可以重複，腳數最少要等於「6減膽數」先可以組成至少一注。</p>
+    </details>
+    <details>
+      <summary>紅藍綠顏色設定有咩用？</summary>
+      <p>六合彩1至49號按固定規律分為17個紅波、16個藍波及16個綠波。自訂顏色配搭只係方便揀選喜歡嘅視覺分佈，唔會影響開彩結果。</p>
+    </details>
+    <details>
+      <summary>號碼會唔會被儲存或上載？</summary>
+      <p>唔會。所有號碼只保留喺你瀏覽器當前分頁，唔會寫入localStorage、唔會放入URL，亦唔會上載去任何伺服器。</p>
+    </details>
+  </section>
+
+  <script>
+    import { shareOrCopy } from '../../lib/share';
+    import {
+      ALL_BALLS,
+      BIRTHDAY_BALLS,
+      buildBankerCopyText,
+      buildMarkSixShareText,
+      buildMultipleCopyText,
+      buildSingleCopyText,
+      calcBallStats,
+      combinationsCount,
+      drawMatchingSet,
+      expandBankerCombinations,
+      expandCombinations,
+      formatBall,
+      generateBankerDrag,
+      generateMultiplePool,
+      generateSingleTickets,
+      getBallColor,
+      getBallColorLabel,
+      sortNums,
+      validateColorTarget,
+      type AdvancedFilters,
+      type ColorTarget,
+      type MarkSixMode,
+      type PoolPreset,
+      type SingleTicket,
+    } from '../../lib/calc-mark-six';
+
+    let mode: MarkSixMode = 'single';
+    let singleCount = 1;
+    let multiSize = 7;
+    let bankerTargetCount = 2;
+    let legCount = 5;
+
+    let colorCustom = false;
+    let colorTarget: ColorTarget = { red: 2, blue: 2, green: 2 };
+    let poolPreset: PoolPreset = 'all';
+
+    let requiredNums = new Set<number>();
+    let excludedNums = new Set<number>();
+    let customPoolNums = new Set<number>(ALL_BALLS);
+    let selectedBankers = new Set<number>();
+    let fixedLegs = new Set<number>();
+    let lockedMultiNums = new Set<number>();
+    let lockedBankerNums = new Set<number>();
+    let lockedLegNums = new Set<number>();
+
+    type PickerTarget = 'required' | 'excluded' | 'customPool' | 'banker' | 'leg';
+    let pickerTarget: PickerTarget = 'required';
+
+    let singleTickets: SingleTicket[] = [];
+    let multiResult: { numbers: number[]; totalBets: number } | null = null;
+    let bankerResult: { bankers: number[]; legs: number[]; totalBets: number } | null = null;
+    let lastCopyText = '';
+    let lastShareText = '';
+    let combosExpanded = false;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const ctrlSingle = document.getElementById('ctrlSingle')!;
+    const ctrlMultiple = document.getElementById('ctrlMultiple')!;
+    const ctrlBanker = document.getElementById('ctrlBanker')!;
+
+    const singleCountVal = document.getElementById('singleCountVal')!;
+    const multiSizeVal = document.getElementById('multiSizeVal')!;
+    const multiBetHint = document.getElementById('multiBetHint')!;
+    const bankerCountVal = document.getElementById('bankerCountVal')!;
+    const minLegsVal = document.getElementById('minLegsVal')!;
+    const legCountVal = document.getElementById('legCountVal')!;
+    const bankerBetHint = document.getElementById('bankerBetHint')!;
+    const spreadCheck = document.getElementById('spreadCheck') as HTMLInputElement;
+
+    const colorScopeLabel = document.getElementById('colorScopeLabel')!;
+    const colorAnyBtn = document.getElementById('colorAnyBtn')!;
+    const colorCustomBtn = document.getElementById('colorCustomBtn')!;
+    const colorCustomBox = document.getElementById('colorCustomBox')!;
+    const cRedVal = document.getElementById('cRedVal')!;
+    const cBlueVal = document.getElementById('cBlueVal')!;
+    const cGreenVal = document.getElementById('cGreenVal')!;
+    const colorPresetsRow = document.getElementById('colorPresetsRow')!;
+    const colorTotalStatus = document.getElementById('colorTotalStatus')!;
+
+    const poolHint = document.getElementById('poolHint')!;
+    const generateBtn = document.getElementById('generateBtn') as HTMLButtonElement;
+    const errorEl = document.getElementById('msError')!;
+    const resultEmpty = document.getElementById('msResultEmpty')!;
+    const resultList = document.getElementById('msResultList')!;
+    const comboWrap = document.getElementById('msComboWrap')!;
+    const expandBtn = document.getElementById('msExpandBtn') as HTMLButtonElement;
+    const comboList = document.getElementById('msComboList')!;
+    const copyBtn = document.getElementById('msCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('msShareBtn') as HTMLButtonElement;
+
+    const pickerTargetRow = document.getElementById('pickerTargetRow')!;
+    const pickerStatus = document.getElementById('pickerStatus')!;
+    const ballGrid = document.getElementById('ballGrid')!;
+    const clearPickerBtn = document.getElementById('clearPickerBtn')!;
+    const advScopeHint = document.getElementById('advScopeHint')!;
+    const toast = document.getElementById('toast');
+
+    function showToast(msg: string) {
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function getTargetSize(): number {
+      if (mode === 'single') return 6;
+      if (mode === 'multiple') return multiSize;
+      const bCount = selectedBankers.size > 0 ? selectedBankers.size : bankerTargetCount;
+      return bCount + legCount;
+    }
+
+    function getBasePool(): number[] {
+      if (poolPreset === 'birthday') return [...BIRTHDAY_BALLS];
+      if (poolPreset === 'custom') return sortNums([...customPoolNums]);
+      return [...ALL_BALLS];
+    }
+
+    function getFilters(): AdvancedFilters {
+      const oddStr = (document.getElementById('advOdd') as HTMLSelectElement).value;
+      const smallStr = (document.getElementById('advSmall') as HTMLSelectElement).value;
+      const consec = (document.getElementById('advConsec') as HTMLSelectElement).value as AdvancedFilters['consecutive'];
+      const tailStr = (document.getElementById('advTail') as HTMLSelectElement).value;
+      const minStr = (document.getElementById('advSumMin') as HTMLInputElement).value;
+      const maxStr = (document.getElementById('advSumMax') as HTMLInputElement).value;
+      return {
+        oddCount: oddStr === '' ? null : parseInt(oddStr, 10),
+        smallCount: smallStr === '' ? null : parseInt(smallStr, 10),
+        consecutive: consec,
+        maxSameTail: tailStr === '' ? null : (parseInt(tailStr, 10) as 1 | 2),
+        sumMin: minStr === '' ? null : parseInt(minStr, 10),
+        sumMax: maxStr === '' ? null : parseInt(maxStr, 10),
+      };
+    }
+
+    function showError(msg: string | null) {
+      if (msg) {
+        errorEl.textContent = msg;
+        errorEl.hidden = false;
+      } else {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+    }
+
+    function updateColorUI() {
+      cRedVal.textContent = String(colorTarget.red);
+      cBlueVal.textContent = String(colorTarget.blue);
+      cGreenVal.textContent = String(colorTarget.green);
+      colorPresetsRow.hidden = mode !== 'single';
+      colorScopeLabel.textContent =
+        mode === 'single'
+          ? '顏色配搭(每注紅/藍/綠)'
+          : mode === 'multiple'
+            ? '顏色配搭(號碼池紅/藍/綠)'
+            : '顏色配搭(膽加腳總數紅/藍/綠)';
+
+      const targetSize = getTargetSize();
+      const sum = colorTarget.red + colorTarget.blue + colorTarget.green;
+      if (!colorCustom) {
+        colorTotalStatus.textContent = `全隨機`;
+        colorTotalStatus.classList.remove('is-bad');
+        return;
+      }
+      const fixed =
+        mode === 'banker'
+          ? sortNums([...selectedBankers, ...fixedLegs])
+          : sortNums([...requiredNums]);
+      const avail = getBasePool().filter((n) => !excludedNums.has(n) && !fixed.includes(n));
+      const err = validateColorTarget(colorTarget, targetSize, fixed, avail);
+      colorTotalStatus.textContent = err
+        ? `目前總數：${sum}/${targetSize}（${err}）`
+        : `目前總數：${sum}/${targetSize} ✓`;
+      colorTotalStatus.classList.toggle('is-bad', Boolean(err));
+    }
+
+    function updateModeUI() {
+      ctrlSingle.hidden = mode !== 'single';
+      ctrlMultiple.hidden = mode !== 'multiple';
+      ctrlBanker.hidden = mode !== 'banker';
+
+      singleCountVal.textContent = String(singleCount);
+      document.querySelectorAll<HTMLButtonElement>('[data-scount]').forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.scount || '0', 10) === singleCount);
+      });
+
+      multiSizeVal.textContent = String(multiSize);
+      const mBets = combinationsCount(multiSize, 6);
+      multiBetHint.textContent = `拆成 ${mBets} 注(注數會隨號碼增加而急升)`;
+
+      const minLegs = 6 - bankerTargetCount;
+      if (legCount < minLegs) legCount = minLegs;
+      bankerCountVal.textContent = String(bankerTargetCount);
+      minLegsVal.textContent = String(minLegs);
+      legCountVal.textContent = String(legCount);
+      const bBets = combinationsCount(legCount, minLegs);
+      bankerBetHint.textContent = `膽拖組合：C(${legCount},${minLegs})=${bBets}注`;
+
+      advScopeHint.textContent =
+        mode === 'single'
+          ? '單式：以下篩選會套用到每一注。'
+          : '複式/膽拖：篩選只套用到生成嘅號碼池，拆注後每注未必符合相同條件。';
+
+      if (poolPreset === 'birthday') {
+        poolHint.textContent = '生日號碼只用1–31，會排除32–49，唔會更易中。';
+        poolHint.hidden = false;
+      } else if (poolPreset === 'custom') {
+        poolHint.textContent = `已揀自訂號碼池：${customPoolNums.size}個號碼`;
+        poolHint.hidden = false;
+      } else {
+        poolHint.hidden = true;
+      }
+
+      renderPickerTargets();
+      renderBallGrid();
+      updateColorUI();
+    }
+
+    function renderPickerTargets() {
+      const opts: Array<{ id: PickerTarget; label: string }> =
+        mode === 'banker'
+          ? [
+              { id: 'banker', label: `膽(${selectedBankers.size})` },
+              { id: 'leg', label: `必選腳(${fixedLegs.size})` },
+              { id: 'excluded', label: `排除(${excludedNums.size})` },
+              { id: 'customPool', label: `自訂池(${customPoolNums.size})` },
+            ]
+          : [
+              { id: 'required', label: `必選(${requiredNums.size})` },
+              { id: 'excluded', label: `排除(${excludedNums.size})` },
+              { id: 'customPool', label: `自訂池(${customPoolNums.size})` },
+            ];
+
+      if (!opts.some((o) => o.id === pickerTarget)) {
+        pickerTarget = opts[0].id;
+      }
+
+      pickerTargetRow.innerHTML = '';
+      opts.forEach((o) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip${pickerTarget === o.id ? ' active' : ''}`;
+        btn.textContent = o.label;
+        btn.addEventListener('click', () => {
+          pickerTarget = o.id;
+          renderPickerTargets();
+          renderBallGrid();
+        });
+        pickerTargetRow.appendChild(btn);
+      });
+
+      const poolCount = getBasePool().filter((n) => !excludedNums.has(n)).length;
+      pickerStatus.textContent = `目前可用號碼：${poolCount}個`;
+    }
+
+    function renderBallGrid() {
+      ballGrid.innerHTML = '';
+      for (let n = 1; n <= 49; n += 1) {
+        const c = getBallColor(n);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let selected = false;
+        let badge = '';
+        if (pickerTarget === 'required') {
+          selected = requiredNums.has(n);
+          badge = selected ? '✓' : '';
+        } else if (pickerTarget === 'excluded') {
+          selected = excludedNums.has(n);
+          badge = selected ? '×' : '';
+        } else if (pickerTarget === 'customPool') {
+          selected = customPoolNums.has(n);
+          badge = selected ? '✓' : '';
+        } else if (pickerTarget === 'banker') {
+          selected = selectedBankers.has(n);
+          badge = selected ? '膽' : '';
+        } else if (pickerTarget === 'leg') {
+          selected = fixedLegs.has(n);
+          badge = selected ? '腳' : '';
+        }
+
+        btn.className = `ms-pick-ball is-${c}${selected ? ' is-selected' : ''}`;
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        btn.setAttribute('aria-label', `${n}號 ${getBallColorLabel(n)}波${selected ? ' 已選' : ''}`);
+        btn.textContent = badge ? `${formatBall(n)}${badge}` : formatBall(n);
+        btn.addEventListener('click', () => toggleBall(n));
+        ballGrid.appendChild(btn);
+      }
+    }
+
+    function toggleBall(n: number) {
+      if (pickerTarget === 'required') {
+        if (requiredNums.has(n)) requiredNums.delete(n);
+        else {
+          excludedNums.delete(n);
+          const cap = mode === 'single' ? 6 : multiSize;
+          if (requiredNums.size >= cap) {
+            showError(`必選數量唔可以超過${cap}個。`);
+            return;
+          }
+          requiredNums.add(n);
+        }
+      } else if (pickerTarget === 'excluded') {
+        if (excludedNums.has(n)) excludedNums.delete(n);
+        else {
+          requiredNums.delete(n);
+          selectedBankers.delete(n);
+          fixedLegs.delete(n);
+          excludedNums.add(n);
+        }
+      } else if (pickerTarget === 'customPool') {
+        poolPreset = 'custom';
+        document.querySelectorAll<HTMLButtonElement>('[data-pool]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.pool === 'custom');
+        });
+        if (customPoolNums.has(n)) customPoolNums.delete(n);
+        else customPoolNums.add(n);
+      } else if (pickerTarget === 'banker') {
+        if (selectedBankers.has(n)) selectedBankers.delete(n);
+        else {
+          if (selectedBankers.size >= 5) {
+            showError('膽數最多只可以揀5個。');
+            return;
+          }
+          fixedLegs.delete(n);
+          excludedNums.delete(n);
+          selectedBankers.add(n);
+          bankerTargetCount = Math.max(1, selectedBankers.size);
+        }
+      } else if (pickerTarget === 'leg') {
+        if (fixedLegs.has(n)) fixedLegs.delete(n);
+        else {
+          if (selectedBankers.has(n)) {
+            showError(`號碼 ${formatBall(n)} 唔可以同時係膽同腳。`);
+            return;
+          }
+          excludedNums.delete(n);
+          fixedLegs.add(n);
+        }
+      }
+      showError(null);
+      updateModeUI();
+    }
+
+    function createBallEl(n: number, opts?: { lockable?: boolean; locked?: boolean; onToggle?: () => void }): HTMLElement {
+      const c = getBallColor(n);
+      const el = opts?.lockable ? document.createElement('button') : document.createElement('span');
+      el.className = `ms-ball is-${c}${opts?.locked ? ' is-locked' : ''}`;
+      if (opts?.lockable && el instanceof HTMLButtonElement) {
+        el.type = 'button';
+        el.setAttribute('aria-pressed', opts.locked ? 'true' : 'false');
+        el.setAttribute('aria-label', `${n}號 ${getBallColorLabel(n)}波${opts.locked ? ' 已鎖定' : ' 輕觸鎖定'}`);
+        if (opts.onToggle) el.addEventListener('click', opts.onToggle);
+      } else {
+        el.setAttribute('aria-label', `${n}號 ${getBallColorLabel(n)}波`);
+      }
+      el.textContent = formatBall(n);
+      return el;
+    }
+
+    function updateShareState(copyText: string) {
+      lastCopyText = copyText;
+      lastShareText = copyText ? buildMarkSixShareText(copyText) : '';
+      copyBtn.disabled = !copyText;
+      shareBtn.disabled = !copyText;
+    }
+
+    function renderResults() {
+      resultList.innerHTML = '';
+      comboList.innerHTML = '';
+      comboList.hidden = true;
+      combosExpanded = false;
+      expandBtn.textContent = '展開全部組合';
+      const activeColor = colorCustom ? colorTarget : null;
+
+      if (mode === 'single') {
+        comboWrap.hidden = true;
+        if (singleTickets.length === 0) {
+          resultEmpty.hidden = false;
+          resultList.hidden = true;
+          updateShareState('');
+          return;
+        }
+        resultEmpty.hidden = true;
+        resultList.hidden = false;
+
+        singleTickets.forEach((t, idx) => {
+          const row = document.createElement('div');
+          row.className = `ms-ticket${t.locked ? ' is-locked' : ''}`;
+
+          const top = document.createElement('div');
+          top.className = 'ms-ticket-top';
+          const lbl = document.createElement('strong');
+          lbl.textContent = `第${idx + 1}注${t.locked ? '(已鎖定)' : ''}`;
+          const actions = document.createElement('div');
+          actions.className = 'ms-ticket-actions';
+
+          const lockBtn = document.createElement('button');
+          lockBtn.type = 'button';
+          lockBtn.className = 'ms-mini-btn';
+          lockBtn.textContent = t.locked ? '解鎖' : '鎖定';
+          lockBtn.addEventListener('click', () => {
+            t.locked = !t.locked;
+            renderResults();
+          });
+
+          const rerollBtn = document.createElement('button');
+          rerollBtn.type = 'button';
+          rerollBtn.className = 'ms-mini-btn';
+          rerollBtn.textContent = '重抽';
+          rerollBtn.disabled = t.locked;
+          rerollBtn.addEventListener('click', () => {
+            const draw = drawMatchingSet({
+              totalSize: 6,
+              fixedNums: [...requiredNums],
+              excludedNums: [...excludedNums],
+              basePool: getBasePool(),
+              colorTarget: colorCustom ? colorTarget : null,
+              filters: getFilters(),
+            });
+            if (!draw.ok || !draw.data) {
+              showError(draw.error || '重抽失敗');
+              return;
+            }
+            showError(null);
+            t.numbers = draw.data;
+            renderResults();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'ms-mini-btn';
+          delBtn.textContent = '刪';
+          delBtn.disabled = singleTickets.length <= 1;
+          delBtn.addEventListener('click', () => {
+            singleTickets = singleTickets.filter((x) => x.id !== t.id);
+            renderResults();
+          });
+
+          actions.append(lockBtn, rerollBtn, delBtn);
+          top.append(lbl, actions);
+
+          const balls = document.createElement('div');
+          balls.className = 'ms-balls-row';
+          t.numbers.forEach((n) => balls.appendChild(createBallEl(n)));
+
+          const st = calcBallStats(t.numbers);
+          const meta = document.createElement('div');
+          meta.className = 'ms-ticket-meta';
+          meta.textContent = `${st.red}紅${st.blue}藍${st.green}綠・${st.odd}單${st.even}雙・總和${st.sum}`;
+
+          row.append(top, balls, meta);
+          resultList.appendChild(row);
+        });
+
+        updateShareState(buildSingleCopyText(singleTickets, activeColor));
+      } else if (mode === 'multiple') {
+        if (!multiResult) {
+          resultEmpty.hidden = false;
+          resultList.hidden = true;
+          comboWrap.hidden = true;
+          updateShareState('');
+          return;
+        }
+        resultEmpty.hidden = true;
+        resultList.hidden = false;
+
+        const box = document.createElement('div');
+        box.className = 'ms-ticket';
+        const title = document.createElement('div');
+        title.className = 'ms-ticket-top';
+        title.innerHTML = `<strong>複式號碼池(${multiResult.numbers.length}個)</strong><span class="ms-bets">共${multiResult.totalBets}注</span>`;
+        const balls = document.createElement('div');
+        balls.className = 'ms-balls-row';
+        multiResult.numbers.forEach((n) => {
+          balls.appendChild(
+            createBallEl(n, {
+              lockable: true,
+              locked: lockedMultiNums.has(n),
+              onToggle: () => {
+                if (lockedMultiNums.has(n)) lockedMultiNums.delete(n);
+                else lockedMultiNums.add(n);
+                renderResults();
+              },
+            })
+          );
+        });
+        const hint = document.createElement('div');
+        hint.className = 'ms-ticket-meta';
+        hint.textContent = '輕觸號碼球可鎖定，再撳「生成號碼」重抽其餘號碼';
+        box.append(title, balls, hint);
+        resultList.appendChild(box);
+
+        comboWrap.hidden = multiResult.totalBets > 84;
+        updateShareState(buildMultipleCopyText(multiResult.numbers, multiResult.totalBets, activeColor));
+      } else {
+        if (!bankerResult) {
+          resultEmpty.hidden = false;
+          resultList.hidden = true;
+          comboWrap.hidden = true;
+          updateShareState('');
+          return;
+        }
+        resultEmpty.hidden = true;
+        resultList.hidden = false;
+
+        const box = document.createElement('div');
+        box.className = 'ms-ticket';
+        const bHead = document.createElement('div');
+        bHead.className = 'ms-ticket-top';
+        bHead.innerHTML = `<strong>膽(${bankerResult.bankers.length}個)</strong><span class="ms-bets">共${bankerResult.totalBets}注</span>`;
+        const bBalls = document.createElement('div');
+        bBalls.className = 'ms-balls-row';
+        bankerResult.bankers.forEach((n) => {
+          bBalls.appendChild(
+            createBallEl(n, {
+              lockable: true,
+              locked: lockedBankerNums.has(n),
+              onToggle: () => {
+                if (lockedBankerNums.has(n)) lockedBankerNums.delete(n);
+                else lockedBankerNums.add(n);
+                renderResults();
+              },
+            })
+          );
+        });
+
+        const lHead = document.createElement('div');
+        lHead.className = 'ms-ticket-meta';
+        lHead.style.marginTop = '8px';
+        lHead.style.fontWeight = '700';
+        lHead.textContent = `腳(${bankerResult.legs.length}個)`;
+        const lBalls = document.createElement('div');
+        lBalls.className = 'ms-balls-row';
+        bankerResult.legs.forEach((n) => {
+          lBalls.appendChild(
+            createBallEl(n, {
+              lockable: true,
+              locked: lockedLegNums.has(n),
+              onToggle: () => {
+                if (lockedLegNums.has(n)) lockedLegNums.delete(n);
+                else lockedLegNums.add(n);
+                renderResults();
+              },
+            })
+          );
+        });
+
+        const hint = document.createElement('div');
+        hint.className = 'ms-ticket-meta';
+        hint.textContent = '輕觸號碼球可鎖定，再撳「生成號碼」重抽未鎖定部分';
+        box.append(bHead, bBalls, lHead, lBalls, hint);
+        resultList.appendChild(box);
+
+        comboWrap.hidden = bankerResult.totalBets > 84;
+        updateShareState(
+          buildBankerCopyText(bankerResult.bankers, bankerResult.legs, bankerResult.totalBets, activeColor)
+        );
+      }
+    }
+
+    function runGenerate() {
+      const targetColor = colorCustom ? colorTarget : null;
+      const filters = getFilters();
+      const basePool = getBasePool();
+
+      if (mode === 'single') {
+        const res = generateSingleTickets({
+          count: singleCount,
+          existing: singleTickets,
+          requiredNums: [...requiredNums],
+          excludedNums: [...excludedNums],
+          basePool,
+          colorTarget: targetColor,
+          filters,
+          spreadNumbers: spreadCheck.checked,
+        });
+        if (!res.ok || !res.data) {
+          showError(res.error || '生成失敗');
+          return;
+        }
+        showError(null);
+        singleTickets = res.data;
+        renderResults();
+      } else if (mode === 'multiple') {
+        const res = generateMultiplePool({
+          poolSize: multiSize,
+          requiredNums: [...requiredNums],
+          lockedNums: [...lockedMultiNums],
+          excludedNums: [...excludedNums],
+          basePool,
+          colorTarget: targetColor,
+          filters,
+        });
+        if (!res.ok || !res.data) {
+          showError(res.error || '生成失敗');
+          return;
+        }
+        showError(null);
+        multiResult = res.data;
+        renderResults();
+      } else {
+        // Auto-pick remaining bankers if user selected fewer than bankerTargetCount
+        const lockedB = [...selectedBankers].filter((n) => lockedBankerNums.has(n));
+        let bankersToUse = [...selectedBankers];
+        if (bankersToUse.length === 0) {
+          const bDraw = drawMatchingSet({
+            totalSize: bankerTargetCount,
+            fixedNums: lockedB,
+            excludedNums: [...excludedNums, ...fixedLegs],
+            basePool,
+          });
+          if (!bDraw.ok || !bDraw.data) {
+            showError(bDraw.error || '膽數生成失敗');
+            return;
+          }
+          bankersToUse = bDraw.data;
+        }
+        const res = generateBankerDrag({
+          bankers: bankersToUse,
+          legCount,
+          fixedLegs: sortNums([...fixedLegs, ...lockedLegNums]).filter((n) => !bankersToUse.includes(n)),
+          excludedNums: [...excludedNums],
+          basePool,
+          colorTarget: targetColor,
+          filters,
+        });
+        if (!res.ok || !res.data) {
+          showError(res.error || '生成失敗');
+          return;
+        }
+        showError(null);
+        bankerResult = res.data;
+        renderResults();
+      }
+    }
+
+    // Event bindings
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode as MarkSixMode;
+        modeBtns.forEach((b) => {
+          const active = b.dataset.mode === mode;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        showError(null);
+        updateModeUI();
+        renderResults();
+      });
+    });
+
+    document.getElementById('singleMinus')!.addEventListener('click', () => {
+      singleCount = Math.max(1, singleCount - 1);
+      updateModeUI();
+    });
+    document.getElementById('singlePlus')!.addEventListener('click', () => {
+      singleCount = Math.min(20, singleCount + 1);
+      updateModeUI();
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-scount]').forEach((b) => {
+      b.addEventListener('click', () => {
+        singleCount = parseInt(b.dataset.scount || '1', 10);
+        updateModeUI();
+      });
+    });
+
+    document.getElementById('multiMinus')!.addEventListener('click', () => {
+      multiSize = Math.max(7, multiSize - 1);
+      updateModeUI();
+    });
+    document.getElementById('multiPlus')!.addEventListener('click', () => {
+      multiSize = Math.min(12, multiSize + 1);
+      updateModeUI();
+    });
+
+    document.getElementById('bankerMinus')!.addEventListener('click', () => {
+      bankerTargetCount = Math.max(1, bankerTargetCount - 1);
+      updateModeUI();
+    });
+    document.getElementById('bankerPlus')!.addEventListener('click', () => {
+      bankerTargetCount = Math.min(5, bankerTargetCount + 1);
+      updateModeUI();
+    });
+    document.getElementById('legMinus')!.addEventListener('click', () => {
+      const minLegs = 6 - (selectedBankers.size > 0 ? selectedBankers.size : bankerTargetCount);
+      legCount = Math.max(minLegs, legCount - 1);
+      updateModeUI();
+    });
+    document.getElementById('legPlus')!.addEventListener('click', () => {
+      const bCount = selectedBankers.size > 0 ? selectedBankers.size : bankerTargetCount;
+      legCount = Math.min(49 - bCount, legCount + 1);
+      updateModeUI();
+    });
+
+    colorAnyBtn.addEventListener('click', () => {
+      colorCustom = false;
+      colorAnyBtn.classList.add('active');
+      colorCustomBtn.classList.remove('active');
+      colorCustomBox.hidden = true;
+      updateColorUI();
+    });
+    colorCustomBtn.addEventListener('click', () => {
+      colorCustom = true;
+      colorCustomBtn.classList.add('active');
+      colorAnyBtn.classList.remove('active');
+      colorCustomBox.hidden = false;
+      updateColorUI();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cminus]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.cminus as keyof ColorTarget;
+        colorTarget[k] = Math.max(0, colorTarget[k] - 1);
+        updateColorUI();
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-cplus]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.cplus as keyof ColorTarget;
+        colorTarget[k] = Math.min(49, colorTarget[k] + 1);
+        updateColorUI();
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-cpreset]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [r, bl, g] = (b.dataset.cpreset || '2,2,2').split(',').map((x) => parseInt(x, 10));
+        colorTarget = { red: r, blue: bl, green: g };
+        updateColorUI();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-pool]').forEach((b) => {
+      b.addEventListener('click', () => {
+        poolPreset = b.dataset.pool as PoolPreset;
+        document.querySelectorAll<HTMLButtonElement>('[data-pool]').forEach((x) => {
+          x.classList.toggle('active', x.dataset.pool === poolPreset);
+        });
+        updateModeUI();
+      });
+    });
+
+    clearPickerBtn.addEventListener('click', () => {
+      requiredNums.clear();
+      excludedNums.clear();
+      selectedBankers.clear();
+      fixedLegs.clear();
+      lockedMultiNums.clear();
+      lockedBankerNums.clear();
+      lockedLegNums.clear();
+      customPoolNums = new Set(ALL_BALLS);
+      poolPreset = 'all';
+      document.querySelectorAll<HTMLButtonElement>('[data-pool]').forEach((x) => {
+        x.classList.toggle('active', x.dataset.pool === 'all');
+      });
+      showError(null);
+      updateModeUI();
+    });
+
+    expandBtn.addEventListener('click', () => {
+      combosExpanded = !combosExpanded;
+      if (!combosExpanded) {
+        comboList.hidden = true;
+        expandBtn.textContent = '展開全部組合';
+        return;
+      }
+      const combos =
+        mode === 'multiple' && multiResult
+          ? expandCombinations(multiResult.numbers, 6, 84)
+          : mode === 'banker' && bankerResult
+            ? expandBankerCombinations(bankerResult.bankers, bankerResult.legs, 84)
+            : [];
+      comboList.innerHTML = combos
+        .map((c, idx) => `<div>${idx + 1}. ${c.map(formatBall).join(' ')}</div>`)
+        .join('');
+      comboList.hidden = false;
+      expandBtn.textContent = `收起組合(${combos.length}注)`;
+    });
+
+    generateBtn.addEventListener('click', runGenerate);
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    updateModeUI();
+    runGenerate();
+  </script>
+</ToolLayout>
+
+<style>
+  .ms-top-note {
+    margin: 0 0 10px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .ms-card,
+  .ms-result,
+  .ms-details,
+  .ms-faq {
+    margin-bottom: 12px;
+  }
+
+  .ms-section {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ms-divider {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .ms-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ms-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .ms-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ms-step-btn {
+    appearance: none;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .ms-step-btn.sm {
+    min-width: 34px;
+    min-height: 34px;
+    font-size: 1rem;
+  }
+
+  .ms-step-val {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ms-toggle-pair {
+    display: flex;
+    gap: 6px;
+  }
+
+  .ms-color-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+  }
+
+  .ms-color-steppers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ms-cstep {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .ms-cdot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .ms-cdot.is-red { background: #dc2626; }
+  .ms-cdot.is-blue { background: #2563eb; }
+  .ms-cdot.is-green { background: #16a34a; }
+
+  .ms-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .ms-check input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ms-hint {
+    margin: 0;
+    font-size: 0.83rem;
+    color: var(--text-muted);
+  }
+  .ms-hint.is-bad {
+    color: #b91c1c;
+    font-weight: 700;
+  }
+
+  .ms-gen-row {
+    margin-top: 14px;
+  }
+
+  .ms-error {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .ms-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 12px 0;
+    font-size: 0.92rem;
+  }
+
+  .ms-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ms-ticket {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .ms-ticket.is-locked {
+    border-color: var(--accent);
+  }
+
+  .ms-ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+  }
+
+  .ms-bets {
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+
+  .ms-ticket-actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  .ms-mini-btn {
+    appearance: none;
+    min-height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ms-mini-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .ms-balls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ms-ball {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 0.98rem;
+    color: #fff;
+    border: 2px solid transparent;
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+  }
+  button.ms-ball { cursor: pointer; }
+  .ms-ball.is-red { background: #dc2626; }
+  .ms-ball.is-blue { background: #2563eb; }
+  .ms-ball.is-green { background: #15803d; }
+  .ms-ball.is-locked {
+    border-color: #111827;
+    box-shadow: 0 0 0 2px #facc15;
+  }
+
+  .ms-ticket-meta {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .ms-combo-wrap {
+    margin-top: 10px;
+  }
+
+  .ms-combo-list {
+    margin-top: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    line-height: 1.6;
+  }
+
+  .ms-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .ms-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ms-picker-body,
+  .ms-adv-body {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ms-ball-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .ms-pick-ball {
+    appearance: none;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.78rem;
+    cursor: pointer;
+    opacity: 0.72;
+  }
+  .ms-pick-ball.is-red { background: #dc2626; }
+  .ms-pick-ball.is-blue { background: #2563eb; }
+  .ms-pick-ball.is-green { background: #15803d; }
+  .ms-pick-ball.is-selected {
+    opacity: 1;
+    border-color: #111827;
+    box-shadow: 0 0 0 2px #facc15;
+  }
+
+  .ms-faq h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .ms-faq details {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    background: var(--surface-muted);
+    margin-top: 6px;
+  }
+
+  .ms-faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+
+  .ms-faq p {
+    margin: 6px 0 2px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
