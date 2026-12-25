@@ -1,0 +1,176 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="bubble-wrap"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+>
+  <!-- Summary pinned ABOVE bubble grid -->
+  <section class="result-panel bw-top" aria-live="polite">
+    <div class="bw-stats">
+      <div>
+        <span class="result-hero-label">已撳爆氣泡</span>
+        <div class="result-hero-value" id="bwCount">0/30</div>
+      </div>
+      <button id="bwResetBtn" type="button" class="btn btn-primary">一鍵重設</button>
+    </div>
+    <p class="result-hero-sub" id="bwSub">輕撳氣泡感受凹陷回饋，無閃爍</p>
+  </section>
+
+  <section class="card form-stack">
+    <label class="bw-sound-row">
+      <input id="bwSound" type="checkbox" />
+      <span>開啟輕微音效(預設靜音)</span>
+    </label>
+    <div id="bwGrid" class="bw-grid" role="group" aria-label="泡泡紙氣泡網格"></div>
+  </section>
+
+  <script>
+    import { createBubbleSheet, popBubbleAt } from '../../lib/calc-bubble-wrap';
+
+    const TOTAL = 30;
+    const countEl = document.getElementById('bwCount')!;
+    const subEl = document.getElementById('bwSub')!;
+    const resetBtn = document.getElementById('bwResetBtn') as HTMLButtonElement;
+    const soundEl = document.getElementById('bwSound') as HTMLInputElement;
+    const gridEl = document.getElementById('bwGrid')!;
+
+    let state = createBubbleSheet(TOTAL);
+    let audioCtx: AudioContext | null = null;
+
+    function playPop() {
+      if (!soundEl.checked) return;
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.055);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.065);
+      } catch {}
+    }
+
+    function buzzOptional() {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(12);
+        }
+      } catch {}
+    }
+
+    function updateSummary() {
+      countEl.textContent = `${state.poppedCount}/${state.total}`;
+      subEl.textContent = state.allPopped ? '整版已撳完，可以撳「一鍵重設」再來' : '輕撳氣泡感受凹陷回饋，無閃爍';
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      for (let i = 0; i < state.total; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `bw-bubble${state.popped[i] ? ' is-popped' : ''}`;
+        btn.setAttribute('aria-label', `氣泡${i + 1}${state.popped[i] ? '(已撳)' : ''}`);
+        btn.setAttribute('aria-pressed', state.popped[i] ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          const res = popBubbleAt(state, i);
+          if (!res.changed) return;
+          state = res.next;
+          btn.classList.add('is-popped');
+          btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-label', `氣泡${i + 1}(已撳)`);
+          playPop();
+          buzzOptional();
+          updateSummary();
+        });
+        gridEl.appendChild(btn);
+      }
+      updateSummary();
+    }
+
+    resetBtn.addEventListener('click', () => {
+      state = createBubbleSheet(TOTAL);
+      renderGrid();
+    });
+
+    renderGrid();
+  </script>
+
+  <style is:global>
+    .bw-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bw-sound-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .bw-sound-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    .bw-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      padding: 6px 0;
+      touch-action: manipulation;
+    }
+    .bw-bubble {
+      aspect-ratio: 1 / 1;
+      min-height: 50px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+      background: radial-gradient(
+        circle at 35% 32%,
+        #ffffff 0%,
+        color-mix(in srgb, var(--accent) 14%, var(--surface)) 58%,
+        color-mix(in srgb, var(--accent) 28%, var(--surface)) 100%
+      );
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12), inset 0 2px 3px rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+    [data-theme='dark'] .bw-bubble {
+      background: radial-gradient(
+        circle at 35% 32%,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(200, 16, 46, 0.18) 60%,
+        rgba(0, 0, 0, 0.35) 100%
+      );
+    }
+    .bw-bubble:active:not(.is-popped) {
+      transform: scale(0.92);
+    }
+    .bw-bubble.is-popped {
+      transform: scale(0.93);
+      border-style: dashed;
+      border-color: var(--border);
+      background: var(--bg);
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.2);
+      opacity: 0.58;
+      cursor: default;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bw-bubble {
+        transition: none;
+      }
+    }
+  </style>
+</ToolLayout>

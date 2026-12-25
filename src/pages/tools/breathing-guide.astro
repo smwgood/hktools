@@ -1,0 +1,265 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { BREATHING_MODES } from '../../lib/calc-breathing';
+---
+
+<ToolLayout
+  toolId="breathing-guide"
+  extraNote="如感到頭暈或不適請即停止"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+>
+  <!-- Breathing visual pinned ABOVE controls -->
+  <section class="result-panel br-panel" aria-live="polite">
+    <div class="br-stage">
+      <div class="br-ring" id="brRing">
+        <div class="br-core">
+          <span class="br-phase" id="brPhase">準備</span>
+          <strong class="br-count" id="brCount">4</strong>
+        </div>
+      </div>
+    </div>
+    <p class="br-cycle" id="brCycle">吸氣4秒、停頓7秒、呼氣8秒・第1輪</p>
+    <p class="br-safety">如感到頭暈或不適請即停止</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="br-modes" role="tablist" aria-label="呼吸模式">
+      {BREATHING_MODES.map((m, idx) => (
+        <button
+          type="button"
+          class={`br-mode-btn${idx === 0 ? ' active' : ''}`}
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-mode={m.id}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="br-controls">
+      <button id="brToggleBtn" type="button" class="btn btn-primary btn-block">開始</button>
+      <button id="brResetBtn" type="button" class="btn btn-block">重設</button>
+    </div>
+
+    <label class="br-mute-row">
+      <input id="brSound" type="checkbox" />
+      <span>開啟輕微換氣提示音(預設靜音)</span>
+    </label>
+  </section>
+
+  <script>
+    import { getBreathingMode, getPhaseAtSecond, type BreathingMode } from '../../lib/calc-breathing';
+
+    const ringEl = document.getElementById('brRing')!;
+    const phaseEl = document.getElementById('brPhase')!;
+    const countEl = document.getElementById('brCount')!;
+    const cycleEl = document.getElementById('brCycle')!;
+    const toggleBtn = document.getElementById('brToggleBtn') as HTMLButtonElement;
+    const resetBtn = document.getElementById('brResetBtn') as HTMLButtonElement;
+    const soundEl = document.getElementById('brSound') as HTMLInputElement;
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('.br-mode-btn');
+
+    let mode: BreathingMode = getBreathingMode('4-7-8');
+    let elapsed = 0;
+    let timer: number | null = null;
+    let lastPhaseIndex = -1;
+    let audioCtx: AudioContext | null = null;
+
+    function playSoftCue() {
+      if (!soundEl.checked) return;
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 396;
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.05, audioCtx.currentTime + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.36);
+      } catch {}
+    }
+
+    function applyState(running: boolean) {
+      const info = getPhaseAtSecond(mode, elapsed);
+      phaseEl.textContent = running ? info.phase.label : '準備';
+      countEl.textContent = String(info.remainingInPhase);
+      cycleEl.textContent = `${mode.shortDesc}・第${info.cycleCount}輪`;
+
+      if (running) {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        ringEl.style.transitionDuration = reduced ? '0ms' : `${info.phase.seconds}s`;
+        ringEl.style.setProperty('--br-scale', String(info.phase.targetScale));
+        ringEl.dataset.phase = info.phase.key;
+        if (info.phaseIndex !== lastPhaseIndex) {
+          playSoftCue();
+          lastPhaseIndex = info.phaseIndex;
+        }
+      } else {
+        ringEl.style.transitionDuration = '0.4s';
+        ringEl.style.setProperty('--br-scale', '1');
+        ringEl.dataset.phase = 'idle';
+        lastPhaseIndex = -1;
+      }
+    }
+
+    function stop() {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      toggleBtn.textContent = '開始';
+      applyState(false);
+    }
+
+    function start() {
+      if (timer !== null) return;
+      toggleBtn.textContent = '暫停';
+      applyState(true);
+      timer = window.setInterval(() => {
+        elapsed += 1;
+        applyState(true);
+      }, 1000);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      if (timer !== null) stop();
+      else start();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      elapsed = 0;
+      stop();
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.dataset.mode ?? '4-7-8';
+        mode = getBreathingMode(nextId);
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        elapsed = 0;
+        stop();
+      });
+    });
+
+    applyState(false);
+  </script>
+
+  <style>
+    .br-panel {
+      text-align: center;
+    }
+    .br-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 220px;
+      margin: 4px 0 8px;
+    }
+    .br-ring {
+      --br-scale: 1;
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+      border: 4px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scale(var(--br-scale));
+      transition: transform 0.4s ease-in-out, background-color 0.4s ease;
+    }
+    .br-ring[data-phase='inhale'] {
+      background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+    }
+    .br-ring[data-phase='exhale'] {
+      background: color-mix(in srgb, #0f766e 18%, var(--surface));
+      border-color: color-mix(in srgb, #0f766e 55%, var(--border));
+    }
+    .br-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+    }
+    .br-phase {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .br-count {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .br-cycle {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .br-safety {
+      margin: 6px 0 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .br-modes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .br-mode-btn {
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .br-mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .br-controls {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 8px;
+    }
+    .br-mute-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .br-mute-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .br-ring {
+        transition: none !important;
+        transform: scale(1) !important;
+      }
+    }
+  </style>
+</ToolLayout>

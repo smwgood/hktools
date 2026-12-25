@@ -1,4 +1,4 @@
-export type CategoryId = 'food' | 'travel' | 'sports' | 'shopping' | 'home' | 'utils';
+export type CategoryId = 'food' | 'travel' | 'sports' | 'shopping' | 'home' | 'utils' | 'relax';
 
 export interface CategoryMeta {
   id: CategoryId;
@@ -26,6 +26,7 @@ export const CATEGORIES: CategoryMeta[] = [
   { id: 'shopping', label: '購物格價', icon: '🛒' },
   { id: 'home', label: '住屋家電', icon: '🏠' },
   { id: 'utils', label: '日常工具', icon: '🧰' },
+  { id: 'relax', label: '唞吓啦', icon: '🌿' },
 ];
 
 export const CATEGORY_MAP: Record<CategoryId, CategoryMeta> = {
@@ -35,6 +36,7 @@ export const CATEGORY_MAP: Record<CategoryId, CategoryMeta> = {
   shopping: CATEGORIES[3],
   home: CATEGORIES[4],
   utils: CATEGORIES[5],
+  relax: CATEGORIES[6],
 };
 
 /** 精選橫向快捷標籤(控制在8-12粒高價值場景標籤內) */
@@ -49,6 +51,7 @@ export const FEATURED_TAGS: string[] = [
   '打波',
   '搬屋裝修',
   '快捷工具',
+  '唞吓啦',
 ];
 
 /** 10款常用招牌置頂順序 */
@@ -375,6 +378,42 @@ export const TOOLS: ToolItem[] = [
     keywords: ['英呎', '吋', '分數', '公分', 'cm', '裝修', '木工', '度尺'],
     url: '/tools/feet-inch-calc/',
     icon: '📏',
+    featured: false,
+    ready: true,
+  },
+  {
+    id: 'breathing-guide',
+    title: '呼吸引導圓圈',
+    shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音並支援減少動態',
+    category: 'relax',
+    tags: ['唞吓啦'],
+    keywords: ['呼吸', '唞吓啦', '放鬆', '4-7-8', '方塊呼吸', 'box breathing', '深呼吸'],
+    url: '/tools/breathing-guide/',
+    icon: '🫧',
+    featured: false,
+    ready: true,
+  },
+  {
+    id: 'bubble-wrap',
+    title: '撳泡泡紙',
+    shortDesc: '手機單手易撳氣泡網格，清晰凹陷回饋及一鍵重設(預設靜音)',
+    category: 'relax',
+    tags: ['唞吓啦'],
+    keywords: ['泡泡紙', '唞吓啦', '減壓', '舒壓', 'bubble wrap', '氣泡'],
+    url: '/tools/bubble-wrap/',
+    icon: '🔘',
+    featured: false,
+    ready: true,
+  },
+  {
+    id: 'tap-counter',
+    title: '電子木魚/自訂計次器',
+    shortDesc: '撳一下即加1，本地儲存並支援港式預設與複製純文字摘要',
+    category: 'relax',
+    tags: ['唞吓啦'],
+    keywords: ['木魚', '電子木魚', '計次器', '唞吓啦', '放工倒數', '深呼吸', '鬧人'],
+    url: '/tools/tap-counter/',
+    icon: '🪵',
     featured: false,
     ready: true,
   },

@@ -1,0 +1,225 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TAP_PRESETS } from '../../lib/calc-tap-counter';
+---
+
+<ToolLayout
+  toolId="tap-counter"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+>
+  <!-- Count pinned ABOVE inputs -->
+  <section class="result-panel tc-panel" aria-live="polite">
+    <div class="result-hero-label" id="tcTitleDisplay">今日忍住唔鬧人</div>
+    <div class="tc-count-val" id="tcCount">0</div>
+    <button id="tcTapBtn" type="button" class="tc-big-btn">撳一下+1</button>
+    <div class="tc-mini-actions">
+      <button id="tcMinusBtn" type="button" class="btn">-1</button>
+      <button id="tcCopyBtn" type="button" class="btn">複製摘要</button>
+      <button id="tcResetBtn" type="button" class="btn">重設</button>
+    </div>
+    <p class="result-hero-sub" style="margin-top: 8px;">計數只儲存於你瀏覽器LocalStorage，不會上傳伺服器</p>
+  </section>
+
+  <section class="card form-stack">
+    <div class="field">
+      <label for="tcTitleInput">自訂標題</label>
+      <input id="tcTitleInput" type="text" value="今日忍住唔鬧人" placeholder="例如：今日忍住唔鬧人" />
+    </div>
+    <div class="tc-presets" aria-label="港式日常預設">
+      {TAP_PRESETS.map((p) => (
+        <button type="button" class="tc-preset-btn" data-preset={p}>{p}</button>
+      ))}
+    </div>
+    <label class="tc-sound-row">
+      <input id="tcSound" type="checkbox" />
+      <span>開啟木魚輕微音效(預設靜音)</span>
+    </label>
+  </section>
+
+  <script>
+    import { buildTapSummaryText, decrementCount, incrementCount } from '../../lib/calc-tap-counter';
+
+    const STORE_KEY = 'hktools:tap-counter';
+    const titleDisplay = document.getElementById('tcTitleDisplay')!;
+    const countEl = document.getElementById('tcCount')!;
+    const tapBtn = document.getElementById('tcTapBtn') as HTMLButtonElement;
+    const minusBtn = document.getElementById('tcMinusBtn') as HTMLButtonElement;
+    const copyBtn = document.getElementById('tcCopyBtn') as HTMLButtonElement;
+    const resetBtn = document.getElementById('tcResetBtn') as HTMLButtonElement;
+    const titleInput = document.getElementById('tcTitleInput') as HTMLInputElement;
+    const soundEl = document.getElementById('tcSound') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    let title = '今日忍住唔鬧人';
+    let count = 0;
+    let audioCtx: AudioContext | null = null;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.title === 'string' && data.title.trim()) title = data.title;
+        if (typeof data.count === 'number' && Number.isFinite(data.count) && data.count >= 0) {
+          count = Math.floor(data.count);
+        }
+      } catch {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({ title, count }));
+      } catch {}
+    }
+
+    function playWoodblock() {
+      if (!soundEl.checked) return;
+      try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(640, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(420, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.12);
+      } catch {}
+    }
+
+    function render() {
+      titleDisplay.textContent = title.trim() || '自訂計次';
+      titleInput.value = title;
+      countEl.textContent = String(count);
+    }
+
+    load();
+    render();
+
+    tapBtn.addEventListener('click', () => {
+      count = incrementCount(count);
+      save();
+      render();
+      playWoodblock();
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(10);
+        }
+      } catch {}
+    });
+
+    minusBtn.addEventListener('click', () => {
+      count = decrementCount(count);
+      save();
+      render();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      count = 0;
+      save();
+      render();
+      showToast('已重設計數');
+    });
+
+    titleInput.addEventListener('input', () => {
+      title = titleInput.value;
+      titleDisplay.textContent = title.trim() || '自訂計次';
+      save();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.tc-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        title = btn.dataset.preset ?? '今日忍住唔鬧人';
+        save();
+        render();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = buildTapSummaryText(title, count);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製摘要');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+  </script>
+
+  <style>
+    .tc-panel {
+      text-align: center;
+    }
+    .tc-count-val {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      margin: 6px 0 12px;
+    }
+    .tc-big-btn {
+      width: 100%;
+      min-height: 88px;
+      border-radius: 16px;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease;
+    }
+    .tc-big-btn:active {
+      transform: scale(0.97);
+    }
+    .tc-mini-actions {
+      display: grid;
+      grid-template-columns: 72px 1fr 84px;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .tc-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tc-preset-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tc-sound-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tc-sound-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+  </style>
+</ToolLayout>
