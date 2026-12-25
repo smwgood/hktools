@@ -183,7 +183,7 @@ export const TOOLS: ToolItem[] = [
     shortDesc: '支援/6000及/5000公式，預設只供參考，可自訂數值',
     category: 'shopping',
     tags: ['網購', '慳錢格價'],
-    keywords: ['集運', '體積重', '拋重', '材積', '快遞', '寄件', '6000', '5000', '淘寶', '運費'],
+    keywords: ['集運', '體積重', '拋重', '材積', '快遞', '寄件', '6000', '5000', '網購', '運費'],
     url: '/tools/volumetric-weight/',
     icon: '📦',
     featured: true,
