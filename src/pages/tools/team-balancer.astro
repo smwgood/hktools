@@ -2,101 +2,515 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="team-balancer" disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="tbSummaryLabel">分隊結果（共 8 人 · 2 隊）</div>
-    <div id="tbTeamsGrid" class="teams-grid"></div>
-    <div class="tb-actions">
-      <button id="tbShuffleBtn" type="button" class="btn btn-primary btn-block">
-        🎲 隨機洗牌分隊
-      </button>
-      <button id="tbCopyBtn" type="button" class="btn btn-block">
-        📋 複製分隊名單
-      </button>
-      <button id="tbShareBtn" type="button" class="btn btn-block">
-        ↗ 分享結果
-      </button>
-    </div>
-  </section>
-
-  <section class="card form-stack">
-    <div class="field">
-      <label>隊數</label>
-      <div class="segmented" role="radiogroup" aria-label="選擇隊數">
-        <button type="button" class="seg-btn active" data-teams="2" aria-pressed="true">2 隊</button>
-        <button type="button" class="seg-btn" data-teams="3" aria-pressed="false">3 隊</button>
-        <button type="button" class="seg-btn" data-teams="4" aria-pressed="false">4 隊</button>
+<ToolLayout
+  toolId="team-balancer"
+  pageTitle="波友隨機分隊器｜支援實力評級、GK位置平衡與WhatsApp名單清理 | 852kit"
+  pageDescription="貼上WhatsApp名單一撳隨機分2-4隊，支援1-5評級、GK/位置平衡、遲到後備請假清理、鎖定交換同乾淨複製分享。"
+  relatedToolIds={['scoreboard', 'court-split', 'split-bill']}
+  disclaimer="名單只喺瀏覽器本地處理，唔會上載；如撳「保存常用名單」，只會儲存於你裝置localStorage，可隨時清除。按你填嘅評級盡量平衡，唔保證每隊實力完全一樣。"
+>
+  <!-- Roster Input Card -->
+  <section class="card form-stack tb-card">
+    <div class="tb-head-row">
+      <label for="playersInput" class="tb-label">球員名單 <span id="sampleBadge" class="tb-badge">範例</span></label>
+      <div class="tb-mini-row">
+        <button type="button" class="tb-mini-btn" id="tbSaveRosterBtn">保存常用</button>
+        <button type="button" class="tb-mini-btn" id="tbLoadRosterBtn">載入常用</button>
+        <button type="button" class="tb-mini-btn" id="tbClearSavedBtn" hidden>清除已存</button>
       </div>
     </div>
 
-    <div class="field">
-      <label for="playersInput">波友名單（換行或逗號分隔）</label>
-      <textarea
-        id="playersInput"
-        rows="6"
-        placeholder="每行一位或用逗號分隔，例如：&#10;阿明&#10;阿強&#10;小美"
-      >阿明
-阿強
-小美
-大文
-阿樂
-阿欣
-Jason
-Kelvin</textarea>
-      <p class="field-hint">自動忽略空白行，確保各隊人數最多相差 1 人。</p>
+    <textarea
+      id="playersInput"
+      rows="7"
+      placeholder="貼上WhatsApp名單，支援換行/逗號/頓號/分號/斜線分隔，例如：&#10;1. 阿明*5 GK&#10;2) 阿強*4 前鋒 ✅&#10;- 小美*3 中場(遲到)&#10;後備：阿華&#10;請假：阿欣"
+    >1. 阿明*5 GK
+2) 阿強*4 前鋒 ✅
+- 小美*3 中場
+4. 大文*2 後衛(遲到)
+阿樂*4 GK
+阿欣*3
+Jason*2
+Kelvin*4
+後備：阿華
+請假：Peter</textarea>
+
+    <p class="tb-hint" id="tbParseSummary">識別到8人、後備1人、請假1人、疑似重複0人、忽略0行</p>
+    <p class="tb-hint" id="tbRatingNote">按你填嘅評級盡量平衡(未填評級時只平衡人數)。</p>
+
+    <div id="tbParseWarnings" class="tb-warnings" hidden></div>
+    <div id="tbDupRow" class="tb-dup-row" hidden>
+      <span id="tbDupText"></span>
+      <button type="button" class="tb-mini-btn" id="tbDedupeBtn">一鍵去重</button>
     </div>
+
+    <div class="tb-team-row">
+      <span class="tb-label">隊數</span>
+      <div class="chip-row">
+        <button type="button" class="chip active" data-teams="2" aria-pressed="true">2隊</button>
+        <button type="button" class="chip" data-teams="3" aria-pressed="false">3隊</button>
+        <button type="button" class="chip" data-teams="4" aria-pressed="false">4隊</button>
+      </div>
+    </div>
+
+    <details class="tb-sub-details">
+      <summary>自訂隊名/標題(選填)</summary>
+      <div class="form-stack" style="margin-top:8px;">
+        <div class="field">
+          <label for="tbTitleInput">複製標題</label>
+          <input id="tbTitleInput" type="text" maxlength="30" placeholder="今晚分隊" />
+        </div>
+        <div id="tbTeamNamesGrid" class="tb-names-grid"></div>
+      </div>
+    </details>
+
+    <button id="tbShuffleBtn" type="button" class="btn btn-primary btn-block">🎲 開始分隊</button>
+    <p id="tbError" class="tb-error" hidden></p>
+  </section>
+
+  <!-- Result Panel -->
+  <section class="result-panel tb-card" id="tbResultPanel" aria-live="polite">
+    <div id="tbStaleBanner" class="tb-stale" hidden>名單已變，尚未重分(撳「重新分隊」套用新名單)</div>
+    <div id="tbGkWarn" class="tb-stale" hidden></div>
+    <div id="tbSwapHint" class="tb-swap-hint" hidden>已揀選球員準備交換：再撳另一隊嘅球員即可交換，或撳「取消交換」</div>
+
+    <div id="tbEmptyState" class="tb-empty">請先輸入名單並撳「開始分隊」</div>
+    <div id="tbTeamsGrid" class="tb-teams-grid" hidden></div>
+
+    <div id="tbSideLists" class="tb-side-lists" hidden></div>
+
+    <div class="tb-tweak-row">
+      <button type="button" class="tb-mini-btn" id="tbUndoBtn" disabled>↶ 復原上一步</button>
+      <button type="button" class="tb-mini-btn" id="tbCancelSwapBtn" hidden>取消交換</button>
+    </div>
+
+    <details class="tb-preview-box" open>
+      <summary>WhatsApp 訊息預覽</summary>
+      <pre id="tbPreviewText" class="tb-preview-pre"></pre>
+    </details>
+
+    <div class="tb-btn-row">
+      <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block" disabled>📋 複製分隊名單</button>
+      <button id="tbShareBtn" type="button" class="btn btn-block" disabled>↗ 分享結果</button>
+    </div>
+
+    <details id="tbHistoryBox" class="tb-sub-details" style="margin-top:10px;" hidden>
+      <summary>最近分隊紀錄(僅存於本分頁)</summary>
+      <div id="tbHistoryList" class="tb-history-list"></div>
+    </details>
+  </section>
+
+  <!-- FAQ -->
+  <section class="card tb-faq">
+    <h2>常見問題</h2>
+    <details>
+      <summary>未填評級會點分？</summary>
+      <p>如果名單入面冇任何評級(*1至*5)，會維持純隨機分隊，只平衡各隊人數(最多相差1人)。</p>
+    </details>
+    <details>
+      <summary>評級同GK點標記？</summary>
+      <p>喺姓名後面加「*1」至「*5」代表評級，位置可填「GK/龍門」、「前鋒」、「中場」、「後衛」，例如「阿明*5 GK」或「小美*3 中場」。有足夠GK時，系統會盡量分配每隊最少1名GK。</p>
+    </details>
+    <details>
+      <summary>後備、遲到、請假點處理？</summary>
+      <p>「後備：」後面嘅人會獨立列喺後備區，你可以手動補入指定隊；「(遲到)」會保留為狀態標籤並顯示喺結果；「請假：/缺席：/唔嚟：」唔會被分入任何一隊。</p>
+    </details>
+    <details>
+      <summary>名單會唔會被儲存或上載？</summary>
+      <p>唔會上載，亦唔會放入URL。只有你明確撳「保存常用」，先會儲存在你目前瀏覽器嘅localStorage，隨時可以撳「清除已存」刪除。</p>
+    </details>
+    <details>
+      <summary>分隊係咪保證兩隊完全一樣勁？</summary>
+      <p>唔保證。系統只會按你填嘅評級同GK標記盡量平衡，同時保持同分隨機性，並確保每隊人數最多相差1人。</p>
+    </details>
   </section>
 
   <script>
-    import { buildResultShareText, shareOrCopy } from '../../lib/share';
-    import { parsePlayerList, balanceTeams, buildTeamSummary } from '../../lib/calc-team-balancer';
+    import { shareOrCopy } from '../../lib/share';
+    import {
+      addPlayerToTeamInResult,
+      balanceTeamsV2,
+      buildTeamCopyTextV2,
+      buildTeamShareTextV2,
+      dedupeActiveRoster,
+      parseRoster,
+      swapPlayersInResult,
+      type ParsedPlayer,
+      type RosterParseResult,
+      type TeamBalanceV2Result,
+    } from '../../lib/calc-team-balancer-v2';
 
-    const summaryLabel = document.getElementById('tbSummaryLabel')!;
-    const teamsGrid = document.getElementById('tbTeamsGrid')!;
-    const shuffleBtn = document.getElementById('tbShuffleBtn') as HTMLButtonElement;
-    const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
-    const shareBtn = document.getElementById('tbShareBtn') as HTMLButtonElement;
-    const playersInput = document.getElementById('playersInput') as HTMLTextAreaElement;
-    const teamBtns = document.querySelectorAll<HTMLButtonElement>('[data-teams]');
-    const toast = document.getElementById('toast')!;
+    const SAVED_KEY = 'hktools:team-balancer-v2-roster';
 
     let teamCount = 2;
-    let lastSummary = '';
+    let customTeamNames: string[] = ['', '', '', ''];
+    let parsed: RosterParseResult = parseRoster('');
+    let currentResult: TeamBalanceV2Result | null = null;
+    let undoStack: TeamBalanceV2Result[] = [];
+    let historyItems: Array<{ time: string; summary: string }> = [];
+    let lockedTeamById: Record<string, number> = {};
+    let swapSourceId: string | null = null;
+    let isSample = true;
+    let lastCopyText = '';
+    let lastShareText = '';
+
+    const playersInput = document.getElementById('playersInput') as HTMLTextAreaElement;
+    const sampleBadge = document.getElementById('sampleBadge')!;
+    const parseSummary = document.getElementById('tbParseSummary')!;
+    const ratingNote = document.getElementById('tbRatingNote')!;
+    const parseWarnings = document.getElementById('tbParseWarnings')!;
+    const dupRow = document.getElementById('tbDupRow')!;
+    const dupText = document.getElementById('tbDupText')!;
+    const dedupeBtn = document.getElementById('tbDedupeBtn')!;
+    const teamBtns = document.querySelectorAll<HTMLButtonElement>('[data-teams]');
+    const titleInput = document.getElementById('tbTitleInput') as HTMLInputElement;
+    const teamNamesGrid = document.getElementById('tbTeamNamesGrid')!;
+    const shuffleBtn = document.getElementById('tbShuffleBtn') as HTMLButtonElement;
+    const errorEl = document.getElementById('tbError')!;
+
+    const staleBanner = document.getElementById('tbStaleBanner')!;
+    const gkWarn = document.getElementById('tbGkWarn')!;
+    const swapHint = document.getElementById('tbSwapHint')!;
+    const cancelSwapBtn = document.getElementById('tbCancelSwapBtn')!;
+    const emptyState = document.getElementById('tbEmptyState')!;
+    const teamsGrid = document.getElementById('tbTeamsGrid')!;
+    const sideLists = document.getElementById('tbSideLists')!;
+    const undoBtn = document.getElementById('tbUndoBtn') as HTMLButtonElement;
+    const previewText = document.getElementById('tbPreviewText')!;
+    const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('tbShareBtn') as HTMLButtonElement;
+    const historyBox = document.getElementById('tbHistoryBox')!;
+    const historyList = document.getElementById('tbHistoryList')!;
+
+    const saveRosterBtn = document.getElementById('tbSaveRosterBtn')!;
+    const loadRosterBtn = document.getElementById('tbLoadRosterBtn')!;
+    const clearSavedBtn = document.getElementById('tbClearSavedBtn')!;
+    const toast = document.getElementById('toast');
 
     function showToast(msg: string) {
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2000);
     }
 
-    function runShuffle() {
-      const players = parsePlayerList(playersInput.value);
-      const res = balanceTeams(players, teamCount);
+    function syncSavedButton() {
+      try {
+        clearSavedBtn.hidden = !localStorage.getItem(SAVED_KEY);
+      } catch {
+        clearSavedBtn.hidden = true;
+      }
+    }
 
-      summaryLabel.textContent = `分隊結果（共 ${res.totalPlayers} 人 · ${res.teamCount} 隊）`;
+    function renderTeamNameInputs() {
+      teamNamesGrid.innerHTML = '';
+      const defaults = ['A隊', 'B隊', 'C隊', 'D隊'];
+      for (let i = 0; i < teamCount; i += 1) {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 16;
+        inp.placeholder = defaults[i];
+        inp.value = customTeamNames[i] || '';
+        inp.addEventListener('input', () => {
+          customTeamNames[i] = inp.value;
+          if (currentResult) {
+            currentResult.teams[i].name = inp.value.trim() || defaults[i];
+            renderResult();
+          }
+        });
+        teamNamesGrid.appendChild(inp);
+      }
+    }
+
+    function updateParsedState(markStale: boolean) {
+      parsed = parseRoster(playersInput.value);
+      const { activeCount, subCount, absentCount, duplicateCount, ignoredCount } = parsed.summary;
+      parseSummary.textContent = `識別到${activeCount}人、後備${subCount}人、請假${absentCount}人、疑似重複${duplicateCount}人、忽略${ignoredCount}行`;
+
+      const hasRatings = parsed.active.some((p) => p.rating !== null);
+      ratingNote.textContent = hasRatings
+        ? '已識別到評級，將按你填嘅評級及GK盡量平衡(人數最多差1人)。'
+        : '未填評級時只平衡人數(純隨機分配)。';
+
+      const warns: string[] = [];
+      parsed.errors.forEach((e) => warns.push(e.message));
+      parsed.suspectedNonNames.forEach((s) => warns.push(`第${s.lineNumber}行疑似非姓名已略過：${s.rawLine}`));
+      if (warns.length > 0) {
+        parseWarnings.textContent = warns.join('\n');
+        parseWarnings.hidden = false;
+      } else {
+        parseWarnings.hidden = true;
+      }
+
+      if (parsed.duplicates.length > 0) {
+        dupText.textContent = `疑似重複姓名：${parsed.duplicates.join('、')}`;
+        dupRow.hidden = false;
+      } else {
+        dupRow.hidden = true;
+      }
+
+      const tooFew = parsed.active.length === 0 || parsed.active.length < teamCount;
+      shuffleBtn.disabled = parsed.active.length === 0 || parsed.errors.length > 0;
+      if (parsed.active.length === 0) {
+        errorEl.textContent = '請先輸入球員名單。';
+        errorEl.hidden = false;
+      } else if (tooFew) {
+        errorEl.textContent = `只有${parsed.active.length}人，唔夠分成${teamCount}隊。請減少隊數或加人。`;
+        errorEl.hidden = false;
+      } else if (parsed.errors.length > 0) {
+        errorEl.textContent = '名單有格式錯誤，請先修正上面提示。';
+        errorEl.hidden = false;
+      } else {
+        errorEl.hidden = true;
+      }
+
+      if (markStale && currentResult) {
+        staleBanner.hidden = false;
+      }
+      if (parsed.active.length === 0 && !currentResult) {
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+      }
+    }
+
+    function pushUndo() {
+      if (!currentResult) return;
+      const cloned: TeamBalanceV2Result = {
+        ...currentResult,
+        teams: currentResult.teams.map((t) => ({
+          ...t,
+          members: [...t.members],
+          stats: { ...t.stats, positionCounts: { ...t.stats.positionCounts }, lateNames: [...t.stats.lateNames] },
+        })),
+      };
+      undoStack.push(cloned);
+      if (undoStack.length > 10) undoStack.shift();
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function renderResult() {
       teamsGrid.innerHTML = '';
+      sideLists.innerHTML = '';
 
-      res.teams.forEach((team) => {
-        const box = document.createElement('div');
-        box.className = 'team-box';
+      if (!currentResult || !currentResult.ok) {
+        emptyState.hidden = false;
+        teamsGrid.hidden = true;
+        sideLists.hidden = true;
+        gkWarn.hidden = true;
+        previewText.textContent = '';
+        lastCopyText = '';
+        lastShareText = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        return;
+      }
 
-        const title = document.createElement('div');
-        title.className = 'team-box-title';
-        title.textContent = `${team.name}（${team.members.length} 人）`;
+      emptyState.hidden = true;
+      teamsGrid.hidden = false;
 
-        const list = document.createElement('p');
-        list.className = 'team-box-members';
-        list.textContent = team.members.length > 0 ? team.members.join('、') : '未有隊員';
+      if (currentResult.warning) {
+        gkWarn.textContent = currentResult.warning;
+        gkWarn.hidden = false;
+      } else {
+        gkWarn.hidden = true;
+      }
 
-        box.appendChild(title);
-        box.appendChild(list);
-        teamsGrid.appendChild(box);
+      swapHint.hidden = !swapSourceId;
+      cancelSwapBtn.hidden = !swapSourceId;
+
+      currentResult.teams.forEach((team) => {
+        const card = document.createElement('div');
+        card.className = 'tb-team-card';
+
+        const head = document.createElement('div');
+        head.className = 'tb-team-head';
+        const nm = document.createElement('strong');
+        nm.textContent = `${team.name}(${team.stats.count}人)`;
+        const meta = document.createElement('span');
+        meta.className = 'tb-team-meta';
+        const parts: string[] = [];
+        if (team.stats.ratedCount > 0) parts.push(`總評${team.stats.totalRating}(均${team.stats.avgRating})`);
+        if (team.stats.gkCount > 0) parts.push(`GK×${team.stats.gkCount}`);
+        meta.textContent = parts.join('・') || '純人數均分';
+        head.append(nm, meta);
+
+        const list = document.createElement('div');
+        list.className = 'tb-member-list';
+
+        team.members.forEach((m) => {
+          const isLocked = lockedTeamById[m.id] === team.index;
+          const isSwapSrc = swapSourceId === m.id;
+          const row = document.createElement('div');
+          row.className = `tb-member-row${isLocked ? ' is-locked' : ''}${isSwapSrc ? ' is-swap' : ''}`;
+
+          const info = document.createElement('span');
+          info.className = 'tb-m-name';
+          const tags: string[] = [];
+          if (m.rating !== null) tags.push(`★${m.rating}`);
+          if (m.position) tags.push(m.position);
+          if (m.late) tags.push('遲到');
+          info.textContent = tags.length > 0 ? `${m.name} (${tags.join('/')})` : m.name;
+
+          const acts = document.createElement('div');
+          acts.className = 'tb-m-acts';
+
+          const lockBtn = document.createElement('button');
+          lockBtn.type = 'button';
+          lockBtn.className = 'tb-tiny-btn';
+          lockBtn.textContent = isLocked ? '🔒' : '鎖';
+          lockBtn.title = isLocked ? '解鎖' : '鎖定於此隊';
+          lockBtn.addEventListener('click', () => {
+            if (isLocked) delete lockedTeamById[m.id];
+            else lockedTeamById[m.id] = team.index;
+            renderResult();
+          });
+
+          const swapBtn = document.createElement('button');
+          swapBtn.type = 'button';
+          swapBtn.className = 'tb-tiny-btn';
+          swapBtn.textContent = isSwapSrc ? '揀咗' : '換';
+          swapBtn.title = '與另一隊球員交換';
+          swapBtn.addEventListener('click', () => {
+            if (!swapSourceId) {
+              swapSourceId = m.id;
+              renderResult();
+            } else if (swapSourceId === m.id) {
+              swapSourceId = null;
+              renderResult();
+            } else {
+              pushUndo();
+              currentResult = swapPlayersInResult(currentResult!, swapSourceId, m.id);
+              swapSourceId = null;
+              renderResult();
+            }
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'tb-tiny-btn';
+          rmBtn.textContent = '×';
+          rmBtn.title = '移除';
+          rmBtn.addEventListener('click', () => {
+            pushUndo();
+            delete lockedTeamById[m.id];
+            const updatedTeams = currentResult!.teams.map((t) => {
+              if (t.index !== team.index) return t;
+              const mems = t.members.filter((x) => x.id !== m.id);
+              return { ...t, members: mems, stats: { ...t.stats, count: mems.length } };
+            });
+            currentResult = {
+              ...currentResult!,
+              totalPlayers: Math.max(0, currentResult!.totalPlayers - 1),
+              teams: updatedTeams,
+            };
+            renderResult();
+          });
+
+          acts.append(lockBtn, swapBtn, rmBtn);
+          row.append(info, acts);
+          list.appendChild(row);
+        });
+
+        card.append(head, list);
+        teamsGrid.appendChild(card);
       });
 
-      lastSummary = buildTeamSummary(res);
-      copyBtn.disabled = res.totalPlayers === 0;
+      // Subs & Absent
+      if (parsed.subs.length > 0 || parsed.absent.length > 0) {
+        sideLists.hidden = false;
+        if (parsed.subs.length > 0) {
+          const sBox = document.createElement('div');
+          sBox.className = 'tb-side-box';
+          sBox.innerHTML = '<strong>後備名單</strong>';
+          parsed.subs.forEach((sub: ParsedPlayer) => {
+            const sr = document.createElement('div');
+            sr.className = 'tb-sub-row';
+            const nm = document.createElement('span');
+            nm.textContent = sub.name;
+            const btns = document.createElement('div');
+            btns.className = 'tb-m-acts';
+            currentResult!.teams.forEach((t) => {
+              const ab = document.createElement('button');
+              ab.type = 'button';
+              ab.className = 'tb-tiny-btn';
+              ab.textContent = `入${t.name}`;
+              ab.addEventListener('click', () => {
+                pushUndo();
+                currentResult = addPlayerToTeamInResult(currentResult!, sub, t.index);
+                parsed.subs = parsed.subs.filter((x) => x.id !== sub.id);
+                renderResult();
+              });
+              btns.appendChild(ab);
+            });
+            sr.append(nm, btns);
+            sBox.appendChild(sr);
+          });
+          sideLists.appendChild(sBox);
+        }
+        if (parsed.absent.length > 0) {
+          const aBox = document.createElement('div');
+          aBox.className = 'tb-side-box';
+          aBox.textContent = `請假/未分隊：${parsed.absent.map((x) => x.name).join('、')}`;
+          sideLists.appendChild(aBox);
+        }
+      } else {
+        sideLists.hidden = true;
+      }
+
+      const copy = buildTeamCopyTextV2(currentResult, {
+        title: titleInput.value,
+        subs: parsed.subs,
+        absent: parsed.absent,
+      });
+      previewText.textContent = copy;
+      lastCopyText = copy;
+      lastShareText = buildTeamShareTextV2(copy);
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+      undoBtn.disabled = undoStack.length === 0;
     }
+
+    function runShuffle() {
+      updateParsedState(false);
+      if (parsed.errors.length > 0) return;
+      const res = balanceTeamsV2(parsed.active, teamCount, {
+        teamNames: customTeamNames,
+        lockedTeamById,
+      });
+      if (!res.ok) {
+        errorEl.textContent = res.error || '分隊失敗';
+        errorEl.hidden = false;
+        return;
+      }
+      errorEl.hidden = true;
+      staleBanner.hidden = true;
+      swapSourceId = null;
+      if (currentResult) pushUndo();
+      currentResult = res;
+      shuffleBtn.textContent = '🎲 重新分隊';
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      historyItems.unshift({
+        time: timeStr,
+        summary: res.teams.map((t) => `${t.name}(${t.stats.count})`).join(' / '),
+      });
+      if (historyItems.length > 5) historyItems.pop();
+      historyList.innerHTML = historyItems
+        .map((h) => `<div>${h.time} — ${h.summary}</div>`)
+        .join('');
+      historyBox.hidden = historyItems.length === 0;
+
+      renderResult();
+    }
+
+    playersInput.addEventListener('input', () => {
+      if (isSample) {
+        isSample = false;
+        sampleBadge.hidden = true;
+      }
+      updateParsedState(true);
+    });
 
     teamBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -106,87 +520,382 @@ Kelvin</textarea>
           b.classList.toggle('active', active);
           b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        runShuffle();
+        renderTeamNameInputs();
+        updateParsedState(true);
       });
     });
 
+    dedupeBtn.addEventListener('click', () => {
+      playersInput.value = dedupeActiveRoster(playersInput.value);
+      updateParsedState(true);
+      showToast('已移除重複姓名');
+    });
+
+    titleInput.addEventListener('input', () => {
+      if (currentResult) renderResult();
+    });
+
     shuffleBtn.addEventListener('click', runShuffle);
-    playersInput.addEventListener('input', runShuffle);
+
+    cancelSwapBtn.addEventListener('click', () => {
+      swapSourceId = null;
+      renderResult();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      const prev = undoStack.pop();
+      if (!prev) return;
+      currentResult = prev;
+      swapSourceId = null;
+      renderResult();
+    });
+
+    saveRosterBtn.addEventListener('click', () => {
+      try {
+        localStorage.setItem(SAVED_KEY, playersInput.value);
+        syncSavedButton();
+        showToast('已保存常用名單');
+      } catch {
+        showToast('保存失敗');
+      }
+    });
+
+    loadRosterBtn.addEventListener('click', () => {
+      try {
+        const saved = localStorage.getItem(SAVED_KEY);
+        if (!saved) {
+          showToast('暫未有保存嘅名單');
+          return;
+        }
+        playersInput.value = saved;
+        isSample = false;
+        sampleBadge.hidden = true;
+        updateParsedState(true);
+        showToast('已載入常用名單');
+      } catch {}
+    });
+
+    clearSavedBtn.addEventListener('click', () => {
+      if (!confirm('確定清除已保存嘅常用名單？')) return;
+      try {
+        localStorage.removeItem(SAVED_KEY);
+        syncSavedButton();
+        showToast('已清除保存資料');
+      } catch {}
+    });
 
     copyBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
+      if (!lastCopyText) return;
       try {
-        await navigator.clipboard.writeText(lastSummary);
+        await navigator.clipboard.writeText(lastCopyText);
         showToast('已複製分隊名單');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製分隊名單');
+        showToast('複製失敗，請手動選取');
       }
     });
 
     shareBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
-      const text = buildResultShareText({
-        icon: '🎲',
-        title: '隨機分隊結果',
-        resultText: lastSummary,
-        cta: '下次分隊用呢個：',
-        slug: 'team-balancer',
-        url: '/tools/team-balancer/',
-      });
-      const outcome = await shareOrCopy(text);
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
       if (outcome === 'copied') showToast('已複製分享文字');
       else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
-    runShuffle();
+    syncSavedButton();
+    renderTeamNameInputs();
+    updateParsedState(false);
   </script>
 </ToolLayout>
 
-<style>
-  .teams-grid {
+<style is:global>
+  .tb-card,
+  .tb-faq {
+    margin-bottom: 12px;
+  }
+
+  .tb-head-row,
+  .tb-team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tb-label {
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .tb-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    margin-left: 4px;
+  }
+
+  .tb-mini-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tb-mini-btn {
+    appearance: none;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tb-hint {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .tb-warnings,
+  .tb-stale,
+  .tb-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.84rem;
+    font-weight: 700;
+    white-space: pre-wrap;
+  }
+
+  .tb-stale {
+    margin-bottom: 8px;
+  }
+
+  .tb-dup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .tb-swap-hint {
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .tb-names-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 10px 0 12px;
+    gap: 6px;
   }
 
-  .team-box {
+  .tb-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 12px 0;
+    font-size: 0.9rem;
+  }
+
+  .tb-teams-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @media (min-width: 600px) {
+    .tb-teams-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .tb-team-card {
+    padding: 10px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px;
+  }
+
+  .tb-team-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tb-team-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .tb-member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tb-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.84rem;
+  }
+  .tb-member-row.is-locked {
+    border: 1px solid var(--accent);
+  }
+  .tb-member-row.is-swap {
+    background: var(--accent-soft);
+  }
+
+  .tb-m-name {
     min-width: 0;
-  }
-
-  .team-box-title {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--accent-text);
-    margin-bottom: 4px;
-  }
-
-  .team-box-members {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--text);
-    line-height: 1.45;
     word-break: break-word;
   }
 
-  .tb-actions {
+  .tb-m-acts {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    gap: 3px;
+    flex-shrink: 0;
   }
 
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+  .tb-tiny-btn {
+    appearance: none;
+    min-height: 28px;
+    min-width: 28px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tb-side-lists {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tb-side-box {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    font-size: 0.84rem;
+  }
+
+  .tb-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tb-tweak-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tb-preview-box,
+  .tb-sub-details {
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 8px 10px;
+    text-align: left;
+  }
+
+  .tb-preview-box summary,
+  .tb-sub-details summary {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .tb-preview-pre {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .tb-history-list {
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .tb-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .tb-faq h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .tb-faq details {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    background: var(--surface-muted);
+    margin-top: 6px;
+  }
+
+  .tb-faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+
+  .tb-faq p {
+    margin: 6px 0 2px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
   }
 </style>
