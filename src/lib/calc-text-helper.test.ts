@@ -26,11 +26,11 @@ describe('calcTextHelper', () => {
       lines: 0,
     });
 
-    const stats = getTextStats('香港工具站 hktools\n第二行');
+    const stats = getTextStats('香港工具箱 852kit\n第二行');
     expect(stats.chineseChars).toBe(8);
-    expect(stats.englishLetters).toBe(7);
+    expect(stats.englishLetters).toBe(3);
     expect(stats.englishWords).toBe(1);
     expect(stats.lines).toBe(2);
-    expect(stats.totalChars).toBe(17);
+    expect(stats.totalChars).toBe(16);
   });
 });
