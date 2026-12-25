@@ -6,7 +6,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   toolId="lunar-calendar"
   pageTitle="農曆西曆互換加生肖｜農曆轉西曆、西曆轉農曆與閏月查詢 | 852kit"
   pageDescription="支援西曆1900至2100年與農曆雙向互換，即時顯示干支、生肖、固定節日及下一個農曆同月同日西曆日期，支援閏月與大小月。"
-  relatedToolIds={['world-clock', 'home-maintenance']}
+  relatedToolIds={['world-clock']}
   disclaimer="曆法換算及節日資料僅供日常參考，並不構成通勝擇日或命理建議。"
 >
   <section class="card lc-mode-card">
@@ -267,6 +267,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       errorEl.textContent = msg;
       errorEl.hidden = false;
       resultBody.hidden = true;
+      if (mode === 'solar') {
+        solarPicker.value = '';
+        solarPicker.setAttribute('aria-invalid', 'true');
+      }
       lastValid = null;
       lastCopyText = '';
       lastShareText = '';
@@ -278,6 +282,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       panel.classList.remove('is-warn');
       errorEl.hidden = true;
       resultBody.hidden = false;
+      solarPicker.removeAttribute('aria-invalid');
 
       resLunar.textContent = data.lunarDisplay;
       resSolar.textContent = `西曆：${data.solarDisplay}`;
@@ -318,12 +323,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       const m = parseInt(solarMonth.value, 10);
       const d = parseInt(solarDay.value, 10);
       if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) {
-        renderError('請填寫完整西曆年/月/日。');
+        renderError('日期唔存在，請檢查年月日。');
         return;
       }
       const res = solarToLunar({ year: y, month: m, day: d }, getTodayInHongKong());
       if (!res.valid || !res.data) {
-        renderError(res.error || '西曆日期無效。');
+        renderError(res.error || '日期唔存在，請檢查年月日。');
         return;
       }
       solarPicker.value = res.data.solarIso;
@@ -487,6 +492,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     min-height: 44px;
     width: 100%;
     min-width: 0;
+  }
+
+  #solarPicker[aria-invalid='true'] {
+    border-color: var(--warn-border);
+    background: var(--warn-bg);
   }
 
   .lc-today-btn {

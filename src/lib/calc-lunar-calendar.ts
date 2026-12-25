@@ -297,7 +297,7 @@ function solarToLunarRaw(s: SolarDate): LunarDate | null {
 
 export function solarToLunar(s: SolarDate, todaySolar?: SolarDate): ConversionResult {
   if (!isValidSolarDate(s)) {
-    return { valid: false, error: '西曆日期唔存在，請檢查年/月/日。' };
+    return { valid: false, error: '日期唔存在，請檢查年月日。' };
   }
   const targetDays = toUtcDays(s);
   if (targetDays < MIN_UTC_DAYS || targetDays > MAX_UTC_DAYS) {

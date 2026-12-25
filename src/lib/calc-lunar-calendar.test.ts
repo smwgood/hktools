@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   buildLunarShareText,
   buildLunarSummary,
@@ -70,10 +72,38 @@ describe('calc-lunar-calendar', () => {
   });
 
   it('rejects invalid solar dates and out-of-range dates', () => {
-    expect(solarToLunar({ year: 2026, month: 2, day: 30 }).valid).toBe(false);
-    expect(solarToLunar({ year: 1900, month: 1, day: 30 }).valid).toBe(false);
-    expect(solarToLunar({ year: 2101, month: 1, day: 1 }).valid).toBe(false);
+    const bad = solarToLunar({ year: 2026, month: 2, day: 30 });
+    expect(bad.valid).toBe(false);
+    expect(bad.error).toBe('日期唔存在，請檢查年月日。');
+
+    const backValid = solarToLunar({ year: 2026, month: 2, day: 28 });
+    expect(backValid.valid).toBe(true);
+    expect(backValid.data?.solarIso).toBe('2026-02-28');
+
+    const tooEarly = solarToLunar({ year: 1900, month: 1, day: 30 });
+    expect(tooEarly.valid).toBe(false);
+    expect(tooEarly.error).toContain('1900-01-31');
+    expect(tooEarly.error).toContain('2100-12-31');
+
+    const tooLate = solarToLunar({ year: 2101, month: 1, day: 1 });
+    expect(tooLate.valid).toBe(false);
+    expect(tooLate.error).toContain('1900-01-31');
+    expect(tooLate.error).toContain('2100-12-31');
+
     expect(lunarToSolar(2100, 12, 2, false).valid).toBe(false);
+  });
+
+  it('keeps related tools focused, clears native picker on invalid date, and styles disabled buttons', () => {
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/lunar-calendar.astro'), 'utf8');
+    expect(page).toContain("relatedToolIds={['world-clock']}");
+    expect(page).not.toContain('home-maintenance');
+    expect(page).toContain("solarPicker.value = ''");
+    expect(page).toContain("solarPicker.setAttribute('aria-invalid', 'true')");
+
+    const layout = readFileSync(resolve(process.cwd(), 'src/layouts/ToolLayout.astro'), 'utf8');
+    expect(layout).toContain('.btn:disabled');
+    expect(layout).toContain('cursor: not-allowed');
+    expect(layout).toContain('grayscale(100%)');
   });
 
   it('formats Hong Kong lunar day names accurately', () => {

@@ -323,3 +323,31 @@ const toolShareText = buildToolShareText(tool);
     margin-top: 24px;
   }
 </style>
+
+<style is:global>
+  .btn:disabled,
+  .btn[disabled] {
+    opacity: 0.45;
+    background: var(--surface-muted);
+    border-color: var(--border);
+    color: var(--text-muted);
+    filter: grayscale(100%);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary:disabled,
+  .btn-primary[disabled] {
+    background: var(--surface-muted);
+    border-color: var(--border);
+    color: var(--text-muted);
+  }
+
+  .btn:disabled:hover,
+  .btn-primary:disabled:hover,
+  .btn:disabled:active,
+  .btn-primary:disabled:active {
+    background: var(--surface-muted);
+    transform: none;
+  }
+</style>
