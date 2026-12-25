@@ -64,6 +64,18 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     ))}
   </div>
 
+  <!-- Favorites section (LocalStorage) -->
+  <section id="favSection" class="quick-section" hidden>
+    <h2 class="section-title">我的收藏 ⭐</h2>
+    <div id="favGrid" class="sig-grid"></div>
+  </section>
+
+  <!-- Recently used section (LocalStorage) -->
+  <section id="recentSection" class="quick-section" hidden>
+    <h2 class="section-title">最近用過</h2>
+    <div id="recentGrid" class="sig-grid"></div>
+  </section>
+
   <!-- Signature 10 tools pinned at top -->
   <section id="signatureSection" class="quick-section">
     <h2 class="section-title">常用招牌</h2>
@@ -75,18 +87,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         </a>
       ))}
     </div>
-  </section>
-
-  <!-- Favorites section (LocalStorage) -->
-  <section id="favSection" class="quick-section" hidden>
-    <h2 class="section-title">我的收藏 ⭐</h2>
-    <div id="favGrid" class="tool-grid"></div>
-  </section>
-
-  <!-- Recently used section (LocalStorage) -->
-  <section id="recentSection" class="quick-section" hidden>
-    <h2 class="section-title">最近用過</h2>
-    <div id="recentGrid" class="tool-grid"></div>
   </section>
 
   <!-- All / filtered tools -->
@@ -166,6 +166,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       var emptyState = document.getElementById('emptyState');
       var clearBtn = document.getElementById('clearFiltersBtn');
       var listTitle = document.getElementById('listTitle');
+      var signatureSection = document.getElementById('signatureSection');
       var favSection = document.getElementById('favSection');
       var favGrid = document.getElementById('favGrid');
       var recentSection = document.getElementById('recentSection');
@@ -196,40 +197,40 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       function createQuickCard(tool) {
         var a = document.createElement('a');
         a.href = tool.url;
-        a.className = 'tool-card';
+        a.className = 'sig-card';
 
         var icon = document.createElement('span');
-        icon.className = 'tool-card-icon';
+        icon.className = 'sig-icon';
         icon.setAttribute('aria-hidden', 'true');
         icon.textContent = tool.icon;
 
-        var body = document.createElement('div');
-        body.className = 'tool-card-body';
-
-        var title = document.createElement('p');
-        title.className = 'tool-card-title';
+        var title = document.createElement('span');
+        title.className = 'sig-title';
         title.textContent = tool.title;
 
-        var desc = document.createElement('p');
-        desc.className = 'tool-card-desc';
-        desc.textContent = tool.shortDesc;
-
-        body.appendChild(title);
-        body.appendChild(desc);
         a.appendChild(icon);
-        a.appendChild(body);
+        a.appendChild(title);
         return a;
       }
 
-      function renderPersonalSections() {
-        var favs = readList(FAV_KEY).filter(function (id) {
-          return toolById[id] && toolById[id].ready;
+      function uniqueReadyIds(list) {
+        var seen = {};
+        return list.filter(function (id) {
+          if (!toolById[id] || !toolById[id].ready || seen[id]) return false;
+          seen[id] = true;
+          return true;
         });
-        var recents = readList(RECENT_KEY).filter(function (id) {
-          return toolById[id] && toolById[id].ready;
+      }
+
+      function renderPersonalSections() {
+        var favs = uniqueReadyIds(readList(FAV_KEY));
+        var recents = uniqueReadyIds(readList(RECENT_KEY)).filter(function (id) {
+          return favs.indexOf(id) === -1;
         });
 
         var hasFilter = state.cat !== 'all' || state.tag !== '' || state.query.trim() !== '';
+
+        signatureSection.hidden = hasFilter;
 
         favGrid.innerHTML = '';
         if (!hasFilter && favs.length > 0) {
@@ -243,7 +244,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
         recentGrid.innerHTML = '';
         if (!hasFilter && recents.length > 0) {
-          recents.slice(0, 4).forEach(function (id) {
+          recents.slice(0, 6).forEach(function (id) {
             recentGrid.appendChild(createQuickCard(toolById[id]));
           });
           recentSection.hidden = false;
