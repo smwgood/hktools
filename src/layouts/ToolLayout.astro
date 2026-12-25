@@ -8,6 +8,7 @@ interface Props {
   disclaimer?: string;
   pageTitle?: string;
   pageDescription?: string;
+  relatedToolIds?: string[];
 }
 
 const {
@@ -16,6 +17,7 @@ const {
   disclaimer = '計算結果僅供日常參考',
   pageTitle,
   pageDescription,
+  relatedToolIds,
 } = Astro.props;
 const tool = TOOLS.find((t) => t.id === toolId);
 
@@ -23,7 +25,11 @@ if (!tool) {
   throw new Error(`找不到工具資料：${toolId}`);
 }
 
-const relatedTools = getRelatedTools(tool, 3);
+const relatedTools = relatedToolIds
+  ? relatedToolIds
+      .map((id) => TOOLS.find((t) => t.id === id && t.ready))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t))
+  : getRelatedTools(tool, 3);
 ---
 
 <BaseLayout

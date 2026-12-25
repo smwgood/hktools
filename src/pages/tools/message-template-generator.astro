@@ -1,0 +1,443 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { CATEGORY_LABELS, SCENARIOS, type TemplateCategory } from '../../data/message-templates';
+
+const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
+---
+
+<ToolLayout
+  toolId="message-template-generator"
+  pageTitle="婉拒訊息範本、追數訊息與催稿訊息生成器 | 852kit"
+  pageDescription="提供香港日常婉拒訊息範本、追數訊息及催稿訊息，揀情景即生成3種語氣，可直接複製去WhatsApp或電郵。"
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+  relatedToolIds={['whatsapp-link', 'text-helper']}
+>
+  <!-- 1. Scenario Selector -->
+  <section class="card form-stack">
+    <h2 class="mtg-heading">1.揀選情景</h2>
+    {groups.map((cat) => (
+      <div class="mtg-group">
+        <div class="mtg-group-lbl">{CATEGORY_LABELS[cat]}</div>
+        <div class="mtg-scenario-grid">
+          {SCENARIOS.filter((s) => s.category === cat).map((s, idx) => (
+            <button
+              type="button"
+              class={`mtg-sc-btn${cat === 'decline' && idx === 0 ? ' active' : ''}`}
+              data-scenario={s.id}
+              aria-pressed={cat === 'decline' && idx === 0 ? 'true' : 'false'}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <!-- 2. Context-aware Optional Inputs -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="mtg-heading">2.填寫資料(全部可選填)</h2>
+
+    <div class="mtg-grid2">
+      <div class="field">
+        <label for="mtgRecipient">對方稱呼</label>
+        <input id="mtgRecipient" type="text" placeholder="例：阿明/陳小姐" />
+      </div>
+      <div class="field">
+        <label for="mtgSender">自己署名</label>
+        <input id="mtgSender" type="text" placeholder="可選填" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="mtgItem">事項</label>
+      <input id="mtgItem" type="text" placeholder="例：今個星期五晚飯局" />
+    </div>
+
+    <div class="field" id="mtgAmountWrap" hidden>
+      <label for="mtgAmount">金額(HK$)</label>
+      <input id="mtgAmount" type="text" inputmode="decimal" placeholder="例：1280" />
+      <p class="mtg-err" id="mtgAmountErr" hidden></p>
+    </div>
+
+    <div class="field">
+      <label for="mtgDeadline">日期/期限</label>
+      <input id="mtgDeadline" type="text" placeholder="例：今個星期五" />
+    </div>
+
+    <div class="field" id="mtgReasonWrap">
+      <label for="mtgReason">理由(短句)</label>
+      <input id="mtgReason" type="text" placeholder="例：嗰晚要陪屋企人食飯" />
+    </div>
+  </section>
+
+  <!-- 3. Three Stacked Result Cards -->
+  <section class="mtg-results-wrap" aria-live="polite">
+    <h2 class="mtg-heading" style="margin: 16px 0 8px;">3.即時生成3種語氣</h2>
+    <div id="mtgCards" class="mtg-cards"></div>
+  </section>
+
+  <!-- 4. Usage Notes -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="mtg-heading">使用說明</h2>
+    <ul class="mtg-notes">
+      <li>所有欄位皆可留空，即使唔填都會即時生成完整句子。</li>
+      <li>切換情景時會保留「對方稱呼」同「自己署名」，其他欄位會自動清空避免誤填。</li>
+      <li>每個情景每種語氣均有2個唔同句式，撳「換個講法」即可切換。</li>
+    </ul>
+  </section>
+
+  <!-- 5. 3 Concise FAQs -->
+  <section class="card form-stack" style="margin-top: 12px;">
+    <h2 class="mtg-heading">常見問題(FAQ)</h2>
+    <details class="mtg-faq">
+      <summary>範本會唔會上載我填嘅資料？</summary>
+      <p>不會。所有文字均於你瀏覽器純前端本地生成，唔會上載至伺服器，亦唔會儲存你輸入嘅任何內容。</p>
+    </details>
+    <details class="mtg-faq">
+      <summary>可以改範本內容嗎？</summary>
+      <p>可以。撳「複製」後直接貼落WhatsApp、電郵或備忘錄，再按實際情況微調即可。</p>
+    </details>
+    <details class="mtg-faq">
+      <summary>最後通牒版適合幾時用？</summary>
+      <p>適合已經禮貌提醒及堅定跟進過、對方仍然未回覆或未處理嗰陣使用，語氣保持克制清楚，只講明最後期限及下一步跟進。</p>
+    </details>
+  </section>
+
+  <script>
+    import type { ScenarioId, TemplateTone } from '../../data/message-templates';
+    import {
+      buildCopyText,
+      generateAllTones,
+      getScenarioMeta,
+      switchScenarioState,
+      toggleVariantIndex,
+      type GeneratorInput,
+    } from '../../lib/calc-message-templates';
+
+    const state: GeneratorInput = {
+      scenarioId: 'decline-gathering',
+      recipient: '',
+      item: '',
+      amountRaw: '',
+      deadline: '',
+      reason: '',
+      sender: '',
+    };
+
+    const variantIndices: Record<TemplateTone, 0 | 1> = {
+      polite: 0,
+      firm: 0,
+      final: 0,
+    };
+
+    const scenarioBtns = document.querySelectorAll<HTMLButtonElement>('.mtg-sc-btn');
+    const recipientEl = document.getElementById('mtgRecipient') as HTMLInputElement;
+    const senderEl = document.getElementById('mtgSender') as HTMLInputElement;
+    const itemEl = document.getElementById('mtgItem') as HTMLInputElement;
+    const amountWrap = document.getElementById('mtgAmountWrap')!;
+    const amountEl = document.getElementById('mtgAmount') as HTMLInputElement;
+    const amountErrEl = document.getElementById('mtgAmountErr')!;
+    const deadlineEl = document.getElementById('mtgDeadline') as HTMLInputElement;
+    const reasonWrap = document.getElementById('mtgReasonWrap')!;
+    const reasonEl = document.getElementById('mtgReason') as HTMLInputElement;
+    const cardsEl = document.getElementById('mtgCards')!;
+    const toast = document.getElementById('toast')!;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function syncFieldsForScenario() {
+      const meta = getScenarioMeta(state.scenarioId);
+      amountWrap.hidden = !meta.showAmount;
+      reasonWrap.hidden = !meta.showReason;
+      itemEl.placeholder = meta.itemPlaceholder;
+      deadlineEl.placeholder = meta.deadlinePlaceholder;
+      if (meta.reasonPlaceholder) reasonEl.placeholder = meta.reasonPlaceholder;
+
+      itemEl.value = state.item;
+      amountEl.value = state.amountRaw;
+      deadlineEl.value = state.deadline;
+      reasonEl.value = state.reason;
+      recipientEl.value = state.recipient;
+      senderEl.value = state.sender;
+    }
+
+    function renderCards() {
+      const { cards, amountValidation } = generateAllTones(state, variantIndices);
+      if (!amountValidation.valid) {
+        amountErrEl.textContent = amountValidation.errorMessage ?? '請輸入有效金額數字。';
+        amountErrEl.hidden = false;
+      } else {
+        amountErrEl.hidden = true;
+      }
+
+      cardsEl.innerHTML = '';
+      for (const card of cards) {
+        const box = document.createElement('article');
+        box.className = `card mtg-card tone-${card.tone}`;
+
+        const head = document.createElement('div');
+        head.className = 'mtg-card-head';
+
+        const titleWrap = document.createElement('div');
+        const badge = document.createElement('span');
+        badge.className = `mtg-badge badge-${card.tone}`;
+        badge.textContent = card.toneLabel;
+        const desc = document.createElement('span');
+        desc.className = 'mtg-tone-desc';
+        desc.textContent = card.toneDesc;
+        titleWrap.append(badge, desc);
+
+        const verTag = document.createElement('span');
+        verTag.className = 'mtg-ver';
+        verTag.textContent = `講法${card.variantIndex + 1}/2`;
+
+        head.append(titleWrap, verTag);
+
+        // Strictly use textContent to prevent any XSS from user input like <script>
+        const body = document.createElement('div');
+        body.className = 'mtg-msg-text';
+        body.textContent = card.text;
+
+        const actions = document.createElement('div');
+        actions.className = 'mtg-actions';
+
+        const swapBtn = document.createElement('button');
+        swapBtn.type = 'button';
+        swapBtn.className = 'btn mtg-swap-btn';
+        swapBtn.textContent = '換個講法';
+        swapBtn.addEventListener('click', () => {
+          variantIndices[card.tone] = toggleVariantIndex(variantIndices[card.tone]);
+          renderCards();
+        });
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-primary mtg-copy-btn';
+        copyBtn.textContent = '複製';
+        copyBtn.addEventListener('click', async () => {
+          const copyText = buildCopyText(card.text);
+          try {
+            await navigator.clipboard.writeText(copyText);
+            showToast(`已複製${card.toneLabel}`);
+          } catch {
+            showToast('複製失敗，請手動選取');
+          }
+        });
+
+        actions.append(swapBtn, copyBtn);
+        box.append(head, body, actions);
+        cardsEl.appendChild(box);
+      }
+    }
+
+    scenarioBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = (btn.dataset.scenario ?? 'decline-gathering') as ScenarioId;
+        const nextState = switchScenarioState(state, nextId);
+        Object.assign(state, nextState);
+        variantIndices.polite = 0;
+        variantIndices.firm = 0;
+        variantIndices.final = 0;
+
+        scenarioBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        syncFieldsForScenario();
+        renderCards();
+      });
+    });
+
+    recipientEl.addEventListener('input', () => {
+      state.recipient = recipientEl.value;
+      renderCards();
+    });
+    senderEl.addEventListener('input', () => {
+      state.sender = senderEl.value;
+      renderCards();
+    });
+    itemEl.addEventListener('input', () => {
+      state.item = itemEl.value;
+      renderCards();
+    });
+    amountEl.addEventListener('input', () => {
+      state.amountRaw = amountEl.value;
+      renderCards();
+    });
+    deadlineEl.addEventListener('input', () => {
+      state.deadline = deadlineEl.value;
+      renderCards();
+    });
+    reasonEl.addEventListener('input', () => {
+      state.reason = reasonEl.value;
+      renderCards();
+    });
+
+    syncFieldsForScenario();
+    renderCards();
+  </script>
+
+  <style is:global>
+    .mtg-heading {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .mtg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mtg-group-lbl {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .mtg-scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .mtg-sc-btn {
+      min-height: 46px;
+      padding: 6px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .mtg-sc-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .mtg-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mtg-err {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .mtg-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mtg-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-left-width: 4px;
+    }
+    .mtg-card.tone-polite {
+      border-left-color: #16a34a;
+    }
+    .mtg-card.tone-firm {
+      border-left-color: #d97706;
+    }
+    .mtg-card.tone-final {
+      border-left-color: #dc2626;
+    }
+    .mtg-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mtg-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .mtg-badge.badge-polite {
+      background: color-mix(in srgb, #16a34a 15%, transparent);
+      color: #15803d;
+    }
+    .mtg-badge.badge-firm {
+      background: color-mix(in srgb, #d97706 16%, transparent);
+      color: #b45309;
+    }
+    .mtg-badge.badge-final {
+      background: color-mix(in srgb, #dc2626 14%, transparent);
+      color: #b91c1c;
+    }
+    [data-theme='dark'] .mtg-badge.badge-polite {
+      color: #86efac;
+    }
+    [data-theme='dark'] .mtg-badge.badge-firm {
+      color: #fcd34d;
+    }
+    [data-theme='dark'] .mtg-badge.badge-final {
+      color: #fca5a5;
+    }
+    .mtg-tone-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .mtg-ver {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .mtg-msg-text {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .mtg-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 8px;
+    }
+    .mtg-notes {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    .mtg-faq {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: var(--bg);
+      font-size: 0.88rem;
+    }
+    .mtg-faq summary {
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+    }
+    .mtg-faq p {
+      margin: 6px 0 2px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
+</ToolLayout>

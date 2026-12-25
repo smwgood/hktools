@@ -394,6 +394,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'message-template-generator',
+    title: '唔知點開口？婉拒/追數/催稿訊息範本',
+    shortDesc: '9大情景即時生成客氣/堅定/最後通牒3種語氣，可直接複製去WhatsApp',
+    category: 'utils',
+    tags: ['快捷工具'],
+    keywords: ['婉拒', '追數', '催稿', '訊息範本', 'whatsapp', '拒絕', '借錢', 'aa', '發票', '交租'],
+    url: '/tools/message-template-generator/',
+    icon: '✉️',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'breathing-guide',
     title: '呼吸引導圓圈',
     shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音並支援減少動態',
