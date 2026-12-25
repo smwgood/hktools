@@ -1,7 +1,10 @@
 ---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import BaseLayout from './BaseLayout.astro';
 import { TOOLS, getRelatedTools } from '../data/tools';
 import { buildToolShareText } from '../lib/share';
+import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 
 interface Props {
   toolId: string;
@@ -35,12 +38,19 @@ const relatedTools = relatedToolIds
   : getRelatedTools(tool, 3);
 
 const toolShareText = buildToolShareText(tool);
+const candidateOgPath = getToolOgImagePath(tool.id);
+const ogImage = existsSync(join(process.cwd(), 'public', candidateOgPath.replace(/^\//, '')))
+  ? candidateOgPath
+  : DEFAULT_OG_IMAGE_PATH;
+const ogImageAlt = `${tool.title}｜852kit`;
 ---
 
 <BaseLayout
   title={pageTitle ?? `${tool.title} | 852kit`}
   description={pageDescription ?? tool.shortDesc}
   containerClass="tool-container"
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
 >
   <nav class="tool-nav" aria-label="工具導航">
     <a href="/" class="back-link">← 返回全部工具</a>

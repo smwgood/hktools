@@ -84,7 +84,8 @@ describe('shared share helper', () => {
     expect(layout).toContain('<meta property="og:url" content={canonicalUrl} />');
     expect(layout).toContain('<meta property="og:title" content={title} />');
     expect(layout).toContain('<meta property="og:description" content={description} />');
-    expect(layout).toContain('<meta name="twitter:card" content="summary" />');
+    expect(layout).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(layout).toContain('<meta name="twitter:image" content={ogImageUrl} />');
     expect(layout).not.toContain('utm_source=share');
   });
 });
