@@ -1,6 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
-import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
+import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
 ---
 
 <ToolLayout
@@ -8,94 +8,340 @@ import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
   extraNote="電話號碼與訊息只喺你瀏覽器本地生成連結，不會上傳至伺服器"
   disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
 >
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel is-warn" id="waPanel" aria-live="polite">
-    <div class="result-hero-label" id="waStatus">請輸入電話號碼</div>
-    <div class="result-hero-value wa-number" id="waNumber">—</div>
-    <p class="result-hero-sub wa-url-preview" id="waUrlPreview">輸入號碼後會即時生成 https://wa.me/ 連結</p>
-    <div class="wa-actions">
-      <a
-        id="waOpenBtn"
-        class="btn btn-primary btn-block is-disabled"
-        href="#"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-disabled="true"
+  <div class="wa-root" id="waRoot">
+    <!-- Result pinned ABOVE inputs -->
+    <section class="result-panel is-warn" id="waPanel" aria-live="polite">
+      <div class="result-hero-label" id="waStatus">請輸入電話號碼</div>
+      <div class="result-hero-value wa-number" id="waNumber">—</div>
+      <div class="wa-notice" id="waLandlineNotice" hidden></div>
+      <div class="wa-notice" id="waAutoDetectNotice" hidden></div>
+      <p class="result-hero-sub wa-url-preview" id="waUrlPreview">輸入號碼後會即時生成 https://wa.me/ 連結</p>
+
+      <div class="wa-strip-row" id="waStripRow" hidden>
+        <button type="button" class="wa-strip-btn" id="waStripZeroBtn">確認刪走開頭0</button>
+      </div>
+
+      <div class="wa-actions">
+        <a
+          id="waOpenBtn"
+          class="btn btn-primary btn-block is-disabled"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-disabled="true"
+        >
+          💬 直接開 WhatsApp
+        </a>
+        <button id="waCopyBtn" type="button" class="btn btn-block" disabled>
+          📋 一鍵複製連結
+        </button>
+      </div>
+    </section>
+
+    <!-- Simple default form -->
+    <section class="card form-stack">
+      <div class="field">
+        <label for="countryCode">區號</label>
+        <select id="countryCode">
+          {COUNTRY_CODES.map((c) => (
+            <option value={c.code} selected={c.code === '852'}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="phoneInput">電話號碼</label>
+        <input
+          id="phoneInput"
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          placeholder={COUNTRY_CODES[0].placeholder}
+        />
+        <p class="field-hint" id="phoneHint">{COUNTRY_CODES[0].hint}</p>
+        <p class="field-hint wa-privacy-line">生成連結包含完整電話號碼，公開張貼即公開號碼。</p>
+      </div>
+
+      <div class="field">
+        <div class="wa-msg-head">
+          <label for="messageInput">預設開場訊息(可選)</label>
+          <span class="wa-char-count" id="waCharCount">0/{MAX_MESSAGE_LENGTH.toLocaleString('en-HK')}</span>
+        </div>
+        <textarea
+          id="messageInput"
+          rows="3"
+          placeholder="例如：你好，想問一問⋯⋯"
+        ></textarea>
+        <p class="wa-trunc-warn" id="waTruncWarn" hidden></p>
+        <div class="wa-undo-row" id="waUndoRow" hidden>
+          <span>已套用範本。</span>
+          <button type="button" class="wa-undo-btn" id="waUndoMsgBtn">復原原本訊息</button>
+        </div>
+        <div class="chip-row" aria-label="常用開場白快捷鍵">
+          <button type="button" class="chip" data-msg="你好，想問一問⋯⋯">問嘢</button>
+          <button type="button" class="chip" data-msg="你好，我想確認今日送貨時間。">送貨</button>
+          <button type="button" class="chip" data-msg="你好，我想約師傅睇位報價。">約師傅</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="wa-toolbar">
+      <button
+        type="button"
+        class="wa-subtle-btn"
+        id="waAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="waAdvSection"
       >
-        💬 直接開 WhatsApp
-      </a>
-      <button id="waCopyBtn" type="button" class="btn btn-block" disabled>
-        📋 一鍵複製連結
+        ⚙ 進階設定(QR Code/HTML按鈕碼/範本管理)
       </button>
     </div>
-  </section>
 
-  <section class="card form-stack">
-    <div class="field">
-      <label for="countryCode">區號</label>
-      <select id="countryCode">
-        {COUNTRY_CODES.map((c) => (
-          <option value={c.code} selected={c.code === '852'}>
-            {c.label}
-          </option>
-        ))}
-      </select>
+    <!-- Advanced Section (collapsed by default) -->
+    <div class="adv-only wa-adv-section" id="waAdvSection">
+      <!-- 1. Local QR Code -->
+      <section class="card form-stack">
+        <h2 class="wa-sec-title">本機QR Code</h2>
+        <p class="field-hint">純瀏覽器本地生成，QR內容只係上面嘅wa.me連結，唔會上載任何資料。</p>
+        <div class="wa-qr-box" id="waQrBox">
+          <canvas id="waQrCanvas" width="220" height="220" hidden></canvas>
+          <p class="wa-qr-empty" id="waQrEmpty">輸入有效號碼後會即時生成QR Code</p>
+        </div>
+        <button type="button" class="btn btn-block" id="waDownloadQrBtn" disabled>
+          下載QR Code(PNG)
+        </button>
+      </section>
+
+      <!-- 2. HTML button code -->
+      <section class="card form-stack">
+        <h2 class="wa-sec-title">HTML按鈕碼</h2>
+        <div class="field">
+          <label for="waHtmlLabel">按鈕文字</label>
+          <input id="waHtmlLabel" type="text" maxlength="40" value="WhatsApp聯絡" placeholder="WhatsApp聯絡" />
+        </div>
+        <pre class="wa-code-pre" id="waHtmlPreview">輸入有效號碼後會顯示HTML程式碼</pre>
+        <button type="button" class="btn btn-block" id="waCopyHtmlBtn" disabled>
+          複製HTML碼
+        </button>
+      </section>
+
+      <!-- 3. Structured field template -->
+      <section class="card form-stack">
+        <h2 class="wa-sec-title">欄位式範本(全可選填，空欄自動省略)</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tplProduct">產品</label>
+            <input id="tplProduct" type="text" placeholder="例：摺疊枱" />
+          </div>
+          <div class="field">
+            <label for="tplOrderNo">訂單編號</label>
+            <input id="tplOrderNo" type="text" placeholder="例：ORD-1024" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tplDate">日期</label>
+            <input id="tplDate" type="text" placeholder="例：下星期二" />
+          </div>
+          <div class="field">
+            <label for="tplQuote">報價</label>
+            <input id="tplQuote" type="text" placeholder="例：$800" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="tplAddress">地址</label>
+          <input id="tplAddress" type="text" placeholder="例：九龍灣某某大廈" />
+        </div>
+        <button type="button" class="btn btn-block" id="tplApplyBtn">套用至預設開場訊息</button>
+      </section>
+
+      <!-- 4. Custom templates (localStorage only) -->
+      <section class="card form-stack">
+        <h2 class="wa-sec-title">自訂範本管理</h2>
+        <p class="field-hint">自訂範本只存喺你自己裝置(localStorage)，唔會保存電話號碼或最近號碼。</p>
+        <div class="field-row-2">
+          <input id="customTplName" type="text" maxlength="20" placeholder="範本名稱(可選)" aria-label="範本名稱" />
+          <button type="button" class="btn" id="saveCustomTplBtn">儲存目前訊息</button>
+        </div>
+        <div class="wa-custom-list" id="customTplList"></div>
+        <button type="button" class="wa-clear-btn" id="clearCustomTplBtn" hidden>清除全部自訂範本</button>
+      </section>
     </div>
 
-    <div class="field">
-      <label for="phoneInput">電話號碼</label>
-      <input
-        id="phoneInput"
-        type="tel"
-        inputmode="tel"
-        autocomplete="tel"
-        placeholder="例如：9123 4567 或 +852 9123-4567"
-      />
-      <p class="field-hint">會自動清走空格、hyphen(-)同+852前綴；電話號碼與訊息只喺你瀏覽器本地生成連結，不會上傳至伺服器。</p>
-    </div>
-
-    <div class="field">
-      <label for="messageInput">預設開場訊息（可選）</label>
-      <textarea
-        id="messageInput"
-        rows="3"
-        placeholder="例如：你好，想問一問⋯⋯"
-      ></textarea>
-      <div class="chip-row" aria-label="常用開場白快捷鍵">
-        <button type="button" class="chip" data-msg="你好，想問一問⋯⋯">問嘢</button>
-        <button type="button" class="chip" data-msg="你好，我想確認今日送貨時間。">送貨</button>
-        <button type="button" class="chip" data-msg="你好，我想約師傅睇位報價。">約師傅</button>
-      </div>
-    </div>
-  </section>
+    <!-- FAQ -->
+    <section class="card wa-faq-card">
+      <h2 class="wa-sec-title">常見問題</h2>
+      <details class="wa-faq-item">
+        <summary>免存號碼直開WhatsApp係咩原理？</summary>
+        <p>工具會用WhatsApp官方支援嘅wa.me連結格式，加上國際區號同電話號碼，直接開啟對應對話視窗，唔需要事先將號碼加入手機聯絡人。</p>
+      </details>
+      <details class="wa-faq-item">
+        <summary>對方如果無登記WhatsApp會點？</summary>
+        <p>本工具唔可以預先查詢號碼有無註冊WhatsApp。撳連結後如對方未有登記，WhatsApp會自行顯示該號碼未有使用WhatsApp。</p>
+      </details>
+      <details class="wa-faq-item">
+        <summary>座機號碼可唔可以用？</summary>
+        <p>部分商戶會將香港2/3字頭座機綁定WhatsApp商業帳戶，但一般家居座機未必有登記。工具唔會封鎖2/3開頭號碼，但會提醒你先確認。</p>
+      </details>
+      <details class="wa-faq-item">
+        <summary>預設開場訊息會唔會自動傳送？</summary>
+        <p>唔會。撳連結只會打開對話並預先填入文字，你仍然可以修改，必須由你自己撳「傳送」先會發出。</p>
+      </details>
+      <details class="wa-faq-item">
+        <summary>公開張貼wa.me連結有咩私隱風險？</summary>
+        <p>wa.me連結會直接包含完整國際區號同電話號碼，任何人睇到連結即知道該號碼。如唔想公開私人電話，建議只傳送畀特定聯絡對象。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
-    import { buildWhatsAppLink } from '../../lib/calc-whatsapp';
+    import QRCode from 'qrcode';
+    import {
+      COUNTRY_CODES,
+      MAX_MESSAGE_LENGTH,
+      getCountryMeta,
+      buildWhatsAppLink,
+      buildHtmlButtonCode,
+      buildStructuredTemplateMessage,
+    } from '../../lib/calc-whatsapp';
 
+    const CUSTOM_TPL_KEY = 'wa:custom-templates:v1';
+
+    interface CustomTemplate {
+      id: string;
+      name: string;
+      text: string;
+    }
+
+    const root = document.getElementById('waRoot')!;
     const panel = document.getElementById('waPanel')!;
     const statusEl = document.getElementById('waStatus')!;
     const numberEl = document.getElementById('waNumber')!;
+    const landlineNoticeEl = document.getElementById('waLandlineNotice')!;
+    const autoDetectNoticeEl = document.getElementById('waAutoDetectNotice')!;
     const previewEl = document.getElementById('waUrlPreview')!;
+    const stripRow = document.getElementById('waStripRow')!;
+    const stripZeroBtn = document.getElementById('waStripZeroBtn') as HTMLButtonElement;
     const openBtn = document.getElementById('waOpenBtn') as HTMLAnchorElement;
     const copyBtn = document.getElementById('waCopyBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast')!;
 
     const codeEl = document.getElementById('countryCode') as HTMLSelectElement;
     const phoneEl = document.getElementById('phoneInput') as HTMLInputElement;
+    const phoneHintEl = document.getElementById('phoneHint')!;
     const msgEl = document.getElementById('messageInput') as HTMLTextAreaElement;
+    const charCountEl = document.getElementById('waCharCount')!;
+    const truncWarnEl = document.getElementById('waTruncWarn')!;
+    const undoRow = document.getElementById('waUndoRow')!;
+    const undoMsgBtn = document.getElementById('waUndoMsgBtn') as HTMLButtonElement;
+
+    const advToggleBtn = document.getElementById('waAdvToggleBtn') as HTMLButtonElement;
+
+    const qrCanvas = document.getElementById('waQrCanvas') as HTMLCanvasElement;
+    const qrEmpty = document.getElementById('waQrEmpty')!;
+    const downloadQrBtn = document.getElementById('waDownloadQrBtn') as HTMLButtonElement;
+
+    const htmlLabelEl = document.getElementById('waHtmlLabel') as HTMLInputElement;
+    const htmlPreviewEl = document.getElementById('waHtmlPreview')!;
+    const copyHtmlBtn = document.getElementById('waCopyHtmlBtn') as HTMLButtonElement;
+
+    const tplProduct = document.getElementById('tplProduct') as HTMLInputElement;
+    const tplOrderNo = document.getElementById('tplOrderNo') as HTMLInputElement;
+    const tplDate = document.getElementById('tplDate') as HTMLInputElement;
+    const tplQuote = document.getElementById('tplQuote') as HTMLInputElement;
+    const tplAddress = document.getElementById('tplAddress') as HTMLInputElement;
+    const tplApplyBtn = document.getElementById('tplApplyBtn') as HTMLButtonElement;
+
+    const customTplName = document.getElementById('customTplName') as HTMLInputElement;
+    const saveCustomTplBtn = document.getElementById('saveCustomTplBtn') as HTMLButtonElement;
+    const customTplList = document.getElementById('customTplList')!;
+    const clearCustomTplBtn = document.getElementById('clearCustomTplBtn') as HTMLButtonElement;
 
     let currentUrl = '';
+    let currentHtmlCode = '';
+    let advancedOpen = false;
+    let previousMessageBeforeTemplate: string | null = null;
+    let customTemplates: CustomTemplate[] = [];
 
     function showToast(msg: string) {
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function syncRegionHints(code: string) {
+      const meta = getCountryMeta(code);
+      phoneEl.placeholder = meta.placeholder;
+      phoneHintEl.textContent = meta.hint;
+    }
+
+    function applyMessageWithUndo(nextMsg: string) {
+      if (msgEl.value.trim() && msgEl.value !== nextMsg) {
+        previousMessageBeforeTemplate = msgEl.value;
+        undoRow.hidden = false;
+      } else {
+        previousMessageBeforeTemplate = null;
+        undoRow.hidden = true;
+      }
+      msgEl.value = nextMsg;
+      update();
+    }
+
+    async function renderQr(url: string) {
+      if (!url) {
+        qrCanvas.hidden = true;
+        qrEmpty.hidden = false;
+        downloadQrBtn.disabled = true;
+        return;
+      }
+      try {
+        await QRCode.toCanvas(qrCanvas, url, {
+          width: 220,
+          margin: 2,
+          errorCorrectionLevel: 'M',
+        });
+        qrCanvas.hidden = false;
+        qrEmpty.hidden = true;
+        downloadQrBtn.disabled = false;
+      } catch {
+        qrCanvas.hidden = true;
+        qrEmpty.hidden = false;
+        qrEmpty.textContent = 'QR Code生成失敗，請檢查連結內容';
+        downloadQrBtn.disabled = true;
+      }
     }
 
     function update() {
       const res = buildWhatsAppLink(phoneEl.value, codeEl.value, msgEl.value);
-      panel.classList.remove('is-ok', 'is-warn');
 
+      // Auto-switch country dropdown when international prefix detected
+      if (res.detectedCountryCode && res.detectedCountryCode !== codeEl.value) {
+        codeEl.value = res.detectedCountryCode;
+        syncRegionHints(res.detectedCountryCode);
+        const meta = getCountryMeta(res.detectedCountryCode);
+        autoDetectNoticeEl.textContent = `已自動切換區號為${meta.label}`;
+        autoDetectNoticeEl.hidden = false;
+      } else if (!res.detectedCountryCode) {
+        autoDetectNoticeEl.hidden = true;
+      }
+
+      // Message length & explicit truncation warning
+      charCountEl.textContent = `${res.messageLength.toLocaleString('en-HK')}/${MAX_MESSAGE_LENGTH.toLocaleString('en-HK')}`;
+      if (res.truncatedChars > 0) {
+        truncWarnEl.textContent = `訊息超出上限，已截短${res.truncatedChars.toLocaleString('en-HK')}字(最多保留${MAX_MESSAGE_LENGTH.toLocaleString('en-HK')}字)。`;
+        truncWarnEl.hidden = false;
+      } else {
+        truncWarnEl.textContent = '';
+        truncWarnEl.hidden = true;
+      }
+
+      // Leading zero confirmation button (HK/MO/SG/US)
+      stripRow.hidden = !res.canStripLeadingZero;
+
+      panel.classList.remove('is-ok', 'is-warn');
       if (res.valid) {
         currentUrl = res.url;
         panel.classList.add('is-ok');
@@ -106,18 +352,103 @@ import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
         openBtn.classList.remove('is-disabled');
         openBtn.setAttribute('aria-disabled', 'false');
         copyBtn.disabled = false;
+
+        if (res.landlineNotice) {
+          landlineNoticeEl.textContent = res.landlineNotice;
+          landlineNoticeEl.hidden = false;
+        } else {
+          landlineNoticeEl.hidden = true;
+        }
+
+        currentHtmlCode = buildHtmlButtonCode(res.url, htmlLabelEl.value);
+        htmlPreviewEl.textContent = currentHtmlCode;
+        copyHtmlBtn.disabled = false;
+        if (advancedOpen) renderQr(res.url);
       } else {
         currentUrl = '';
+        currentHtmlCode = '';
         panel.classList.add('is-warn');
         statusEl.textContent = res.error || '請輸入有效電話號碼';
         numberEl.textContent = '—';
+        landlineNoticeEl.hidden = true;
         previewEl.textContent = '輸入號碼後會即時生成 https://wa.me/ 連結';
         openBtn.href = '#';
         openBtn.classList.add('is-disabled');
         openBtn.setAttribute('aria-disabled', 'true');
         copyBtn.disabled = true;
+
+        htmlPreviewEl.textContent = '輸入有效號碼後會顯示HTML程式碼';
+        copyHtmlBtn.disabled = true;
+        renderQr('');
       }
     }
+
+    function loadCustomTemplates() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_TPL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            customTemplates = parsed.filter(
+              (x): x is CustomTemplate =>
+                x && typeof x.id === 'string' && typeof x.name === 'string' && typeof x.text === 'string'
+            );
+          }
+        }
+      } catch {
+        customTemplates = [];
+      }
+      renderCustomTemplates();
+    }
+
+    function saveCustomTemplatesToStorage() {
+      try {
+        localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(customTemplates));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function renderCustomTemplates() {
+      customTplList.innerHTML = '';
+      clearCustomTplBtn.hidden = customTemplates.length === 0;
+      customTemplates.forEach((tpl) => {
+        const row = document.createElement('div');
+        row.className = 'wa-custom-item';
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'chip';
+        useBtn.textContent = tpl.name;
+        useBtn.addEventListener('click', () => applyMessageWithUndo(tpl.text));
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'wa-del-chip';
+        delBtn.textContent = '刪';
+        delBtn.setAttribute('aria-label', `刪除範本${tpl.name}`);
+        delBtn.addEventListener('click', () => {
+          customTemplates = customTemplates.filter((item) => item.id !== tpl.id);
+          saveCustomTemplatesToStorage();
+          renderCustomTemplates();
+        });
+        row.append(useBtn, delBtn);
+        customTplList.appendChild(row);
+      });
+    }
+
+    stripZeroBtn.addEventListener('click', () => {
+      const cleaned = phoneEl.value.trim().replace(/^0+/, '');
+      phoneEl.value = cleaned;
+      update();
+    });
+
+    undoMsgBtn.addEventListener('click', () => {
+      if (previousMessageBeforeTemplate !== null) {
+        msgEl.value = previousMessageBeforeTemplate;
+        previousMessageBeforeTemplate = null;
+        undoRow.hidden = true;
+        update();
+      }
+    });
 
     openBtn.addEventListener('click', (e) => {
       if (!currentUrl) e.preventDefault();
@@ -127,35 +458,110 @@ import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
       if (!currentUrl) return;
       try {
         await navigator.clipboard.writeText(currentUrl);
-        showToast('已複製 WhatsApp 連結');
+        showToast('已複製WhatsApp連結');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = currentUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製 WhatsApp 連結');
+        showToast('複製失敗，請手動選取連結');
+      }
+    });
+
+    copyHtmlBtn.addEventListener('click', async () => {
+      if (!currentHtmlCode) return;
+      try {
+        await navigator.clipboard.writeText(currentHtmlCode);
+        showToast('已複製HTML按鈕碼');
+      } catch {
+        showToast('複製失敗，請手動選取程式碼');
+      }
+    });
+
+    downloadQrBtn.addEventListener('click', () => {
+      if (!currentUrl || qrCanvas.hidden) return;
+      const a = document.createElement('a');
+      a.download = 'whatsapp-qr.png';
+      a.href = qrCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    tplApplyBtn.addEventListener('click', () => {
+      const msg = buildStructuredTemplateMessage({
+        product: tplProduct.value,
+        orderNo: tplOrderNo.value,
+        date: tplDate.value,
+        address: tplAddress.value,
+        quote: tplQuote.value,
+      });
+      applyMessageWithUndo(msg);
+      showToast('已套用欄位式範本');
+    });
+
+    saveCustomTplBtn.addEventListener('click', () => {
+      const text = msgEl.value.trim();
+      if (!text) {
+        showToast('請先輸入訊息內容');
+        return;
+      }
+      const name = customTplName.value.trim() || `範本${customTemplates.length + 1}`;
+      customTemplates.push({
+        id: `tpl_${Date.now()}`,
+        name,
+        text: text.slice(0, MAX_MESSAGE_LENGTH),
+      });
+      customTplName.value = '';
+      saveCustomTemplatesToStorage();
+      renderCustomTemplates();
+      showToast('已儲存自訂範本至本機');
+    });
+
+    clearCustomTplBtn.addEventListener('click', () => {
+      customTemplates = [];
+      try {
+        localStorage.removeItem(CUSTOM_TPL_KEY);
+      } catch {
+        // ignore
+      }
+      renderCustomTemplates();
+      showToast('已清除全部自訂範本');
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(QR Code/HTML按鈕碼/範本管理)';
+      if (advancedOpen && currentUrl) {
+        renderQr(currentUrl);
       }
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-msg]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        msgEl.value = btn.dataset.msg || '';
-        update();
+        applyMessageWithUndo(btn.dataset.msg || '');
       });
     });
 
-    [codeEl, phoneEl, msgEl].forEach((el) => {
+    codeEl.addEventListener('change', () => {
+      syncRegionHints(codeEl.value);
+      update();
+    });
+
+    [phoneEl, msgEl, htmlLabelEl].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
 
+    loadCustomTemplates();
+    syncRegionHints(codeEl.value);
     update();
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .wa-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
   .wa-number {
     font-size: 1.65rem;
   }
@@ -165,10 +571,208 @@ import { COUNTRY_CODES } from '../../lib/calc-whatsapp';
     margin-bottom: 12px;
   }
 
+  .wa-notice {
+    margin: 6px 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+
+  .wa-strip-row {
+    margin: 6px 0 10px;
+  }
+
+  .wa-strip-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
   .wa-actions {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .wa-privacy-line {
+    margin-top: 4px;
+    color: var(--text-muted);
+  }
+
+  .wa-msg-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wa-char-count {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wa-trunc-warn {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: #c62828;
+    font-weight: 600;
+  }
+
+  .wa-undo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 0.82rem;
+  }
+
+  .wa-undo-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wa-toolbar {
+    margin-top: 12px;
+  }
+
+  .wa-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wa-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .wa-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .wa-sec-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .wa-qr-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+
+  .wa-qr-empty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #64748b;
+    text-align: center;
+  }
+
+  .wa-code-pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .wa-custom-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .wa-custom-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wa-del-chip {
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .wa-clear-btn {
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #c62828;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wa-faq-card {
+    margin-top: 14px;
+  }
+
+  .wa-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .wa-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .wa-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .wa-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 
   .is-disabled {
