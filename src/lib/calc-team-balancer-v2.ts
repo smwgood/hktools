@@ -85,6 +85,10 @@ function isSuspectedHeader(line: string): boolean {
   return /(https?:\/\/|星期[一二三四五六日天]|體育館|球場|波場|日期|時間|\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}:\d{2})/.test(line);
 }
 
+function isDividerLine(line: string): boolean {
+  return /^[\s\-=*_—–]+$/.test(line) && /[\-=*_—–]/.test(line);
+}
+
 function parseSinglePlayerToken(
   token: string,
   lineNumber: number,
@@ -177,7 +181,7 @@ export function parseRoster(raw: string): RosterParseResult {
   lines.forEach((rawLine, lineIdx) => {
     const lineNumber = lineIdx + 1;
     let line = rawLine.replace(/\u3000/g, ' ').trim();
-    if (!line) {
+    if (!line || isDividerLine(line)) {
       ignoredLines += 1;
       return;
     }
@@ -216,11 +220,16 @@ export function parseRoster(raw: string): RosterParseResult {
       }
     }
 
-    // Split multiple entries on same line by delimiters
     const tokens = line
       .split(/[,，、;；\/]+/)
       .map((t) => t.trim())
-      .filter(Boolean);
+      .filter((t) => {
+        if (!t || isDividerLine(t)) {
+          if (t && isDividerLine(t)) ignoredLines += 1;
+          return false;
+        }
+        return true;
+      });
 
     for (const tok of tokens) {
       seq += 1;
@@ -521,22 +530,28 @@ export function buildTeamCopyTextV2(
     title?: string;
     subs?: ParsedPlayer[];
     absent?: ParsedPlayer[];
+    includeMeta?: boolean;
   }
 ): string {
+  const showMeta = opts?.includeMeta !== false;
   const heading = opts?.title?.trim() || '今晚分隊';
   const lines = [`*${heading}*`];
   for (const t of res.teams) {
-    const names = t.members.map((m) => `${m.name}${m.late ? '(遲到)' : ''}`).join('、');
+    const names = t.members
+      .map((m) => `${m.name}${showMeta && m.late ? '(遲到)' : ''}`)
+      .join('、');
     const extras: string[] = [];
-    if (t.stats.ratedCount > 0) extras.push(`總評${t.stats.totalRating}`);
-    if (t.stats.gkCount > 0) extras.push(`GK×${t.stats.gkCount}`);
+    if (showMeta) {
+      if (t.stats.ratedCount > 0) extras.push(`總評${t.stats.totalRating}`);
+      if (t.stats.gkCount > 0) extras.push(`GK×${t.stats.gkCount}`);
+    }
     const extraStr = extras.length > 0 ? `｜${extras.join(' ')}` : '';
     lines.push(`${t.name}(${t.stats.count}人${extraStr})：${names || '未有隊員'}`);
   }
-  if (opts?.subs && opts.subs.length > 0) {
+  if (showMeta && opts?.subs && opts.subs.length > 0) {
     lines.push(`後備：${opts.subs.map((p) => p.name).join('、')}`);
   }
-  if (opts?.absent && opts.absent.length > 0) {
+  if (showMeta && opts?.absent && opts.absent.length > 0) {
     lines.push(`請假：${opts.absent.map((p) => p.name).join('、')}`);
   }
   return lines.join('\n');

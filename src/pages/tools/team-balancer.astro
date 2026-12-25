@@ -5,125 +5,138 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="team-balancer"
   pageTitle="波友隨機分隊器｜支援實力評級、GK位置平衡與WhatsApp名單清理 | 852kit"
-  pageDescription="貼上WhatsApp名單一撳隨機分2-4隊，支援1-5評級、GK/位置平衡、遲到後備請假清理、鎖定交換同乾淨複製分享。"
+  pageDescription="貼上WhatsApp名單一撳隨機分2-4隊，預設簡單易用；展開進階設定支援1-5評級、GK/位置平衡、遲到後備請假清理、鎖定交換。"
   relatedToolIds={['scoreboard', 'court-split', 'split-bill']}
   disclaimer="名單只喺瀏覽器本地處理，唔會上載；如撳「保存常用名單」，只會儲存於你裝置localStorage，可隨時清除。按你填嘅評級盡量平衡，唔保證每隊實力完全一樣。"
 >
-  <!-- Roster Input Card -->
-  <section class="card form-stack tb-card">
-    <div class="tb-head-row">
-      <label for="playersInput" class="tb-label">球員名單 <span id="sampleBadge" class="tb-badge">範例</span></label>
-      <div class="tb-mini-row">
-        <button type="button" class="tb-mini-btn" id="tbSaveRosterBtn">保存常用</button>
-        <button type="button" class="tb-mini-btn" id="tbLoadRosterBtn">載入常用</button>
-        <button type="button" class="tb-mini-btn" id="tbClearSavedBtn" hidden>清除已存</button>
-      </div>
-    </div>
-
-    <textarea
-      id="playersInput"
-      rows="7"
-      placeholder="貼上WhatsApp名單，支援換行/逗號/頓號/分號/斜線分隔，例如：&#10;1. 阿明*5 GK&#10;2) 阿強*4 前鋒 ✅&#10;- 小美*3 中場(遲到)&#10;後備：阿華&#10;請假：阿欣"
-    >1. 阿明*5 GK
-2) 阿強*4 前鋒 ✅
-- 小美*3 中場
-4. 大文*2 後衛(遲到)
-阿樂*4 GK
-阿欣*3
-Jason*2
-Kelvin*4
-後備：阿華
-請假：Peter</textarea>
-
-    <p class="tb-hint" id="tbParseSummary">識別到8人、後備1人、請假1人、疑似重複0人、忽略0行</p>
-    <p class="tb-hint" id="tbRatingNote">按你填嘅評級盡量平衡(未填評級時只平衡人數)。</p>
-
-    <div id="tbParseWarnings" class="tb-warnings" hidden></div>
-    <div id="tbDupRow" class="tb-dup-row" hidden>
-      <span id="tbDupText"></span>
-      <button type="button" class="tb-mini-btn" id="tbDedupeBtn">一鍵去重</button>
-    </div>
-
-    <div class="tb-team-row">
-      <span class="tb-label">隊數</span>
-      <div class="chip-row">
-        <button type="button" class="chip active" data-teams="2" aria-pressed="true">2隊</button>
-        <button type="button" class="chip" data-teams="3" aria-pressed="false">3隊</button>
-        <button type="button" class="chip" data-teams="4" aria-pressed="false">4隊</button>
-      </div>
-    </div>
-
-    <details class="tb-sub-details">
-      <summary>自訂隊名/標題(選填)</summary>
-      <div class="form-stack" style="margin-top:8px;">
-        <div class="field">
-          <label for="tbTitleInput">複製標題</label>
-          <input id="tbTitleInput" type="text" maxlength="30" placeholder="今晚分隊" />
+  <div id="tbRoot" class="tb-root">
+    <!-- Roster Input Card -->
+    <section class="card form-stack tb-card">
+      <div class="tb-head-row">
+        <label for="playersInput" class="tb-label">球員名單 <span id="sampleBadge" class="tb-badge">範例</span></label>
+        <div class="tb-mini-row adv-only">
+          <button type="button" class="tb-mini-btn" id="tbSaveRosterBtn">保存常用</button>
+          <button type="button" class="tb-mini-btn" id="tbLoadRosterBtn">載入常用</button>
+          <button type="button" class="tb-mini-btn" id="tbClearSavedBtn" hidden>清除已存</button>
         </div>
-        <div id="tbTeamNamesGrid" class="tb-names-grid"></div>
       </div>
-    </details>
 
-    <button id="tbShuffleBtn" type="button" class="btn btn-primary btn-block">🎲 開始分隊</button>
-    <p id="tbError" class="tb-error" hidden></p>
-  </section>
+      <textarea
+        id="playersInput"
+        rows="6"
+        placeholder="貼上名單(支援換行/逗號/頓號/分號/斜線分隔)，例如：&#10;阿明&#10;阿強&#10;小美&#10;大文"
+      >阿明
+阿強
+小美
+大文
+阿樂
+阿欣
+Jason
+Kelvin</textarea>
 
-  <!-- Result Panel -->
-  <section class="result-panel tb-card" id="tbResultPanel" aria-live="polite">
-    <div id="tbStaleBanner" class="tb-stale" hidden>名單已變，尚未重分(撳「重新分隊」套用新名單)</div>
-    <div id="tbGkWarn" class="tb-stale" hidden></div>
-    <div id="tbSwapHint" class="tb-swap-hint" hidden>已揀選球員準備交換：再撳另一隊嘅球員即可交換，或撳「取消交換」</div>
+      <p id="tbAdvDetectHint" class="tb-hint tb-detect-hint" hidden>
+        偵測到進階標記，展開下方「進階設定」可查看評級/GK/後備/請假。
+      </p>
 
-    <div id="tbEmptyState" class="tb-empty">請先輸入名單並撳「開始分隊」</div>
-    <div id="tbTeamsGrid" class="tb-teams-grid" hidden></div>
+      <div class="adv-only form-stack">
+        <p class="tb-hint" id="tbParseSummary">識別到8人、後備0人、請假0人、疑似重複0人、忽略0行</p>
+        <p class="tb-hint" id="tbRatingNote">未填評級時只平衡人數(純隨機分配)。</p>
+        <div id="tbParseWarnings" class="tb-warnings" hidden></div>
+        <div id="tbDupRow" class="tb-dup-row" hidden>
+          <span id="tbDupText"></span>
+          <button type="button" class="tb-mini-btn" id="tbDedupeBtn">一鍵去重</button>
+        </div>
+      </div>
 
-    <div id="tbSideLists" class="tb-side-lists" hidden></div>
+      <div class="tb-team-row">
+        <span class="tb-label">隊數</span>
+        <div class="chip-row">
+          <button type="button" class="chip active" data-teams="2" aria-pressed="true">2隊</button>
+          <button type="button" class="chip" data-teams="3" aria-pressed="false">3隊</button>
+          <button type="button" class="chip" data-teams="4" aria-pressed="false">4隊</button>
+        </div>
+      </div>
 
-    <div class="tb-tweak-row">
-      <button type="button" class="tb-mini-btn" id="tbUndoBtn" disabled>↶ 復原上一步</button>
-      <button type="button" class="tb-mini-btn" id="tbCancelSwapBtn" hidden>取消交換</button>
-    </div>
+      <div class="adv-only tb-sub-details" style="margin-top:0;">
+        <div class="form-stack">
+          <div class="field">
+            <label for="tbTitleInput">複製標題(選填)</label>
+            <input id="tbTitleInput" type="text" maxlength="30" placeholder="今晚分隊" />
+          </div>
+          <div id="tbTeamNamesGrid" class="tb-names-grid"></div>
+        </div>
+      </div>
 
-    <details class="tb-preview-box" open>
-      <summary>WhatsApp 訊息預覽</summary>
-      <pre id="tbPreviewText" class="tb-preview-pre"></pre>
-    </details>
+      <button id="tbShuffleBtn" type="button" class="btn btn-primary btn-block">🎲 開始分隊</button>
+      <p id="tbError" class="tb-error" hidden></p>
 
-    <div class="tb-btn-row">
-      <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block" disabled>📋 複製分隊名單</button>
-      <button id="tbShareBtn" type="button" class="btn btn-block" disabled>↗ 分享結果</button>
-    </div>
+      <button
+        type="button"
+        id="tbAdvToggleBtn"
+        class="tb-adv-toggle"
+        aria-expanded="false"
+      >
+        ⚙ 進階設定(評級/GK/後備/鎖定/交換)
+      </button>
+    </section>
 
-    <details id="tbHistoryBox" class="tb-sub-details" style="margin-top:10px;" hidden>
-      <summary>最近分隊紀錄(僅存於本分頁)</summary>
-      <div id="tbHistoryList" class="tb-history-list"></div>
-    </details>
-  </section>
+    <!-- Result Panel -->
+    <section class="result-panel tb-card" id="tbResultPanel" aria-live="polite">
+      <div id="tbStaleBanner" class="tb-stale" hidden>名單已變，尚未重分(撳「重新分隊」套用新名單)</div>
+      <div id="tbGkWarn" class="tb-stale adv-only" hidden></div>
+      <div id="tbSwapHint" class="tb-swap-hint adv-only" hidden>已揀選球員準備交換：再撳另一隊嘅球員即可交換，或撳「取消交換」</div>
 
-  <!-- FAQ -->
-  <section class="card tb-faq">
-    <h2>常見問題</h2>
-    <details>
-      <summary>未填評級會點分？</summary>
-      <p>如果名單入面冇任何評級(*1至*5)，會維持純隨機分隊，只平衡各隊人數(最多相差1人)。</p>
-    </details>
-    <details>
-      <summary>評級同GK點標記？</summary>
-      <p>喺姓名後面加「*1」至「*5」代表評級，位置可填「GK/龍門」、「前鋒」、「中場」、「後衛」，例如「阿明*5 GK」或「小美*3 中場」。有足夠GK時，系統會盡量分配每隊最少1名GK。</p>
-    </details>
-    <details>
-      <summary>後備、遲到、請假點處理？</summary>
-      <p>「後備：」後面嘅人會獨立列喺後備區，你可以手動補入指定隊；「(遲到)」會保留為狀態標籤並顯示喺結果；「請假：/缺席：/唔嚟：」唔會被分入任何一隊。</p>
-    </details>
-    <details>
-      <summary>名單會唔會被儲存或上載？</summary>
-      <p>唔會上載，亦唔會放入URL。只有你明確撳「保存常用」，先會儲存在你目前瀏覽器嘅localStorage，隨時可以撳「清除已存」刪除。</p>
-    </details>
-    <details>
-      <summary>分隊係咪保證兩隊完全一樣勁？</summary>
-      <p>唔保證。系統只會按你填嘅評級同GK標記盡量平衡，同時保持同分隨機性，並確保每隊人數最多相差1人。</p>
-    </details>
-  </section>
+      <div id="tbEmptyState" class="tb-empty">請先輸入名單並撳「開始分隊」</div>
+      <div id="tbTeamsGrid" class="tb-teams-grid" hidden></div>
+
+      <div id="tbSideLists" class="tb-side-lists adv-only" hidden></div>
+
+      <div class="tb-tweak-row adv-only">
+        <button type="button" class="tb-mini-btn" id="tbUndoBtn" disabled>↶ 復原上一步</button>
+        <button type="button" class="tb-mini-btn" id="tbCancelSwapBtn" hidden>取消交換</button>
+      </div>
+
+      <details class="tb-preview-box" open>
+        <summary>WhatsApp 訊息預覽</summary>
+        <pre id="tbPreviewText" class="tb-preview-pre"></pre>
+      </details>
+
+      <div class="tb-btn-row">
+        <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block" disabled>📋 複製分隊名單</button>
+        <button id="tbShareBtn" type="button" class="btn btn-block" disabled>↗ 分享結果</button>
+      </div>
+
+      <details id="tbHistoryBox" class="tb-sub-details adv-only" style="margin-top:10px;" hidden>
+        <summary>最近分隊紀錄(僅存於本分頁)</summary>
+        <div id="tbHistoryList" class="tb-history-list"></div>
+      </details>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card tb-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>未填評級會點分？</summary>
+        <p>如果名單入面冇任何評級(*1至*5)，會維持純隨機分隊，只平衡各隊人數(最多相差1人)。</p>
+      </details>
+      <details>
+        <summary>評級同GK點標記？</summary>
+        <p>展開「進階設定」後，喺姓名後面加「*1」至「*5」代表評級，位置可填「GK/龍門」、「前鋒」、「中場」、「後衛」，例如「阿明*5 GK」或「小美*3 中場」。有足夠GK時，系統會盡量分配每隊最少1名GK。</p>
+      </details>
+      <details>
+        <summary>後備、遲到、請假點處理？</summary>
+        <p>「後備：」後面嘅人會獨立列喺後備區，你可以手動補入指定隊；「(遲到)」會保留為狀態標籤並顯示喺結果；「請假：/缺席：/唔嚟：」唔會被分入任何一隊。</p>
+      </details>
+      <details>
+        <summary>名單會唔會被儲存或上載？</summary>
+        <p>唔會上載，亦唔會放入URL。只有你明確撳「保存常用」，先會儲存在你目前瀏覽器嘅localStorage，隨時可以撳「清除已存」刪除。</p>
+      </details>
+      <details>
+        <summary>分隊係咪保證兩隊完全一樣勁？</summary>
+        <p>唔保證。系統只會按你填嘅評級同GK標記盡量平衡，同時保持同分隨機性，並確保每隊人數最多相差1人。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
     import { shareOrCopy } from '../../lib/share';
@@ -132,6 +145,7 @@ Kelvin*4
       balanceTeamsV2,
       buildTeamCopyTextV2,
       buildTeamShareTextV2,
+      computeTeamStats,
       dedupeActiveRoster,
       parseRoster,
       swapPlayersInResult,
@@ -141,18 +155,31 @@ Kelvin*4
     } from '../../lib/calc-team-balancer-v2';
 
     const SAVED_KEY = 'hktools:team-balancer-v2-roster';
+    const ADV_PREF_KEY = 'hktools:team-balancer-v2-adv';
 
+    interface UndoSnapshot {
+      result: TeamBalanceV2Result;
+      subs: ParsedPlayer[];
+      absent: ParsedPlayer[];
+      lockedTeamById: Record<string, number>;
+    }
+
+    let advancedOpen = false;
     let teamCount = 2;
     let customTeamNames: string[] = ['', '', '', ''];
     let parsed: RosterParseResult = parseRoster('');
     let currentResult: TeamBalanceV2Result | null = null;
-    let undoStack: TeamBalanceV2Result[] = [];
+    let undoStack: UndoSnapshot[] = [];
     let historyItems: Array<{ time: string; summary: string }> = [];
     let lockedTeamById: Record<string, number> = {};
     let swapSourceId: string | null = null;
     let isSample = true;
     let lastCopyText = '';
     let lastShareText = '';
+
+    const tbRoot = document.getElementById('tbRoot')!;
+    const advToggleBtn = document.getElementById('tbAdvToggleBtn') as HTMLButtonElement;
+    const advDetectHint = document.getElementById('tbAdvDetectHint')!;
 
     const playersInput = document.getElementById('playersInput') as HTMLTextAreaElement;
     const sampleBadge = document.getElementById('sampleBadge')!;
@@ -192,6 +219,44 @@ Kelvin*4
       toast.textContent = msg;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function applyAdvMode(open: boolean, persist = true) {
+      advancedOpen = open;
+      tbRoot.classList.toggle('is-adv', open);
+      advToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      advToggleBtn.textContent = open
+        ? '▴ 收起進階設定(返簡單版)'
+        : '⚙ 進階設定(評級/GK/後備/鎖定/交換)';
+      if (persist) {
+        try {
+          if (open) localStorage.setItem(ADV_PREF_KEY, '1');
+          else localStorage.removeItem(ADV_PREF_KEY);
+        } catch {}
+      }
+      updateAdvDetectHint();
+      if (currentResult) renderResult();
+    }
+
+    function loadAdvPref() {
+      try {
+        advancedOpen = localStorage.getItem(ADV_PREF_KEY) === '1';
+      } catch {
+        advancedOpen = false;
+      }
+      applyAdvMode(advancedOpen, false);
+    }
+
+    function updateAdvDetectHint() {
+      if (advancedOpen) {
+        advDetectHint.hidden = true;
+        return;
+      }
+      const hasAdvMarkers =
+        parsed.active.some((p) => p.rating !== null || p.position !== null || p.late) ||
+        parsed.subs.length > 0 ||
+        parsed.absent.length > 0;
+      advDetectHint.hidden = !hasAdvMarkers;
     }
 
     function syncSavedButton() {
@@ -264,6 +329,8 @@ Kelvin*4
         errorEl.hidden = true;
       }
 
+      updateAdvDetectHint();
+
       if (markStale && currentResult) {
         staleBanner.hidden = false;
       }
@@ -275,15 +342,24 @@ Kelvin*4
 
     function pushUndo() {
       if (!currentResult) return;
-      const cloned: TeamBalanceV2Result = {
+      const clonedResult: TeamBalanceV2Result = {
         ...currentResult,
         teams: currentResult.teams.map((t) => ({
           ...t,
           members: [...t.members],
-          stats: { ...t.stats, positionCounts: { ...t.stats.positionCounts }, lateNames: [...t.stats.lateNames] },
+          stats: {
+            ...t.stats,
+            positionCounts: { ...t.stats.positionCounts },
+            lateNames: [...t.stats.lateNames],
+          },
         })),
       };
-      undoStack.push(cloned);
+      undoStack.push({
+        result: clonedResult,
+        subs: parsed.subs.map((p) => ({ ...p })),
+        absent: parsed.absent.map((p) => ({ ...p })),
+        lockedTeamById: { ...lockedTeamById },
+      });
       if (undoStack.length > 10) undoStack.shift();
       undoBtn.disabled = undoStack.length === 0;
     }
@@ -308,15 +384,15 @@ Kelvin*4
       emptyState.hidden = true;
       teamsGrid.hidden = false;
 
-      if (currentResult.warning) {
+      if (advancedOpen && currentResult.warning) {
         gkWarn.textContent = currentResult.warning;
         gkWarn.hidden = false;
       } else {
         gkWarn.hidden = true;
       }
 
-      swapHint.hidden = !swapSourceId;
-      cancelSwapBtn.hidden = !swapSourceId;
+      swapHint.hidden = !(advancedOpen && swapSourceId);
+      cancelSwapBtn.hidden = !(advancedOpen && swapSourceId);
 
       currentResult.teams.forEach((team) => {
         const card = document.createElement('div');
@@ -326,13 +402,17 @@ Kelvin*4
         head.className = 'tb-team-head';
         const nm = document.createElement('strong');
         nm.textContent = `${team.name}(${team.stats.count}人)`;
-        const meta = document.createElement('span');
-        meta.className = 'tb-team-meta';
-        const parts: string[] = [];
-        if (team.stats.ratedCount > 0) parts.push(`總評${team.stats.totalRating}(均${team.stats.avgRating})`);
-        if (team.stats.gkCount > 0) parts.push(`GK×${team.stats.gkCount}`);
-        meta.textContent = parts.join('・') || '純人數均分';
-        head.append(nm, meta);
+        head.appendChild(nm);
+
+        if (advancedOpen) {
+          const meta = document.createElement('span');
+          meta.className = 'tb-team-meta';
+          const parts: string[] = [];
+          if (team.stats.ratedCount > 0) parts.push(`總評${team.stats.totalRating}(均${team.stats.avgRating})`);
+          if (team.stats.gkCount > 0) parts.push(`GK×${team.stats.gkCount}`);
+          meta.textContent = parts.join('・') || '純人數均分';
+          head.appendChild(meta);
+        }
 
         const list = document.createElement('div');
         list.className = 'tb-member-list';
@@ -341,73 +421,82 @@ Kelvin*4
           const isLocked = lockedTeamById[m.id] === team.index;
           const isSwapSrc = swapSourceId === m.id;
           const row = document.createElement('div');
-          row.className = `tb-member-row${isLocked ? ' is-locked' : ''}${isSwapSrc ? ' is-swap' : ''}`;
+          row.className = `tb-member-row${advancedOpen && isLocked ? ' is-locked' : ''}${advancedOpen && isSwapSrc ? ' is-swap' : ''}`;
 
           const info = document.createElement('span');
           info.className = 'tb-m-name';
-          const tags: string[] = [];
-          if (m.rating !== null) tags.push(`★${m.rating}`);
-          if (m.position) tags.push(m.position);
-          if (m.late) tags.push('遲到');
-          info.textContent = tags.length > 0 ? `${m.name} (${tags.join('/')})` : m.name;
+          if (advancedOpen) {
+            const tags: string[] = [];
+            if (m.rating !== null) tags.push(`★${m.rating}`);
+            if (m.position) tags.push(m.position);
+            if (m.late) tags.push('遲到');
+            info.textContent = tags.length > 0 ? `${m.name} (${tags.join('/')})` : m.name;
+          } else {
+            info.textContent = m.name;
+          }
+          row.appendChild(info);
 
-          const acts = document.createElement('div');
-          acts.className = 'tb-m-acts';
+          if (advancedOpen) {
+            const acts = document.createElement('div');
+            acts.className = 'tb-m-acts';
 
-          const lockBtn = document.createElement('button');
-          lockBtn.type = 'button';
-          lockBtn.className = 'tb-tiny-btn';
-          lockBtn.textContent = isLocked ? '🔒' : '鎖';
-          lockBtn.title = isLocked ? '解鎖' : '鎖定於此隊';
-          lockBtn.addEventListener('click', () => {
-            if (isLocked) delete lockedTeamById[m.id];
-            else lockedTeamById[m.id] = team.index;
-            renderResult();
-          });
-
-          const swapBtn = document.createElement('button');
-          swapBtn.type = 'button';
-          swapBtn.className = 'tb-tiny-btn';
-          swapBtn.textContent = isSwapSrc ? '揀咗' : '換';
-          swapBtn.title = '與另一隊球員交換';
-          swapBtn.addEventListener('click', () => {
-            if (!swapSourceId) {
-              swapSourceId = m.id;
-              renderResult();
-            } else if (swapSourceId === m.id) {
-              swapSourceId = null;
-              renderResult();
-            } else {
+            const lockBtn = document.createElement('button');
+            lockBtn.type = 'button';
+            lockBtn.className = 'tb-tiny-btn';
+            lockBtn.textContent = isLocked ? '🔒' : '鎖';
+            lockBtn.title = isLocked ? '解鎖' : '鎖定於此隊';
+            lockBtn.addEventListener('click', () => {
               pushUndo();
-              currentResult = swapPlayersInResult(currentResult!, swapSourceId, m.id);
-              swapSourceId = null;
+              if (isLocked) delete lockedTeamById[m.id];
+              else lockedTeamById[m.id] = team.index;
               renderResult();
-            }
-          });
-
-          const rmBtn = document.createElement('button');
-          rmBtn.type = 'button';
-          rmBtn.className = 'tb-tiny-btn';
-          rmBtn.textContent = '×';
-          rmBtn.title = '移除';
-          rmBtn.addEventListener('click', () => {
-            pushUndo();
-            delete lockedTeamById[m.id];
-            const updatedTeams = currentResult!.teams.map((t) => {
-              if (t.index !== team.index) return t;
-              const mems = t.members.filter((x) => x.id !== m.id);
-              return { ...t, members: mems, stats: { ...t.stats, count: mems.length } };
             });
-            currentResult = {
-              ...currentResult!,
-              totalPlayers: Math.max(0, currentResult!.totalPlayers - 1),
-              teams: updatedTeams,
-            };
-            renderResult();
-          });
 
-          acts.append(lockBtn, swapBtn, rmBtn);
-          row.append(info, acts);
+            const swapBtn = document.createElement('button');
+            swapBtn.type = 'button';
+            swapBtn.className = 'tb-tiny-btn';
+            swapBtn.textContent = isSwapSrc ? '揀咗' : '換';
+            swapBtn.title = '與另一隊球員交換';
+            swapBtn.addEventListener('click', () => {
+              if (!swapSourceId) {
+                swapSourceId = m.id;
+                renderResult();
+              } else if (swapSourceId === m.id) {
+                swapSourceId = null;
+                renderResult();
+              } else {
+                pushUndo();
+                currentResult = swapPlayersInResult(currentResult!, swapSourceId, m.id);
+                swapSourceId = null;
+                renderResult();
+              }
+            });
+
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'tb-tiny-btn';
+            rmBtn.textContent = '×';
+            rmBtn.title = '移除';
+            rmBtn.addEventListener('click', () => {
+              pushUndo();
+              delete lockedTeamById[m.id];
+              const updatedTeams = currentResult!.teams.map((t) => {
+                if (t.index !== team.index) return t;
+                const mems = t.members.filter((x) => x.id !== m.id);
+                return { ...t, members: mems, stats: computeTeamStats(mems) };
+              });
+              currentResult = {
+                ...currentResult!,
+                totalPlayers: Math.max(0, currentResult!.totalPlayers - 1),
+                teams: updatedTeams,
+              };
+              renderResult();
+            });
+
+            acts.append(lockBtn, swapBtn, rmBtn);
+            row.appendChild(acts);
+          }
+
           list.appendChild(row);
         });
 
@@ -415,8 +504,8 @@ Kelvin*4
         teamsGrid.appendChild(card);
       });
 
-      // Subs & Absent
-      if (parsed.subs.length > 0 || parsed.absent.length > 0) {
+      // Subs & Absent (only shown in Advanced mode)
+      if (advancedOpen && (parsed.subs.length > 0 || parsed.absent.length > 0)) {
         sideLists.hidden = false;
         if (parsed.subs.length > 0) {
           const sBox = document.createElement('div');
@@ -461,6 +550,7 @@ Kelvin*4
         title: titleInput.value,
         subs: parsed.subs,
         absent: parsed.absent,
+        includeMeta: advancedOpen,
       });
       previewText.textContent = copy;
       lastCopyText = copy;
@@ -504,6 +594,10 @@ Kelvin*4
       renderResult();
     }
 
+    advToggleBtn.addEventListener('click', () => {
+      applyAdvMode(!advancedOpen, true);
+    });
+
     playersInput.addEventListener('input', () => {
       if (isSample) {
         isSample = false;
@@ -543,11 +637,15 @@ Kelvin*4
     });
 
     undoBtn.addEventListener('click', () => {
-      const prev = undoStack.pop();
-      if (!prev) return;
-      currentResult = prev;
+      const snap = undoStack.pop();
+      if (!snap) return;
+      currentResult = snap.result;
+      parsed.subs = snap.subs;
+      parsed.absent = snap.absent;
+      lockedTeamById = snap.lockedTeamById;
       swapSourceId = null;
       renderResult();
+      showToast('已復原上一步');
     });
 
     saveRosterBtn.addEventListener('click', () => {
@@ -604,10 +702,15 @@ Kelvin*4
     syncSavedButton();
     renderTeamNameInputs();
     updateParsedState(false);
+    loadAdvPref();
   </script>
 </ToolLayout>
 
 <style is:global>
+  .tb-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
   .tb-card,
   .tb-faq {
     margin-bottom: 12px;
@@ -636,6 +739,31 @@ Kelvin*4
     background: var(--accent-soft);
     color: var(--accent-text);
     margin-left: 4px;
+  }
+
+  .tb-adv-toggle {
+    appearance: none;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+
+  .tb-adv-toggle:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .tb-detect-hint {
+    color: var(--accent-text);
+    font-weight: 600;
   }
 
   .tb-mini-row {

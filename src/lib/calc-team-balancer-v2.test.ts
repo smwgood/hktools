@@ -134,4 +134,37 @@ describe('calc-team-balancer-v2', () => {
       'utm_source',
     ]);
   });
+
+  it('9. ignores pure divider lines while preserving hyphenated names like Mary-Jane', () => {
+    const raw = [
+      '------',
+      '阿明',
+      '=====',
+      'Mary-Jane',
+      '*****',
+      '____',
+      '———',
+      '阿強',
+      '-----',
+    ].join('\n');
+    const p = parseRoster(raw);
+    expect(p.active.map((x) => x.name)).toEqual(['阿明', 'Mary-Jane', '阿強']);
+    expect(p.summary.ignoredCount).toBe(6);
+    expect(p.errors).toEqual([]);
+  });
+
+  it('10. simple copy mode omits ratings, GK, subs, and absent metadata', () => {
+    const parsed = parseRoster('阿明*5 GK\n阿強*4\n小美*3\n大文*2\n後備：阿華\n請假：阿欣');
+    const res = balanceTeamsV2(parsed.active, 2, { rng: seededRng(4) });
+    const simpleCopy = buildTeamCopyTextV2(res, {
+      subs: parsed.subs,
+      absent: parsed.absent,
+      includeMeta: false,
+    });
+    expect(simpleCopy).toContain('*今晚分隊*');
+    expect(simpleCopy).not.toContain('總評');
+    expect(simpleCopy).not.toContain('GK');
+    expect(simpleCopy).not.toContain('後備');
+    expect(simpleCopy).not.toContain('請假');
+  });
 });
