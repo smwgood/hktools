@@ -108,6 +108,7 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
     import type { ScenarioId, TemplateTone } from '../../data/message-templates';
     import {
       buildCopyText,
+      createInitialVariants,
       generateAllTones,
       getScenarioMeta,
       switchScenarioState,
@@ -125,11 +126,7 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
       sender: '',
     };
 
-    const variantIndices: Record<TemplateTone, 0 | 1> = {
-      polite: 0,
-      firm: 0,
-      final: 0,
-    };
+    let variantIndices: Record<TemplateTone, 0 | 1> = createInitialVariants();
 
     const scenarioBtns = document.querySelectorAll<HTMLButtonElement>('.mtg-sc-btn');
     const recipientEl = document.getElementById('mtgRecipient') as HTMLInputElement;
@@ -203,6 +200,12 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
         body.className = 'mtg-msg-text';
         body.textContent = card.text;
 
+        const hintEl = card.toneHint ? document.createElement('p') : null;
+        if (hintEl && card.toneHint) {
+          hintEl.className = 'mtg-tone-hint';
+          hintEl.textContent = card.toneHint;
+        }
+
         const actions = document.createElement('div');
         actions.className = 'mtg-actions';
 
@@ -230,7 +233,8 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
         });
 
         actions.append(swapBtn, copyBtn);
-        box.append(head, body, actions);
+        if (hintEl) box.append(head, body, hintEl, actions);
+        else box.append(head, body, actions);
         cardsEl.appendChild(box);
       }
     }
@@ -240,9 +244,7 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
         const nextId = (btn.dataset.scenario ?? 'decline-gathering') as ScenarioId;
         const nextState = switchScenarioState(state, nextId);
         Object.assign(state, nextState);
-        variantIndices.polite = 0;
-        variantIndices.firm = 0;
-        variantIndices.final = 0;
+        variantIndices = createInitialVariants();
 
         scenarioBtns.forEach((b) => {
           const active = b === btn;
@@ -407,6 +409,11 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
       line-height: 1.65;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+    .mtg-tone-hint {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
     }
     .mtg-actions {
       display: grid;

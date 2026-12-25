@@ -69,8 +69,13 @@ export interface GeneratedCardResult {
   tone: TemplateTone;
   toneLabel: string;
   toneDesc: string;
+  toneHint?: string;
   variantIndex: 0 | 1;
   text: string;
+}
+
+export function createInitialVariants(): Record<TemplateTone, 0 | 1> {
+  return { polite: 0, firm: 0, final: 0 };
 }
 
 export function generateMessage(
@@ -99,7 +104,7 @@ export function generateMessage(
 
 export function generateAllTones(
   input: GeneratorInput,
-  variantIndices: Record<TemplateTone, 0 | 1> = { polite: 0, firm: 0, final: 0 }
+  variantIndices: Record<TemplateTone, 0 | 1> = createInitialVariants()
 ): { cards: GeneratedCardResult[]; amountValidation: AmountValidation } {
   const meta = getScenarioMeta(input.scenarioId);
   const amountValidation = meta.showAmount
@@ -113,6 +118,7 @@ export function generateAllTones(
       tone: t.id,
       toneLabel: t.label,
       toneDesc: t.desc,
+      toneHint: t.hint,
       variantIndex: idx,
       text,
     };

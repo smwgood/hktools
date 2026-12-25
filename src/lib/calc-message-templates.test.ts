@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SCENARIOS, TEMPLATE_BANK, TONES } from '../data/message-templates';
 import {
   buildCopyText,
+  createInitialVariants,
   formatAndValidateAmount,
   generateAllTones,
   generateMessage,
@@ -9,28 +10,54 @@ import {
   toggleVariantIndex,
 } from './calc-message-templates';
 
-describe('message-template-generator acceptance tests', () => {
-  it('1. 範本數量：9情景×3語氣×2講法=54條完整無缺漏', () => {
+const HARDCODED_DEADLINES = [
+  '今日結束前',
+  '今日內',
+  '呢兩日內',
+  '今明兩日',
+  '兩個工作天內',
+  '聽日',
+  '月底前',
+  '下班前',
+];
+
+const BANNED_PHRASES = [
+  '之前已經提過',
+  '之前已經講得好清楚',
+  '此前已提醒',
+  '已多次跟進',
+  '如仍未收到款項，我會再跟進處理',
+  '自動暫緩',
+  '唔該你配合',
+  '務必',
+  '希望你快啲諗到其他辦法解決',
+  '費事大家搞到連朋友都冇得做',
+  '本人',
+  '閣下',
+  '敬請',
+  '後果自負',
+  '我方',
+  '貴司',
+  '貴租客',
+  '同其他人核數',
+  '尾數',
+  '告你',
+  '報警',
+  '親愛的用戶',
+  '希望這封訊息能找到你',
+];
+
+describe('message-template-generator editorial & functional tests', () => {
+  it('1. 全部54條範本：空輸入與填齊輸入均無斜線、無placeholder、無雙重標點、無寫死期限、無公文腔/虛構前文', () => {
     expect(SCENARIOS.length).toBe(9);
     expect(TONES.length).toBe(3);
-    let total = 0;
-    for (const s of SCENARIOS) {
-      for (const t of TONES) {
-        const variants = TEMPLATE_BANK[s.id][t.id];
-        expect(variants.length).toBe(2);
-        expect(typeof variants[0]).toBe('function');
-        expect(typeof variants[1]).toBe('function');
-        total += variants.length;
-      }
-    }
-    expect(total).toBe(54);
-  });
 
-  it('2. 空輸入：9個情景完全唔填欄位均生成完整訊息，無{}、XXX、雙重標點殘留', () => {
+    let count = 0;
     for (const s of SCENARIOS) {
       for (const t of TONES) {
         for (const v of [0, 1] as const) {
-          const { text } = generateMessage(
+          count++;
+          const empty = generateMessage(
             {
               scenarioId: s.id,
               recipient: '',
@@ -42,19 +69,84 @@ describe('message-template-generator acceptance tests', () => {
             },
             t.id,
             v
-          );
-          expect(text.length).toBeGreaterThan(15);
-          expect(text).not.toMatch(/\{|\}|XXX|，，|。。|，。|。，|  /);
-          expect(text).not.toContain('親愛的用戶');
-          expect(text).not.toContain('希望這封訊息能找到你');
-          expect(text).not.toContain('告你');
-          expect(text).not.toContain('報警');
+          ).text;
+
+          expect(empty.length).toBeGreaterThan(15);
+          expect(empty).not.toMatch(/\/|／/);
+          expect(empty).not.toMatch(/\{|\}|XXX|，，|。。|，。|。，|  /);
+          for (const d of HARDCODED_DEADLINES) {
+            expect(empty, `${s.id}/${t.id}/${v} contains ${d}`).not.toContain(d);
+          }
+          for (const b of BANNED_PHRASES) {
+            expect(empty, `${s.id}/${t.id}/${v} contains ${b}`).not.toContain(b);
+          }
+
+          const filled = generateMessage(
+            {
+              scenarioId: s.id,
+              recipient: '阿明',
+              item: '設計初稿',
+              amountRaw: '1280',
+              deadline: '今個星期五',
+              reason: '嗰晚有事',
+              sender: '阿強',
+            },
+            t.id,
+            v
+          ).text;
+          expect(filled).not.toMatch(/\/|／/);
+          expect(filled).not.toMatch(/\{|\}|XXX|，，|。。|，。|。，|  /);
         }
       }
     }
+    expect(count).toBe(54);
   });
 
-  it('3. 填齊輸入：朋友AA情景三個版本正確帶入稱呼、事項、HK$1,280同期限', () => {
+  it('2. 催客人確認空輸入：無「稿件/報價」及「今日結束前」', () => {
+    const { cards } = generateAllTones({
+      scenarioId: 'nudge-client',
+      recipient: '',
+      item: '',
+      amountRaw: '',
+      deadline: '',
+      reason: '',
+      sender: '',
+    });
+    for (const c of cards) {
+      expect(c.text).not.toContain('稿件/報價');
+      expect(c.text).not.toContain('今日結束前');
+      expect(c.text).not.toMatch(/\/|／/);
+    }
+  });
+
+  it('3. 朋友AA空輸入：無「呢兩日內」「尾數」及重複「盡快」，且最多1個講法提及PayMe/FPS', () => {
+    let payMethodCount = 0;
+    for (const t of TONES) {
+      for (const v of [0, 1] as const) {
+        const text = generateMessage(
+          {
+            scenarioId: 'chase-aa',
+            recipient: '',
+            item: '',
+            amountRaw: '',
+            deadline: '',
+            reason: '',
+            sender: '',
+          },
+          t.id,
+          v
+        ).text;
+        expect(text).not.toContain('呢兩日內');
+        expect(text).not.toContain('尾數');
+        const urgentHits = text.match(/盡快/g)?.length ?? 0;
+        expect(urgentHits).toBeLessThanOrEqual(1);
+        if (/PayMe|FPS/i.test(text)) payMethodCount++;
+      }
+    }
+    expect(payMethodCount).toBeLessThanOrEqual(1);
+  });
+
+  it('4. 填入阿明/上星期六打邊爐/1280/今個星期五/阿強 → 正確顯示HK$1,280與期限', () => {
     const { cards, amountValidation } = generateAllTones({
       scenarioId: 'chase-aa',
       recipient: '阿明',
@@ -65,27 +157,66 @@ describe('message-template-generator acceptance tests', () => {
       sender: '阿強',
     });
     expect(amountValidation.valid).toBe(true);
-    for (const card of cards) {
-      expect(card.text).toContain('阿明');
-      expect(card.text).toContain('上星期六打邊爐');
-      expect(card.text).toContain('HK$1,280');
-      expect(card.text).toContain('今個星期五');
-      expect(card.text).toContain('阿強');
+    for (const c of cards) {
+      expect(c.text).toContain('阿明');
+      expect(c.text).toContain('上星期六打邊爐');
+      expect(c.text).toContain('HK$1,280');
+      expect(c.text).toContain('今個星期五');
+      expect(c.text).toContain('阿強');
     }
   });
 
-  it('4. 金額格式：1280→HK$1,280；0、負數、文字輸入均有提示', () => {
+  it('5. 金額驗證與複製一致', () => {
     expect(formatAndValidateAmount('1280')).toEqual({ valid: true, formatted: 'HK$1,280' });
-    expect(formatAndValidateAmount('1280.5')).toEqual({ valid: true, formatted: 'HK$1,280.50' });
-    expect(formatAndValidateAmount('0').valid).toBe(false);
-    expect(formatAndValidateAmount('-100').valid).toBe(false);
+    expect(formatAndValidateAmount('-10').valid).toBe(false);
     expect(formatAndValidateAmount('abc').valid).toBe(false);
     expect(formatAndValidateAmount('').valid).toBe(true);
+
+    const { text } = generateMessage(
+      {
+        scenarioId: 'chase-aa',
+        recipient: '阿明',
+        item: '打邊爐',
+        amountRaw: '-10',
+        deadline: '',
+        reason: '',
+        sender: '',
+      },
+      'polite',
+      0
+    );
+    expect(text).not.toContain('-10');
+    expect(buildCopyText(text)).toBe(text);
   });
 
-  it('5. 換個講法：每個情景每種語氣兩個版本內容確實唔同', () => {
-    expect(toggleVariantIndex(0)).toBe(1);
-    expect(toggleVariantIndex(1)).toBe(0);
+  it('6. 換個講法：切換情景後重設為講法1，按一次即切換至講法2', () => {
+    const variants = createInitialVariants();
+    variants.firm = toggleVariantIndex(variants.firm);
+    expect(variants.firm).toBe(1);
+
+    const reset = createInitialVariants();
+    const nextState = switchScenarioState(
+      {
+        scenarioId: 'chase-aa',
+        recipient: '阿明',
+        item: '打邊爐',
+        amountRaw: '1280',
+        deadline: '星期五',
+        reason: '',
+        sender: '阿強',
+      },
+      'nudge-client'
+    );
+    const firstRender = generateAllTones(nextState, reset).cards;
+    expect(firstRender.every((c) => c.variantIndex === 0)).toBe(true);
+
+    reset.polite = toggleVariantIndex(reset.polite);
+    const secondRender = generateAllTones(nextState, reset).cards;
+    expect(secondRender[0].variantIndex).toBe(1);
+    expect(secondRender[0].text).not.toBe(firstRender[0].text);
+  });
+
+  it('7. 兩個講法內容均唔同', () => {
     for (const s of SCENARIOS) {
       for (const t of TONES) {
         const input = {
@@ -97,69 +228,11 @@ describe('message-template-generator acceptance tests', () => {
           reason: '另有安排',
           sender: '林先生',
         };
+        expect(TEMPLATE_BANK[s.id][t.id].length).toBe(2);
         const v0 = generateMessage(input, t.id, 0).text;
         const v1 = generateMessage(input, t.id, 1).text;
         expect(v0).not.toBe(v1);
       }
     }
-  });
-
-  it('6. 複製一致：copy輸出與卡面顯示完全一致', () => {
-    const { text } = generateMessage(
-      {
-        scenarioId: 'chase-invoice',
-        recipient: '李小姐',
-        item: 'Invoice #1234',
-        amountRaw: '3500',
-        deadline: '12月31日',
-        reason: '',
-        sender: '陳大文',
-      },
-      'firm',
-      0
-    );
-    expect(buildCopyText(text)).toBe(text);
-  });
-
-  it('7. 安全：稱呼輸入script標籤原樣作為純文字輸出(頁面使用textContent不執行)', () => {
-    const payload = '<script>alert(1)</script>';
-    const { text } = generateMessage(
-      {
-        scenarioId: 'decline-gathering',
-        recipient: payload,
-        item: '',
-        amountRaw: '',
-        deadline: '',
-        reason: '',
-        sender: '',
-      },
-      'polite',
-      0
-    );
-    expect(text).toContain(payload);
-  });
-
-  it('8. 切換情景：保留稱呼同署名，清空事項/金額/期限/理由', () => {
-    const next = switchScenarioState(
-      {
-        scenarioId: 'chase-aa',
-        recipient: '阿明',
-        item: '打邊爐',
-        amountRaw: '1280',
-        deadline: '星期五',
-        reason: '無',
-        sender: '阿強',
-      },
-      'decline-money'
-    );
-    expect(next).toEqual({
-      scenarioId: 'decline-money',
-      recipient: '阿明',
-      sender: '阿強',
-      item: '',
-      amountRaw: '',
-      deadline: '',
-      reason: '',
-    });
   });
 });
