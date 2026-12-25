@@ -101,6 +101,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <script>
+    import { formatHkdAmount } from '../../lib/currency';
     import {
       compareUnitPrices,
       type UnitType,
@@ -130,10 +131,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const promoB = document.getElementById('promoB') as HTMLSelectElement;
 
     function formatPrice(val: number): string {
-      return `$${val.toLocaleString('en-HK', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
+      return formatHkdAmount(val);
     }
 
     function formatPack(ev: ProductEvaluation): string {

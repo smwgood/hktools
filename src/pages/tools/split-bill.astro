@@ -72,9 +72,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div class="field">
       <label>服務費</label>
       <div class="chip-row">
-        <button type="button" class="chip" data-svc="0">0%</button>
-        <button type="button" class="chip active" data-svc="10">加一10%</button>
-        <button type="button" class="chip" data-svc="custom">自訂%</button>
+        <button type="button" class="chip" data-svc="0" aria-pressed="false">0%</button>
+        <button type="button" class="chip active" data-svc="10" aria-pressed="true">加一10%</button>
+        <button type="button" class="chip" data-svc="custom" aria-pressed="false">自訂%</button>
       </div>
       <input id="eqSvcCustom" type="number" inputmode="decimal" step="0.1" min="0" max="50" value="10" placeholder="輸入服務費率%" hidden style="margin-top:6px;" />
     </div>
@@ -463,6 +463,27 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
     }
 
+    function syncServiceChips() {
+      const rate = Number(adjSvcRate.value || '0');
+      const activeKey =
+        Number.isFinite(rate) && rate === 0
+          ? '0'
+          : Number.isFinite(rate) && rate === 10
+            ? '10'
+            : 'custom';
+      document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((btn) => {
+        const match = btn.dataset.svc === activeKey;
+        btn.classList.toggle('active', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+      if (activeKey === 'custom') {
+        eqSvcCustom.hidden = false;
+        if (eqSvcCustom.value !== adjSvcRate.value) eqSvcCustom.value = adjSvcRate.value;
+      } else {
+        eqSvcCustom.hidden = true;
+      }
+    }
+
     function syncModeUI() {
       modeBtns.forEach((b) => {
         const active = b.dataset.mode === mode;
@@ -476,6 +497,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       paneAdjustments.hidden = mode === 'multi';
       eqDiffOwnerWrap.hidden = eqRounding.value === 'exact';
       syncPeopleChips();
+      syncServiceChips();
     }
 
     function renderParticipants() {
@@ -881,16 +903,23 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const val = btn.dataset.svc;
-        document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((x) => {
-          x.classList.toggle('active', x === btn);
-        });
         if (val === 'custom') {
           eqSvcCustom.hidden = false;
-          adjSvcRate.value = eqSvcCustom.value || '10';
-        } else {
-          eqSvcCustom.hidden = true;
-          adjSvcRate.value = val || '0';
+          document.querySelectorAll<HTMLButtonElement>('[data-svc]').forEach((x) => {
+            const match = x === btn;
+            x.classList.toggle('active', match);
+            x.setAttribute('aria-pressed', match ? 'true' : 'false');
+          });
+          if (eqSvcCustom.value === '' || eqSvcCustom.value === '0' || eqSvcCustom.value === '10') {
+            eqSvcCustom.value = '5';
+          }
+          adjSvcRate.value = eqSvcCustom.value;
+          eqSvcCustom.focus();
+          recalculate();
+          return;
         }
+        eqSvcCustom.hidden = true;
+        adjSvcRate.value = val || '0';
         recalculate();
       });
     });

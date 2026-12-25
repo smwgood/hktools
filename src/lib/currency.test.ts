@@ -21,6 +21,10 @@ describe('shared HKD currency formatter', () => {
 
   it('formats floating HKD amounts safely', () => {
     expect(formatHkdAmount(275)).toBe('$275');
+    expect(formatHkdAmount(2.0)).toBe('$2');
+    expect(formatHkdAmount(1.8)).toBe('$1.8');
+    expect(formatHkdAmount(0.2)).toBe('$0.2');
+    expect(formatHkdAmount(1.85)).toBe('$1.85');
     expect(formatHkdAmount(88.8)).toBe('$88.8');
     expect(formatHkdAmount(88.85)).toBe('$88.85');
     expect(formatHkdAmount(-25)).toBe('-$25');
