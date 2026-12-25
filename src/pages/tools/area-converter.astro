@@ -3,135 +3,915 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
 <ToolLayout toolId="area-converter">
-  <!-- Summary pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label">面積即時結果</div>
-    <div class="result-hero-value" id="areaHero">500 平方呎</div>
-    <p class="result-hero-sub" id="areaHeroSub">≈ 46.45 平方米 · 14.05 坪</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">長度結果</span>
-        <span class="metric-value" id="lenHero">120 cm = 47.24 吋</span>
+  <div class="ac-root" id="acRoot">
+    <!-- Summary pinned ABOVE inputs -->
+    <section class="result-panel is-ok" id="acResultPanel" aria-live="polite">
+      <div class="result-hero-label" id="acAreaStatus">面積即時結果</div>
+      <div class="result-hero-value" id="areaHero">500平方呎</div>
+      <p class="result-hero-sub" id="areaHeroSub">≈ 46.45平方米 · 14.05坪</p>
+      <div class="result-metrics">
+        <div class="metric">
+          <span class="metric-label">長度結果</span>
+          <span class="metric-value" id="lenHero">120cm = 47.24吋</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">呎/米</span>
+          <span class="metric-value" id="lenHeroSub">3.937呎 · 1.2m</span>
+        </div>
       </div>
-      <div class="metric">
-        <span class="metric-label">呎／米</span>
-        <span class="metric-value" id="lenHeroSub">3.937 呎 · 1.2 m</span>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Area conversion -->
-  <section class="card form-stack">
-    <h2 class="group-title">面積換算（樓盤／裝修）</h2>
-    <div class="field">
-      <label for="areaSqft">平方呎 (sq ft)</label>
-      <input id="areaSqft" type="number" inputmode="decimal" min="0" step="any" value="500" placeholder="0" />
-    </div>
-    <div class="field-row-2">
+    <!-- Area conversion (Simple) -->
+    <section class="card form-stack">
+      <h2 class="group-title">面積換算(樓盤/裝修)</h2>
       <div class="field">
-        <label for="areaSqm">平方米 (m²)</label>
-        <input id="areaSqm" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        <label for="areaSqft">平方呎(sq ft)</label>
+        <input id="areaSqft" type="number" inputmode="decimal" min="0" step="any" value="500" placeholder="0" />
+        <span class="ac-field-err" id="errAreaSqft" hidden></span>
       </div>
-      <div class="field">
-        <label for="areaPing">坪</label>
-        <input id="areaPing" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      <div class="field-row-2">
+        <div class="field">
+          <label for="areaSqm">平方米(m²)</label>
+          <input id="areaSqm" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errAreaSqm" hidden></span>
+        </div>
+        <div class="field">
+          <label for="areaPing">坪</label>
+          <input id="areaPing" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errAreaPing" hidden></span>
+        </div>
       </div>
-    </div>
-    <p class="field-hint">係數：1 平方米 = 10.7639104 平方呎 · 1 坪 = 3.305785 平方米</p>
-  </section>
 
-  <!-- Length conversion -->
-  <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="group-title">長度換算（傢俬／淘寶尺寸）</h2>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="lenCm">厘米 (cm)</label>
-        <input id="lenCm" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="0" />
+      <!-- Advanced area units -->
+      <div class="field-row-2 adv-only ac-adv-divider">
+        <div class="field">
+          <label for="areaMu">畝(中國市畝)</label>
+          <input id="areaMu" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errAreaMu" hidden></span>
+        </div>
+        <div class="field">
+          <label for="areaHa">公頃(ha)</label>
+          <input id="areaHa" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errAreaHa" hidden></span>
+        </div>
       </div>
-      <div class="field">
-        <label for="lenM">米 (m)</label>
-        <input id="lenM" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      <p class="field-hint">係數：1平方米=10.7639104平方呎 · 1坪=3.305785平方米</p>
+    </section>
+
+    <!-- Length conversion (Simple) -->
+    <section class="card form-stack" style="margin-top: 12px;">
+      <h2 class="group-title">長度換算(傢俬/淘寶尺寸)</h2>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="lenCm">厘米(cm)</label>
+          <input id="lenCm" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="0" />
+          <span class="ac-field-err" id="errLenCm" hidden></span>
+        </div>
+        <div class="field">
+          <label for="lenM">米(m)</label>
+          <input id="lenM" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errLenM" hidden></span>
+        </div>
       </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="lenIn">吋(in)</label>
+          <input id="lenIn" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errLenIn" hidden></span>
+        </div>
+        <div class="field">
+          <label for="lenFt">呎(ft)</label>
+          <input id="lenFt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errLenFt" hidden></span>
+        </div>
+      </div>
+
+      <!-- Advanced length units: mm & ft+in -->
+      <div class="adv-only ac-adv-divider form-stack">
+        <div class="field">
+          <label for="lenMm">毫米(mm)</label>
+          <input id="lenMm" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <span class="ac-field-err" id="errLenMm" hidden></span>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="lenCompoundFt">複合呎(ft)</label>
+            <input id="lenCompoundFt" type="number" inputmode="decimal" min="0" step="any" placeholder="5" />
+          </div>
+          <div class="field">
+            <label for="lenCompoundIn">複合吋(0-11.99)</label>
+            <input id="lenCompoundIn" type="number" inputmode="decimal" min="0" step="any" placeholder="5" />
+          </div>
+        </div>
+        <p class="field-hint" id="compoundNote">例：5呎5吋=65吋=165.1cm(入12吋以上會自動進位)</p>
+      </div>
+    </section>
+
+    <!-- Toggle Advanced button -->
+    <div class="ac-toolbar">
+      <button
+        type="button"
+        class="ac-subtle-btn"
+        id="acAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="acAdvSection"
+      >
+        ⚙ 進階設定(實用率/呎價/長×闊/比例圖)
+      </button>
     </div>
-    <div class="field-row-2">
-      <div class="field">
-        <label for="lenIn">吋 (in)</label>
-        <input id="lenIn" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="lenFt">呎 (ft)</label>
-        <input id="lenFt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
-      </div>
+
+    <!-- Advanced Section (hidden by default) -->
+    <div class="adv-only ac-adv-section" id="acAdvSection">
+      <!-- 1. Saleable / Gross & Price per sqft -->
+      <section class="card form-stack">
+        <h2 class="group-title">實用/建築面積與呎價</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="propSaleable">實用面積</label>
+            <input id="propSaleable" type="number" inputmode="decimal" min="0" step="any" placeholder="例：400" />
+            <span class="ac-field-err" id="errPropSaleable" hidden></span>
+          </div>
+          <div class="field">
+            <label for="propSaleableUnit">單位</label>
+            <select id="propSaleableUnit">
+              <option value="sqft" selected>平方呎</option>
+              <option value="sqm">平方米</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="propGross">建築面積</label>
+            <input id="propGross" type="number" inputmode="decimal" min="0" step="any" placeholder="例：500" />
+            <span class="ac-field-err" id="errPropGross" hidden></span>
+          </div>
+          <div class="field">
+            <label for="propGrossUnit">單位</label>
+            <select id="propGrossUnit">
+              <option value="sqft" selected>平方呎</option>
+              <option value="sqm">平方米</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="propPrice">售價/租金($，港幣，可選)</label>
+          <input id="propPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：6000000" />
+          <span class="ac-field-err" id="errPropPrice" hidden></span>
+        </div>
+
+        <div class="ac-notice is-warn" id="propWarn" hidden></div>
+        <div class="ac-sub-results" id="propResults" hidden></div>
+        <p class="field-hint">實用/建築面積定義以樓盤資料及土地註冊處紀錄為準，本工具只作換算，唔會核實樓盤資料。</p>
+      </section>
+
+      <!-- 2. Length x Width Area Calculator -->
+      <section class="card form-stack">
+        <h2 class="group-title">長×闊計面積(支援L形/扣減)</h2>
+        <div class="ac-rect-group">
+          <div class="ac-rect-label">區域一</div>
+          <div class="ac-rect-row">
+            <input id="rectL1" type="number" inputmode="decimal" min="0" step="any" placeholder="長(例3)" aria-label="區域一長度" />
+            <select id="rectL1Unit" aria-label="區域一長度單位">
+              <option value="m" selected>m</option>
+              <option value="cm">cm</option>
+              <option value="ft">呎</option>
+              <option value="in">吋</option>
+              <option value="mm">mm</option>
+            </select>
+            <span class="ac-times">×</span>
+            <input id="rectW1" type="number" inputmode="decimal" min="0" step="any" placeholder="闊(例4)" aria-label="區域一闊度" />
+            <select id="rectW1Unit" aria-label="區域一闊度單位">
+              <option value="m" selected>m</option>
+              <option value="cm">cm</option>
+              <option value="ft">呎</option>
+              <option value="in">吋</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+          <span class="ac-field-err" id="errRect1" hidden></span>
+        </div>
+
+        <div class="ac-rect-group">
+          <div class="ac-rect-label">區域二(可選，L形相加)</div>
+          <div class="ac-rect-row">
+            <input id="rectL2" type="number" inputmode="decimal" min="0" step="any" placeholder="長" aria-label="區域二長度" />
+            <select id="rectL2Unit" aria-label="區域二長度單位">
+              <option value="m" selected>m</option>
+              <option value="cm">cm</option>
+              <option value="ft">呎</option>
+              <option value="in">吋</option>
+              <option value="mm">mm</option>
+            </select>
+            <span class="ac-times">×</span>
+            <input id="rectW2" type="number" inputmode="decimal" min="0" step="any" placeholder="闊" aria-label="區域二闊度" />
+            <select id="rectW2Unit" aria-label="區域二闊度單位">
+              <option value="m" selected>m</option>
+              <option value="cm">cm</option>
+              <option value="ft">呎</option>
+              <option value="in">吋</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+          <span class="ac-field-err" id="errRect2" hidden></span>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field">
+            <label for="rectDeduct">扣減面積(門窗/柱位，可選)</label>
+            <input id="rectDeduct" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+            <span class="ac-field-err" id="errRectDeduct" hidden></span>
+          </div>
+          <div class="field">
+            <label for="rectDeductUnit">扣減單位</label>
+            <select id="rectDeductUnit">
+              <option value="sqm" selected>平方米</option>
+              <option value="sqft">平方呎</option>
+              <option value="ping">坪</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ac-notice is-warn" id="rectWarn" hidden></div>
+        <div class="ac-sub-results" id="rectResults" hidden></div>
+        <button type="button" class="ac-apply-btn" id="rectApplyBtn" hidden>
+          套用到上方簡單版面積欄
+        </button>
+      </section>
+
+      <!-- 3. Proportional Size Reference -->
+      <section class="card form-stack">
+        <h2 class="group-title">大小參照(比例圖)</h2>
+        <div class="ac-ref-list" id="acRefList"></div>
+        <p class="field-hint">比例矩形只供感受面積大細；形狀唔同，相同面積實際未必放得落同一件傢俬。</p>
+      </section>
+
+      <!-- 4. Compare 2 Properties (collapsed by default inside Advanced) -->
+      <section class="card">
+        <details class="ac-compare-details">
+          <summary class="ac-compare-summary">並排比較兩個樓盤(可選)</summary>
+          <div class="ac-compare-body">
+            <div class="ac-compare-card">
+              <div class="ac-compare-head">樓盤A</div>
+              <input id="cmpNameA" type="text" maxlength="20" placeholder="名稱(可選)" />
+              <div class="field-row-2">
+                <input id="cmpSaleA" type="number" inputmode="decimal" min="0" step="any" placeholder="實用(呎)" />
+                <input id="cmpGrossA" type="number" inputmode="decimal" min="0" step="any" placeholder="建築(呎)" />
+              </div>
+              <input id="cmpPriceA" type="number" inputmode="decimal" min="0" step="any" placeholder="售價($，港幣)" />
+            </div>
+            <div class="ac-compare-card">
+              <div class="ac-compare-head">樓盤B</div>
+              <input id="cmpNameB" type="text" maxlength="20" placeholder="名稱(可選)" />
+              <div class="field-row-2">
+                <input id="cmpSaleB" type="number" inputmode="decimal" min="0" step="any" placeholder="實用(呎)" />
+                <input id="cmpGrossB" type="number" inputmode="decimal" min="0" step="any" placeholder="建築(呎)" />
+              </div>
+              <input id="cmpPriceB" type="number" inputmode="decimal" min="0" step="any" placeholder="售價($，港幣)" />
+            </div>
+            <div class="ac-sub-results" id="cmpResults" hidden></div>
+          </div>
+        </details>
+      </section>
     </div>
-  </section>
+
+    <!-- Copy & Share Card -->
+    <section class="card ac-share-card">
+      <details class="ac-preview-details">
+        <summary>換算結果預覽</summary>
+        <pre class="ac-preview-pre" id="acPreviewText"></pre>
+      </details>
+      <div class="ac-share-actions">
+        <button type="button" class="btn-primary" id="acCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="acShareBtn">↗ 分享結果</button>
+      </div>
+      <div class="ac-toast" id="acToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card ac-faq-card">
+      <h2 class="ac-faq-title">常見問題</h2>
+      <details class="ac-faq-item">
+        <summary>1平方米等於幾多平方呎？1坪等於幾多平方米？</summary>
+        <p>1平方米等於10.7639104平方呎；1坪等於3.305785平方米(約35.58平方呎)。</p>
+      </details>
+      <details class="ac-faq-item">
+        <summary>實用面積同建築面積有咩分別？實用率點計？</summary>
+        <p>實用面積一般指單位內部及露台等專用範圍，建築面積則另計公共空間分攤。實用率=實用面積÷建築面積×100%，實際口徑以樓盤資料同土地註冊處紀錄為準。</p>
+      </details>
+      <details class="ac-faq-item">
+        <summary>呎價應該用實用定建築面積計？</summary>
+        <p>香港現時一般以實用面積呎價為主，較方便直接比較不同屋苑。工具會將實用呎價同建築呎價分開清楚列出，避免混淆。</p>
+      </details>
+      <details class="ac-faq-item">
+        <summary>5呎5吋點入？mm點換cm？</summary>
+        <p>打開「進階設定」，喺「複合呎/吋」填5同5，即時得出65吋=165.1cm；10mm等於1cm，直接填入毫米(mm)欄即可換算。</p>
+      </details>
+      <details class="ac-faq-item">
+        <summary>點解顯示值再輸入會有少少差？四捨五入點處理？</summary>
+        <p>內部計算會保留完整精度；顯示時會按數值大細自動調整小數位(例如細數保留至4位，大數保留1-2位)。如果用已四捨五入嘅顯示值再回算，可能出現極細微偏差。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
-    import { convertArea, convertLength, type AreaUnit, type LengthUnit } from '../../lib/calc-area';
+    import { shareOrCopy } from '../../lib/share';
+    import {
+      AREA_REFERENCES,
+      convertArea,
+      convertLength,
+      convertFeetInches,
+      calcPropertyMetrics,
+      calcRectArea,
+      formatSmartNumber,
+      formatSmartInputValue,
+      formatPricePerUnit,
+      buildAreaCopyText,
+      buildAreaShareText,
+      type AreaUnit,
+      type LengthUnit,
+      type AreaValues,
+      type LengthValues,
+      type PropertyAreaResult,
+      type RectAreaResult,
+    } from '../../lib/calc-area';
 
+    const root = document.getElementById('acRoot')!;
+    const panel = document.getElementById('acResultPanel')!;
+    const areaStatus = document.getElementById('acAreaStatus')!;
     const areaHero = document.getElementById('areaHero')!;
     const areaHeroSub = document.getElementById('areaHeroSub')!;
     const lenHero = document.getElementById('lenHero')!;
     const lenHeroSub = document.getElementById('lenHeroSub')!;
+    const advToggleBtn = document.getElementById('acAdvToggleBtn') as HTMLButtonElement;
+
+    const previewText = document.getElementById('acPreviewText')!;
+    const copyBtn = document.getElementById('acCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('acShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('acToast')!;
 
     const areaInputs: Record<AreaUnit, HTMLInputElement> = {
       sqft: document.getElementById('areaSqft') as HTMLInputElement,
       sqm: document.getElementById('areaSqm') as HTMLInputElement,
       ping: document.getElementById('areaPing') as HTMLInputElement,
+      mu: document.getElementById('areaMu') as HTMLInputElement,
+      ha: document.getElementById('areaHa') as HTMLInputElement,
+    };
+
+    const areaErrs: Record<AreaUnit, HTMLElement> = {
+      sqft: document.getElementById('errAreaSqft')!,
+      sqm: document.getElementById('errAreaSqm')!,
+      ping: document.getElementById('errAreaPing')!,
+      mu: document.getElementById('errAreaMu')!,
+      ha: document.getElementById('errAreaHa')!,
     };
 
     const lenInputs: Record<LengthUnit, HTMLInputElement> = {
-      in: document.getElementById('lenIn') as HTMLInputElement,
-      ft: document.getElementById('lenFt') as HTMLInputElement,
+      mm: document.getElementById('lenMm') as HTMLInputElement,
       cm: document.getElementById('lenCm') as HTMLInputElement,
       m: document.getElementById('lenM') as HTMLInputElement,
+      in: document.getElementById('lenIn') as HTMLInputElement,
+      ft: document.getElementById('lenFt') as HTMLInputElement,
     };
 
+    const lenErrs: Record<LengthUnit, HTMLElement> = {
+      mm: document.getElementById('errLenMm')!,
+      cm: document.getElementById('errLenCm')!,
+      m: document.getElementById('errLenM')!,
+      in: document.getElementById('errLenIn')!,
+      ft: document.getElementById('errLenFt')!,
+    };
+
+    const compoundFt = document.getElementById('lenCompoundFt') as HTMLInputElement;
+    const compoundIn = document.getElementById('lenCompoundIn') as HTMLInputElement;
+    const compoundNote = document.getElementById('compoundNote')!;
+
+    // Property inputs
+    const propSaleable = document.getElementById('propSaleable') as HTMLInputElement;
+    const propSaleableUnit = document.getElementById('propSaleableUnit') as HTMLSelectElement;
+    const propGross = document.getElementById('propGross') as HTMLInputElement;
+    const propGrossUnit = document.getElementById('propGrossUnit') as HTMLSelectElement;
+    const propPrice = document.getElementById('propPrice') as HTMLInputElement;
+    const errPropSaleable = document.getElementById('errPropSaleable')!;
+    const errPropGross = document.getElementById('errPropGross')!;
+    const errPropPrice = document.getElementById('errPropPrice')!;
+    const propWarn = document.getElementById('propWarn')!;
+    const propResults = document.getElementById('propResults')!;
+
+    // Rect inputs
+    const rectL1 = document.getElementById('rectL1') as HTMLInputElement;
+    const rectL1Unit = document.getElementById('rectL1Unit') as HTMLSelectElement;
+    const rectW1 = document.getElementById('rectW1') as HTMLInputElement;
+    const rectW1Unit = document.getElementById('rectW1Unit') as HTMLSelectElement;
+    const rectL2 = document.getElementById('rectL2') as HTMLInputElement;
+    const rectL2Unit = document.getElementById('rectL2Unit') as HTMLSelectElement;
+    const rectW2 = document.getElementById('rectW2') as HTMLInputElement;
+    const rectW2Unit = document.getElementById('rectW2Unit') as HTMLSelectElement;
+    const rectDeduct = document.getElementById('rectDeduct') as HTMLInputElement;
+    const rectDeductUnit = document.getElementById('rectDeductUnit') as HTMLSelectElement;
+    const errRect1 = document.getElementById('errRect1')!;
+    const errRect2 = document.getElementById('errRect2')!;
+    const errRectDeduct = document.getElementById('errRectDeduct')!;
+    const rectWarn = document.getElementById('rectWarn')!;
+    const rectResults = document.getElementById('rectResults')!;
+    const rectApplyBtn = document.getElementById('rectApplyBtn') as HTMLButtonElement;
+
+    const refList = document.getElementById('acRefList')!;
+
+    // Compare 2 properties
+    const cmpNameA = document.getElementById('cmpNameA') as HTMLInputElement;
+    const cmpSaleA = document.getElementById('cmpSaleA') as HTMLInputElement;
+    const cmpGrossA = document.getElementById('cmpGrossA') as HTMLInputElement;
+    const cmpPriceA = document.getElementById('cmpPriceA') as HTMLInputElement;
+    const cmpNameB = document.getElementById('cmpNameB') as HTMLInputElement;
+    const cmpSaleB = document.getElementById('cmpSaleB') as HTMLInputElement;
+    const cmpGrossB = document.getElementById('cmpGrossB') as HTMLInputElement;
+    const cmpPriceB = document.getElementById('cmpPriceB') as HTMLInputElement;
+    const cmpResults = document.getElementById('cmpResults')!;
+
+    let advancedOpen = false;
+    let currentArea: AreaValues | null = null;
+    let currentLength: LengthValues | null = null;
+    let currentProperty: PropertyAreaResult | null = null;
+    let currentRect: RectAreaResult | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2400);
+    }
+
+    function setErr(errEl: HTMLElement, inputEl: HTMLInputElement | null, msg?: string) {
+      if (msg) {
+        errEl.textContent = msg;
+        errEl.hidden = false;
+        inputEl?.setAttribute('aria-invalid', 'true');
+      } else {
+        errEl.textContent = '';
+        errEl.hidden = true;
+        inputEl?.removeAttribute('aria-invalid');
+      }
+    }
+
+    function clearAreaErrs() {
+      (Object.keys(areaErrs) as AreaUnit[]).forEach((k) => setErr(areaErrs[k], areaInputs[k]));
+    }
+
+    function clearLenErrs() {
+      (Object.keys(lenErrs) as LengthUnit[]).forEach((k) => setErr(lenErrs[k], lenInputs[k]));
+    }
+
+    function parseOptionalNumber(input: HTMLInputElement): number | undefined {
+      const t = input.value.trim();
+      if (t === '') return undefined;
+      return parseFloat(t);
+    }
+
+    function renderReferences(area: AreaValues | null) {
+      refList.innerHTML = '';
+      const targetSqft = area?.sqft ?? 0;
+      const maxSqft = Math.max(700, targetSqft, 1);
+
+      const items = [
+        {
+          label: '目前面積',
+          sqft: targetSqft,
+          note: `${formatSmartNumber(targetSqft)}平方呎`,
+          isCurrent: true,
+        },
+        ...AREA_REFERENCES.map((r) => ({
+          label: r.label,
+          sqft: r.sqft,
+          note: `${formatSmartNumber(r.sqft)}呎(${r.note})`,
+          isCurrent: false,
+        })),
+      ];
+
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = `ac-ref-row${item.isCurrent ? ' is-current' : ''}`;
+        const label = document.createElement('div');
+        label.className = 'ac-ref-label';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = item.label;
+        const valSpan = document.createElement('span');
+        valSpan.className = 'ac-ref-val';
+        valSpan.textContent = item.note;
+        label.append(nameSpan, valSpan);
+
+        const track = document.createElement('div');
+        track.className = 'ac-ref-track';
+        const bar = document.createElement('div');
+        bar.className = 'ac-ref-bar';
+        const pct = item.sqft <= 0 ? 0 : Math.max(2, Math.min(100, (item.sqft / maxSqft) * 100));
+        bar.style.width = `${pct}%`;
+        track.appendChild(bar);
+
+        row.append(label, track);
+        refList.appendChild(row);
+      });
+    }
+
+    function syncExportState() {
+      const hasValid = Boolean(currentArea || currentLength);
+      copyBtn.disabled = !hasValid;
+      shareBtn.disabled = !hasValid;
+      if (hasValid) {
+        previewText.textContent = buildAreaCopyText({
+          area: currentArea,
+          length: currentLength,
+          property: currentProperty,
+          rect: currentRect,
+        });
+      } else {
+        previewText.textContent = '請先輸入有效數值，先可以複製或分享結果。';
+      }
+    }
+
     function updateArea(from: AreaUnit) {
-      const raw = parseFloat(areaInputs[from].value);
-      const res = convertArea(raw, from);
-      if (!res) {
+      clearAreaErrs();
+      const rawStr = areaInputs[from].value.trim();
+      if (rawStr === '') {
+        currentArea = null;
         (Object.keys(areaInputs) as AreaUnit[]).forEach((k) => {
           if (k !== from) areaInputs[k].value = '';
         });
+        areaStatus.textContent = '等待輸入';
         areaHero.textContent = '—';
-        areaHeroSub.textContent = '請輸入有效正數面積';
+        areaHeroSub.textContent = '請輸入大於或等於0嘅面積';
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        renderReferences(null);
+        syncExportState();
         return;
       }
 
+      const raw = parseFloat(rawStr);
+      const res = convertArea(raw, from);
+      if (!res) {
+        currentArea = null;
+        (Object.keys(areaInputs) as AreaUnit[]).forEach((k) => {
+          if (k !== from) areaInputs[k].value = '';
+        });
+        setErr(areaErrs[from], areaInputs[from], '請輸入0或正數面積');
+        areaStatus.textContent = '輸入有誤';
+        areaHero.textContent = '無法換算';
+        areaHeroSub.textContent = '面積唔可以係負數或無效文字';
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        renderReferences(null);
+        syncExportState();
+        return;
+      }
+
+      currentArea = res;
       (Object.keys(areaInputs) as AreaUnit[]).forEach((k) => {
-        if (k !== from) areaInputs[k].value = String(res[k]);
+        if (k !== from) {
+          areaInputs[k].value = formatSmartInputValue(res[k]);
+        }
       });
 
-      areaHero.textContent = `${res.sqft.toLocaleString('en-HK')} 平方呎`;
-      areaHeroSub.textContent = `≈ ${res.sqm.toLocaleString('en-HK')} 平方米 · ${res.ping.toLocaleString('en-HK')} 坪`;
+      panel.classList.remove('is-warn');
+      panel.classList.add('is-ok');
+      areaStatus.textContent = '面積即時結果';
+      areaHero.textContent = `${formatSmartNumber(res.sqft)}平方呎`;
+      areaHeroSub.textContent = `≈ ${formatSmartNumber(res.sqm)}平方米 · ${formatSmartNumber(res.ping)}坪`;
+      renderReferences(res);
+      syncExportState();
     }
 
     function updateLength(from: LengthUnit) {
-      const raw = parseFloat(lenInputs[from].value);
-      const res = convertLength(raw, from);
-      if (!res) {
+      clearLenErrs();
+      const rawStr = lenInputs[from].value.trim();
+      if (rawStr === '') {
+        currentLength = null;
         (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
           if (k !== from) lenInputs[k].value = '';
         });
         lenHero.textContent = '—';
-        lenHeroSub.textContent = '請輸入有效正數長度';
+        lenHeroSub.textContent = '請輸入有效長度';
+        syncExportState();
         return;
       }
 
+      const raw = parseFloat(rawStr);
+      const res = convertLength(raw, from);
+      if (!res) {
+        currentLength = null;
+        (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
+          if (k !== from) lenInputs[k].value = '';
+        });
+        setErr(lenErrs[from], lenInputs[from], '請輸入0或正數長度');
+        lenHero.textContent = '輸入有誤';
+        lenHeroSub.textContent = '長度唔可以係負數或無效文字';
+        syncExportState();
+        return;
+      }
+
+      currentLength = res;
       (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
-        if (k !== from) lenInputs[k].value = String(res[k]);
+        if (k !== from) {
+          lenInputs[k].value = formatSmartInputValue(res[k]);
+        }
       });
 
-      lenHero.textContent = `${res.cm} cm = ${res.in} 吋`;
-      lenHeroSub.textContent = `${res.ft} 呎 · ${res.m} m`;
+      // Keep compound ft+in synced softly
+      const totalIn = res.rawCm / 2.54;
+      const wholeFt = Math.floor(totalIn / 12);
+      const remIn = Math.round((totalIn - wholeFt * 12) * 100) / 100;
+      compoundFt.value = String(wholeFt);
+      compoundIn.value = String(remIn);
+
+      lenHero.textContent = `${formatSmartNumber(res.cm)}cm = ${formatSmartNumber(res.in)}吋`;
+      lenHeroSub.textContent = `${formatSmartNumber(res.ft)}呎 · ${formatSmartNumber(res.m)}m`;
+      syncExportState();
     }
 
-    (Object.keys(areaInputs) as AreaUnit[]).forEach((unit) => {
-      areaInputs[unit].addEventListener('input', () => updateArea(unit));
+    function updateCompoundFeetInches() {
+      const ftVal = compoundFt.value.trim() === '' ? 0 : parseFloat(compoundFt.value);
+      const inVal = compoundIn.value.trim() === '' ? 0 : parseFloat(compoundIn.value);
+      const res = convertFeetInches(ftVal, inVal);
+      if (!res) {
+        compoundNote.textContent = '請輸入0或正數呎同吋';
+        return;
+      }
+
+      if (res.didCarry) {
+        compoundNote.textContent = `已自動進位為${res.normalizedFeet}呎${res.normalizedInches}吋(共${res.totalInches}吋)`;
+      } else {
+        compoundNote.textContent = `共${res.totalInches}吋 = ${formatSmartNumber(res.lengths.cm)}cm = ${formatSmartNumber(res.lengths.mm)}mm`;
+      }
+
+      currentLength = res.lengths;
+      (Object.keys(lenInputs) as LengthUnit[]).forEach((k) => {
+        lenInputs[k].value = formatSmartInputValue(res.lengths[k]);
+      });
+      lenHero.textContent = `${formatSmartNumber(res.lengths.cm)}cm = ${formatSmartNumber(res.lengths.in)}吋`;
+      lenHeroSub.textContent = `${formatSmartNumber(res.lengths.ft)}呎 · ${formatSmartNumber(res.lengths.m)}m`;
+      syncExportState();
+    }
+
+    function addMetricLine(container: HTMLElement, label: string, value: string) {
+      const row = document.createElement('div');
+      row.className = 'ac-sub-row';
+      const l = document.createElement('span');
+      l.textContent = label;
+      const v = document.createElement('strong');
+      v.textContent = value;
+      row.append(l, v);
+      container.appendChild(row);
+    }
+
+    function updateProperty() {
+      const res = calcPropertyMetrics({
+        saleable: parseOptionalNumber(propSaleable),
+        saleableUnit: propSaleableUnit.value as 'sqft' | 'sqm',
+        gross: parseOptionalNumber(propGross),
+        grossUnit: propGrossUnit.value as 'sqft' | 'sqm',
+        priceHkd: parseOptionalNumber(propPrice),
+      });
+      currentProperty = res;
+
+      setErr(errPropSaleable, propSaleable, res.errors.saleable);
+      setErr(errPropGross, propGross, res.errors.gross);
+      setErr(errPropPrice, propPrice, res.errors.priceHkd);
+
+      if (res.efficiencyWarning) {
+        propWarn.textContent = res.efficiencyWarning;
+        propWarn.hidden = false;
+      } else {
+        propWarn.hidden = true;
+      }
+
+      propResults.innerHTML = '';
+      if (!res.hasAnyData) {
+        propResults.hidden = true;
+        syncExportState();
+        return;
+      }
+
+      if (res.saleable) {
+        addMetricLine(
+          propResults,
+          '實用面積換算',
+          `${formatSmartNumber(res.saleable.sqft)}呎 · ${formatSmartNumber(res.saleable.sqm)}m² · ${formatSmartNumber(res.saleable.ping)}坪`
+        );
+      }
+      if (res.gross) {
+        addMetricLine(
+          propResults,
+          '建築面積換算',
+          `${formatSmartNumber(res.gross.sqft)}呎 · ${formatSmartNumber(res.gross.sqm)}m² · ${formatSmartNumber(res.gross.ping)}坪`
+        );
+      }
+      if (res.efficiencyPercent !== undefined) {
+        addMetricLine(propResults, '實用率', `${res.efficiencyPercent}%`);
+      }
+      if (res.saleablePricePerSqft !== undefined) {
+        addMetricLine(propResults, '實用呎價', `${formatPricePerUnit(res.saleablePricePerSqft)}/平方呎`);
+      }
+      if (res.grossPricePerSqft !== undefined) {
+        addMetricLine(propResults, '建築呎價', `${formatPricePerUnit(res.grossPricePerSqft)}/平方呎`);
+      }
+      if (res.saleablePricePerSqm !== undefined) {
+        addMetricLine(propResults, '每平方米價(實用)', `${formatPricePerUnit(res.saleablePricePerSqm)}/m²`);
+      }
+      if (res.saleablePricePerPing !== undefined) {
+        addMetricLine(propResults, '每坪價(實用)', `${formatPricePerUnit(res.saleablePricePerPing)}/坪`);
+      }
+
+      propResults.hidden = propResults.children.length === 0;
+      syncExportState();
+    }
+
+    function updateRect() {
+      const res = calcRectArea({
+        length1: parseOptionalNumber(rectL1),
+        width1: parseOptionalNumber(rectW1),
+        length1Unit: rectL1Unit.value as LengthUnit,
+        width1Unit: rectW1Unit.value as LengthUnit,
+        length2: parseOptionalNumber(rectL2),
+        width2: parseOptionalNumber(rectW2),
+        length2Unit: rectL2Unit.value as LengthUnit,
+        width2Unit: rectW2Unit.value as LengthUnit,
+        deduct: parseOptionalNumber(rectDeduct),
+        deductUnit: rectDeductUnit.value as 'sqft' | 'sqm' | 'ping',
+      });
+      currentRect = res;
+
+      setErr(errRect1, null, res.errors.part1);
+      setErr(errRect2, null, res.errors.part2);
+      setErr(errRectDeduct, rectDeduct, res.errors.deduct);
+
+      if (res.warning) {
+        rectWarn.textContent = res.warning;
+        rectWarn.hidden = false;
+      } else {
+        rectWarn.hidden = true;
+      }
+
+      rectResults.innerHTML = '';
+      if (!res.valid || !res.net) {
+        rectResults.hidden = true;
+        rectApplyBtn.hidden = true;
+        syncExportState();
+        return;
+      }
+
+      if (res.part1) {
+        addMetricLine(
+          rectResults,
+          '區域一',
+          `${formatSmartNumber(res.part1.sqm)}m² · ${formatSmartNumber(res.part1.sqft)}呎`
+        );
+      }
+      if (res.part2) {
+        addMetricLine(
+          rectResults,
+          '區域二',
+          `${formatSmartNumber(res.part2.sqm)}m² · ${formatSmartNumber(res.part2.sqft)}呎`
+        );
+      }
+      if (res.gross && res.deduct) {
+        addMetricLine(
+          rectResults,
+          '總面積/扣減',
+          `${formatSmartNumber(res.gross.sqm)}m² - ${formatSmartNumber(res.deduct.sqm)}m²`
+        );
+      }
+      addMetricLine(
+        rectResults,
+        '淨面積',
+        `${formatSmartNumber(res.net.sqm)}m² = ${formatSmartNumber(res.net.sqft)}呎 = ${formatSmartNumber(res.net.ping)}坪`
+      );
+
+      rectResults.hidden = false;
+      rectApplyBtn.hidden = false;
+      syncExportState();
+    }
+
+    function updateCompare() {
+      const a = calcPropertyMetrics({
+        name: cmpNameA.value,
+        saleable: parseOptionalNumber(cmpSaleA),
+        saleableUnit: 'sqft',
+        gross: parseOptionalNumber(cmpGrossA),
+        grossUnit: 'sqft',
+        priceHkd: parseOptionalNumber(cmpPriceA),
+      });
+      const b = calcPropertyMetrics({
+        name: cmpNameB.value,
+        saleable: parseOptionalNumber(cmpSaleB),
+        saleableUnit: 'sqft',
+        gross: parseOptionalNumber(cmpGrossB),
+        grossUnit: 'sqft',
+        priceHkd: parseOptionalNumber(cmpPriceB),
+      });
+
+      cmpResults.innerHTML = '';
+      if (!a.hasAnyData && !b.hasAnyData) {
+        cmpResults.hidden = true;
+        return;
+      }
+
+      const labelA = cmpNameA.value.trim() || '樓盤A';
+      const labelB = cmpNameB.value.trim() || '樓盤B';
+      if (a.efficiencyPercent !== undefined || b.efficiencyPercent !== undefined) {
+        addMetricLine(
+          cmpResults,
+          '實用率',
+          `${labelA}：${a.efficiencyPercent ?? '—'}% ｜ ${labelB}：${b.efficiencyPercent ?? '—'}%`
+        );
+      }
+      if (a.saleablePricePerSqft !== undefined || b.saleablePricePerSqft !== undefined) {
+        addMetricLine(
+          cmpResults,
+          '實用呎價',
+          `${labelA}：${a.saleablePricePerSqft !== undefined ? formatPricePerUnit(a.saleablePricePerSqft) : '—'} ｜ ${labelB}：${b.saleablePricePerSqft !== undefined ? formatPricePerUnit(b.saleablePricePerSqft) : '—'}`
+        );
+      }
+      if (a.grossPricePerSqft !== undefined || b.grossPricePerSqft !== undefined) {
+        addMetricLine(
+          cmpResults,
+          '建築呎價',
+          `${labelA}：${a.grossPricePerSqft !== undefined ? formatPricePerUnit(a.grossPricePerSqft) : '—'} ｜ ${labelB}：${b.grossPricePerSqft !== undefined ? formatPricePerUnit(b.grossPricePerSqft) : '—'}`
+        );
+      }
+      cmpResults.hidden = cmpResults.children.length === 0;
+    }
+
+    // Wire events
+    (Object.keys(areaInputs) as AreaUnit[]).forEach((u) => {
+      areaInputs[u].addEventListener('input', () => updateArea(u));
+    });
+    (Object.keys(lenInputs) as LengthUnit[]).forEach((u) => {
+      lenInputs[u].addEventListener('input', () => updateLength(u));
+    });
+    compoundFt.addEventListener('input', updateCompoundFeetInches);
+    compoundIn.addEventListener('input', updateCompoundFeetInches);
+
+    [propSaleable, propSaleableUnit, propGross, propGrossUnit, propPrice].forEach((el) => {
+      el.addEventListener('input', updateProperty);
+      el.addEventListener('change', updateProperty);
     });
 
-    (Object.keys(lenInputs) as LengthUnit[]).forEach((unit) => {
-      lenInputs[unit].addEventListener('input', () => updateLength(unit));
+    [rectL1, rectL1Unit, rectW1, rectW1Unit, rectL2, rectL2Unit, rectW2, rectW2Unit, rectDeduct, rectDeductUnit].forEach(
+      (el) => {
+        el.addEventListener('input', updateRect);
+        el.addEventListener('change', updateRect);
+      }
+    );
+
+    rectApplyBtn.addEventListener('click', () => {
+      if (!currentRect?.valid || !currentRect.net) return;
+      areaInputs.sqft.value = formatSmartInputValue(currentRect.net.sqft);
+      updateArea('sqft');
+      showToast('已套用淨面積到上方平方呎欄');
+    });
+
+    [cmpNameA, cmpSaleA, cmpGrossA, cmpPriceA, cmpNameB, cmpSaleB, cmpGrossB, cmpPriceB].forEach((el) => {
+      el.addEventListener('input', updateCompare);
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen ? '▴ 收起進階設定' : '⚙ 進階設定(實用率/呎價/長×闊/比例圖)';
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (copyBtn.disabled) return;
+      const text = buildAreaCopyText({
+        area: currentArea,
+        length: currentLength,
+        property: currentProperty,
+        rect: currentRect,
+      });
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製換算結果');
+      } catch {
+        showToast('複製失敗，請手動選取預覽文字');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (shareBtn.disabled) return;
+      const text = buildAreaShareText({
+        area: currentArea,
+        length: currentLength,
+        property: currentProperty,
+        rect: currentRect,
+      });
+      if (!text) return;
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      if (outcome === 'failed') showToast('未能開啟分享，請手動複製預覽文字');
     });
 
     updateArea('sqft');
@@ -139,10 +919,283 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .ac-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
   .group-title {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
+  }
+
+  .ac-adv-divider {
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .ac-field-err {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.82rem;
+    color: #c62828;
+    font-weight: 600;
+  }
+
+  .ac-toolbar {
+    margin-top: 12px;
+  }
+
+  .ac-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ac-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .ac-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .ac-notice {
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .ac-sub-results {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .ac-sub-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .ac-sub-row span {
+    color: var(--text-muted);
+  }
+
+  .ac-sub-row strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ac-rect-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ac-rect-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .ac-rect-row {
+    display: grid;
+    grid-template-columns: 1fr 64px auto 1fr 64px;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ac-rect-row input,
+  .ac-rect-row select {
+    min-width: 0;
+    font-size: 16px !important;
+    padding: 8px 6px !important;
+  }
+
+  .ac-times {
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+
+  .ac-apply-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--ok-border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ac-ref-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ac-ref-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ac-ref-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+  }
+
+  .ac-ref-val {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ac-ref-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  .ac-ref-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--text-muted);
+    opacity: 0.5;
+  }
+
+  .ac-ref-row.is-current .ac-ref-bar {
+    background: var(--accent, #d32f2f);
+    opacity: 1;
+  }
+
+  .ac-compare-summary {
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .ac-compare-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .ac-compare-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  .ac-compare-head {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .ac-share-card {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ac-preview-details summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 4px 0;
+  }
+
+  .ac-preview-pre {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+  }
+
+  .ac-share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .ac-share-actions button {
+    min-height: 46px;
+    font-size: 0.95rem;
+  }
+
+  .ac-toast {
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .ac-faq-card {
+    margin-top: 14px;
+  }
+
+  .ac-faq-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ac-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .ac-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .ac-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .ac-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 </style>
