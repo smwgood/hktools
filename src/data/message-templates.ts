@@ -156,7 +156,7 @@ export const SCENARIOS: ScenarioMeta[] = [
 type VariantFn = (c: TemplateContext) => string;
 
 const openSpoken = (r: string) => (r ? `${r}，` : '');
-const openWritten = (r: string) => (r ? `${r}，你好。\n` : '你好。\n');
+const openInline = (r: string) => (r ? `${r}，你好，` : '');
 const signOff = (s: string) => (s ? `\n${s}` : '');
 const has = (v: string) => v.length > 0;
 
@@ -201,161 +201,161 @@ export const TEMPLATE_BANK: Record<ScenarioId, Record<TemplateTone, [VariantFn, 
       (c) =>
         `${openSpoken(c.recipient)}呢件事我態度好明確：我唔會借錢，亦唔會改變決定。${has(c.reason) ? `因為${c.reason}。` : ''}${has(c.item) ? `關於${c.item}，` : ''}唔使再問我喇，多謝體諒。${signOff(c.sender)}`,
       (c) =>
-        `${openSpoken(c.recipient)}我只能講明，無論點我都無辦法借${has(c.item) ? c.item : '呢筆款項'}，亦唔會做擔保。${has(c.deadline) ? `${c.deadline}之後` : ''}唔好再就借錢搵我，謝謝。${signOff(c.sender)}`,
+        `${openSpoken(c.recipient)}我直接講明，借錢我真係幫唔到，亦唔會做擔保。${has(c.deadline) ? `${c.deadline}之後` : ''}唔好再就${has(c.item) ? c.item : '借錢'}搵我，謝謝。${signOff(c.sender)}`,
     ],
   },
 
-  // 3. 婉拒免費幫忙 (港式書面語)
+  // 3. 婉拒免費幫忙 (自然真人WhatsApp講法，無公文腔、無「你好。」獨立行)
   'decline-free-work': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}多謝你諗起我。${has(c.item) ? `關於${c.item}，` : ''}${has(c.reason) ? `因為${c.reason}，` : ''}暫時未能免費抽空協助。如果日後有預算安排收費合作，歡迎再傾。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}多謝你諗起我，不過${has(c.item) ? c.item : '呢件事'}我免費幫唔到手。${has(c.reason) ? `加上${c.reason}，` : ''}如果你想搵我做，我可以報價畀你參考。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}唔好意思，${has(c.item) ? c.item : '呢件事'}我暫時幫唔到免費處理。${has(c.reason) ? `因為${c.reason}，` : ''}如果方便考慮按項目收費，我可以報價畀你參考。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}唔好意思呀，${has(c.item) ? c.item : '呢類工作'}我會收費，唔係好方便免費幫手。${has(c.reason) ? `因為${c.reason}，` : ''}如果有預算，歡迎同我傾下點樣收費。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '呢項工作'}屬於我嘅收費範圍，無法免費提供服務。${has(c.reason) ? `另外${c.reason}。` : ''}如果有預算，我可以按實際工作量報價。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}坦白講，${has(c.item) ? c.item : '呢類工作'}我會收費，免費真係幫唔到手。${has(c.reason) ? `另外${c.reason}。` : ''}如果你想搵我做，直接話我知，我報價畀你。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}直接回覆你，我唔接${has(c.item) ? `${c.item}嘅` : ''}免費幫忙。${has(c.reason) ? `原因係${c.reason}。` : ''}需要我處理的話，請先確認付費安排。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}直接覆你，${has(c.item) ? c.item : '呢項幫忙'}我唔會免費接。${has(c.reason) ? `主要係${c.reason}。` : ''}確定要做收費嘅話，再搵我傾詳情就得。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}講清楚啲，${has(c.item) ? c.item : '相關工作'}我唔會免費承接，亦唔會繼續無償提供修改或意見。${has(c.deadline) ? `如你於${c.deadline}前` : '如果你'}想正式委託，可以先傾好報價；否則呢件事我就先放下。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}講清楚啲，${has(c.item) ? c.item : '呢類工作'}我唔會免費做，亦唔會繼續免費畀意見或改稿。${has(c.deadline) ? `${c.deadline}前` : ''}如果想改做收費合作，我隨時可以報價；否則呢件事我就先放低。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}為免雙方再花時間，我明確說明${has(c.item) ? c.item : '今次嘅需求'}必須收費處理。${has(c.deadline) ? `${c.deadline}前` : ''}如果未有預算安排，請另找合適人選。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}為免大家再花時間，我明確講一次：${has(c.item) ? c.item : '今次嘅工作'}必須收費先會處理。${has(c.deadline) ? `${c.deadline}前` : ''}未有預算的話，建議你搵其他人幫手。${signOff(c.sender)}`,
     ],
   },
 
-  // 4. 朋友AA未找數 (自然廣東話；只有polite講法1提及付款方式，不用尾數/核數/呢兩日內)
+  // 4. 朋友AA未找數 (自然廣東話；只有polite講法1提及PayMe/FPS，不用食飯/尾數/核數)
   'chase-aa': {
     polite: [
       (c) =>
-        `${openSpoken(c.recipient)}唔知你係咪忙唔記得咗，${has(c.item) ? c.item : '上次食飯'}你嗰份${has(c.amountFormatted) ? `係${c.amountFormatted}` : ''}。${has(c.deadline) ? `方便的話${c.deadline}或之前` : '你得閒嘅時候'}用PayMe或FPS轉返畀我就得，唔該晒。${signOff(c.sender)}`,
+        `${openSpoken(c.recipient)}唔知你係咪忙唔記得咗，${has(c.item) ? c.item : '上次夾錢'}你嗰份${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未找。${has(c.deadline) ? `方便的話${c.deadline}或之前` : '你得閒時'}用PayMe或FPS轉返畀我就得，唔該晒。${signOff(c.sender)}`,
       (c) =>
-        `${openSpoken(c.recipient)}提你一聲，${has(c.item) ? c.item : '上次夾錢'}未找嗰筆數${has(c.amountFormatted) ? `係${c.amountFormatted}` : ''}。${has(c.deadline) ? `麻煩${c.deadline}前` : '方便時'}轉返畀我啦，轉完話聲我知。${signOff(c.sender)}`,
+        `${openSpoken(c.recipient)}提你一聲，${has(c.item) ? c.item : '上次夾錢'}未找嗰筆數${has(c.amountFormatted) ? `係${c.amountFormatted}` : '我仲未收到'}。${has(c.deadline) ? `麻煩${c.deadline}前` : '方便時'}轉返畀我，轉完話聲我知。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
         `${openSpoken(c.recipient)}${has(c.item) ? c.item : '上次夾錢'}你嗰份${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}我仲未收到。${has(c.deadline) ? `麻煩你${c.deadline}或之前` : '麻煩盡快'}轉返畀我，轉完講聲方便對數。${signOff(c.sender)}`,
       (c) =>
-        `${openSpoken(c.recipient)}想跟進返${has(c.item) ? c.item : '上次食飯'}未找嗰筆數${has(c.amountFormatted) ? `，金額係${c.amountFormatted}` : ''}。${has(c.deadline) ? `最遲${c.deadline}` : '方便的話盡快'}過返數畀我，唔該你。${signOff(c.sender)}`,
+        `${openSpoken(c.recipient)}想跟進返${has(c.item) ? c.item : '之前夾錢'}未找嗰筆數${has(c.amountFormatted) ? `，金額係${c.amountFormatted}` : ''}。${has(c.deadline) ? `最遲${c.deadline}` : '方便的話盡快'}過返數畀我，唔該你。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
         `${openSpoken(c.recipient)}${has(c.item) ? c.item : '上次夾錢'}未找嗰筆數${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}到而家仲未收到。${has(c.deadline) ? `請喺${c.deadline}前` : '請盡快'}轉返畀我，唔好再拖住條數喇。${signOff(c.sender)}`,
       (c) =>
-        `${openSpoken(c.recipient)}同你講明，${has(c.item) ? c.item : '之前夾錢'}你嗰份${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}需要清數。${has(c.deadline) ? `最遲${c.deadline}` : '有消息請'}覆我實際幾時轉到，謝謝。${signOff(c.sender)}`,
+        `${openSpoken(c.recipient)}同你講明，${has(c.item) ? c.item : '之前夾錢'}你嗰份${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}要清數。${has(c.deadline) ? `最遲${c.deadline}` : '有消息請'}覆我實際幾時轉到，謝謝。${signOff(c.sender)}`,
     ],
   },
 
-  // 5. 客人/公司發票逾期未付 (自然港式書面語，無公文腔/無編造後果)
+  // 5. 客人/公司發票逾期未付 (自然港式書面，無公文腔、無「你好。」獨立行)
   'chase-invoice': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}想跟進一下${has(c.item) ? c.item : '相關發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}嘅付款情況。${has(c.deadline) ? `方便的話，麻煩${c.deadline}前` : '方便時麻煩'}話我知預計幾時入帳，謝謝。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想跟進下${has(c.item) ? c.item : '早前張發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}嘅付款進度。${has(c.deadline) ? `方便的話，麻煩${c.deadline}前` : '方便時'}話我知預計幾時入帳，謝謝。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}對數時留意到${has(c.item) ? c.item : '早前發出嘅發票'}${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}仲未見到入帳。如果已經轉數，唔好意思阻你，覆我一聲就得；如未安排，${has(c.deadline) ? `麻煩${c.deadline}前` : '方便時麻煩'}協助確認付款日期。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}對數時留意到${has(c.item) ? c.item : '張發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未見到入帳。如果已經轉數，唔好意思阻你，覆我一聲就得；如未安排，${has(c.deadline) ? `麻煩${c.deadline}前` : '方便時'}確認一下付款日期。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '該筆發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}已經過咗原定付款期，戶口暫時未見到入帳。${has(c.deadline) ? `請於${c.deadline}或之前` : '請盡快'}安排找數，並回覆入數紀錄以便核對。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '張發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}已經過咗付款期，戶口暫時未見到入帳。${has(c.deadline) ? `請於${c.deadline}或之前` : '請盡快'}安排找數，並傳返入數紀錄畀我對帳。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}仍未收到${has(c.item) ? c.item : '逾期發票'}款項${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}。麻煩優先跟進，${has(c.deadline) ? `於${c.deadline}前` : ''}話我知確實轉帳安排。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}我仲未收到${has(c.item) ? c.item : '逾期發票'}嘅款項${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}。麻煩優先跟進，${has(c.deadline) ? `於${c.deadline}前` : ''}話我知確實轉帳安排。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '相關發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}至今仍未入帳，我需要你畀一個明確嘅付款日期。${has(c.deadline) ? `麻煩於${c.deadline}前` : '請盡快'}完成付款並傳回證明，唔好再繼續拖延。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '張發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}到而家都未入帳，我需要你畀一個確實嘅付款日期。${has(c.deadline) ? `請於${c.deadline}前` : '請盡快'}付款並傳回證明，唔好再拖落去。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}就${has(c.item) ? c.item : '未付發票'}${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}最後確認一次，戶口仍然未收到款項。${has(c.deadline) ? `請最遲於${c.deadline}` : '請直接回覆'}交代何時找數清楚，方便我記錄同跟進。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}再確認一次，${has(c.item) ? c.item : '未付嘅發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未收到款項。${has(c.deadline) ? `最遲${c.deadline}` : '請直接回覆'}講明幾時找數，等我可以跟進記錄。${signOff(c.sender)}`,
     ],
   },
 
-  // 6. 租客遲交租 (自然港式書面語，無本人/貴租客/公文威脅)
+  // 6. 租客遲交租 (自然港式書面，無「本期」「至今仍未」「仍未繳清」「清楚交代」)
   'chase-rent': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}提你一聲，${has(c.item) ? c.item : '今期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}戶口仲未見到入帳。${has(c.deadline) ? `方便的話，麻煩${c.deadline}前` : '方便時'}轉返畀我，過咗數話我知就得。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}提你一聲，${has(c.item) ? c.item : '今個月租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}戶口仲未見到入帳。${has(c.deadline) ? `方便的話，麻煩${c.deadline}前` : '方便時'}轉返畀我，過咗數話聲我知就得。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}查數時暫時未見到${has(c.item) ? c.item : '本期租金'}${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}。如果你已經交咗，麻煩傳返紀錄畀我對數；未交的話，${has(c.deadline) ? `麻煩${c.deadline}前` : '有消息話我知幾時'}安排。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}查數時未見到${has(c.item) ? c.item : '呢期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}。如果你已經交咗，麻煩傳返紀錄畀我核對；未交的話，${has(c.deadline) ? `麻煩${c.deadline}前` : '有消息話我知幾時'}安排。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '今期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}已經過咗交租日，暫時仍未收到。${has(c.deadline) ? `請於${c.deadline}或之前` : '請盡快'}轉數並發返入數紀錄畀我確認。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '今個月租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}已經過咗交租日，我仲未收到。${has(c.deadline) ? `請於${c.deadline}或之前` : '請盡快'}轉數並發返入數紀錄畀我確認。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}想跟進返${has(c.item) ? c.item : '逾期租金'}${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}。如果資金安排有問題，請主動講明確實幾時交到；否則${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}過數清楚。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想跟進返${has(c.item) ? c.item : '逾期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}。如果時間上有困難，請主動講明確實幾時交到；否則${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}過數。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '本期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仍然未收到，我需要確實回覆。${has(c.deadline) ? `請於${c.deadline}前` : '請盡快'}繳清並傳回轉帳紀錄，清楚交代情況。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '呢期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未收到，我需要確實回覆。${has(c.deadline) ? `請於${c.deadline}前` : '請盡快'}交齊並傳回轉帳紀錄，講清楚實際情況。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}就${has(c.item) ? c.item : '未交租金'}${has(c.amountFormatted) ? `${c.amountFormatted}` : ''}最後確認，至今仲未入帳。${has(c.deadline) ? `最遲${c.deadline}` : ''}請直接覆我幾時交到款項，我好安排下一步。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}再確認一次，${has(c.item) ? c.item : '未交嘅租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未入帳。${has(c.deadline) ? `最遲${c.deadline}` : ''}請直接覆我幾時交到，好方便我跟進。${signOff(c.sender)}`,
     ],
   },
 
-  // 7. 催同事交文件 (自然港式書面語，無斜線/無編造後果)
+  // 7. 催同事交文件 (自然香港講法，無「你好。」獨立行、「所需文件」「交回畀我」「我這邊」)
   'nudge-colleague': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}想問下${has(c.item) ? c.item : '之前講嗰份資料'}整理得點？${has(c.deadline) ? `方便的話，麻煩${c.deadline}傳畀我，` : '方便時話我知大約幾時交得，'}唔該晒。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想問下${has(c.item) ? c.item : '之前講嗰份資料'}整理得點？${has(c.deadline) ? `方便的話，麻煩${c.deadline}傳畀我，` : '方便時話我知大約幾時交得，'}唔該晒。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}唔知${has(c.item) ? c.item : '你手頭嗰份文件'}準備好未呢？我這邊準備緊整合，${has(c.deadline) ? `${c.deadline}收到` : '搞掂時傳畀我'}就啱啱好。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}唔知${has(c.item) ? c.item : '你手頭嗰份嘢'}準備好未呢？我準備緊整合，${has(c.deadline) ? `${c.deadline}收到` : '搞掂時傳畀我'}就啱啱好。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}我仲等緊${has(c.item) ? c.item : '你嗰部分嘅資料'}先可以接住做。${has(c.deadline) ? `請於${c.deadline}交畀我。` : '麻煩盡快話我知確實幾時交得。'}如果有位卡住，直接出聲講。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}我仲等緊${has(c.item) ? c.item : '你嗰部分嘅資料'}先可以接住做。${has(c.deadline) ? `請於${c.deadline}發畀我。` : '麻煩盡快話我知幾時交得。'}如果有位卡住，直接出聲講。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}想跟進返${has(c.item) ? c.item : '未收到嘅文件'}進度。${has(c.deadline) ? `麻煩${c.deadline}發畀我，` : '請盡快安排，'}等我可以準確跟住下一步做。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}跟進返${has(c.item) ? c.item : '份文件'}嘅進度。${has(c.deadline) ? `麻煩${c.deadline}傳畀我，` : '請盡快發過嚟，'}等我可以接住處理下一步。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '所需文件'}到而家仲未收到，我無辦法繼續向下做。${has(c.deadline) ? `最遲${c.deadline}` : '請直接回覆'}交回畀我，或者即刻講明仲爭咩未能交。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '份資料'}到而家仲未收到，唔收到就繼續唔到落去。${has(c.deadline) ? `最遲${c.deadline}` : '請直接覆我'}發畀我，或者講明仲爭咩未搞掂。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}講清楚少少，我必須先收到${has(c.item) ? c.item : '相關資料'}先可以推進。${has(c.deadline) ? `${c.deadline}前` : ''}如果仍然交唔到，請明確回覆實際時間，唔好繼續拖落去。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}講清楚啲，我要先收到${has(c.item) ? c.item : '相關資料'}先做到下一步。${has(c.deadline) ? `${c.deadline}前` : ''}如果仍然未交得，請直接講個確實時間。${signOff(c.sender)}`,
     ],
   },
 
-  // 8. 催客人確認稿件 (自然港式書面語，無「稿件/報價」斜線、無「今日結束前」、無「自動暫緩」)
+  // 8. 催客人確認稿件 (自然港式書面，無「我這邊」、無重複「確認」、無「你好。」獨立行)
   'nudge-client': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}早前傳畀你嘅${has(c.item) ? c.item : '內容'}，唔知你有冇時間睇過？${has(c.deadline) ? `方便的話，麻煩${c.deadline}回覆確認或講低修改意見，` : '有咩意見歡迎隨時話我知，'}方便繼續下一步。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}早前傳畀你嘅${has(c.item) ? c.item : '內容'}，唔知你有冇時間睇過？${has(c.deadline) ? `方便的話，麻煩${c.deadline}覆我意見，` : '有咩意見歡迎隨時話我知，'}方便繼續下一步。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}想輕輕跟進返${has(c.item) ? c.item : '之前傳畀你確認嘅內容'}。${has(c.deadline) ? `如果趕得切，希望${c.deadline}收到你嘅確認，` : '方便時麻煩覆一聲確認，'}咁我就可以接住跟進。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想輕輕跟進返${has(c.item) ? c.item : '之前傳畀你嘅內容'}。${has(c.deadline) ? `如果趕得切，希望${c.deadline}收到你嘅回覆，` : '方便時覆一聲就得，'}咁我就可以接住跟進。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}我這邊仲等緊你確認${has(c.item) ? c.item : '之前傳畀你確認嘅內容'}，未確認之前開展唔到下一步。${has(c.deadline) ? `請於${c.deadline}回覆確認或一次過列出需要改嘅地方。` : '麻煩盡快覆我確實決定。'}${signOff(c.sender)}`,
+        `${openInline(c.recipient)}之前傳畀你確認嘅${has(c.item) ? c.item : '內容'}，仲等緊你回覆先可以繼續。${has(c.deadline) ? `請於${c.deadline}講低係照做定有嘢要改。` : '麻煩盡快覆我決定。'}${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}跟進一下${has(c.item) ? c.item : '待確認嘅內容'}。${has(c.deadline) ? `麻煩${c.deadline}或之前` : '有空請盡快'}確認是否照做，方便我安排跟住落嚟嘅步驟。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}跟進一下${has(c.item) ? c.item : '待落實嘅內容'}。${has(c.deadline) ? `麻煩${c.deadline}或之前` : '有空請盡快'}覆我係咪照原案進行，方便安排下一步。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}關於${has(c.item) ? c.item : '之前傳畀你確認嘅內容'}，目前仍未收到你嘅確認回覆。${has(c.deadline) ? `請最遲於${c.deadline}覆我，` : '請直接覆我'}確認繼續定係暫時唔做，以免大家一直等。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}關於${has(c.item) ? c.item : '之前傳畀你嘅內容'}，目前仍未收到回覆。${has(c.deadline) ? `請最遲於${c.deadline}覆我，` : '請直接覆我'}決定繼續定係暫時唔做，以免大家一直等。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}明確跟進一次：${has(c.item) ? c.item : '待確認嘅內容'}需要你落實先可以推進。${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}畀一個清楚決定，確定係照做定需要再調整。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}直接問多次：${has(c.item) ? c.item : '待定嘅內容'}要等你落實先可以開工。${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}畀一個清楚決定，係照做定係要再改。${signOff(c.sender)}`,
     ],
   },
 
-  // 9. 催供應商交貨 (自然港式書面語，無公文腔/無編造後果)
+  // 9. 催供應商交貨 (自然港式書面，無公文腔、「至今仍未」「清楚交代」「你好。」獨立行)
   'nudge-vendor': {
     polite: [
       (c) =>
-        `${openWritten(c.recipient)}想問下${has(c.item) ? c.item : '訂單'}目前去到邊一步，預計幾時可以交貨？${has(c.deadline) ? `方便的話，麻煩${c.deadline}覆我最新進度，` : '有消息話我知聲就得，'}唔該。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想問下${has(c.item) ? c.item : '訂單'}目前去到邊一步，預計幾時交貨？${has(c.deadline) ? `方便的話，麻煩${c.deadline}覆我最新進度，` : '有消息話我知聲就得，'}唔該。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}跟進一下${has(c.item) ? c.item : '先前落嗰張單'}嘅安排。${has(c.deadline) ? `如果方便，希望${c.deadline}收到預計到貨時間，` : '方便時請更新一下預計交期，'}謝謝。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}跟進一下${has(c.item) ? c.item : '先前落嗰張單'}嘅安排。${has(c.deadline) ? `如果方便，希望${c.deadline}收到預計到貨時間，` : '方便時更新一下預計交期，'}謝謝。${signOff(c.sender)}`,
     ],
     firm: [
       (c) =>
-        `${openWritten(c.recipient)}暫時未收到${has(c.item) ? c.item : '訂單'}嘅確實交期。${has(c.deadline) ? `請於${c.deadline}回覆` : '請盡快回覆'}預計出貨時間；如果有延遲或唔齊貨，亦請直接講明。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}暫時未收到${has(c.item) ? c.item : '訂單'}嘅確實交期。${has(c.deadline) ? `請於${c.deadline}回覆` : '請盡快回覆'}預計出貨時間；如果有延遲或唔齊貨，亦請直接講明。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}想確認${has(c.item) ? c.item : '今次訂貨'}嘅出貨進度。${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}畀返確實送貨時間或者進度更新我。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}想確認${has(c.item) ? c.item : '今次訂貨'}嘅出貨進度。${has(c.deadline) ? `麻煩${c.deadline}前` : '請盡快'}畀返確實送貨時間或者進度更新我。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
-        `${openWritten(c.recipient)}${has(c.item) ? c.item : '張訂單'}至今仍未有確實交期。${has(c.deadline) ? `麻煩於${c.deadline}前` : '請盡快'}明確交代幾時送到，或者直接講明目前有咩問題未能交貨。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '張訂單'}到而家都未有確實交期。${has(c.deadline) ? `麻煩於${c.deadline}前` : '請盡快'}講明實際幾時送到，或者目前有咩問題未交到貨。${signOff(c.sender)}`,
       (c) =>
-        `${openWritten(c.recipient)}就${has(c.item) ? c.item : '相關訂單'}需要一個清楚回覆：到底實際邊日可以交到貨。${has(c.deadline) ? `最遲${c.deadline}` : ''}請直接通知我最新狀況，好方便決定下一步安排。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}就${has(c.item) ? c.item : '相關訂單'}需要一個清楚回覆：到底實際邊日可以交到貨。${has(c.deadline) ? `最遲${c.deadline}` : ''}直接通知我最新狀況，好方便決定下一步安排。${signOff(c.sender)}`,
     ],
   },
 };
