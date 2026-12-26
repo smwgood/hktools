@@ -1,0 +1,309 @@
+import { buildResultShareText } from './share';
+
+export type FoodCategory = 'basic' | 'hk' | 'snack' | 'drink-dessert';
+export type PortionMultiplier = 0.5 | 1 | 1.5 | 2;
+export type AdjustPreset = 'none' | 'less-sweet' | 'more-sweet' | 'no-sauce' | 'extra-sauce' | 'steamed' | 'fried';
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  category: FoodCategory;
+  serving: string;
+  minKcal: number;
+  maxKcal: number;
+  per100g?: [number, number];
+  note?: string;
+}
+
+export const FOOD_CATEGORY_LABELS: Record<FoodCategory | 'all', string> = {
+  all: '全部',
+  basic: '基本食物',
+  hk: '香港特色',
+  snack: '零食',
+  'drink-dessert': '飲品甜品',
+};
+
+export const PORTION_OPTIONS: Array<{ value: PortionMultiplier; label: string }> = [
+  { value: 0.5, label: '半份' },
+  { value: 1, label: '一份' },
+  { value: 1.5, label: '一份半' },
+  { value: 2, label: '兩份' },
+];
+
+export const ADJUST_OPTIONS: Array<{ id: AdjustPreset; label: string; factor: number }> = [
+  { id: 'none', label: '無調整(預設)', factor: 1 },
+  { id: 'less-sweet', label: '少甜(-10%)', factor: 0.9 },
+  { id: 'more-sweet', label: '多甜(+15%)', factor: 1.15 },
+  { id: 'no-sauce', label: '走汁(-15%)', factor: 0.85 },
+  { id: 'extra-sauce', label: '多汁(+15%)', factor: 1.15 },
+  { id: 'steamed', label: '蒸煮較清(-15%)', factor: 0.85 },
+  { id: 'fried', label: '煎炸(+25%)', factor: 1.25 },
+];
+
+/** 全部通用名稱，不含任何餐廳、零食或連鎖店牌子名。數值為粗略估算範圍(約至10kcal)。 */
+export const HK_FOODS: readonly FoodItem[] = [
+  // 基本食物 (24)
+  { id: 'white-rice', name: '白飯', category: 'basic', serving: '一碗(約200克)', minKcal: 250, maxKcal: 280, per100g: [125, 140] },
+  { id: 'brown-rice', name: '糙米飯', category: 'basic', serving: '一碗(約200克)', minKcal: 220, maxKcal: 250, per100g: [110, 125] },
+  { id: 'rice-vermicelli', name: '米粉', category: 'basic', serving: '熟一碗(約200克)', minKcal: 200, maxKcal: 240, per100g: [100, 120] },
+  { id: 'hor-fun', name: '河粉', category: 'basic', serving: '熟一碗(約200克)', minKcal: 240, maxKcal: 300, per100g: [120, 150] },
+  { id: 'macaroni', name: '通粉', category: 'basic', serving: '熟一碗(約200克)', minKcal: 220, maxKcal: 260, per100g: [110, 130] },
+  { id: 'pasta', name: '意粉', category: 'basic', serving: '熟一碗(約200克)', minKcal: 250, maxKcal: 310, per100g: [125, 155] },
+  { id: 'udon', name: '烏冬', category: 'basic', serving: '熟一碗(約200克)', minKcal: 210, maxKcal: 260, per100g: [105, 130] },
+  { id: 'instant-noodle', name: '即食麵', category: 'basic', serving: '一包(油炸乾麵淨重)', minKcal: 380, maxKcal: 480, per100g: [430, 500] },
+  { id: 'white-bread', name: '麵包', category: 'basic', serving: '兩片方包(約70克)', minKcal: 180, maxKcal: 220, per100g: [250, 300] },
+  { id: 'wholemeal-bread', name: '全麥麵包', category: 'basic', serving: '兩片方包(約70克)', minKcal: 160, maxKcal: 200, per100g: [230, 280] },
+  { id: 'mantou', name: '饅頭', category: 'basic', serving: '一個(約100克)', minKcal: 210, maxKcal: 250, per100g: [210, 250] },
+  { id: 'congee', name: '粥', category: 'basic', serving: '一碗白粥(約250克)', minKcal: 90, maxKcal: 130, per100g: [35, 55] },
+  { id: 'oats', name: '燕麥', category: 'basic', serving: '乾燕麥約50克', minKcal: 180, maxKcal: 200, per100g: [360, 400] },
+  { id: 'sweet-potato', name: '番薯', category: 'basic', serving: '一條中型(約150克)', minKcal: 120, maxKcal: 160, per100g: [80, 110] },
+  { id: 'corn', name: '粟米', category: 'basic', serving: '一條(可食約120克)', minKcal: 100, maxKcal: 140, per100g: [85, 115] },
+  { id: 'egg', name: '雞蛋', category: 'basic', serving: '一隻烚蛋(約50克)', minKcal: 70, maxKcal: 85, per100g: [140, 160] },
+  { id: 'tofu', name: '豆腐', category: 'basic', serving: '半盒(約150克)', minKcal: 90, maxKcal: 130, per100g: [60, 90] },
+  { id: 'chicken-breast', name: '雞胸', category: 'basic', serving: '一份熟去皮(約100克)', minKcal: 150, maxKcal: 180, per100g: [150, 180] },
+  { id: 'chicken-wing', name: '雞翼', category: 'basic', serving: '兩隻熟(約80克)', minKcal: 180, maxKcal: 250, per100g: [220, 300] },
+  { id: 'pork-chop', name: '豬扒', category: 'basic', serving: '一塊煎熟(約120克)', minKcal: 280, maxKcal: 380, per100g: [230, 320] },
+  { id: 'steak', name: '牛扒', category: 'basic', serving: '一塊煎熟(約150克)', minKcal: 300, maxKcal: 420, per100g: [200, 280] },
+  { id: 'salmon', name: '三文魚', category: 'basic', serving: '一份熟(約100克)', minKcal: 190, maxKcal: 240, per100g: [190, 240] },
+  { id: 'vegetables', name: '蔬菜', category: 'basic', serving: '一碟焯菜(走油約150克)', minKcal: 30, maxKcal: 60, per100g: [20, 40] },
+  { id: 'fruit', name: '生果', category: 'basic', serving: '一份(如一隻蘋果約150克)', minKcal: 70, maxKcal: 100, per100g: [45, 70] },
+
+  // 香港特色 (27)
+  { id: 'pineapple-bun-butter', name: '菠蘿油', category: 'hk', serving: '一件(含厚牛油)', minKcal: 380, maxKcal: 460 },
+  { id: 'french-toast', name: '西多士', category: 'hk', serving: '一份(含牛油糖漿)', minKcal: 480, maxKcal: 620 },
+  { id: 'egg-tart', name: '蛋撻', category: 'hk', serving: '一件(牛油皮/酥皮)', minKcal: 200, maxKcal: 260 },
+  { id: 'coconut-tart', name: '椰撻', category: 'hk', serving: '一件', minKcal: 280, maxKcal: 360 },
+  { id: 'chicken-pie', name: '雞批', category: 'hk', serving: '一件', minKcal: 320, maxKcal: 420 },
+  { id: 'satay-beef-noodle', name: '沙嗲牛肉麵', category: 'hk', serving: '一碗(即食麵連湯)', minKcal: 580, maxKcal: 750 },
+  { id: 'set-breakfast', name: '常餐', category: 'hk', serving: '一份(麵+蛋多士，未計飲品)', minKcal: 750, maxKcal: 980 },
+  { id: 'char-siu-rice', name: '叉燒飯', category: 'hk', serving: '一碟(連飯及少許汁)', minKcal: 620, maxKcal: 780 },
+  { id: 'siu-mei-combo-rice', name: '燒味雙拼飯', category: 'hk', serving: '一碟(例：叉燒燒肉/油雞)', minKcal: 720, maxKcal: 920 },
+  { id: 'two-dish-rice', name: '兩餸飯', category: 'hk', serving: '一盒(白飯+兩款常見餸)', minKcal: 680, maxKcal: 950 },
+  { id: 'dry-fried-beef-horfun', name: '乾炒牛河', category: 'hk', serving: '一碟', minKcal: 850, maxKcal: 1100 },
+  { id: 'singapore-noodle', name: '星洲炒米', category: 'hk', serving: '一碟', minKcal: 700, maxKcal: 920 },
+  { id: 'cart-noodle', name: '車仔麵', category: 'hk', serving: '一碗(粉麵+約3款餸)', minKcal: 520, maxKcal: 760 },
+  { id: 'mixian', name: '米線', category: 'hk', serving: '一碗(清湯/麻辣視配料)', minKcal: 480, maxKcal: 720 },
+  { id: 'wonton-noodle', name: '雲吞麵', category: 'hk', serving: '一碗細蓉至普通碗', minKcal: 360, maxKcal: 480 },
+  { id: 'beef-brisket-noodle', name: '牛腩麵', category: 'hk', serving: '一碗', minKcal: 500, maxKcal: 680 },
+  { id: 'siu-mai', name: '燒賣', category: 'hk', serving: '一籠4粒/一串', minKcal: 160, maxKcal: 240 },
+  { id: 'har-gow', name: '蝦餃', category: 'hk', serving: '一籠4粒', minKcal: 140, maxKcal: 190 },
+  { id: 'cheung-fun', name: '腸粉', category: 'hk', serving: '一條/一碟素腸(連少許豉油麻醬)', minKcal: 200, maxKcal: 320 },
+  { id: 'turnip-cake', name: '蘿蔔糕', category: 'hk', serving: '兩件煎', minKcal: 180, maxKcal: 260 },
+  { id: 'fish-ball', name: '魚蛋', category: 'hk', serving: '一串5至6粒(咖喱/清湯)', minKcal: 120, maxKcal: 190 },
+  { id: 'beef-offal', name: '牛雜', category: 'hk', serving: '一小碗(約150克)', minKcal: 220, maxKcal: 340 },
+  { id: 'imitation-shark-fin', name: '碗仔翅', category: 'hk', serving: '一小碗', minKcal: 130, maxKcal: 190 },
+  { id: 'egg-waffle', name: '雞蛋仔', category: 'hk', serving: '一底(原味)', minKcal: 360, maxKcal: 460 },
+  { id: 'grid-cake', name: '格仔餅', category: 'hk', serving: '一份(塗牛油花生醬煉奶)', minKcal: 480, maxKcal: 640 },
+  { id: 'tofu-pudding', name: '豆腐花', category: 'hk', serving: '一碗(加糖水/黃糖)', minKcal: 140, maxKcal: 220 },
+  { id: 'tangyuan', name: '湯圓', category: 'hk', serving: '一碗4粒(芝麻/花生餡連糖水)', minKcal: 280, maxKcal: 380 },
+
+  // 飲品甜品 (7)
+  { id: 'red-bean-ice', name: '紅豆冰', category: 'drink-dessert', serving: '一杯', minKcal: 220, maxKcal: 320 },
+  { id: 'bubble-tea', name: '珍珠奶茶', category: 'drink-dessert', serving: '一杯正常甜(約500ml)', minKcal: 360, maxKcal: 520 },
+  { id: 'hk-milk-tea', name: '港式奶茶', category: 'drink-dessert', serving: '一杯(正常甜)', minKcal: 140, maxKcal: 220 },
+  { id: 'lemon-tea', name: '檸檬茶', category: 'drink-dessert', serving: '一杯凍(正常甜)', minKcal: 110, maxKcal: 170 },
+  { id: 'salted-lemon-7', name: '鹹檸七', category: 'drink-dessert', serving: '一杯', minKcal: 130, maxKcal: 190 },
+  { id: 'mango-sago', name: '楊枝甘露', category: 'drink-dessert', serving: '一碗', minKcal: 260, maxKcal: 360 },
+  { id: 'sesame-paste', name: '芝麻糊', category: 'drink-dessert', serving: '一碗', minKcal: 240, maxKcal: 340 },
+
+  // 香港人常食零食 (33 - 全通用名稱，無牌子)
+  { id: 'potato-chips', name: '薯片', category: 'snack', serving: '一小包(約30克)', minKcal: 150, maxKcal: 180, per100g: [510, 560] },
+  { id: 'prawn-crackers', name: '蝦條', category: 'snack', serving: '一小包(約30克)', minKcal: 140, maxKcal: 170, per100g: [460, 520] },
+  { id: 'cheese-rings', name: '芝士圈', category: 'snack', serving: '一小包(約30克)', minKcal: 150, maxKcal: 180, per100g: [490, 550] },
+  { id: 'dried-squid', name: '魷魚絲', category: 'snack', serving: '一小包(約30克)', minKcal: 80, maxKcal: 110, per100g: [280, 350] },
+  { id: 'fish-sausage', name: '魚肉腸', category: 'snack', serving: '一條(約30克)', minKcal: 50, maxKcal: 80, per100g: [170, 250] },
+  { id: 'seaweed-snack', name: '紫菜', category: 'snack', serving: '一小包(約5克)', minKcal: 20, maxKcal: 40, per100g: [350, 580] },
+  { id: 'peanuts', name: '花生', category: 'snack', serving: '一小把(約30克)', minKcal: 170, maxKcal: 200, per100g: [560, 620] },
+  { id: 'cashews', name: '腰果', category: 'snack', serving: '一小把(約30克)', minKcal: 160, maxKcal: 190, per100g: [550, 600] },
+  { id: 'almonds', name: '杏仁', category: 'snack', serving: '一小把(約30克)', minKcal: 170, maxKcal: 190, per100g: [570, 620] },
+  { id: 'chocolate', name: '朱古力', category: 'snack', serving: '一小塊/排(約30克)', minKcal: 150, maxKcal: 180, per100g: [520, 580] },
+  { id: 'gummy-candy', name: '軟糖', category: 'snack', serving: '一小包(約30克)', minKcal: 90, maxKcal: 110, per100g: [310, 360] },
+  { id: 'marshmallow', name: '棉花糖', category: 'snack', serving: '一小把(約30克)', minKcal: 90, maxKcal: 110, per100g: [310, 350] },
+  { id: 'biscuits', name: '餅乾', category: 'snack', serving: '一小包(約30克)', minKcal: 130, maxKcal: 160, per100g: [430, 510] },
+  { id: 'wafer', name: '威化餅', category: 'snack', serving: '兩至三件(約30克)', minKcal: 150, maxKcal: 180, per100g: [500, 550] },
+  { id: 'egg-roll', name: '蛋卷', category: 'snack', serving: '兩條(約30克)', minKcal: 150, maxKcal: 180, per100g: [480, 540] },
+  { id: 'gai-zai-beng', name: '雞仔餅', category: 'snack', serving: '一件(約35克)', minKcal: 140, maxKcal: 190, per100g: [400, 500] },
+  { id: 'wife-cake', name: '老婆餅', category: 'snack', serving: '一個(約60克)', minKcal: 220, maxKcal: 280, per100g: [360, 440] },
+  { id: 'walnut-cookie', name: '合桃酥', category: 'snack', serving: '一塊(約40克)', minKcal: 190, maxKcal: 240, per100g: [480, 540] },
+  { id: 'gwong-so-beng', name: '光酥餅', category: 'snack', serving: '一個(約45克)', minKcal: 160, maxKcal: 210, per100g: [360, 430] },
+  { id: 'banana-roll', name: '香蕉糕', category: 'snack', serving: '一條(約50克)', minKcal: 140, maxKcal: 180, per100g: [280, 340] },
+  { id: 'milk-candy', name: '牛奶糖', category: 'snack', serving: '三粒(約15克)', minKcal: 60, maxKcal: 80, per100g: [400, 460] },
+  { id: 'preserved-plum', name: '話梅', category: 'snack', serving: '三至五粒(約15克)', minKcal: 20, maxKcal: 40, per100g: [150, 250] },
+  { id: 'tangerine-plum', name: '陳皮梅', category: 'snack', serving: '三粒(約20克)', minKcal: 40, maxKcal: 70, per100g: [200, 320] },
+  { id: 'hawthorn-flake', name: '山楂餅', category: 'snack', serving: '一卷(約20克)', minKcal: 60, maxKcal: 80, per100g: [320, 370] },
+  { id: 'licorice-lemon', name: '甘草檸檬', category: 'snack', serving: '一小包(約25克)', minKcal: 60, maxKcal: 90, per100g: [240, 330] },
+  { id: 'beef-jerky', name: '牛肉乾', category: 'snack', serving: '一小包(約30克)', minKcal: 90, maxKcal: 120, per100g: [300, 380] },
+  { id: 'pork-jerky', name: '豬肉乾', category: 'snack', serving: '一片(約40克)', minKcal: 130, maxKcal: 170, per100g: [320, 410] },
+  { id: 'pork-floss', name: '肉鬆', category: 'snack', serving: '兩湯匙(約20克)', minKcal: 80, maxKcal: 110, per100g: [400, 500] },
+  { id: 'popcorn', name: '爆谷', category: 'snack', serving: '一小包(約30克)', minKcal: 130, maxKcal: 170, per100g: [420, 520] },
+  { id: 'ice-cream', name: '雪糕', category: 'snack', serving: '一球/一小杯(約80克)', minKcal: 160, maxKcal: 240, per100g: [200, 290] },
+  { id: 'popsicle', name: '雪條', category: 'snack', serving: '一條(約70克)', minKcal: 60, maxKcal: 140, per100g: [80, 190] },
+  { id: 'pudding', name: '布甸', category: 'snack', serving: '一小杯(約100克)', minKcal: 120, maxKcal: 170, per100g: [120, 170] },
+  { id: 'jelly', name: '啫喱', category: 'snack', serving: '一小杯(約100克)', minKcal: 60, maxKcal: 90, per100g: [60, 90] },
+];
+
+export interface ScaledFoodRange {
+  name: string;
+  serving: string;
+  minKcal: number;
+  maxKcal: number;
+  midKcal: number;
+  portion: PortionMultiplier;
+  adjust: AdjustPreset;
+  isCustom?: boolean;
+}
+
+export interface CalorieCompareResult {
+  a: ScaledFoodRange;
+  b: ScaledFoodRange;
+  higher: 'a' | 'b' | 'similar';
+  diffMin: number;
+  diffMax: number;
+  diffMid: number;
+  percentDiff: number;
+  riceBowlsEquiv: number;
+  sugarTspEquiv: number;
+  oilTspEquiv: number;
+}
+
+export function roundToNearest10(val: number): number {
+  if (!Number.isFinite(val) || val <= 0) return 0;
+  return Math.round(val / 10) * 10;
+}
+
+export function getFoodById(id: string): FoodItem {
+  return HK_FOODS.find((f) => f.id === id) ?? HK_FOODS[0];
+}
+
+export function filterFoods(query: string, category: FoodCategory | 'all'): FoodItem[] {
+  const q = query.trim().toLowerCase();
+  return HK_FOODS.filter((f) => {
+    const matchCat = category === 'all' || f.category === category;
+    const matchQuery = !q || f.name.toLowerCase().includes(q) || f.serving.toLowerCase().includes(q);
+    return matchCat && matchQuery;
+  });
+}
+
+export function scaleFoodRange(
+  food: { name: string; serving: string; minKcal: number; maxKcal: number; isCustom?: boolean },
+  portion: PortionMultiplier = 1,
+  adjust: AdjustPreset = 'none'
+): ScaledFoodRange {
+  const adjObj = ADJUST_OPTIONS.find((a) => a.id === adjust) ?? ADJUST_OPTIONS[0];
+  const minRaw = food.minKcal * portion * adjObj.factor;
+  const maxRaw = food.maxKcal * portion * adjObj.factor;
+  const minKcal = roundToNearest10(minRaw);
+  const maxKcal = Math.max(minKcal, roundToNearest10(maxRaw));
+  const midKcal = Math.round((minKcal + maxKcal) / 2);
+
+  return {
+    name: food.name,
+    serving: food.serving,
+    minKcal,
+    maxKcal,
+    midKcal,
+    portion,
+    adjust,
+    isCustom: food.isCustom,
+  };
+}
+
+export function compareFoods(a: ScaledFoodRange, b: ScaledFoodRange): CalorieCompareResult {
+  const diffMid = Math.abs(a.midKcal - b.midKcal);
+  const higher: CalorieCompareResult['higher'] =
+    diffMid <= 10 ? 'similar' : a.midKcal > b.midKcal ? 'a' : 'b';
+
+  const high = higher === 'b' ? b : a;
+  const low = higher === 'b' ? a : b;
+  const percentDiff =
+    low.midKcal > 0 && higher !== 'similar'
+      ? Math.round((diffMid / low.midKcal) * 100)
+      : 0;
+
+  const diffMin = Math.max(0, roundToNearest10(high.minKcal - low.maxKcal));
+  const diffMax = Math.max(diffMin, roundToNearest10(high.maxKcal - low.minKcal));
+
+  // 生活化對照(以中位差距作感受參考，非精確處方)
+  // 1碗白飯≈265 kcal；1茶匙糖≈16 kcal；1茶匙油≈45 kcal
+  const riceBowlsEquiv = Math.round((diffMid / 265) * 10) / 10;
+  const sugarTspEquiv = Math.round(diffMid / 16);
+  const oilTspEquiv = Math.round((diffMid / 45) * 10) / 10;
+
+  return {
+    a,
+    b,
+    higher,
+    diffMin,
+    diffMax,
+    diffMid,
+    percentDiff,
+    riceBowlsEquiv,
+    sugarTspEquiv,
+    oilTspEquiv,
+  };
+}
+
+export function estimateWalkingMinutes(kcalMid: number, weightKg = 60): number {
+  const safeW = Number.isFinite(weightKg) && weightKg > 0 ? weightKg : 60;
+  const safeKcal = Number.isFinite(kcalMid) && kcalMid > 0 ? kcalMid : 0;
+  // 平地輕鬆步行約 3.5 METs: kcal/min ≈ 3.5 * 3.5 * weightKg / 200
+  const kcalPerMin = (3.5 * 3.5 * safeW) / 200;
+  return kcalPerMin > 0 ? Math.round(safeKcal / kcalPerMin) : 0;
+}
+
+export function sumMealCombo(items: ScaledFoodRange[]): {
+  minKcal: number;
+  maxKcal: number;
+  midKcal: number;
+} {
+  const minKcal = items.reduce((acc, item) => acc + item.minKcal, 0);
+  const maxKcal = items.reduce((acc, item) => acc + item.maxKcal, 0);
+  return {
+    minKcal: roundToNearest10(minKcal),
+    maxKcal: roundToNearest10(maxKcal),
+    midKcal: Math.round((minKcal + maxKcal) / 2),
+  };
+}
+
+export function formatRange(minKcal: number, maxKcal: number): string {
+  if (minKcal === maxKcal) return `約${minKcal}kcal`;
+  return `約${minKcal}–${maxKcal}kcal`;
+}
+
+export function buildCalorieCopyText(res: CalorieCompareResult): string {
+  const lines: string[] = [
+    '香港食物卡路里對照',
+    `${res.a.name}(${res.a.serving})：${formatRange(res.a.minKcal, res.a.maxKcal)}`,
+    `${res.b.name}(${res.b.serving})：${formatRange(res.b.minKcal, res.b.maxKcal)}`,
+  ];
+  if (res.higher === 'similar') {
+    lines.push('結果：兩款估算卡路里相若');
+  } else {
+    const highName = res.higher === 'a' ? res.a.name : res.b.name;
+    const lowName = res.higher === 'a' ? res.b.name : res.a.name;
+    lines.push(
+      `結果：${highName}較${lowName}高約${res.diffMid}kcal(多約${res.percentDiff}%)`
+    );
+  }
+  lines.push('只係粗略估算範圍，實際因份量、油糖醬汁同店舖煮法而異。');
+  return lines.join('\n');
+}
+
+export function buildCalorieShareText(res: CalorieCompareResult): string {
+  // Never encode custom food names into URL!
+  const aLabel = res.a.isCustom ? '自訂食物A' : res.a.name;
+  const bLabel = res.b.isCustom ? '自訂食物B' : res.b.name;
+  const headline =
+    res.higher === 'similar'
+      ? `${aLabel}同${bLabel}估算卡路里相若`
+      : `${res.higher === 'a' ? aLabel : bLabel}較高約${res.diffMid}kcal`;
+
+  return buildResultShareText({
+    icon: '🍜',
+    title: '香港食物卡路里對照',
+    resultText: `${aLabel}：${formatRange(res.a.minKcal, res.a.maxKcal)}\n${bLabel}：${formatRange(res.b.minKcal, res.b.maxKcal)}\n${headline}`,
+    cta: '你都可以即刻對照：',
+    slug: 'hk-food-calories',
+    url: '/tools/hk-food-calories/',
+  });
+}

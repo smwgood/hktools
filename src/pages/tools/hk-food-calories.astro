@@ -1,0 +1,747 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import {
+  HK_FOODS,
+  FOOD_CATEGORY_LABELS,
+  PORTION_OPTIONS,
+  ADJUST_OPTIONS,
+} from '../../lib/calc-hk-food-calories';
+---
+
+<ToolLayout
+  toolId="hk-food-calories"
+  pageTitle="香港食物卡路里對照｜菠蘿油、蛋撻、兩餸飯與零食熱量範圍 | 852Kit"
+  pageDescription="免開戶即刻比較兩款香港常見食物、茶餐廳餐點同零食嘅大約卡路里範圍與份量差異，純瀏覽器本地運算。"
+  relatedToolIds={['cha-chaan-teng-order', 'hotpot-planner']}
+  disclaimer="數值只係粗略估算範圍，實際熱量會因份量、醬汁、油量、糖量、品牌配方同店舖煮法而唔同。"
+>
+  <div class="cal-root" id="calRoot">
+    <!-- Top live comparison panel -->
+    <section class="result-panel is-ok" id="calPanel" aria-live="polite">
+      <div class="result-hero-label">大約卡路里對照</div>
+      <div class="result-hero-value cal-hero" id="calHero">菠蘿油較高</div>
+      <p class="result-hero-sub" id="calHeroSub">高約190kcal(多約83%)</p>
+
+      <div class="result-metrics">
+        <div class="metric">
+          <span class="metric-label" id="calNameA">菠蘿油</span>
+          <span class="metric-value" id="calRangeA">約380–460kcal</span>
+          <span class="cal-metric-sub" id="calServA">一件(含厚牛油)</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label" id="calNameB">蛋撻</span>
+          <span class="metric-value" id="calRangeB">約200–260kcal</span>
+          <span class="cal-metric-sub" id="calServB">一件(牛油皮/酥皮)</span>
+        </div>
+      </div>
+
+      <div class="cal-equiv-row" id="calEquivRow"></div>
+
+      <div class="cal-actions">
+        <button type="button" class="btn-primary" id="calCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="calShareBtn">↗ 分享結果</button>
+      </div>
+      <div class="cal-toast" id="calToast" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- Search & Category Filter -->
+    <section class="card form-stack">
+      <div class="field">
+        <label for="calSearch">搜尋食物(支援名稱/份量)</label>
+        <input id="calSearch" type="search" placeholder="例：菠蘿油、兩餸飯、薯片、奶茶…" autocomplete="off" />
+      </div>
+      <div class="cal-cat-row" role="tablist" aria-label="食物分類">
+        {(['all', 'basic', 'hk', 'snack', 'drink-dessert'] as const).map((cat) => (
+          <button
+            type="button"
+            class={`cal-cat-btn${cat === 'all' ? ' is-active' : ''}`}
+            data-cat={cat}
+            aria-pressed={cat === 'all' ? 'true' : 'false'}
+          >
+            {FOOD_CATEGORY_LABELS[cat]}
+          </button>
+        ))}
+      </div>
+      <p class="field-hint" id="calCountHint">共{HK_FOODS.length}款通用食物(無任何牌子名)</p>
+    </section>
+
+    <!-- Food A & B selectors -->
+    <section class="card form-stack" style="margin-top: 12px;">
+      <div class="field">
+        <label for="calSelectA">食物A</label>
+        <select id="calSelectA"></select>
+        <p class="field-hint" id="calInfoA"></p>
+      </div>
+      <div class="field">
+        <span class="cal-sub-label">食物A份量</span>
+        <div class="cal-portion-row" id="calPortionA">
+          {PORTION_OPTIONS.map((p) => (
+            <button
+              type="button"
+              class={`cal-chip${p.value === 1 ? ' is-active' : ''}`}
+              data-side="a"
+              data-portion={String(p.value)}
+              aria-pressed={p.value === 1 ? 'true' : 'false'}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="field adv-only">
+        <label for="calAdjustA">粗略調整(A)</label>
+        <select id="calAdjustA">
+          {ADJUST_OPTIONS.map((a) => (
+            <option value={a.id}>{a.label}</option>
+          ))}
+        </select>
+      </div>
+    </section>
+
+    <section class="card form-stack" style="margin-top: 12px;">
+      <div class="field">
+        <label for="calSelectB">食物B</label>
+        <select id="calSelectB"></select>
+        <p class="field-hint" id="calInfoB"></p>
+      </div>
+      <div class="field">
+        <span class="cal-sub-label">食物B份量</span>
+        <div class="cal-portion-row" id="calPortionB">
+          {PORTION_OPTIONS.map((p) => (
+            <button
+              type="button"
+              class={`cal-chip${p.value === 1 ? ' is-active' : ''}`}
+              data-side="b"
+              data-portion={String(p.value)}
+              aria-pressed={p.value === 1 ? 'true' : 'false'}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="field adv-only">
+        <label for="calAdjustB">粗略調整(B)</label>
+        <select id="calAdjustB">
+          {ADJUST_OPTIONS.map((a) => (
+            <option value={a.id}>{a.label}</option>
+          ))}
+        </select>
+      </div>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="cal-toolbar">
+      <button
+        type="button"
+        class="cal-subtle-btn"
+        id="calAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="calAdvSection"
+      >
+        ⚙ 進階設定(自訂食物/粗略調整/一餐組合/步行參考)
+      </button>
+    </div>
+
+    <!-- Advanced Section (collapsed by default) -->
+    <div class="adv-only cal-adv-section" id="calAdvSection">
+      <!-- Custom food -->
+      <section class="card form-stack">
+        <h2 class="cal-title">自訂食物對照(按包裝標籤輸入)</h2>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="customName">名稱</label>
+            <input id="customName" type="text" maxlength="24" placeholder="例：自製沙律" />
+          </div>
+          <div class="field">
+            <label for="customServing">份量</label>
+            <input id="customServing" type="text" maxlength="20" placeholder="例：一碗" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="customKcal">熱量(kcal)</label>
+            <input id="customKcal" type="number" inputmode="decimal" min="0" step="any" placeholder="例：320" />
+          </div>
+          <div class="field">
+            <label for="customTarget">套用至</label>
+            <select id="customTarget">
+              <option value="a">食物A</option>
+              <option value="b">食物B</option>
+            </select>
+          </div>
+        </div>
+        <div class="cal-actions">
+          <button type="button" class="btn-secondary" id="applyCustomBtn">套用自訂食物</button>
+          <button type="button" class="btn-secondary" id="clearCustomBtn">改回清單食物</button>
+        </div>
+        <p class="field-hint">自訂食物名稱只喺本機顯示，唔會寫入分享URL或上載伺服器。</p>
+      </section>
+
+      <!-- Meal combo calculator -->
+      <section class="card form-stack">
+        <div class="cal-combo-head">
+          <h2 class="cal-title">一餐組合總和</h2>
+          <span class="cal-combo-total" id="comboTotal">約0kcal</span>
+        </div>
+        <div class="cal-actions">
+          <button type="button" class="btn-secondary" id="addComboABtn">＋加入食物A</button>
+          <button type="button" class="btn-secondary" id="addComboBBtn">＋加入食物B</button>
+        </div>
+        <div class="cal-combo-list" id="comboList"></div>
+        <div class="cal-actions">
+          <button type="button" class="btn-secondary" id="copyComboBtn" hidden>複製組合清單</button>
+          <button type="button" class="cal-clear-btn" id="clearComboBtn" hidden>清空組合</button>
+        </div>
+      </section>
+
+      <!-- Neutral walking reference -->
+      <section class="card form-stack">
+        <h2 class="cal-title">輕鬆步行參考(可選，中性估算)</h2>
+        <div class="field">
+          <label for="walkWeightKg">體重(千克，可選填)</label>
+          <input id="walkWeightKg" type="number" inputmode="decimal" min="20" max="200" step="1" placeholder="留空預設60千克" />
+        </div>
+        <p class="field-hint" id="walkOut">填寫後可粗略估算兩款食物相差熱量大約等於幾多分鐘平地輕鬆步行，唔作減肥處方或體重建議。</p>
+      </section>
+    </div>
+
+    <!-- FAQ -->
+    <section class="card cal-faq-card">
+      <h2 class="cal-title">常見問題</h2>
+      <details class="cal-faq-item">
+        <summary>點解卡路里用「範圍」而唔係單一精確數字？</summary>
+        <p>真實食物嘅份量、用油、糖分同醬汁差異好大，標示到個位數反而容易令人誤以為絕對準確。用範圍估算更貼近日常情況。</p>
+      </details>
+      <details class="cal-faq-item">
+        <summary>半份、兩份點計？</summary>
+        <p>選定常見一份份量後，按「半份」「一份半」或「兩份」會按比例同步縮放估算範圍，並四捨五入至大約10kcal。</p>
+      </details>
+      <details class="cal-faq-item">
+        <summary>零食點解唔提任何牌子名？</summary>
+        <p>不同牌子同口味配方會隨時改動，用通用名稱加常見香港食法(一小包、一條、一小把)同每100克範圍，方便你對照手上包裝標籤。</p>
+      </details>
+      <details class="cal-faq-item">
+        <summary>少甜、走汁、煎炸對估算有咩影響？</summary>
+        <p>展開「進階設定」可套用粗略百分比調整(例如少甜約-10%、煎炸約+25%)，只供大方向參考。</p>
+      </details>
+      <details class="cal-faq-item">
+        <summary>點解唔提供每日攝取建議或減肥計劃？</summary>
+        <p>每人活動量、健康狀況同需求唔同。本工具純粹幫你快速比較兩款食物嘅大約熱量，唔構成醫療、營養或體重管理建議。</p>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    import {
+      HK_FOODS,
+      filterFoods,
+      getFoodById,
+      scaleFoodRange,
+      compareFoods,
+      sumMealCombo,
+      estimateWalkingMinutes,
+      formatRange,
+      buildCalorieCopyText,
+      buildCalorieShareText,
+      type FoodCategory,
+      type PortionMultiplier,
+      type AdjustPreset,
+      type ScaledFoodRange,
+      type CalorieCompareResult,
+    } from '../../lib/calc-hk-food-calories';
+    import { shareOrCopy } from '../../lib/share';
+
+    const root = document.getElementById('calRoot')!;
+    const heroEl = document.getElementById('calHero')!;
+    const heroSubEl = document.getElementById('calHeroSub')!;
+    const nameAEl = document.getElementById('calNameA')!;
+    const nameBEl = document.getElementById('calNameB')!;
+    const rangeAEl = document.getElementById('calRangeA')!;
+    const rangeBEl = document.getElementById('calRangeB')!;
+    const servAEl = document.getElementById('calServA')!;
+    const servBEl = document.getElementById('calServB')!;
+    const equivRow = document.getElementById('calEquivRow')!;
+    const copyBtn = document.getElementById('calCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('calShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('calToast')!;
+
+    const searchInput = document.getElementById('calSearch') as HTMLInputElement;
+    const catBtns = document.querySelectorAll<HTMLButtonElement>('.cal-cat-btn');
+    const countHint = document.getElementById('calCountHint')!;
+
+    const selectA = document.getElementById('calSelectA') as HTMLSelectElement;
+    const selectB = document.getElementById('calSelectB') as HTMLSelectElement;
+    const infoA = document.getElementById('calInfoA')!;
+    const infoB = document.getElementById('calInfoB')!;
+    const adjustA = document.getElementById('calAdjustA') as HTMLSelectElement;
+    const adjustB = document.getElementById('calAdjustB') as HTMLSelectElement;
+
+    const advToggleBtn = document.getElementById('calAdvToggleBtn') as HTMLButtonElement;
+    const customName = document.getElementById('customName') as HTMLInputElement;
+    const customServing = document.getElementById('customServing') as HTMLInputElement;
+    const customKcal = document.getElementById('customKcal') as HTMLInputElement;
+    const customTarget = document.getElementById('customTarget') as HTMLSelectElement;
+    const applyCustomBtn = document.getElementById('applyCustomBtn') as HTMLButtonElement;
+    const clearCustomBtn = document.getElementById('clearCustomBtn') as HTMLButtonElement;
+
+    const comboTotal = document.getElementById('comboTotal')!;
+    const comboList = document.getElementById('comboList')!;
+    const addComboABtn = document.getElementById('addComboABtn') as HTMLButtonElement;
+    const addComboBBtn = document.getElementById('addComboBBtn') as HTMLButtonElement;
+    const copyComboBtn = document.getElementById('copyComboBtn') as HTMLButtonElement;
+    const clearComboBtn = document.getElementById('clearComboBtn') as HTMLButtonElement;
+    const walkWeightKg = document.getElementById('walkWeightKg') as HTMLInputElement;
+    const walkOut = document.getElementById('walkOut')!;
+
+    let activeCat: FoodCategory | 'all' = 'all';
+    let foodAId = 'pineapple-bun-butter';
+    let foodBId = 'egg-tart';
+    let portionA: PortionMultiplier = 1;
+    let portionB: PortionMultiplier = 1;
+    let customA: { name: string; serving: string; minKcal: number; maxKcal: number; isCustom: true } | null = null;
+    let customB: { name: string; serving: string; minKcal: number; maxKcal: number; isCustom: true } | null = null;
+    let comboItems: ScaledFoodRange[] = [];
+    let advancedOpen = false;
+    let lastCompare: CalorieCompareResult | null = null;
+    let toastTimer: number | undefined;
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2200);
+    }
+
+    function populateSelects() {
+      const list = filterFoods(searchInput.value, activeCat);
+      countHint.textContent = `顯示${list.length}款/共${HK_FOODS.length}款通用食物(無任何牌子名)`;
+
+      const fill = (sel: HTMLSelectElement, currentId: string) => {
+        sel.innerHTML = '';
+        const source = list.length > 0 ? list : HK_FOODS;
+        source.forEach((f) => {
+          const opt = document.createElement('option');
+          opt.value = f.id;
+          opt.textContent = `${f.name}(${f.serving}・${formatRange(f.minKcal, f.maxKcal)})`;
+          if (f.id === currentId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      };
+      fill(selectA, foodAId);
+      fill(selectB, foodBId);
+    }
+
+    function update() {
+      const baseA = customA ?? getFoodById(foodAId);
+      const baseB = customB ?? getFoodById(foodBId);
+      const adjA = (advancedOpen ? adjustA.value : 'none') as AdjustPreset;
+      const adjB = (advancedOpen ? adjustB.value : 'none') as AdjustPreset;
+
+      const scaledA = scaleFoodRange(baseA, portionA, adjA);
+      const scaledB = scaleFoodRange(baseB, portionB, adjB);
+      const cmp = compareFoods(scaledA, scaledB);
+      lastCompare = cmp;
+
+      nameAEl.textContent = scaledA.name;
+      nameBEl.textContent = scaledB.name;
+      rangeAEl.textContent = formatRange(scaledA.minKcal, scaledA.maxKcal);
+      rangeBEl.textContent = formatRange(scaledB.minKcal, scaledB.maxKcal);
+      servAEl.textContent = scaledA.serving;
+      servBEl.textContent = scaledB.serving;
+
+      const fA = !customA ? getFoodById(foodAId) : null;
+      const fB = !customB ? getFoodById(foodBId) : null;
+      infoA.textContent = fA?.per100g ? `參考：每100克${formatRange(fA.per100g[0], fA.per100g[1])}` : '';
+      infoB.textContent = fB?.per100g ? `參考：每100克${formatRange(fB.per100g[0], fB.per100g[1])}` : '';
+
+      if (cmp.higher === 'similar') {
+        heroEl.textContent = '兩款估算相若';
+        heroSubEl.textContent = '大約熱量範圍接近';
+        equivRow.innerHTML = '';
+      } else {
+        const highName = cmp.higher === 'a' ? scaledA.name : scaledB.name;
+        heroEl.textContent = `${highName}較高`;
+        heroSubEl.textContent = `高約${cmp.diffMid}kcal(多約${cmp.percentDiff}%)`;
+        equivRow.innerHTML = '';
+        const items = [
+          `約${cmp.riceBowlsEquiv}碗白飯`,
+          `約${cmp.sugarTspEquiv}茶匙糖`,
+          `約${cmp.oilTspEquiv}茶匙油`,
+        ];
+        items.forEach((txt) => {
+          const span = document.createElement('span');
+          span.className = 'cal-equiv-pill';
+          span.textContent = txt;
+          equivRow.appendChild(span);
+        });
+      }
+
+      // Optional neutral walking reference
+      const wKg = walkWeightKg.value.trim() ? parseFloat(walkWeightKg.value) : 60;
+      if (cmp.higher === 'similar') {
+        walkOut.textContent = '兩款熱量相若，差距極細。';
+      } else {
+        const mins = estimateWalkingMinutes(cmp.diffMid, wKg);
+        walkOut.textContent = `相差約${cmp.diffMid}kcal，以${Number.isFinite(wKg) && wKg > 0 ? wKg : 60}千克粗略估算約為${mins}分鐘平地輕鬆步行(中性參考，非減肥處方)。`;
+      }
+    }
+
+    function renderCombo() {
+      const total = sumMealCombo(comboItems);
+      comboTotal.textContent = comboItems.length > 0 ? formatRange(total.minKcal, total.maxKcal) : '約0kcal';
+      comboList.innerHTML = '';
+      copyComboBtn.hidden = comboItems.length === 0;
+      clearComboBtn.hidden = comboItems.length === 0;
+
+      comboItems.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'cal-combo-row';
+        const txt = document.createElement('span');
+        txt.textContent = `${idx + 1}. ${item.name}(${item.portion}份)：${formatRange(item.minKcal, item.maxKcal)}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cal-del-btn';
+        del.textContent = '刪';
+        del.addEventListener('click', () => {
+          comboItems.splice(idx, 1);
+          renderCombo();
+        });
+        row.append(txt, del);
+        comboList.appendChild(row);
+      });
+    }
+
+    searchInput.addEventListener('input', populateSelects);
+    catBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCat = (btn.dataset.cat as FoodCategory | 'all') || 'all';
+        catBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        populateSelects();
+      });
+    });
+
+    selectA.addEventListener('change', () => {
+      customA = null;
+      foodAId = selectA.value;
+      update();
+    });
+    selectB.addEventListener('change', () => {
+      customB = null;
+      foodBId = selectB.value;
+      update();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-portion]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const side = btn.dataset.side;
+        const val = parseFloat(btn.dataset.portion || '1') as PortionMultiplier;
+        if (side === 'a') portionA = val;
+        else portionB = val;
+        document.querySelectorAll<HTMLButtonElement>(`[data-side="${side}"]`).forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [adjustA, adjustB, walkWeightKg].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    applyCustomBtn.addEventListener('click', () => {
+      const kcal = parseFloat(customKcal.value);
+      if (!Number.isFinite(kcal) || kcal < 0) {
+        showToast('請輸入有效熱量(kcal)');
+        return;
+      }
+      const entry = {
+        name: customName.value.trim() || '自訂食物',
+        serving: customServing.value.trim() || '一份',
+        minKcal: Math.max(0, kcal - 10),
+        maxKcal: kcal + 10,
+        isCustom: true as const,
+      };
+      if (customTarget.value === 'a') customA = entry;
+      else customB = entry;
+      update();
+      showToast('已套用自訂食物');
+    });
+
+    clearCustomBtn.addEventListener('click', () => {
+      if (customTarget.value === 'a') customA = null;
+      else customB = null;
+      update();
+      showToast('已改回清單食物');
+    });
+
+    addComboABtn.addEventListener('click', () => {
+      if (!lastCompare) return;
+      comboItems.push(lastCompare.a);
+      renderCombo();
+    });
+    addComboBBtn.addEventListener('click', () => {
+      if (!lastCompare) return;
+      comboItems.push(lastCompare.b);
+      renderCombo();
+    });
+    clearComboBtn.addEventListener('click', () => {
+      comboItems = [];
+      renderCombo();
+    });
+    copyComboBtn.addEventListener('click', async () => {
+      const total = sumMealCombo(comboItems);
+      const lines = [
+        '一餐卡路里組合估算',
+        ...comboItems.map((i, idx) => `${idx + 1}. ${i.name}：${formatRange(i.minKcal, i.maxKcal)}`),
+        `合共：${formatRange(total.minKcal, total.maxKcal)}`,
+      ];
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        showToast('已複製組合清單');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCompare) return;
+      try {
+        await navigator.clipboard.writeText(buildCalorieCopyText(lastCompare));
+        showToast('已複製對照結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastCompare) return;
+      const outcome = await shareOrCopy(buildCalorieShareText(lastCompare));
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(自訂食物/粗略調整/一餐組合/步行參考)';
+      update();
+    });
+
+    populateSelects();
+    renderCombo();
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .cal-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
+  .cal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .cal-hero {
+    font-size: 1.55rem;
+  }
+
+  .cal-metric-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .cal-equiv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .cal-equiv-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .cal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .cal-actions button {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .cal-toast {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .cal-cat-row,
+  .cal-portion-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cal-cat-btn,
+  .cal-chip {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cal-cat-btn.is-active,
+  .cal-chip.is-active {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .cal-sub-label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .cal-toolbar {
+    margin-top: 12px;
+  }
+
+  .cal-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cal-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .cal-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .cal-combo-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cal-combo-total {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--accent, #c8102e);
+  }
+
+  .cal-combo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cal-combo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 0.85rem;
+  }
+
+  .cal-del-btn {
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .cal-clear-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #c62828;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cal-faq-card {
+    margin-top: 14px;
+  }
+
+  .cal-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .cal-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .cal-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .cal-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>

@@ -190,6 +190,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'hk-food-calories',
+    title: '香港食物卡路里對照',
+    shortDesc: '免開戶即時對照兩款港式食物、基本主食同零食大約卡路里範圍',
+    category: 'food',
+    tags: ['煮嘢食', '快捷工具'],
+    keywords: ['卡路里', '熱量', '菠蘿油', '蛋撻', '茶餐廳', '兩餸飯', '零食', '薯片', '蝦條'],
+    url: '/tools/hk-food-calories/',
+    icon: '🍜',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'volumetric-weight',
     title: '集運/寄件體積重計數機',
     shortDesc: '支援/6000及/5000公式，預設只供參考，可自訂數值',
