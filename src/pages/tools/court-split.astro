@@ -2,148 +2,474 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="court-split">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label">每人要夾</div>
-    <div class="result-hero-value" id="csPerPlayer">$56</div>
-    <p class="result-hero-sub" id="csDiffNote">剛好平分，無尾數差額</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">場租＋波錢總數</span>
-        <span class="metric-value" id="csTotal">$336</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">參與人數</span>
-        <span class="metric-value" id="csPlayers">6 位</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">總共收回</span>
-        <span class="metric-value" id="csCollected">$336</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">尾數差額</span>
-        <span class="metric-value" id="csDiff">$0</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="courtFee">場租總額($，港幣)</label>
-        <input id="courtFee" type="number" inputmode="decimal" min="0" step="any" value="236" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="ballFee">波錢／羽毛球($)</label>
-        <input id="ballFee" type="number" inputmode="decimal" min="0" step="any" value="100" placeholder="0" />
-      </div>
-    </div>
-
-    <div class="field-row-2">
-      <div class="field">
-        <label for="extraFee">其他雜費($)</label>
-        <input id="extraFee" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="players">參與人數</label>
-        <input id="players" type="number" inputmode="numeric" min="1" step="1" value="6" placeholder="1" />
-      </div>
-    </div>
-
-    <div class="chip-row" aria-label="常見人數快捷鍵">
-      <button type="button" class="chip" data-players="4">4 人</button>
-      <button type="button" class="chip" data-players="6">6 人</button>
-      <button type="button" class="chip" data-players="8">8 人</button>
-      <button type="button" class="chip" data-players="10">10 人</button>
-      <button type="button" class="chip" data-players="12">12 人</button>
-    </div>
-
-    <div class="field">
-      <label>每位尾數進位</label>
-      <div class="segmented" role="radiogroup" aria-label="尾數進位選項">
-        <button type="button" class="seg-btn" data-round="none" aria-pressed="false">
-          不進位
-        </button>
-        <button type="button" class="seg-btn active" data-round="ceil-1" aria-pressed="true">
-          進位至 $1
-        </button>
-        <button type="button" class="seg-btn" data-round="ceil-5" aria-pressed="false">
-          進位至 $5
-        </button>
-      </div>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button id="csCopyBtn" type="button" class="btn btn-primary btn-block">
-        📋 複製結果
+<ToolLayout
+  toolId="court-split"
+  pageTitle="打波場租與波錢分帳機 | 852Kit"
+  pageDescription="計齊場租、波錢、雜費同尾數進位，支援全員均分與遲到早走按時數比例分攤，附訊息預覽一鍵複製貼群組。"
+  relatedToolIds={['team-balancer', 'scoreboard', 'split-bill']}
+>
+  <div class="cs-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented" role="radiogroup" aria-label="分帳模式">
+      <button type="button" class="seg-btn active" data-cs-mode="equal" aria-pressed="true">
+        全員均分
       </button>
-      <button id="csShareBtn" type="button" class="btn btn-block">
-        ↗ 分享結果
+      <button type="button" class="seg-btn" data-cs-mode="prorated" aria-pressed="false">
+        遲到早走
       </button>
     </div>
-  </section>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok cs-panel" id="csPanel" aria-live="polite">
+      <div class="result-hero-label" id="csHeroLabel">每人要夾</div>
+      <div class="result-hero-value cs-hero" id="csPerPlayer">$56</div>
+      <p class="result-hero-sub" id="csDiffNote">剛好平分，無尾數差額</p>
+      <div class="cs-error-banner" id="csErrorBanner" role="alert" hidden></div>
+
+      <div class="result-metrics" id="csMetrics">
+        <div class="metric">
+          <span class="metric-label">總開支</span>
+          <span class="metric-value" id="csTotal">$336</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label" id="csPlayersLabel">參與人數</span>
+          <span class="metric-value" id="csPlayers">6位</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">總共收回</span>
+          <span class="metric-value" id="csCollected">$336</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">尾數差額</span>
+          <span class="metric-value" id="csDiff">$0</span>
+        </div>
+      </div>
+
+      <p class="cs-breakdown-line" id="csBreakdownLine">場租$236 · 波錢$100 · 雜費$0</p>
+
+      <div class="cs-prorated-out" id="csProratedOut" hidden></div>
+
+      <div class="cs-preview-wrap" id="csPreviewWrap">
+        <div class="cs-preview-label">訊息預覽</div>
+        <pre class="cs-preview" id="csPreview"></pre>
+      </div>
+
+      <div class="cs-btn-row">
+        <button id="csCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="csShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="cs-toast" id="csToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Inputs -->
+    <section class="card form-stack">
+      <p class="cs-hint-top">金額：港幣($)。預設$236/$100只係例子金額，請按實際收費修改。</p>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="courtFee">場租($)</label>
+          <input id="courtFee" type="number" inputmode="decimal" min="0" step="any" value="236" placeholder="0" />
+          <span class="cs-field-err" id="courtFeeErr" hidden></span>
+        </div>
+        <div class="field">
+          <label for="ballFee">波錢($)</label>
+          <input id="ballFee" type="number" inputmode="decimal" min="0" step="any" value="100" placeholder="0" />
+          <span class="cs-field-err" id="ballFeeErr" hidden></span>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="extraFee">其他雜費($)</label>
+          <input id="extraFee" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+          <span class="cs-field-err" id="extraFeeErr" hidden></span>
+        </div>
+
+        <div class="field" id="csEqualPlayersWrap">
+          <label for="players">參與人數(正整數)</label>
+          <input id="players" type="number" inputmode="numeric" min="1" step="1" value="6" placeholder="6" />
+          <span class="cs-field-err" id="playersErr" hidden></span>
+        </div>
+
+        <div class="field" id="csTotalHoursWrap" hidden>
+          <label for="totalHours">總時數(小時)</label>
+          <input id="totalHours" type="number" inputmode="decimal" min="0.5" step="0.5" value="2" placeholder="2" />
+          <span class="cs-field-err" id="totalHoursErr" hidden></span>
+        </div>
+      </div>
+
+      <div class="chip-row" id="csPlayerChips" aria-label="常見人數快捷鍵">
+        <button type="button" class="chip" data-players="4">4人</button>
+        <button type="button" class="chip active" data-players="6">6人</button>
+        <button type="button" class="chip" data-players="8">8人</button>
+        <button type="button" class="chip" data-players="10">10人</button>
+        <button type="button" class="chip" data-players="12">12人</button>
+      </div>
+
+      <!-- Prorated (Late/Early) player list -->
+      <div class="cs-prorated-list-wrap" id="csProratedWrap" hidden>
+        <div class="cs-prorated-head">
+          <label>參加者與實際參與時數</label>
+          <button type="button" class="btn-secondary cs-add-btn" id="csAddPlayerBtn">+ 加波友</button>
+        </div>
+        <p class="cs-hint">姓名選填(留空自動顯示波友1、2…)，參與時數須介乎0至總時數之間。</p>
+        <div class="cs-player-list" id="csPlayerList"></div>
+        <span class="cs-field-err" id="csEntriesErr" hidden></span>
+      </div>
+
+      <div class="field">
+        <label>每位尾數進位</label>
+        <div class="segmented cs-round-seg" role="radiogroup" aria-label="尾數進位選項">
+          <button type="button" class="seg-btn" data-round="none" aria-pressed="false">精確至仙</button>
+          <button type="button" class="seg-btn" data-round="ceil-0.1" aria-pressed="false">進位至$0.1</button>
+          <button type="button" class="seg-btn active" data-round="ceil-1" aria-pressed="true">進位至$1</button>
+          <button type="button" class="seg-btn" data-round="ceil-5" aria-pressed="false">進位至$5</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Advanced / Tips (collapsed) -->
+    <details class="card cs-adv-details">
+      <summary>⚙ 進階說明(尾數處理與私隱)</summary>
+      <div class="cs-adv-body">
+        <p><strong>尾數差額處理：</strong>向上進位時可能多收少少錢，建議留作下場買水/波錢或由搞手統一處理；如揀「精確至仙」仍出現少收或差幾仙(例如$100÷3人=$33.33，合共$99.99，少收$0.01)，頁面會如實顯示差額，唔會誤寫「剛好平分」。</p>
+        <p><strong>私隱保護：</strong>所有波友姓名與金額只喺你嘅瀏覽器本地計算，絕唔會寫入分享網址或傳送至任何伺服器。</p>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card cs-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>「遲到早走」按時數比例點計？</summary>
+        <p>會將總開支按各人實際參與時數加權分攤：個人應夾=總開支x(個人時數÷全員總參與時數)。例如總開支$300、阿明打2小時、阿強打1小時(總參與3小時)，阿明夾$200、阿強夾$100。全員時數相同時結果同「全員均分」一樣。</p>
+      </details>
+      <details>
+        <summary>波錢(羽毛球/網球等)點入？</summary>
+        <p>直接填入今場實際用咗嘅波錢總額(例如半筒或一筒價錢)，工具會連同場租同其他雜費一齊加總做「總開支」，唔會只計場租。</p>
+      </details>
+      <details>
+        <summary>進位後多收嘅錢歸邊個？</summary>
+        <p>工具會清楚顯示「總共收回」同「尾數差額」。通常由搞手/場主代收，多收幾蚊多數會留作下場買水、波錢或公數；如果想每人計到足唔多收，可以轉用「精確至仙」。</p>
+      </details>
+      <details>
+        <summary>點解預設場租係$236？</summary>
+        <p>$236同波錢$100只係方便示範操作嘅例子金額，並非官方或固定收費標準。實際場租因場地、時段同康文署/私人場而異，請按你實際支出修改。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
-    import { buildResultShareText, shareOrCopy } from '../../lib/share';
-    import { calcCourtSplit, buildCourtSplitSummary } from '../../lib/calc-court-split';
-    import { formatMoney, type RoundingMode } from '../../lib/calc-split-bill';
+    import {
+      calcCourtSplit,
+      calcProratedCourtSplit,
+      buildCourtSplitSummary,
+      buildProratedCourtSummary,
+      buildCourtShareText,
+      formatCourtMoney,
+      type CourtSplitMode,
+      type CourtRoundingMode,
+    } from '../../lib/calc-court-split';
+    import { shareOrCopy } from '../../lib/share';
 
+    interface PlayerRow {
+      id: string;
+      name: string;
+      hoursRaw: string;
+    }
+
+    let mode: CourtSplitMode = 'equal';
+    let rounding: CourtRoundingMode = 'ceil-1';
+    let lastSummary = '';
+    let isValid = false;
+    let nextPlayerId = 5;
+
+    const playerRows: PlayerRow[] = [
+      { id: 'p-1', name: '', hoursRaw: '2' },
+      { id: 'p-2', name: '', hoursRaw: '2' },
+      { id: 'p-3', name: '', hoursRaw: '2' },
+      { id: 'p-4', name: '', hoursRaw: '1' },
+    ];
+
+    const panel = document.getElementById('csPanel')!;
+    const heroLabel = document.getElementById('csHeroLabel')!;
+    const perPlayerEl = document.getElementById('csPerPlayer')!;
+    const diffNoteEl = document.getElementById('csDiffNote')!;
+    const errorBanner = document.getElementById('csErrorBanner')!;
+    const metricsEl = document.getElementById('csMetrics')!;
+    const totalEl = document.getElementById('csTotal')!;
+    const playersLabelEl = document.getElementById('csPlayersLabel')!;
+    const playersOutEl = document.getElementById('csPlayers')!;
+    const collectedEl = document.getElementById('csCollected')!;
+    const diffEl = document.getElementById('csDiff')!;
+    const breakdownLineEl = document.getElementById('csBreakdownLine')!;
+    const proratedOutEl = document.getElementById('csProratedOut')!;
+    const previewWrap = document.getElementById('csPreviewWrap')!;
+    const previewEl = document.getElementById('csPreview')!;
+    const copyBtn = document.getElementById('csCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('csShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('csToast')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-cs-mode]');
     const courtFeeEl = document.getElementById('courtFee') as HTMLInputElement;
     const ballFeeEl = document.getElementById('ballFee') as HTMLInputElement;
     const extraFeeEl = document.getElementById('extraFee') as HTMLInputElement;
     const playersEl = document.getElementById('players') as HTMLInputElement;
+    const totalHoursEl = document.getElementById('totalHours') as HTMLInputElement;
     const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-round]');
-    const copyBtn = document.getElementById('csCopyBtn') as HTMLButtonElement;
-    const shareBtn = document.getElementById('csShareBtn') as HTMLButtonElement;
-    const toast = document.getElementById('toast')!;
+    const playerChips = document.querySelectorAll<HTMLButtonElement>('[data-players]');
 
-    const perPlayerEl = document.getElementById('csPerPlayer')!;
-    const diffNoteEl = document.getElementById('csDiffNote')!;
-    const totalEl = document.getElementById('csTotal')!;
-    const playersOutEl = document.getElementById('csPlayers')!;
-    const collectedEl = document.getElementById('csCollected')!;
-    const diffEl = document.getElementById('csDiff')!;
+    const equalPlayersWrap = document.getElementById('csEqualPlayersWrap')!;
+    const totalHoursWrap = document.getElementById('csTotalHoursWrap')!;
+    const playerChipsWrap = document.getElementById('csPlayerChips')!;
+    const proratedWrap = document.getElementById('csProratedWrap')!;
+    const addPlayerBtn = document.getElementById('csAddPlayerBtn') as HTMLButtonElement;
+    const playerListEl = document.getElementById('csPlayerList')!;
 
-    let rounding: RoundingMode = 'ceil-1';
-    let lastSummary = '';
+    const courtFeeErr = document.getElementById('courtFeeErr')!;
+    const ballFeeErr = document.getElementById('ballFeeErr')!;
+    const extraFeeErr = document.getElementById('extraFeeErr')!;
+    const playersErr = document.getElementById('playersErr')!;
+    const totalHoursErr = document.getElementById('totalHoursErr')!;
+    const entriesErr = document.getElementById('csEntriesErr')!;
 
+    let toastTimer: number | null = null;
     function showToast(msg: string) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const trimmed = raw.trim();
+      if (trimmed === '') return Number.NaN;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function setErr(el: HTMLElement, input: HTMLInputElement | null, msg?: string) {
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+        input?.setAttribute('aria-invalid', 'true');
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+        input?.removeAttribute('aria-invalid');
+      }
+    }
+
+    function syncChipHighlight() {
+      const p = parseStrictNumber(playersEl.value);
+      playerChips.forEach((chip) => {
+        const target = Number(chip.dataset.players);
+        chip.classList.toggle('active', Number.isInteger(p) && p === target);
+      });
+    }
+
+    function renderPlayerInputs() {
+      playerListEl.innerHTML = '';
+      playerRows.forEach((row, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'cs-player-row';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.placeholder = `波友${idx + 1}(選填)`;
+        nameInput.ariaLabel = `波友${idx + 1}姓名`;
+        nameInput.maxLength = 24;
+        nameInput.value = row.name;
+        nameInput.addEventListener('input', () => {
+          row.name = nameInput.value;
+          update();
+        });
+
+        const hrInput = document.createElement('input');
+        hrInput.type = 'number';
+        hrInput.inputMode = 'decimal';
+        hrInput.min = '0';
+        hrInput.step = '0.5';
+        hrInput.placeholder = '小時';
+        hrInput.ariaLabel = `波友${idx + 1}參與時數`;
+        hrInput.value = row.hoursRaw;
+        hrInput.addEventListener('input', () => {
+          row.hoursRaw = hrInput.value;
+          update();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'cs-del-btn';
+        delBtn.textContent = '刪';
+        delBtn.ariaLabel = `移除波友${idx + 1}`;
+        delBtn.disabled = playerRows.length <= 1;
+        delBtn.addEventListener('click', () => {
+          if (playerRows.length <= 1) return;
+          const i = playerRows.findIndex((r) => r.id === row.id);
+          if (i >= 0) playerRows.splice(i, 1);
+          renderPlayerInputs();
+          update();
+        });
+
+        wrap.append(nameInput, hrInput, delBtn);
+        playerListEl.appendChild(wrap);
+      });
     }
 
     function update() {
-      const res = calcCourtSplit({
-        courtFee: parseFloat(courtFeeEl.value),
-        ballFee: parseFloat(ballFeeEl.value),
-        extraFee: parseFloat(extraFeeEl.value),
-        players: parseInt(playersEl.value, 10),
-        rounding,
-      });
+      syncChipHighlight();
+      const courtFee = parseStrictNumber(courtFeeEl.value);
+      const ballFee = parseStrictNumber(ballFeeEl.value);
+      const extraFee = parseStrictNumber(extraFeeEl.value);
 
-      perPlayerEl.textContent = formatMoney(res.perPlayer);
-      totalEl.textContent = formatMoney(res.total);
-      playersOutEl.textContent = `${res.players} 位`;
-      collectedEl.textContent = formatMoney(res.collectedTotal);
-      diffEl.textContent = `${res.diff > 0 ? '+' : ''}${formatMoney(res.diff)}`;
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      errorBanner.hidden = true;
+      proratedOutEl.innerHTML = '';
+      proratedOutEl.hidden = true;
 
-      if (res.diff > 0) {
-        diffNoteEl.textContent = `進位後共多收 ${formatMoney(res.diff)}（可留作下場買水或波錢）`;
+      if (mode === 'equal') {
+        const players = parseStrictNumber(playersEl.value);
+        const res = calcCourtSplit({ courtFee, ballFee, extraFee, players, rounding });
+
+        setErr(courtFeeErr, courtFeeEl, res.errors.courtFee);
+        setErr(ballFeeErr, ballFeeEl, res.errors.ballFee);
+        setErr(extraFeeErr, extraFeeEl, res.errors.extraFee);
+        setErr(playersErr, playersEl, res.errors.players);
+        setErr(totalHoursErr, totalHoursEl, undefined);
+        setErr(entriesErr, null, undefined);
+
+        if (!res.valid) {
+          isValid = false;
+          lastSummary = '';
+          panel.classList.add('is-error');
+          heroLabel.textContent = '每人要夾';
+          perPlayerEl.textContent = '—';
+          diffNoteEl.textContent = '修正輸入後即時顯示結果';
+          errorBanner.textContent = res.error || '請輸入有效數值';
+          errorBanner.hidden = false;
+          metricsEl.hidden = true;
+          breakdownLineEl.hidden = true;
+          previewWrap.hidden = true;
+          copyBtn.disabled = true;
+          shareBtn.disabled = true;
+          return;
+        }
+
+        isValid = true;
+        metricsEl.hidden = false;
+        breakdownLineEl.hidden = false;
+        previewWrap.hidden = false;
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
+
+        panel.classList.add(res.diffCents === 0 ? 'is-ok' : 'is-warn');
+        heroLabel.textContent = '每人要夾';
+        perPlayerEl.textContent = formatCourtMoney(res.perPlayerCents, rounding);
+        diffNoteEl.textContent = res.diffNote;
+        totalEl.textContent = formatCourtMoney(res.totalCents, rounding);
+        playersLabelEl.textContent = '參與人數';
+        playersOutEl.textContent = `${res.players}位`;
+        collectedEl.textContent = formatCourtMoney(res.collectedTotalCents, rounding);
+        diffEl.textContent = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
+        breakdownLineEl.textContent = `場租${formatCourtMoney(res.courtFeeCents, rounding)} · 波錢${formatCourtMoney(res.ballFeeCents, rounding)} · 雜費${formatCourtMoney(res.extraFeeCents, rounding)}`;
+
+        lastSummary = buildCourtSplitSummary(res);
+        previewEl.textContent = lastSummary;
       } else {
-        diffNoteEl.textContent = '剛好平分，無尾數差額';
-      }
+        const totalHours = parseStrictNumber(totalHoursEl.value);
+        const res = calcProratedCourtSplit({
+          courtFee,
+          ballFee,
+          extraFee,
+          totalHours,
+          players: playerRows.map((r) => ({ id: r.id, name: r.name, hours: parseStrictNumber(r.hoursRaw) })),
+          rounding,
+        });
 
-      lastSummary = buildCourtSplitSummary(res, rounding);
+        setErr(courtFeeErr, courtFeeEl, res.errors.courtFee);
+        setErr(ballFeeErr, ballFeeEl, res.errors.ballFee);
+        setErr(extraFeeErr, extraFeeEl, res.errors.extraFee);
+        setErr(playersErr, playersEl, undefined);
+        setErr(totalHoursErr, totalHoursEl, res.errors.totalHours);
+        const pErrs = res.players.map((p) => p.error).filter(Boolean);
+        setErr(entriesErr, null, res.errors.entries || pErrs.join('；') || undefined);
+
+        if (!res.valid) {
+          isValid = false;
+          lastSummary = '';
+          panel.classList.add('is-error');
+          heroLabel.textContent = '按時數比例分攤';
+          perPlayerEl.textContent = '—';
+          diffNoteEl.textContent = '修正輸入後即時顯示結果';
+          errorBanner.textContent = res.error || '請輸入有效數值';
+          errorBanner.hidden = false;
+          metricsEl.hidden = true;
+          breakdownLineEl.hidden = true;
+          previewWrap.hidden = true;
+          copyBtn.disabled = true;
+          shareBtn.disabled = true;
+          return;
+        }
+
+        isValid = true;
+        metricsEl.hidden = false;
+        breakdownLineEl.hidden = false;
+        previewWrap.hidden = false;
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
+
+        panel.classList.add(res.diffCents === 0 ? 'is-ok' : 'is-warn');
+        heroLabel.textContent = `按時數分攤 · 共${res.players.length}位`;
+        perPlayerEl.textContent = formatCourtMoney(res.totalCents, rounding);
+        diffNoteEl.textContent = res.diffNote;
+        totalEl.textContent = formatCourtMoney(res.totalCents, rounding);
+        playersLabelEl.textContent = '總參與時數';
+        playersOutEl.textContent = `${res.sumPlayerHours}小時`;
+        collectedEl.textContent = formatCourtMoney(res.collectedTotalCents, rounding);
+        diffEl.textContent = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
+        breakdownLineEl.textContent = `場租${formatCourtMoney(res.courtFeeCents, rounding)} · 波錢${formatCourtMoney(res.ballFeeCents, rounding)} · 雜費${formatCourtMoney(res.extraFeeCents, rounding)}`;
+
+        // Safe DOM rendering (zero innerHTML with user names -> XSS safe)
+        res.players.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'cs-pro-row';
+          const left = document.createElement('span');
+          left.textContent = `${p.name}(${p.hours}小時)`;
+          const right = document.createElement('strong');
+          right.textContent = formatCourtMoney(p.amountCents, rounding);
+          row.append(left, right);
+          proratedOutEl.appendChild(row);
+        });
+        proratedOutEl.hidden = false;
+
+        lastSummary = buildProratedCourtSummary(res);
+        previewEl.textContent = lastSummary;
+      }
     }
 
-    [courtFeeEl, ballFeeEl, extraFeeEl, playersEl].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = (btn.dataset.csMode as CourtSplitMode) || 'equal';
+        if (nextMode === mode) return;
+        mode = nextMode;
+        const isPro = mode === 'prorated';
+        equalPlayersWrap.hidden = isPro;
+        playerChipsWrap.hidden = isPro;
+        totalHoursWrap.hidden = !isPro;
+        proratedWrap.hidden = !isPro;
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
     });
 
-    document.querySelectorAll<HTMLButtonElement>('[data-players]').forEach((btn) => {
+    playerChips.forEach((btn) => {
       btn.addEventListener('click', () => {
         playersEl.value = btn.dataset.players || '6';
         update();
@@ -152,7 +478,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     roundBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        rounding = (btn.dataset.round as RoundingMode) || 'ceil-1';
+        rounding = (btn.dataset.round as CourtRoundingMode) || 'ceil-1';
         roundBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
@@ -162,36 +488,319 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
     });
 
+    addPlayerBtn.addEventListener('click', () => {
+      const defHours = totalHoursEl.value.trim() || '2';
+      playerRows.push({ id: `p-${nextPlayerId++}`, name: '', hoursRaw: defHours });
+      renderPlayerInputs();
+      update();
+    });
+
+    [courtFeeEl, ballFeeEl, extraFeeEl, playersEl, totalHoursEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
     copyBtn.addEventListener('click', async () => {
+      if (!isValid || !lastSummary) return;
       try {
         await navigator.clipboard.writeText(lastSummary);
-        showToast('已複製夾錢明細');
+        showToast('已複製乾淨夾錢明細');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製夾錢明細');
+        showToast('無法讀取剪貼簿，請手動複製');
       }
     });
 
     shareBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
-      const text = buildResultShareText({
-        icon: '🏸',
-        title: '打波場租與波錢分帳',
-        resultText: lastSummary,
-        cta: '你都計吓：',
-        slug: 'court-split',
-        url: '/tools/court-split/',
-      });
+      if (!isValid || !lastSummary) return;
+      const text = buildCourtShareText(lastSummary);
       const outcome = await shareOrCopy(text);
       if (outcome === 'copied') showToast('已複製分享文字');
-      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
     });
 
+    renderPlayerInputs();
     update();
   </script>
+
+  <style>
+    .cs-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cs-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .cs-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cs-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .cs-breakdown-line {
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .cs-prorated-out {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cs-pro-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cs-pro-row span {
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .cs-preview-wrap {
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .cs-preview-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .cs-preview {
+      margin: 0;
+      font-family: inherit;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .cs-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cs-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .cs-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .cs-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .cs-hint-top {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .cs-hint {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .cs-root input[type='number'],
+    .cs-root input[type='text'] {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .cs-root input[aria-invalid='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cs-field-err {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .cs-round-seg .seg-btn {
+      font-size: 0.82rem;
+      padding: 8px 4px;
+    }
+
+    .cs-prorated-list-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cs-prorated-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cs-prorated-head label {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 0;
+    }
+
+    .cs-add-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+
+    .cs-player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cs-player-row {
+      display: grid;
+      grid-template-columns: 1fr 86px 44px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cs-del-btn {
+      appearance: none;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--accent-text);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cs-del-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .cs-adv-details summary,
+    .cs-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .cs-adv-details summary::-webkit-details-marker,
+    .cs-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .cs-adv-details summary::after,
+    .cs-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .cs-adv-details[open] summary::after,
+    .cs-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .cs-adv-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .cs-adv-body p {
+      margin: 0;
+    }
+
+    .cs-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cs-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .cs-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .cs-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .cs-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
 </ToolLayout>
