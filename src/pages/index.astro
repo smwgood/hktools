@@ -180,10 +180,10 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       var recentSection = document.getElementById('recentSection');
       var recentGrid = document.getElementById('recentGrid');
       var clearRecentBtn = document.getElementById('clearRecentBtn');
-      var toastEl = document.getElementById('toast');
       var toastTimer = null;
 
       function showToast(msg) {
+        var toastEl = document.getElementById('toast');
         if (!toastEl) return;
         toastEl.textContent = msg;
         toastEl.classList.add('show');
