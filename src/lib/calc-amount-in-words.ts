@@ -473,12 +473,18 @@ export interface BatchRowComputed {
   result: AmountInWordsResult;
 }
 
+export const AMOUNT_IN_WORDS_SHARE_URL =
+  'https://www.852kit.com/tools/amount-in-words/?utm_source=share&utm_medium=referral&utm_campaign=amount-in-words';
+
 export interface BatchComputation {
   currency: AmountCurrencyMeta;
   rows: BatchRowComputed[];
   validCount: number;
+  invalidRowNumbers: number[]; // 1-based indices where status === 'error'
   totalScaledMinorUnits: bigint;
   totalDisplayNumeric: string;
+  totalZhWords: string;
+  totalEnWords: string;
 }
 
 export function computeBatchList(
@@ -488,12 +494,15 @@ export function computeBatchList(
   const currency = getCurrencyMeta(currencyCode);
   let totalScaled = 0n;
   let validCount = 0;
+  const invalidRowNumbers: number[] = [];
 
-  const computed: BatchRowComputed[] = rows.map((row) => {
+  const computed: BatchRowComputed[] = rows.map((row, idx) => {
     const result = convertAmountToWords(row.amount, currencyCode);
     if (result.status === 'ok' && result.scaledMinorUnits !== undefined) {
       totalScaled += result.scaledMinorUnits;
       validCount += 1;
+    } else if (result.status === 'error') {
+      invalidRowNumbers.push(idx + 1);
     }
     return {
       id: row.id,
@@ -505,14 +514,32 @@ export function computeBatchList(
 
   const totalInt = currency.decimals === 0 ? totalScaled : totalScaled / 100n;
   const totalMinor = currency.decimals === 0 ? 0 : Number(totalScaled % 100n);
+  const totalPlain =
+    currency.decimals === 0
+      ? totalInt.toString()
+      : `${totalInt.toString()}.${String(totalMinor).padStart(2, '0')}`;
+  const totalWordsRes = convertAmountToWords(totalPlain, currencyCode);
 
   return {
     currency,
     rows: computed,
     validCount,
+    invalidRowNumbers,
     totalScaledMinorUnits: totalScaled,
     totalDisplayNumeric: formatCurrencyEcho(totalInt, totalMinor, currency, totalMinor > 0),
+    totalZhWords: totalWordsRes.status === 'ok' ? totalWordsRes.zhWords ?? '' : '',
+    totalEnWords: totalWordsRes.status === 'ok' ? totalWordsRes.enWords ?? '' : '',
   };
+}
+
+export function buildSingleShareText(res: AmountInWordsResult): string {
+  if (res.status !== 'ok') return '';
+  return [
+    res.displayNumeric ?? '',
+    res.zhWords ?? '',
+    res.enWords ?? '',
+    `中英文金額大寫｜852Kit：${AMOUNT_IN_WORDS_SHARE_URL}`,
+  ].join('\n');
 }
 
 export function buildBatchCopyText(batch: BatchComputation): string {
@@ -526,6 +553,13 @@ export function buildBatchCopyText(batch: BatchComputation): string {
     lines.push(`   中文：${row.result.zhWords}`);
     lines.push(`   英文：${row.result.enWords}`);
   }
-  lines.push(`總額(共${batch.validCount}筆)：${batch.totalDisplayNumeric}`);
+  lines.push(`支票總額(共${batch.validCount}筆)：${batch.totalDisplayNumeric}`);
+  if (batch.totalZhWords) lines.push(`總額中文：${batch.totalZhWords}`);
+  if (batch.totalEnWords) lines.push(`總額英文：${batch.totalEnWords}`);
   return lines.join('\n');
+}
+
+export function buildBatchShareText(batch: BatchComputation): string {
+  if (batch.validCount === 0 || batch.invalidRowNumbers.length > 0) return '';
+  return `${buildBatchCopyText(batch)}\n中英文金額大寫｜852Kit：${AMOUNT_IN_WORDS_SHARE_URL}`;
 }

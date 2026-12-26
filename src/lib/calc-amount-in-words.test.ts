@@ -4,7 +4,10 @@ import { resolve } from 'node:path';
 import {
   convertAmountToWords,
   computeBatchList,
+  buildSingleShareText,
   buildBatchCopyText,
+  buildBatchShareText,
+  AMOUNT_IN_WORDS_SHARE_URL,
   AMOUNT_CURRENCIES,
 } from './calc-amount-in-words';
 
@@ -96,7 +99,7 @@ describe('calcAmountInWords v2', () => {
     expect(jpyRound.zhWords).toBe('日圓壹佰零壹圓正');
   });
 
-  it('computes batch list independently and builds copy text with numeric total only', () => {
+  it('computes batch list independently and builds clean copy text and share text with totals in Chinese/English', () => {
     const batch = computeBatchList(
       [
         { id: '1', memo: '租金', amount: '15000' },
@@ -106,14 +109,60 @@ describe('calcAmountInWords v2', () => {
       'HKD'
     );
     expect(batch.validCount).toBe(3);
+    expect(batch.invalidRowNumbers).toEqual([]);
     expect(batch.totalDisplayNumeric).toBe('HK$17,060');
+    expect(batch.totalZhWords).toBe('港幣壹萬柒仟零陸拾元正');
+    expect(batch.totalEnWords).toBe('Hong Kong Dollars Seventeen Thousand Sixty Only');
 
-    const text = buildBatchCopyText(batch);
-    expect(text).toContain('租金 HK$15,000');
-    expect(text).toContain('港幣壹萬伍仟元正');
-    expect(text).toContain('管理費 HK$1,200');
-    expect(text).toContain('水電 HK$860');
-    expect(text).toContain('總額(共3筆)：HK$17,060');
+    const copyText = buildBatchCopyText(batch);
+    expect(copyText).toContain('租金 HK$15,000');
+    expect(copyText).toContain('港幣壹萬伍仟元正');
+    expect(copyText).toContain('管理費 HK$1,200');
+    expect(copyText).toContain('水電 HK$860');
+    expect(copyText).toContain('支票總額(共3筆)：HK$17,060');
+    expect(copyText).toContain('總額中文：港幣壹萬柒仟零陸拾元正');
+    expect(copyText).toContain('總額英文：Hong Kong Dollars Seventeen Thousand Sixty Only');
+    expect(copyText).not.toContain('呢批');
+    expect(copyText).not.toContain('utm_source=share');
+
+    const shareText = buildBatchShareText(batch);
+    expect(shareText).toContain(copyText);
+    expect(shareText).toContain(AMOUNT_IN_WORDS_SHARE_URL);
+
+    // Invalid row disables share text and records row number
+    const badBatch = computeBatchList(
+      [
+        { id: '1', memo: '租金', amount: '15000' },
+        { id: '2', memo: '壞數', amount: '-50' },
+      ],
+      'HKD'
+    );
+    expect(badBatch.invalidRowNumbers).toEqual([2]);
+    expect(buildBatchShareText(badBatch)).toBe('');
+  });
+
+  it('builds exact single share text format with UTM link', () => {
+    const res = convertAmountToWords('1234.56', 'HKD');
+    const share = buildSingleShareText(res);
+    expect(share).toBe(
+      [
+        'HK$1,234.56',
+        '港幣壹仟貳佰參拾肆元伍角陸分',
+        'Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only',
+        `中英文金額大寫｜852Kit：${AMOUNT_IN_WORDS_SHARE_URL}`,
+      ].join('\n')
+    );
+    expect(buildSingleShareText(convertAmountToWords('', 'HKD'))).toBe('');
+  });
+
+  it('places currency selector above input, shows Chinese/English simultaneously in batch cards, and drops 呢批', () => {
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/amount-in-words.astro'), 'utf8');
+    expect(page.indexOf('awCurRow')).toBeLessThan(page.indexOf('id="awInput"'));
+    expect(page.indexOf('awCurRow')).toBeLessThan(page.indexOf('id="awBatchInputs"'));
+    expect(page).not.toContain('呢批');
+    expect(page).not.toContain("createElement('details')");
+    expect(page).toContain('shareSingleBtn');
+    expect(page).toContain('shareBatchBtn');
   });
 
   it('configures 301 redirect from /tools/text-helper/ to /tools/amount-in-words/', () => {

@@ -47,7 +47,24 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
 
     <!-- Single Amount Mode -->
     <div id="awSingleView" class="aw-view">
-      <!-- Top Result Panel -->
+      <!-- Large Amount Input (directly below currency selector: pick currency first, then type amount) -->
+      <section class="card form-stack">
+        <div class="field">
+          <label for="awInput">輸入金額(支援貼上千分位逗號)</label>
+          <input
+            id="awInput"
+            class="aw-big-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value="1234.56"
+            placeholder="例如：12345.67"
+          />
+          <p class="field-hint">上限999,999,999,999.99(日圓最高999,999,999,999)。</p>
+        </div>
+      </section>
+
+      <!-- Result Panel -->
       <section class="result-panel is-ok" id="awSinglePanel" aria-live="polite">
         <div class="result-hero-label" id="awEchoLabel">港幣金額</div>
         <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
@@ -70,42 +87,17 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
           <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
         </div>
 
-        <button type="button" class="btn-primary aw-copy-both" id="copyBothBtn">📋 複製中英雙行</button>
-        <p class="aw-cheque-hint">寫支票時請核對大寫金額與數字金額一致。</p>
-      </section>
-
-      <!-- Large Amount Input -->
-      <section class="card form-stack">
-        <div class="field">
-          <label for="awInput">輸入金額(支援貼上千分位逗號)</label>
-          <input
-            id="awInput"
-            class="aw-big-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            value="1234.56"
-            placeholder="例如：12345.67"
-          />
-          <p class="field-hint">上限999,999,999,999.99(日圓最高999,999,999,999)。</p>
+        <div class="aw-single-actions">
+          <button type="button" class="btn-primary" id="copyBothBtn">📋 複製中英雙行</button>
+          <button type="button" class="btn-secondary" id="shareSingleBtn">↗ 分享結果</button>
         </div>
+        <p class="aw-cheque-hint">寫支票時請核對大寫金額與數字金額一致。</p>
       </section>
     </div>
 
     <!-- Batch List Mode -->
     <div id="awBatchView" class="aw-view" hidden>
-      <!-- Batch Total Banner -->
-      <section class="result-panel is-ok" id="awBatchPanel" aria-live="polite">
-        <div class="result-hero-label" id="awBatchCount">共 3 筆</div>
-        <div class="result-hero-value aw-echo-val" id="awBatchTotal">呢批支票總額 HK$17,060</div>
-        <p class="field-hint aw-batch-note">總額只顯示數字，方便核對戶口一共扣幾多；每筆大寫獨立計算。</p>
-        <div class="aw-batch-actions">
-          <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
-          <button type="button" class="btn-secondary" id="clearDraftBtn">清除本機草稿</button>
-        </div>
-      </section>
-
-      <!-- Batch Input Rows -->
+      <!-- Batch Input Rows (directly below currency selector) -->
       <section class="card form-stack">
         <div id="awBatchInputs" class="aw-batch-inputs"></div>
         <button type="button" class="aw-add-btn" id="awAddRowBtn">＋ 加一筆</button>
@@ -113,7 +105,21 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         <p class="field-hint">草稿只儲存於你本機瀏覽器(localStorage)，唔會上載伺服器。</p>
       </section>
 
-      <!-- Collapsible Per-Row Output Cards -->
+      <!-- Batch Total Banner -->
+      <section class="result-panel is-ok" id="awBatchPanel" aria-live="polite">
+        <div class="result-hero-label" id="awBatchCount">共 3 筆</div>
+        <div class="result-hero-value aw-echo-val" id="awBatchTotal">支票總額 HK$17,060</div>
+        <p class="aw-batch-total-zh" id="awBatchTotalZh">港幣壹萬柒仟零陸拾元正</p>
+        <p class="aw-batch-total-en" id="awBatchTotalEn">Hong Kong Dollars Seventeen Thousand Sixty Only</p>
+        <p class="aw-error" id="awBatchErrorMsg" role="alert" hidden></p>
+        <div class="aw-batch-actions">
+          <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
+          <button type="button" class="btn-secondary" id="shareBatchBtn">↗ 分享結果</button>
+        </div>
+        <button type="button" class="aw-clear-draft-link" id="clearDraftBtn">清除本機草稿</button>
+      </section>
+
+      <!-- Always-visible Per-Row Output Cards (Chinese & English both shown) -->
       <div id="awBatchResults" class="aw-batch-results"></div>
     </div>
 
@@ -154,7 +160,9 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       getCurrencyMeta,
       convertAmountToWords,
       computeBatchList,
+      buildSingleShareText,
       buildBatchCopyText,
+      buildBatchShareText,
       MAX_BATCH_ITEMS,
       MIN_BATCH_ITEMS,
       type AmountCurrencyCode,
@@ -162,6 +170,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       type BatchRowInput,
       type BatchComputation,
     } from '../../lib/calc-amount-in-words';
+    import { shareOrCopy } from '../../lib/share';
 
     const DRAFT_KEY = 'hktools:amount-in-words:v2';
 
@@ -184,12 +193,17 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     const copyZhBtn = document.getElementById('copyZhBtn') as HTMLButtonElement;
     const copyEnBtn = document.getElementById('copyEnBtn') as HTMLButtonElement;
     const copyBothBtn = document.getElementById('copyBothBtn') as HTMLButtonElement;
+    const shareSingleBtn = document.getElementById('shareSingleBtn') as HTMLButtonElement;
     const inputEl = document.getElementById('awInput') as HTMLInputElement;
 
     // Batch elements
     const batchCount = document.getElementById('awBatchCount')!;
     const batchTotal = document.getElementById('awBatchTotal')!;
+    const batchTotalZh = document.getElementById('awBatchTotalZh')!;
+    const batchTotalEn = document.getElementById('awBatchTotalEn')!;
+    const batchErrorMsg = document.getElementById('awBatchErrorMsg')!;
     const copyBatchBtn = document.getElementById('copyBatchBtn') as HTMLButtonElement;
+    const shareBatchBtn = document.getElementById('shareBatchBtn') as HTMLButtonElement;
     const clearDraftBtn = document.getElementById('clearDraftBtn') as HTMLButtonElement;
     const batchInputsWrap = document.getElementById('awBatchInputs')!;
     const addRowBtn = document.getElementById('awAddRowBtn') as HTMLButtonElement;
@@ -290,6 +304,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         copyZhBtn.disabled = true;
         copyEnBtn.disabled = true;
         copyBothBtn.disabled = true;
+        shareSingleBtn.disabled = true;
         return;
       }
 
@@ -304,6 +319,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         copyZhBtn.disabled = true;
         copyEnBtn.disabled = true;
         copyBothBtn.disabled = true;
+        shareSingleBtn.disabled = true;
         return;
       }
 
@@ -323,6 +339,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       copyZhBtn.disabled = false;
       copyEnBtn.disabled = false;
       copyBothBtn.disabled = false;
+      shareSingleBtn.disabled = false;
     }
 
     function renderBatchInputs() {
@@ -381,16 +398,27 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       const batch = computeBatchList(batchRows, currency);
       lastBatch = batch;
 
+      const hasInvalid = batch.invalidRowNumbers.length > 0;
       batchCount.textContent = `共 ${batch.validCount} 筆`;
-      batchTotal.textContent = `呢批支票總額 ${batch.totalDisplayNumeric}`;
-      copyBatchBtn.disabled = batch.validCount === 0;
+      batchTotal.textContent = `支票總額 ${batch.totalDisplayNumeric}`;
+      batchTotalZh.textContent = batch.totalZhWords;
+      batchTotalEn.textContent = batch.totalEnWords;
+
+      if (hasInvalid) {
+        batchErrorMsg.textContent = `第${batch.invalidRowNumbers.join('、')}筆金額有誤，請修正後再複製或分享。`;
+        batchErrorMsg.hidden = false;
+      } else {
+        batchErrorMsg.hidden = true;
+      }
+
+      const disableBatchActions = batch.validCount === 0 || hasInvalid;
+      copyBatchBtn.disabled = disableBatchActions;
+      shareBatchBtn.disabled = disableBatchActions;
 
       batchResultsWrap.innerHTML = '';
       batch.rows.forEach((row, idx) => {
-        const details = document.createElement('details');
-        details.className = 'card aw-batch-card';
-        const summary = document.createElement('summary');
-        summary.className = 'aw-batch-summary';
+        const card = document.createElement('article');
+        card.className = 'card aw-batch-card';
 
         const top = document.createElement('div');
         top.className = 'aw-batch-sum-top';
@@ -405,63 +433,52 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
               ? '未輸入金額'
               : '輸入有誤';
         top.append(memoEl, amtEl);
-
-        const zhLine = document.createElement('div');
-        zhLine.className = 'aw-batch-sum-zh';
-        zhLine.textContent =
-          row.result.status === 'ok'
-            ? row.result.zhWords ?? ''
-            : row.result.status === 'empty'
-              ? '請喺上方填寫金額'
-              : row.result.error ?? '金額無效';
-
-        summary.append(top, zhLine);
-        details.appendChild(summary);
+        card.appendChild(top);
 
         if (row.result.status === 'ok') {
-          const body = document.createElement('div');
-          body.className = 'aw-batch-detail-body';
-
           if (row.result.wasRounded && row.result.roundingWarning) {
             const w = document.createElement('p');
             w.className = 'aw-warning';
             w.textContent = row.result.roundingWarning;
-            body.appendChild(w);
+            card.appendChild(w);
           }
 
-          const enLine = document.createElement('p');
-          enLine.className = 'aw-batch-detail-en';
-          enLine.textContent = row.result.enWords ?? '';
-          body.appendChild(enLine);
-
-          const btns = document.createElement('div');
-          btns.className = 'aw-batch-detail-btns';
+          const zhBlock = document.createElement('div');
+          zhBlock.className = 'aw-batch-lang-row';
+          const zhText = document.createElement('div');
+          zhText.className = 'aw-batch-sum-zh';
+          zhText.textContent = row.result.zhWords ?? '';
           const bZh = document.createElement('button');
           bZh.type = 'button';
           bZh.className = 'aw-mini-copy';
           bZh.textContent = '複製中文';
           bZh.addEventListener('click', () => copyText(row.result.zhWords ?? '', '已複製中文大寫'));
+          zhBlock.append(zhText, bZh);
 
+          const enBlock = document.createElement('div');
+          enBlock.className = 'aw-batch-lang-row';
+          const enText = document.createElement('div');
+          enText.className = 'aw-batch-detail-en';
+          enText.textContent = row.result.enWords ?? '';
           const bEn = document.createElement('button');
           bEn.type = 'button';
           bEn.className = 'aw-mini-copy';
           bEn.textContent = '複製英文';
           bEn.addEventListener('click', () => copyText(row.result.enWords ?? '', '已複製英文大寫'));
+          enBlock.append(enText, bEn);
 
-          const bBoth = document.createElement('button');
-          bBoth.type = 'button';
-          bBoth.className = 'aw-mini-copy';
-          bBoth.textContent = '複製雙行';
-          bBoth.addEventListener('click', () =>
-            copyText(`${row.result.zhWords}\n${row.result.enWords}`, '已複製中英雙行')
-          );
-
-          btns.append(bZh, bEn, bBoth);
-          body.appendChild(btns);
-          details.appendChild(body);
+          card.append(zhBlock, enBlock);
+        } else {
+          const errLine = document.createElement('p');
+          errLine.className = row.result.status === 'error' ? 'aw-error' : 'field-hint';
+          errLine.textContent =
+            row.result.status === 'empty'
+              ? '請喺上方填寫金額'
+              : row.result.error ?? '金額無效';
+          card.appendChild(errLine);
         }
 
-        batchResultsWrap.appendChild(details);
+        batchResultsWrap.appendChild(card);
       });
     }
 
@@ -523,6 +540,14 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       }
     });
 
+    shareSingleBtn.addEventListener('click', async () => {
+      if (!lastSingle || lastSingle.status !== 'ok') return;
+      const text = buildSingleShareText(lastSingle);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
     addRowBtn.addEventListener('click', () => {
       if (batchRows.length >= MAX_BATCH_ITEMS) return;
       rowSeq += 1;
@@ -533,8 +558,16 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     });
 
     copyBatchBtn.addEventListener('click', () => {
-      if (!lastBatch || lastBatch.validCount === 0) return;
+      if (!lastBatch || lastBatch.validCount === 0 || lastBatch.invalidRowNumbers.length > 0) return;
       copyText(buildBatchCopyText(lastBatch), '已複製整批清單');
+    });
+
+    shareBatchBtn.addEventListener('click', async () => {
+      if (!lastBatch || lastBatch.validCount === 0 || lastBatch.invalidRowNumbers.length > 0) return;
+      const text = buildBatchShareText(lastBatch);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     clearDraftBtn.addEventListener('click', () => {
@@ -703,15 +736,62 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     font-size: 0.96rem;
   }
 
-  .aw-copy-both {
-    width: 100%;
-    min-height: 46px;
+  .aw-single-actions {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 8px;
     margin-top: 12px;
   }
 
-  .aw-copy-both:disabled {
+  .aw-single-actions button {
+    min-height: 46px;
+    font-size: 0.92rem;
+  }
+
+  .aw-single-actions button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .aw-batch-total-zh {
+    margin: 6px 0 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .aw-batch-total-en {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    word-break: break-word;
+  }
+
+  .aw-clear-draft-link {
+    display: block;
+    margin: 8px auto 0;
+    padding: 4px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .aw-batch-lang-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .aw-batch-lang-row button {
+    flex-shrink: 0;
   }
 
   .aw-cheque-hint {
