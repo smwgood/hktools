@@ -12,14 +12,36 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 >
   <p class="ms-top-note">只供娛樂，使用瀏覽器安全隨機數生成；唔會儲存或上載任何號碼。未滿18歲唔可以投注。</p>
 
-  <!-- Mode Switcher -->
-  <section class="card ms-card">
-    <div class="segmented" role="tablist" aria-label="生成模式">
-      <button type="button" class="seg-btn active" data-mode="single" role="tab" aria-selected="true">單式隨機</button>
-      <button type="button" class="seg-btn" data-mode="multiple" role="tab" aria-selected="false">複式</button>
-      <button type="button" class="seg-btn" data-mode="banker" role="tab" aria-selected="false">膽拖</button>
+  <!-- 1. Mode Switcher (ABOVE Result Card) -->
+  <div class="segmented" role="tablist" aria-label="生成模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-mode="single" role="tab" aria-selected="true">單式隨機</button>
+    <button type="button" class="seg-btn" data-mode="multiple" role="tab" aria-selected="false">複式</button>
+    <button type="button" class="seg-btn" data-mode="banker" role="tab" aria-selected="false">膽拖</button>
+  </div>
+
+  <!-- 2. Result Panel (PINNED ABOVE Settings) -->
+  <section class="result-panel ms-result" id="msResultPanel" aria-live="polite" style="margin-bottom: 12px;">
+    <p id="msError" class="ms-error" role="alert" hidden></p>
+    <div id="msResultEmpty" class="ms-empty">撳下面「生成號碼」開始隨機抽號</div>
+    <div id="msResultList" class="ms-result-list" hidden></div>
+
+    <div id="msComboWrap" class="ms-combo-wrap" hidden>
+      <button type="button" id="msExpandBtn" class="btn btn-block">展開全部組合</button>
+      <div id="msComboList" class="ms-combo-list" hidden></div>
     </div>
 
+    <div class="ms-gen-row">
+      <button type="button" id="generateBtn" class="btn btn-primary btn-block">🎱 生成號碼</button>
+    </div>
+
+    <div class="ms-btn-row">
+      <button type="button" id="msCopyBtn" class="btn btn-block" disabled>📋 複製結果</button>
+      <button type="button" id="msShareBtn" class="btn btn-block" disabled>↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 3. Settings Card (BELOW Result Card) -->
+  <section class="card ms-card">
     <!-- Single Controls -->
     <div id="ctrlSingle" class="ms-section">
       <div class="ms-label-row">
@@ -126,28 +148,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <button type="button" class="chip" data-pool="custom">自訂號碼池</button>
       </div>
       <p class="ms-hint" id="poolHint" hidden></p>
-    </div>
-
-    <!-- Generate button -->
-    <div class="ms-gen-row">
-      <button type="button" id="generateBtn" class="btn btn-primary btn-block">🎱 生成號碼</button>
-    </div>
-    <p id="msError" class="ms-error" hidden></p>
-  </section>
-
-  <!-- Result Panel -->
-  <section class="result-panel ms-result" id="msResultPanel" aria-live="polite">
-    <div id="msResultEmpty" class="ms-empty">撳上面「生成號碼」開始隨機抽號</div>
-    <div id="msResultList" class="ms-result-list" hidden></div>
-
-    <div id="msComboWrap" class="ms-combo-wrap" hidden>
-      <button type="button" id="msExpandBtn" class="btn btn-block">展開全部組合</button>
-      <div id="msComboList" class="ms-combo-list" hidden></div>
-    </div>
-
-    <div class="ms-btn-row">
-      <button type="button" id="msCopyBtn" class="btn btn-primary btn-block" disabled>📋 複製結果</button>
-      <button type="button" id="msShareBtn" class="btn btn-block" disabled>↗ 分享結果</button>
     </div>
   </section>
 
@@ -516,26 +516,38 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         btn.type = 'button';
         let selected = false;
         let badge = '';
+        let stateClass = '';
+        let stateLabel = '';
         if (pickerTarget === 'required') {
           selected = requiredNums.has(n);
           badge = selected ? '✓' : '';
+          stateClass = selected ? ' is-state-required' : '';
+          stateLabel = selected ? ' 必選' : '';
         } else if (pickerTarget === 'excluded') {
           selected = excludedNums.has(n);
           badge = selected ? '×' : '';
+          stateClass = selected ? ' is-state-excluded' : '';
+          stateLabel = selected ? ' 已排除' : '';
         } else if (pickerTarget === 'customPool') {
           selected = customPoolNums.has(n);
           badge = selected ? '✓' : '';
+          stateClass = selected ? ' is-state-required' : '';
+          stateLabel = selected ? ' 已納入號碼池' : '';
         } else if (pickerTarget === 'banker') {
           selected = selectedBankers.has(n);
           badge = selected ? '膽' : '';
+          stateClass = selected ? ' is-state-banker' : '';
+          stateLabel = selected ? ' 膽' : '';
         } else if (pickerTarget === 'leg') {
           selected = fixedLegs.has(n);
           badge = selected ? '腳' : '';
+          stateClass = selected ? ' is-state-leg' : '';
+          stateLabel = selected ? ' 腳' : '';
         }
 
-        btn.className = `ms-pick-ball is-${c}${selected ? ' is-selected' : ''}`;
+        btn.className = `ms-pick-ball is-${c}${selected ? ' is-selected' : ''}${stateClass}`;
         btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        btn.setAttribute('aria-label', `${n}號 ${getBallColorLabel(n)}波${selected ? ' 已選' : ''}`);
+        btn.setAttribute('aria-label', `${n}號 ${getBallColorLabel(n)}波${stateLabel}`);
         btn.textContent = badge ? `${formatBall(n)}${badge}` : formatBall(n);
         btn.addEventListener('click', () => toggleBall(n));
         ballGrid.appendChild(btn);
@@ -1338,27 +1350,51 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     gap: 6px;
   }
 
+  /* Authentic HK-style white spherical lottery ball with red/blue/green perimeter blocks */
   .ms-ball {
+    --ball-ring: #dc2626;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     font-weight: 800;
-    font-size: 0.98rem;
-    color: #fff;
-    border: 2px solid transparent;
+    font-size: 1rem;
+    color: #111827;
+    border: 1.5px solid rgba(15, 23, 42, 0.16);
     font-variant-numeric: tabular-nums;
     cursor: default;
+    background:
+      radial-gradient(circle at 33% 27%, #ffffff 0%, #f8fafc 42%, #e2e8f0 64%, transparent 66%),
+      conic-gradient(
+        from -22deg,
+        var(--ball-ring) 0deg 44deg,
+        #ffffff 44deg 90deg,
+        var(--ball-ring) 90deg 134deg,
+        #ffffff 134deg 180deg,
+        var(--ball-ring) 180deg 224deg,
+        #ffffff 224deg 270deg,
+        var(--ball-ring) 270deg 314deg,
+        #ffffff 314deg 360deg
+      );
+    box-shadow:
+      inset 0 -3px 5px rgba(15, 23, 42, 0.18),
+      inset 0 2px 3px rgba(255, 255, 255, 0.9),
+      0 2px 5px rgba(15, 23, 42, 0.22);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
   }
   button.ms-ball { cursor: pointer; }
-  .ms-ball.is-red { background: #dc2626; }
-  .ms-ball.is-blue { background: #2563eb; }
-  .ms-ball.is-green { background: #15803d; }
+  .ms-ball.is-red { --ball-ring: #dc2626; }
+  .ms-ball.is-blue { --ball-ring: #1d4ed8; }
+  .ms-ball.is-green { --ball-ring: #15803d; }
   .ms-ball.is-locked {
-    border-color: #111827;
-    box-shadow: 0 0 0 2px #facc15;
+    border: 2.5px solid #111827;
+    box-shadow:
+      0 0 0 2.5px #facc15,
+      inset 0 -3px 5px rgba(15, 23, 42, 0.18),
+      0 3px 6px rgba(15, 23, 42, 0.24);
   }
 
   .ms-ticket-meta {
@@ -1411,28 +1447,71 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   .ms-ball-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
+    gap: 6px;
   }
 
   .ms-pick-ball {
+    --ball-ring: #dc2626;
     appearance: none;
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
     min-height: 40px;
     padding: 0;
-    border-radius: 8px;
-    border: 2px solid transparent;
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.78rem;
+    border-radius: 50%;
+    border: 1.5px solid rgba(15, 23, 42, 0.16);
+    color: #111827;
+    font-weight: 800;
+    font-size: 0.72rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
-    opacity: 0.72;
+    background:
+      radial-gradient(circle at 34% 28%, #ffffff 0%, #f8fafc 42%, #e2e8f0 64%, transparent 66%),
+      conic-gradient(
+        from -22deg,
+        var(--ball-ring) 0deg 44deg,
+        #ffffff 44deg 90deg,
+        var(--ball-ring) 90deg 134deg,
+        #ffffff 134deg 180deg,
+        var(--ball-ring) 180deg 224deg,
+        #ffffff 224deg 270deg,
+        var(--ball-ring) 270deg 314deg,
+        #ffffff 314deg 360deg
+      );
+    box-shadow:
+      inset 0 -2px 4px rgba(15, 23, 42, 0.15),
+      0 1px 3px rgba(15, 23, 42, 0.18);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+    opacity: 0.9;
+    overflow: hidden;
   }
-  .ms-pick-ball.is-red { background: #dc2626; }
-  .ms-pick-ball.is-blue { background: #2563eb; }
-  .ms-pick-ball.is-green { background: #15803d; }
+  .ms-pick-ball.is-red { --ball-ring: #dc2626; }
+  .ms-pick-ball.is-blue { --ball-ring: #1d4ed8; }
+  .ms-pick-ball.is-green { --ball-ring: #15803d; }
+
+  /* Colorblind-friendly non-color state indicators */
   .ms-pick-ball.is-selected {
     opacity: 1;
-    border-color: #111827;
-    box-shadow: 0 0 0 2px #facc15;
+    border: 2.5px solid #111827;
+    box-shadow: 0 0 0 2px #facc15, 0 2px 5px rgba(15, 23, 42, 0.25);
+  }
+  .ms-pick-ball.is-state-banker {
+    border: 3px solid #111827;
+    box-shadow: 0 0 0 2px #f59e0b;
+  }
+  .ms-pick-ball.is-state-leg {
+    border: 2.5px dashed #111827;
+    box-shadow: 0 0 0 2px #38bdf8;
+  }
+  .ms-pick-ball.is-state-excluded {
+    opacity: 0.45;
+    border: 2px solid #475569;
+    box-shadow: none;
+    background-image:
+      linear-gradient(135deg, transparent 44%, rgba(15, 23, 42, 0.72) 45%, rgba(15, 23, 42, 0.72) 55%, transparent 56%),
+      radial-gradient(circle at 34% 28%, #f1f5f9 0%, #e2e8f0 64%, transparent 66%),
+      conic-gradient(from -22deg, var(--ball-ring) 0deg 44deg, #ffffff 44deg 90deg, var(--ball-ring) 90deg 134deg, #ffffff 134deg 180deg, var(--ball-ring) 180deg 224deg, #ffffff 224deg 270deg, var(--ball-ring) 270deg 314deg, #ffffff 314deg 360deg);
   }
 
   .ms-faq h2 {
