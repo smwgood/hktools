@@ -2,96 +2,261 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="scoreboard" disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準">
-  <!-- Status / Winner banner above board -->
-  <section class="status-bar" id="sbStatusBar" aria-live="polite" hidden>
-    <span id="sbStatusText"></span>
-  </section>
-
-  <!-- Big tap-friendly scoreboard -->
-  <section class="board-grid" aria-label="球類計分板">
-    <div class="side-card" id="leftCard">
-      <div class="side-top">
-        <span class="serve-dot" id="leftServe" title="發球方">● 發球</span>
-        <button type="button" class="minus-btn" id="leftMinus" aria-label="左邊減 1 分">-1</button>
+<ToolLayout
+  toolId="scoreboard"
+  relatedToolIds={['team-balancer', 'court-split']}
+  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
+>
+  <div class="sb-root" id="sbRoot">
+    <!-- Status / Winner / Interval banner -->
+    <section class="status-bar" id="sbStatusBar" aria-live="polite" hidden>
+      <div id="sbStatusText"></div>
+      <div class="sb-status-actions" id="sbNextSetWrap" hidden>
+        <button type="button" class="sb-next-btn" id="sbNextSetBtn">▶ 下一局(自動換邊)</button>
       </div>
-      <div class="side-name" id="leftName">主場 A</div>
-      <button type="button" class="score-tap" id="leftPlus" aria-label="左邊加 1 分">
-        <span id="leftScore">0</span>
-        <small>輕觸 +1</small>
+    </section>
+
+    <!-- Undo Reset Bar (5-second window) -->
+    <section class="sb-undo-bar" id="sbUndoBar" hidden aria-live="polite">
+      <span id="sbUndoText">已重設比分。</span>
+      <button type="button" class="sb-undo-btn" id="sbUndoBtn">↶ 復原</button>
+    </section>
+
+    <!-- Match Timer (shown for basketball & football) -->
+    <section class="sb-timer-bar" id="sbTimerBar" hidden>
+      <div class="sb-timer-info">
+        <span id="sbPeriodLabel">第1節</span>
+        <strong class="sb-timer-clock" id="sbTimerClock">10:00</strong>
+        <span id="sbStoppageLabel" hidden></span>
+      </div>
+      <div class="sb-timer-btns">
+        <button type="button" class="sb-mini-btn" id="sbTimerToggle">開始</button>
+        <button type="button" class="sb-mini-btn" id="sbTimerReset">歸零</button>
+        <button type="button" class="sb-mini-btn" id="sbPeriodNext">下一節</button>
+        <button type="button" class="sb-mini-btn" id="sbStoppageAdd" hidden>+1'補時</button>
+      </div>
+    </section>
+
+    <!-- Sets scoreboard summary (when sets exist) -->
+    <div class="sb-sets-bar" id="sbSetsBar" hidden>
+      <span id="sbSetsSummary">局數 0：0</span>
+      <span class="sb-sets-history" id="sbSetsHistory"></span>
+    </div>
+
+    <!-- Big tap-friendly scoreboard -->
+    <section class="board-grid" id="sbBoardGrid" aria-label="球類計分板">
+      <div class="side-card" id="leftCard">
+        <div class="side-top">
+          <span class="serve-dot" id="leftServe" title="發球方">● 發球</span>
+          <span class="sb-side-sets" id="leftSetsBadge" hidden>0局</span>
+        </div>
+        <div class="side-name" id="leftName">主場A</div>
+        <button type="button" class="score-tap" id="leftPlus" aria-label="左邊加1分">
+          <span id="leftScore">0</span>
+          <small id="leftTapHint">輕觸 +1</small>
+        </button>
+        <div class="sb-bball-row" id="leftBballRow" hidden>
+          <button type="button" class="sb-pts-btn" data-side="left" data-pts="2">+2</button>
+          <button type="button" class="sb-pts-btn" data-side="left" data-pts="3">+3</button>
+        </div>
+        <div class="sb-side-footer">
+          <button type="button" class="minus-btn" id="leftMinus" aria-label="左邊減1分">-1</button>
+          <button type="button" class="sb-extra-btn" id="leftFoulBtn" hidden>犯規 0</button>
+        </div>
+        <div class="sb-football-row" id="leftFootballRow" hidden>
+          <button type="button" class="sb-fb-btn" data-fb="yellow" data-side="left">黃0</button>
+          <button type="button" class="sb-fb-btn" data-fb="red" data-side="left">紅0</button>
+          <button type="button" class="sb-fb-btn" data-fb="sub" data-side="left">換0</button>
+        </div>
+      </div>
+
+      <div class="side-card" id="rightCard">
+        <div class="side-top">
+          <span class="serve-dot" id="rightServe" title="發球方">● 發球</span>
+          <span class="sb-side-sets" id="rightSetsBadge" hidden>0局</span>
+        </div>
+        <div class="side-name" id="rightName">客場B</div>
+        <button type="button" class="score-tap" id="rightPlus" aria-label="右邊加1分">
+          <span id="rightScore">0</span>
+          <small id="rightTapHint">輕觸 +1</small>
+        </button>
+        <div class="sb-bball-row" id="rightBballRow" hidden>
+          <button type="button" class="sb-pts-btn" data-side="right" data-pts="2">+2</button>
+          <button type="button" class="sb-pts-btn" data-side="right" data-pts="3">+3</button>
+        </div>
+        <div class="sb-side-footer">
+          <button type="button" class="minus-btn" id="rightMinus" aria-label="右邊減1分">-1</button>
+          <button type="button" class="sb-extra-btn" id="rightFoulBtn" hidden>犯規 0</button>
+        </div>
+        <div class="sb-football-row" id="rightFootballRow" hidden>
+          <button type="button" class="sb-fb-btn" data-fb="yellow" data-side="right">黃0</button>
+          <button type="button" class="sb-fb-btn" data-fb="red" data-side="right">紅0</button>
+          <button type="button" class="sb-fb-btn" data-fb="sub" data-side="right">換0</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick controls -->
+    <section class="action-row">
+      <button type="button" class="btn" id="sbSwapBtn">⇄ 交換場地</button>
+      <button type="button" class="btn" id="sbServeBtn">● 換發球</button>
+      <button type="button" class="btn" id="sbResetBtn">↺ 重設</button>
+    </section>
+
+    <!-- Copy / Share controls -->
+    <section class="sb-share-row">
+      <button type="button" class="btn btn-primary btn-block" id="sbCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn btn-block" id="sbShareBtn">↗ 分享結果</button>
+    </section>
+
+    <!-- Simple mode & team names (names follow left/right screen order!) -->
+    <section class="card form-stack" style="margin-top: 12px;">
+      <div class="field">
+        <label>賽制模式</label>
+        <div class="segmented" role="radiogroup" aria-label="賽制模式">
+          <button type="button" class="seg-btn active" data-preset="badminton-21" aria-pressed="true">
+            羽毛球21
+          </button>
+          <button type="button" class="seg-btn" data-preset="table-tennis-11" aria-pressed="false">
+            乒乓波11
+          </button>
+          <button type="button" class="seg-btn" data-preset="free" aria-pressed="false">
+            自由計分
+          </button>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <div class="sb-name-label-row">
+            <label for="leftNameInput" id="leftNameLabel">左邊隊名</label>
+            <span class="sb-char-count" id="leftNameCount">3/16</span>
+          </div>
+          <input id="leftNameInput" type="text" value="主場A" placeholder="主場A" />
+          <span class="sb-name-warn" id="leftNameWarn" hidden></span>
+        </div>
+        <div class="field">
+          <div class="sb-name-label-row">
+            <label for="rightNameInput" id="rightNameLabel">右邊隊名</label>
+            <span class="sb-char-count" id="rightNameCount">3/16</span>
+          </div>
+          <input id="rightNameInput" type="text" value="客場B" placeholder="客場B" />
+          <span class="sb-name-warn" id="rightNameWarn" hidden></span>
+        </div>
+      </div>
+      <p class="field-hint">比分與設定只會儲存在本機瀏覽器，唔怕誤關分頁。</p>
+    </section>
+
+    <!-- Toggle Advanced -->
+    <div class="sb-toolbar">
+      <button
+        type="button"
+        class="sb-subtle-btn"
+        id="sbAdvToggleBtn"
+        aria-expanded="false"
+        aria-controls="sbAdvSection"
+      >
+        ⚙ 進階設定(局數/籃球/排球/足球/全螢幕/常亮/歷史)
       </button>
     </div>
 
-    <div class="side-card" id="rightCard">
-      <div class="side-top">
-        <span class="serve-dot" id="rightServe" title="發球方">● 發球</span>
-        <button type="button" class="minus-btn" id="rightMinus" aria-label="右邊減 1 分">-1</button>
-      </div>
-      <div class="side-name" id="rightName">客場 B</div>
-      <button type="button" class="score-tap" id="rightPlus" aria-label="右邊加 1 分">
-        <span id="rightScore">0</span>
-        <small>輕觸 +1</small>
-      </button>
+    <!-- Advanced Section (collapsed by default) -->
+    <div class="adv-only sb-adv-section" id="sbAdvSection">
+      <!-- Extra sport modes -->
+      <section class="card form-stack">
+        <h2 class="sb-sec-title">更多運動模式</h2>
+        <div class="sb-chip-row">
+          <button type="button" class="sb-chip" data-preset="basketball" aria-pressed="false">籃球(+1/+2/+3)</button>
+          <button type="button" class="sb-chip" data-preset="volleyball" aria-pressed="false">排球(25/15)</button>
+          <button type="button" class="sb-chip" data-preset="football" aria-pressed="false">足球(半場/補時)</button>
+        </div>
+      </section>
+
+      <!-- Match format -->
+      <section class="card form-stack">
+        <h2 class="sb-sec-title">局數設定</h2>
+        <div class="sb-chip-row">
+          <button type="button" class="sb-chip" data-format="single" aria-pressed="false">單局</button>
+          <button type="button" class="sb-chip" data-format="bo3" aria-pressed="true">三局兩勝</button>
+          <button type="button" class="sb-chip" data-format="bo5" aria-pressed="false">五局三勝</button>
+        </div>
+      </section>
+
+      <!-- Display & feedback -->
+      <section class="card form-stack">
+        <h2 class="sb-sec-title">場邊顯示與回饋</h2>
+        <div class="sb-chip-row">
+          <button type="button" class="sb-chip" id="sbFullscreenBtn">⛶ 全螢幕</button>
+          <button type="button" class="sb-chip" id="sbBigTextBtn" aria-pressed="false">大字模式</button>
+          <button type="button" class="sb-chip" id="sbWakeLockBtn" aria-pressed="false">螢幕常亮</button>
+          <button type="button" class="sb-chip" id="sbSoundBtn" aria-pressed="false">音效(關)</button>
+          <button type="button" class="sb-chip" id="sbVibeBtn" aria-pressed="false">震動(關)</button>
+        </div>
+        <p class="field-hint" id="sbWakeLockNote" hidden></p>
+      </section>
+
+      <!-- Local match history -->
+      <section class="card form-stack">
+        <div class="sb-hist-head">
+          <h2 class="sb-sec-title">比賽歷史(僅存本機)</h2>
+          <button type="button" class="sb-mini-btn" id="sbSaveHistBtn">儲存目前賽果</button>
+        </div>
+        <div class="sb-hist-list" id="sbHistList"></div>
+        <button type="button" class="sb-clear-btn" id="sbClearHistBtn" hidden>清除全部歷史</button>
+      </section>
     </div>
-  </section>
 
-  <!-- Quick controls -->
-  <section class="action-row">
-    <button type="button" class="btn" id="sbSwapBtn">⇄ 交換場地</button>
-    <button type="button" class="btn" id="sbServeBtn">● 換發球</button>
-    <button type="button" class="btn" id="sbResetBtn">↺ 重設</button>
-  </section>
-
-  <!-- Copy / Share controls -->
-  <section class="sb-share-row">
-    <button type="button" class="btn btn-primary btn-block" id="sbCopyBtn">📋 複製結果</button>
-    <button type="button" class="btn btn-block" id="sbShareBtn">↗ 分享結果</button>
-  </section>
-
-  <!-- Settings -->
-  <section class="card form-stack" style="margin-top: 12px;">
-    <div class="field">
-      <label>賽制預設</label>
-      <div class="segmented" role="radiogroup" aria-label="賽制預設">
-        <button type="button" class="seg-btn active" data-preset="badminton-21" aria-pressed="true">
-          羽毛球 21
-        </button>
-        <button type="button" class="seg-btn" data-preset="table-tennis-11" aria-pressed="false">
-          乒乓波 11
-        </button>
-        <button type="button" class="seg-btn" data-preset="free" aria-pressed="false">
-          自由計分
-        </button>
-      </div>
-    </div>
-
-    <div class="field-row-2">
-      <div class="field">
-        <label for="nameAInput">隊名 A</label>
-        <input id="nameAInput" type="text" maxlength="16" value="主場 A" />
-      </div>
-      <div class="field">
-        <label for="nameBInput">隊名 B</label>
-        <input id="nameBInput" type="text" maxlength="16" value="客場 B" />
-      </div>
-    </div>
-    <p class="field-hint">比分與設定會自動儲存在瀏覽器，唔怕誤關分頁。</p>
-  </section>
+    <!-- FAQ -->
+    <section class="card sb-faq-card">
+      <h2 class="sb-sec-title">常見問題</h2>
+      <details class="sb-faq-item">
+        <summary>羽毛球Deuce同30分封頂點計？</summary>
+        <p>20:20起需要領先2分先贏該局；打到29:29時，下一分(30分)直接分勝負並鎖定加分，防止誤按污染賽果。</p>
+      </details>
+      <details class="sb-faq-item">
+        <summary>乒乓波幾時換發球？減分會唔會退返發球權？</summary>
+        <p>未到10:10前每2分換發球，10:10後每1分換發球。按「-1」減分時會同步退回發球權同勝負狀態。</p>
+      </details>
+      <details class="sb-faq-item">
+        <summary>局數點計？點開下一局？</summary>
+        <p>當一方贏出一局後，加分掣會鎖定並顯示「下一局(自動換邊)」。按下後會保存該局比分、更新總局數並自動換邊。</p>
+      </details>
+      <details class="sb-faq-item">
+        <summary>暫時支援網球15/30/40計分嗎？</summary>
+        <p>暫未支援網球game/set/tiebreak規則，以免介面過分複雜。網球可先用「自由計分」模式記錄。</p>
+      </details>
+      <details class="sb-faq-item">
+        <summary>比分同歷史紀錄會唔會上載？點清除？</summary>
+        <p>全部只儲存喺你本機瀏覽器(localStorage)，唔會上載或放入分享連結。你可以隨時喺「進階設定」按「清除全部歷史」，或清除瀏覽器網站資料。</p>
+      </details>
+    </section>
+  </div>
 
   <script>
     import { shareOrCopy } from '../../lib/share';
     import {
+      MAX_TEAM_NAME_LEN,
       createInitialScoreState,
       evaluateScoreStatus,
       addScore,
+      startNextSet,
+      getDisplayPair,
       buildScoreboardSummary,
       buildScoreboardShareText,
       type ScoreState,
       type ScorePreset,
+      type MatchFormat,
       type SideKey,
     } from '../../lib/calc-scoreboard';
 
     const STORAGE_KEY = 'hktools:scoreboard';
+    const HIST_KEY = 'hktools:scoreboard:history:v1';
+
+    interface MatchHistoryEntry {
+      id: string;
+      time: string;
+      summary: string;
+    }
 
     function loadState(): ScoreState {
       try {
@@ -100,11 +265,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const parsed = JSON.parse(raw) as Partial<ScoreState>;
           const base = createInitialScoreState(parsed.preset || 'badminton-21');
           return {
-            preset: parsed.preset || base.preset,
+            ...base,
+            ...parsed,
             nameA: typeof parsed.nameA === 'string' && parsed.nameA.trim() ? parsed.nameA : base.nameA,
             nameB: typeof parsed.nameB === 'string' && parsed.nameB.trim() ? parsed.nameB : base.nameB,
             scoreA: Number.isFinite(parsed.scoreA) ? Math.max(0, Math.floor(parsed.scoreA!)) : 0,
             scoreB: Number.isFinite(parsed.scoreB) ? Math.max(0, Math.floor(parsed.scoreB!)) : 0,
+            setsA: Number.isFinite(parsed.setsA) ? Math.max(0, Math.floor(parsed.setsA!)) : 0,
+            setsB: Number.isFinite(parsed.setsB) ? Math.max(0, Math.floor(parsed.setsB!)) : 0,
+            setHistory: Array.isArray(parsed.setHistory) ? parsed.setHistory : [],
+            pointHistory: Array.isArray(parsed.pointHistory) ? parsed.pointHistory : [],
             server: parsed.server === 'B' ? 'B' : 'A',
             swapped: Boolean(parsed.swapped),
           };
@@ -114,38 +284,113 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     let state = loadState();
+    let advancedOpen = false;
+    let soundOn = false;
+    let vibeOn = false;
+    let wakeLockSentinel: WakeLockSentinel | null = null;
+    let wakeLockEnabled = false;
+    let resetSnapshot: ScoreState | null = null;
+    let resetUndoTimer: number | undefined;
+    let timerInterval: number | undefined;
+    let timerSeconds = 600; // Basketball 10:00 default
+    let timerRunning = false;
 
+    const root = document.getElementById('sbRoot')!;
     const statusBar = document.getElementById('sbStatusBar')!;
     const statusText = document.getElementById('sbStatusText')!;
+    const nextSetWrap = document.getElementById('sbNextSetWrap')!;
+    const nextSetBtn = document.getElementById('sbNextSetBtn') as HTMLButtonElement;
+    const undoBar = document.getElementById('sbUndoBar')!;
+    const undoBtn = document.getElementById('sbUndoBtn') as HTMLButtonElement;
+    const setsBar = document.getElementById('sbSetsBar')!;
+    const setsSummary = document.getElementById('sbSetsSummary')!;
+    const setsHistoryEl = document.getElementById('sbSetsHistory')!;
+
+    const timerBar = document.getElementById('sbTimerBar')!;
+    const periodLabel = document.getElementById('sbPeriodLabel')!;
+    const timerClock = document.getElementById('sbTimerClock')!;
+    const stoppageLabel = document.getElementById('sbStoppageLabel')!;
+    const timerToggle = document.getElementById('sbTimerToggle') as HTMLButtonElement;
+    const timerReset = document.getElementById('sbTimerReset') as HTMLButtonElement;
+    const periodNext = document.getElementById('sbPeriodNext') as HTMLButtonElement;
+    const stoppageAdd = document.getElementById('sbStoppageAdd') as HTMLButtonElement;
+
     const leftCard = document.getElementById('leftCard')!;
     const rightCard = document.getElementById('rightCard')!;
     const leftServe = document.getElementById('leftServe')!;
     const rightServe = document.getElementById('rightServe')!;
+    const leftSetsBadge = document.getElementById('leftSetsBadge')!;
+    const rightSetsBadge = document.getElementById('rightSetsBadge')!;
     const leftName = document.getElementById('leftName')!;
     const rightName = document.getElementById('rightName')!;
     const leftScore = document.getElementById('leftScore')!;
     const rightScore = document.getElementById('rightScore')!;
+    const leftTapHint = document.getElementById('leftTapHint')!;
+    const rightTapHint = document.getElementById('rightTapHint')!;
 
-    const leftPlus = document.getElementById('leftPlus')!;
-    const rightPlus = document.getElementById('rightPlus')!;
-    const leftMinus = document.getElementById('leftMinus')!;
-    const rightMinus = document.getElementById('rightMinus')!;
+    const leftPlus = document.getElementById('leftPlus') as HTMLButtonElement;
+    const rightPlus = document.getElementById('rightPlus') as HTMLButtonElement;
+    const leftMinus = document.getElementById('leftMinus') as HTMLButtonElement;
+    const rightMinus = document.getElementById('rightMinus') as HTMLButtonElement;
+    const leftBballRow = document.getElementById('leftBballRow')!;
+    const rightBballRow = document.getElementById('rightBballRow')!;
+    const leftFoulBtn = document.getElementById('leftFoulBtn') as HTMLButtonElement;
+    const rightFoulBtn = document.getElementById('rightFoulBtn') as HTMLButtonElement;
+    const leftFootballRow = document.getElementById('leftFootballRow')!;
+    const rightFootballRow = document.getElementById('rightFootballRow')!;
 
     const swapBtn = document.getElementById('sbSwapBtn')!;
-    const serveBtn = document.getElementById('sbServeBtn')!;
+    const serveBtn = document.getElementById('sbServeBtn') as HTMLButtonElement;
     const resetBtn = document.getElementById('sbResetBtn')!;
     const copyBtn = document.getElementById('sbCopyBtn') as HTMLButtonElement;
     const shareBtn = document.getElementById('sbShareBtn') as HTMLButtonElement;
     const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
-    const nameAInput = document.getElementById('nameAInput') as HTMLInputElement;
-    const nameBInput = document.getElementById('nameBInput') as HTMLInputElement;
+    const formatBtns = document.querySelectorAll<HTMLButtonElement>('[data-format]');
+
+    const leftNameInput = document.getElementById('leftNameInput') as HTMLInputElement;
+    const rightNameInput = document.getElementById('rightNameInput') as HTMLInputElement;
+    const leftNameCount = document.getElementById('leftNameCount')!;
+    const rightNameCount = document.getElementById('rightNameCount')!;
+    const leftNameWarn = document.getElementById('leftNameWarn')!;
+    const rightNameWarn = document.getElementById('rightNameWarn')!;
+
+    const advToggleBtn = document.getElementById('sbAdvToggleBtn') as HTMLButtonElement;
+    const fullscreenBtn = document.getElementById('sbFullscreenBtn') as HTMLButtonElement;
+    const bigTextBtn = document.getElementById('sbBigTextBtn') as HTMLButtonElement;
+    const wakeLockBtn = document.getElementById('sbWakeLockBtn') as HTMLButtonElement;
+    const wakeLockNote = document.getElementById('sbWakeLockNote')!;
+    const soundBtn = document.getElementById('sbSoundBtn') as HTMLButtonElement;
+    const vibeBtn = document.getElementById('sbVibeBtn') as HTMLButtonElement;
+    const saveHistBtn = document.getElementById('sbSaveHistBtn') as HTMLButtonElement;
+    const histListEl = document.getElementById('sbHistList')!;
+    const clearHistBtn = document.getElementById('sbClearHistBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast');
 
     function showToast(msg: string) {
       if (!toast) return;
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function feedbackTap() {
+      if (vibeOn && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(25);
+      }
+      if (soundOn) {
+        try {
+          const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 660;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.06);
+        } catch {}
+      }
     }
 
     function save() {
@@ -154,38 +399,158 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       } catch {}
     }
 
-    function getSideKey(position: 'left' | 'right'): SideKey {
-      if (position === 'left') return state.swapped ? 'B' : 'A';
-      return state.swapped ? 'A' : 'B';
+    function formatClock(sec: number): string {
+      const m = Math.floor(Math.max(0, sec) / 60);
+      const s = Math.max(0, sec) % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const isBball = state.preset === 'basketball';
+      const isFootball = state.preset === 'football';
+      timerBar.hidden = !isBball && !isFootball;
+      stoppageAdd.hidden = !isFootball;
+      stoppageLabel.hidden = !isFootball || state.stoppageMin <= 0;
+      if (isBball) {
+        periodLabel.textContent = state.period <= 4 ? `第${state.period}節` : `加時OT${state.period - 4}`;
+        periodNext.textContent = '下一節';
+      } else if (isFootball) {
+        periodLabel.textContent = state.period === 1 ? '上半場' : '下半場';
+        periodNext.textContent = '換半場';
+        stoppageLabel.textContent = `+${state.stoppageMin}'`;
+      }
+      timerClock.textContent = formatClock(timerSeconds);
+      timerToggle.textContent = timerRunning ? '暫停' : '開始';
+    }
+
+    function loadHistory(): MatchHistoryEntry[] {
+      try {
+        const raw = localStorage.getItem(HIST_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      histListEl.innerHTML = '';
+      clearHistBtn.hidden = list.length === 0;
+      if (list.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'field-hint';
+        p.textContent = '暫無本機比賽紀錄。';
+        histListEl.appendChild(p);
+        return;
+      }
+      list.forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'sb-hist-item';
+        const time = document.createElement('span');
+        time.className = 'sb-hist-time';
+        time.textContent = entry.time;
+        const pre = document.createElement('div');
+        pre.className = 'sb-hist-text';
+        pre.textContent = entry.summary;
+        row.append(time, pre);
+        histListEl.appendChild(row);
+      });
+    }
+
+    function syncNameInputUI(input: HTMLInputElement, countEl: HTMLElement, warnEl: HTMLElement, val: string) {
+      countEl.textContent = `${val.length}/${MAX_TEAM_NAME_LEN}`;
+      if (val.length > MAX_TEAM_NAME_LEN) {
+        warnEl.textContent = `隊名超出${MAX_TEAM_NAME_LEN}字上限(目前${val.length}字)`;
+        warnEl.hidden = false;
+      } else {
+        warnEl.textContent = '';
+        warnEl.hidden = true;
+      }
+      if (document.activeElement !== input) {
+        input.value = val;
+      }
     }
 
     function render() {
-      const leftKey = getSideKey('left');
-      const rightKey = getSideKey('right');
-
-      leftName.textContent = leftKey === 'A' ? state.nameA : state.nameB;
-      rightName.textContent = rightKey === 'A' ? state.nameA : state.nameB;
-      leftScore.textContent = String(leftKey === 'A' ? state.scoreA : state.scoreB);
-      rightScore.textContent = String(rightKey === 'A' ? state.scoreA : state.scoreB);
-
-      leftServe.style.visibility = state.server === leftKey ? 'visible' : 'hidden';
-      rightServe.style.visibility = state.server === rightKey ? 'visible' : 'hidden';
-
+      const pair = getDisplayPair(state);
       const status = evaluateScoreStatus(state);
-      leftCard.classList.toggle('is-winner', status.winner === leftKey);
-      rightCard.classList.toggle('is-winner', status.winner === rightKey);
+      const isLocked = Boolean(status.winner || status.matchWinner);
 
+      leftName.textContent = pair.leftName;
+      rightName.textContent = pair.rightName;
+      leftScore.textContent = String(pair.leftScore);
+      rightScore.textContent = String(pair.rightScore);
+
+      const isBball = state.preset === 'basketball';
+      const isFootball = state.preset === 'football';
+      const showServe = state.preset === 'badminton-21' || state.preset === 'table-tennis-11' || state.preset === 'volleyball';
+
+      serveBtn.hidden = !showServe;
+      leftServe.style.visibility = showServe && state.server === pair.leftKey ? 'visible' : 'hidden';
+      rightServe.style.visibility = showServe && state.server === pair.rightKey ? 'visible' : 'hidden';
+
+      leftPlus.disabled = isLocked;
+      rightPlus.disabled = isLocked;
+      leftTapHint.textContent = isLocked ? '已分勝負' : '輕觸 +1';
+      rightTapHint.textContent = isLocked ? '已分勝負' : '輕觸 +1';
+
+      leftBballRow.hidden = !isBball;
+      rightBballRow.hidden = !isBball;
+      leftFoulBtn.hidden = !isBball;
+      rightFoulBtn.hidden = !isBball;
+      leftFoulBtn.textContent = `犯規 ${pair.leftKey === 'A' ? state.foulsA : state.foulsB}`;
+      rightFoulBtn.textContent = `犯規 ${pair.rightKey === 'A' ? state.foulsA : state.foulsB}`;
+
+      leftFootballRow.hidden = !isFootball;
+      rightFootballRow.hidden = !isFootball;
+      document.querySelectorAll<HTMLButtonElement>('.sb-fb-btn').forEach((btn) => {
+        const side = btn.dataset.side === 'left' ? pair.leftKey : pair.rightKey;
+        const kind = btn.dataset.fb;
+        if (kind === 'yellow') btn.textContent = `黃${side === 'A' ? state.yellowA : state.yellowB}`;
+        if (kind === 'red') btn.textContent = `紅${side === 'A' ? state.redA : state.redB}`;
+        if (kind === 'sub') btn.textContent = `換${side === 'A' ? state.subsA : state.subsB}`;
+      });
+
+      // Sets summary
+      const showSets = state.setsA > 0 || state.setsB > 0 || state.setHistory.length > 0;
+      setsBar.hidden = !showSets;
+      leftSetsBadge.hidden = !showSets;
+      rightSetsBadge.hidden = !showSets;
+      if (showSets) {
+        leftSetsBadge.textContent = `${pair.leftSets}局`;
+        rightSetsBadge.textContent = `${pair.rightSets}局`;
+        setsSummary.textContent = `局數 ${pair.leftSets}：${pair.rightSets}`;
+        setsHistoryEl.textContent = state.setHistory
+          .map((s) => (state.swapped ? `${s.b}:${s.a}` : `${s.a}:${s.b}`))
+          .join(' · ');
+      }
+
+      leftCard.classList.toggle('is-winner', status.winner === pair.leftKey);
+      rightCard.classList.toggle('is-winner', status.winner === pair.rightKey);
+
+      // Banner strictly matches visual left : right order!
       if (status.winner) {
         const winName = status.winner === 'A' ? state.nameA : state.nameB;
         statusBar.hidden = false;
         statusBar.className = 'status-bar is-win';
-        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+        statusText.textContent = status.matchWinner
+          ? `🏆 ${winName}贏出全場！(${pair.leftScore} : ${pair.rightScore})`
+          : `🏆 ${winName}贏出本局！(${pair.leftScore} : ${pair.rightScore})`;
+        nextSetWrap.hidden = false;
       } else if (status.isDeuce) {
         statusBar.hidden = false;
         statusBar.className = 'status-bar is-deuce';
-        statusText.textContent = `🔥 Deuce 刁時（${state.scoreA} : ${state.scoreB}）`;
+        statusText.textContent = `🔥 Deuce 刁時(${pair.leftScore} : ${pair.rightScore})`;
+        nextSetWrap.hidden = true;
+      } else if (status.intervalHint) {
+        statusBar.hidden = false;
+        statusBar.className = 'status-bar is-deuce';
+        statusText.textContent = `⏸ ${status.intervalHint}`;
+        nextSetWrap.hidden = true;
       } else {
         statusBar.hidden = true;
+        nextSetWrap.hidden = true;
       }
 
       presetBtns.forEach((b) => {
@@ -194,25 +559,68 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
-      nameAInput.value = state.nameA;
-      nameBInput.value = state.nameB;
+      formatBtns.forEach((b) => {
+        const active = b.dataset.format === state.matchFormat;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      // Name inputs follow visual left / right order!
+      syncNameInputUI(leftNameInput, leftNameCount, leftNameWarn, pair.leftName);
+      syncNameInputUI(rightNameInput, rightNameCount, rightNameWarn, pair.rightName);
+
+      updateTimerUI();
       save();
     }
 
-    leftPlus.addEventListener('click', () => {
-      state = addScore(state, getSideKey('left'), 1);
+    function applyScore(side: SideKey, delta: number) {
+      const next = addScore(state, side, delta);
+      if (next !== state && delta > 0) feedbackTap();
+      state = next;
+      render();
+    }
+
+    leftPlus.addEventListener('click', () => applyScore(getDisplayPair(state).leftKey, 1));
+    rightPlus.addEventListener('click', () => applyScore(getDisplayPair(state).rightKey, 1));
+    leftMinus.addEventListener('click', () => applyScore(getDisplayPair(state).leftKey, -1));
+    rightMinus.addEventListener('click', () => applyScore(getDisplayPair(state).rightKey, -1));
+
+    document.querySelectorAll<HTMLButtonElement>('.sb-pts-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pair = getDisplayPair(state);
+        const side = btn.dataset.side === 'left' ? pair.leftKey : pair.rightKey;
+        const pts = parseInt(btn.dataset.pts || '1', 10);
+        applyScore(side, pts);
+      });
+    });
+
+    leftFoulBtn.addEventListener('click', () => {
+      const key = getDisplayPair(state).leftKey;
+      if (key === 'A') state.foulsA += 1;
+      else state.foulsB += 1;
       render();
     });
-    rightPlus.addEventListener('click', () => {
-      state = addScore(state, getSideKey('right'), 1);
+    rightFoulBtn.addEventListener('click', () => {
+      const key = getDisplayPair(state).rightKey;
+      if (key === 'A') state.foulsA += 1;
+      else state.foulsB += 1;
       render();
     });
-    leftMinus.addEventListener('click', () => {
-      state = addScore(state, getSideKey('left'), -1);
-      render();
+
+    document.querySelectorAll<HTMLButtonElement>('.sb-fb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pair = getDisplayPair(state);
+        const side = btn.dataset.side === 'left' ? pair.leftKey : pair.rightKey;
+        const kind = btn.dataset.fb;
+        if (kind === 'yellow') side === 'A' ? state.yellowA++ : state.yellowB++;
+        if (kind === 'red') side === 'A' ? state.redA++ : state.redB++;
+        if (kind === 'sub') side === 'A' ? state.subsA++ : state.subsB++;
+        render();
+      });
     });
-    rightMinus.addEventListener('click', () => {
-      state = addScore(state, getSideKey('right'), -1);
+
+    nextSetBtn.addEventListener('click', () => {
+      state = startNextSet(state);
       render();
     });
 
@@ -224,41 +632,227 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       state.server = state.server === 'A' ? 'B' : 'A';
       render();
     });
+
     resetBtn.addEventListener('click', () => {
-      state.scoreA = 0;
-      state.scoreB = 0;
-      state.server = 'A';
+      resetSnapshot = JSON.parse(JSON.stringify(state)) as ScoreState;
+      const keepNameA = state.nameA;
+      const keepNameB = state.nameB;
+      const keepPreset = state.preset;
+      const keepFormat = state.matchFormat;
+      state = createInitialScoreState(keepPreset);
+      state.matchFormat = keepFormat;
+      state.nameA = keepNameA;
+      state.nameB = keepNameB;
       render();
+
+      undoBar.hidden = false;
+      if (resetUndoTimer) window.clearTimeout(resetUndoTimer);
+      resetUndoTimer = window.setTimeout(() => {
+        undoBar.hidden = true;
+        resetSnapshot = null;
+      }, 6000);
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (!resetSnapshot) return;
+      state = resetSnapshot;
+      resetSnapshot = null;
+      undoBar.hidden = true;
+      if (resetUndoTimer) window.clearTimeout(resetUndoTimer);
+      render();
+      showToast('已復原重設前比分');
     });
 
     presetBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.preset = (btn.dataset.preset as ScorePreset) || 'badminton-21';
+        const nextPreset = (btn.dataset.preset as ScorePreset) || 'badminton-21';
+        if (nextPreset === state.preset) return;
+        const hasProgress = state.scoreA > 0 || state.scoreB > 0 || state.setHistory.length > 0;
+        if (hasProgress) {
+          const ok = window.confirm('切換賽制模式會清除目前比分同局數，確定切換？');
+          if (!ok) return;
+        }
+        const keepA = state.nameA;
+        const keepB = state.nameB;
+        state = createInitialScoreState(nextPreset);
+        state.nameA = keepA;
+        state.nameB = keepB;
+        timerRunning = false;
+        if (timerInterval) window.clearInterval(timerInterval);
+        timerSeconds = nextPreset === 'football' ? 2700 : 600;
         render();
       });
     });
 
-    nameAInput.addEventListener('input', () => {
-      state.nameA = nameAInput.value.trim() ? nameAInput.value : '主場 A';
-      save();
-      leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
-      rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
-      const status = evaluateScoreStatus(state);
-      if (status.winner) {
-        const winName = status.winner === 'A' ? state.nameA : state.nameB;
-        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+    formatBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.matchFormat = (btn.dataset.format as MatchFormat) || 'bo3';
+        render();
+      });
+    });
+
+    function handleNameInput(position: 'left' | 'right', input: HTMLInputElement) {
+      const pair = getDisplayPair(state);
+      const targetKey = position === 'left' ? pair.leftKey : pair.rightKey;
+      const defaultName = targetKey === 'A' ? '主場A' : '客場B';
+      const val = input.value;
+      const safe = val.trim() ? val.slice(0, MAX_TEAM_NAME_LEN) : defaultName;
+      if (targetKey === 'A') state.nameA = safe;
+      else state.nameB = safe;
+
+      const countEl = position === 'left' ? leftNameCount : rightNameCount;
+      const warnEl = position === 'left' ? leftNameWarn : rightNameWarn;
+      countEl.textContent = `${val.length}/${MAX_TEAM_NAME_LEN}`;
+      if (val.length > MAX_TEAM_NAME_LEN) {
+        warnEl.textContent = `隊名超出${MAX_TEAM_NAME_LEN}字，顯示將截取首${MAX_TEAM_NAME_LEN}字`;
+        warnEl.hidden = false;
+      } else {
+        warnEl.hidden = true;
+      }
+      render();
+    }
+
+    leftNameInput.addEventListener('input', () => handleNameInput('left', leftNameInput));
+    rightNameInput.addEventListener('input', () => handleNameInput('right', rightNameInput));
+
+    // Timer controls
+    timerToggle.addEventListener('click', () => {
+      timerRunning = !timerRunning;
+      if (timerRunning) {
+        timerInterval = window.setInterval(() => {
+          if (state.preset === 'basketball') {
+            if (timerSeconds > 0) timerSeconds -= 1;
+            else timerRunning = false;
+          } else {
+            timerSeconds += 1;
+          }
+          updateTimerUI();
+        }, 1000);
+      } else if (timerInterval) {
+        window.clearInterval(timerInterval);
+      }
+      updateTimerUI();
+    });
+
+    timerReset.addEventListener('click', () => {
+      timerRunning = false;
+      if (timerInterval) window.clearInterval(timerInterval);
+      timerSeconds = state.preset === 'football' ? 0 : 600;
+      state.stoppageMin = 0;
+      updateTimerUI();
+    });
+
+    periodNext.addEventListener('click', () => {
+      state.period = state.preset === 'football' ? (state.period === 1 ? 2 : 1) : state.period + 1;
+      state.stoppageMin = 0;
+      render();
+    });
+
+    stoppageAdd.addEventListener('click', () => {
+      state.stoppageMin += 1;
+      render();
+    });
+
+    // Display & feedback controls
+    advToggleBtn.addEventListener('click', () => {
+      advancedOpen = !advancedOpen;
+      root.classList.toggle('is-adv', advancedOpen);
+      advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
+      advToggleBtn.textContent = advancedOpen
+        ? '▴ 收起進階設定'
+        : '⚙ 進階設定(局數/籃球/排球/足球/全螢幕/常亮/歷史)';
+    });
+
+    fullscreenBtn.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await root.requestFullscreen();
+          fullscreenBtn.textContent = '退出全螢幕';
+        } else {
+          await document.exitFullscreen();
+          fullscreenBtn.textContent = '⛶ 全螢幕';
+        }
+      } catch {
+        showToast('此瀏覽器唔支援全螢幕');
       }
     });
-    nameBInput.addEventListener('input', () => {
-      state.nameB = nameBInput.value.trim() ? nameBInput.value : '客場 B';
-      save();
-      leftName.textContent = getSideKey('left') === 'A' ? state.nameA : state.nameB;
-      rightName.textContent = getSideKey('right') === 'A' ? state.nameA : state.nameB;
-      const status = evaluateScoreStatus(state);
-      if (status.winner) {
-        const winName = status.winner === 'A' ? state.nameA : state.nameB;
-        statusText.textContent = `🏆 ${winName} 勝出！（${state.scoreA} : ${state.scoreB}）`;
+
+    bigTextBtn.addEventListener('click', () => {
+      const on = root.classList.toggle('is-big-text');
+      bigTextBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        }
+      } catch {}
+    }
+
+    wakeLockBtn.addEventListener('click', async () => {
+      if (!('wakeLock' in navigator)) {
+        wakeLockNote.hidden = false;
+        wakeLockNote.textContent = '呢部裝置/瀏覽器唔支援螢幕常亮(Wake Lock)。';
+        return;
       }
+      wakeLockEnabled = !wakeLockEnabled;
+      wakeLockBtn.setAttribute('aria-pressed', wakeLockEnabled ? 'true' : 'false');
+      if (wakeLockEnabled) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockNote.hidden = false;
+          wakeLockNote.textContent = '螢幕常亮已開啟(切換分頁會自動釋放)。';
+        } catch {
+          wakeLockEnabled = false;
+          wakeLockBtn.setAttribute('aria-pressed', 'false');
+          wakeLockNote.hidden = false;
+          wakeLockNote.textContent = '未能啟用螢幕常亮。';
+        }
+      } else {
+        await releaseWakeLock();
+        wakeLockNote.hidden = true;
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseWakeLock();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      soundBtn.textContent = soundOn ? '音效(開)' : '音效(關)';
+    });
+
+    vibeBtn.addEventListener('click', () => {
+      vibeOn = !vibeOn;
+      vibeBtn.setAttribute('aria-pressed', vibeOn ? 'true' : 'false');
+      vibeBtn.textContent = vibeOn ? '震動(開)' : '震動(關)';
+    });
+
+    // History
+    saveHistBtn.addEventListener('click', () => {
+      const list = loadHistory();
+      list.unshift({
+        id: `h_${Date.now()}`,
+        time: new Date().toLocaleString('zh-HK'),
+        summary: buildScoreboardSummary(state),
+      });
+      try {
+        localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 20)));
+      } catch {}
+      renderHistory();
+      showToast('已儲存至本機歷史');
+    });
+
+    clearHistBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(HIST_KEY);
+      } catch {}
+      renderHistory();
+      showToast('已清除全部歷史');
     });
 
     copyBtn.addEventListener('click', async () => {
@@ -278,11 +872,24 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
+    renderHistory();
     render();
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .sb-root:not(.is-adv) .adv-only {
+    display: none !important;
+  }
+
+  .sb-root.is-big-text .score-tap span {
+    font-size: clamp(3.6rem, 16vw, 6.2rem) !important;
+  }
+
+  .sb-root.is-big-text .side-name {
+    font-size: 1.25rem !important;
+  }
+
   .status-bar {
     padding: 10px 14px;
     border-radius: var(--radius-sm);
@@ -302,6 +909,105 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     background: var(--warn-bg);
     border: 1.5px solid var(--warn-border);
     color: var(--warn-text);
+  }
+
+  .sb-status-actions {
+    margin-top: 8px;
+  }
+
+  .sb-next-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1px solid var(--ok-border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sb-undo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .sb-undo-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sb-timer-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .sb-timer-info {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .sb-timer-clock {
+    font-size: 1.4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-timer-btns {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sb-mini-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sb-sets-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .sb-sets-history {
+    color: var(--text-muted);
+    font-weight: 600;
   }
 
   .board-grid {
@@ -341,80 +1047,276 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     white-space: nowrap;
   }
 
-  .minus-btn {
-    appearance: none;
-    min-width: 44px;
-    min-height: 36px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface-muted);
-    color: var(--text);
+  .sb-side-sets {
+    font-size: 0.78rem;
     font-weight: 700;
-    font-size: 0.85rem;
-    cursor: pointer;
+    color: var(--text-muted);
   }
 
   .side-name {
     text-align: center;
-    font-size: 0.96rem;
     font-weight: 700;
-    white-space: nowrap;
+    font-size: 0.95rem;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .score-tap {
-    appearance: none;
-    width: 100%;
-    min-height: 150px;
+    min-height: 112px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    background: var(--surface-muted);
-    color: var(--text);
+    background: var(--surface-2);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    color: var(--text);
   }
 
-  .score-tap:active {
-    transform: scale(0.97);
-    background: var(--accent-soft);
+  .score-tap:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   .score-tap span {
-    font-size: 3.6rem;
-    line-height: 1;
+    font-size: clamp(2.6rem, 12vw, 3.8rem);
     font-weight: 800;
+    line-height: 1.05;
     font-variant-numeric: tabular-nums;
   }
 
   .score-tap small {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .sb-bball-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .sb-pts-btn {
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+
+  .sb-side-footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .minus-btn {
+    flex: 1;
+    appearance: none;
+    min-height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sb-extra-btn {
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.78rem;
     font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .sb-football-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .sb-fb-btn {
+    min-height: 36px;
+    padding: 0 2px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   .action-row {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-  }
-
-  .action-row .btn {
-    padding: 8px 6px;
-    font-size: 0.88rem;
-    white-space: nowrap;
+    margin-bottom: 10px;
   }
 
   .sb-share-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-top: 8px;
+  }
+
+  .sb-name-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .sb-char-count {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .sb-name-warn {
+    display: block;
+    font-size: 0.78rem;
+    color: #c62828;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .sb-toolbar {
+    margin-top: 12px;
+  }
+
+  .sb-subtle-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sb-subtle-btn[aria-expanded='true'] {
+    border-style: solid;
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .sb-adv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .sb-sec-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .sb-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sb-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sb-chip[aria-pressed='true'],
+  .sb-chip.active {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .sb-hist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sb-hist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sb-hist-item {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .sb-hist-time {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .sb-hist-text {
+    white-space: pre-wrap;
+  }
+
+  .sb-clear-btn {
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #c62828;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sb-faq-card {
+    margin-top: 14px;
+  }
+
+  .sb-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .sb-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .sb-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .sb-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 </style>
