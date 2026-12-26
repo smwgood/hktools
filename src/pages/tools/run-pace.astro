@@ -2,150 +2,483 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="run-pace">
-  <div class="segmented" role="radiogroup" aria-label="配速計算模式" style="margin-bottom: 12px;">
-    <button type="button" class="seg-btn active" data-pace-mode="find-pace" aria-pressed="true">
-      計配速（已知時間）
-    </button>
-    <button type="button" class="seg-btn" data-pace-mode="find-time" aria-pressed="false">
-      計完賽時間（已知配速）
-    </button>
+<ToolLayout
+  toolId="run-pace"
+  pageTitle="跑步配速與完賽時間換算 | 852Kit"
+  pageDescription="輸入距離與時間或配速，即時互換平均配速(/km)與預計完賽時間，支援5K/10K/半馬/全馬、分段表(均速/負分段)及速度換算。"
+  relatedToolIds={['hotpot-planner', 'hk-food-calories']}
+>
+  <div class="rp-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented" role="radiogroup" aria-label="配速計算模式">
+      <button type="button" class="seg-btn active" data-pace-mode="find-pace" aria-pressed="true">
+        計配速(已知時間)
+      </button>
+      <button type="button" class="seg-btn" data-pace-mode="find-time" aria-pressed="false">
+        計完賽時間(已知配速)
+      </button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel rp-panel" id="rpPanel" aria-live="polite">
+      <div class="result-hero-label" id="paceHeroLabel">平均配速</div>
+      <div class="result-hero-value rp-hero" id="paceHeroValue">5:00 /km</div>
+      <p class="result-hero-sub" id="paceHeroSub">平均時速 12.00 km/h · 完賽時間 50:00 · 距離 10km</p>
+      <div class="rp-error-banner" id="rpErrorBanner" role="alert" hidden></div>
+
+      <div class="result-metrics" id="splitGrid">
+        <div class="metric">
+          <span class="metric-label">5K 預計</span>
+          <span class="metric-value" id="split5k">25:00</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">10K 預計</span>
+          <span class="metric-value" id="split10k">50:00</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">半馬 21.1K</span>
+          <span class="metric-value" id="splitHalf">1:45:29</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">全馬 42.2K</span>
+          <span class="metric-value" id="splitFull">3:30:59</span>
+        </div>
+      </div>
+
+      <div class="rp-btn-row">
+        <button id="rpCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="rpShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="rp-toast" id="rpToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Simple Mode Inputs -->
+    <section class="card form-stack">
+      <div class="field">
+        <label for="distanceKm">跑步距離(km)</label>
+        <input
+          id="distanceKm"
+          type="number"
+          inputmode="decimal"
+          min="0"
+          step="any"
+          value="10"
+          placeholder="例如：10"
+        />
+        <span class="rp-field-err" id="distErr" hidden></span>
+        <div class="chip-row" aria-label="常用賽程快捷鍵">
+          <button type="button" class="chip" data-dist="5" aria-pressed="false">5K</button>
+          <button type="button" class="chip active" data-dist="10" aria-pressed="true">10K</button>
+          <button type="button" class="chip" data-dist="21.0975" aria-pressed="false">半馬 21.0975km</button>
+          <button type="button" class="chip" data-dist="42.195" aria-pressed="false">全馬 42.195km</button>
+        </div>
+      </div>
+
+      <div id="timeInputs" class="field">
+        <label>目標/完成時間</label>
+        <div class="field-row-3">
+          <div class="rp-sub-field">
+            <label for="timeH" class="rp-mini-label">時</label>
+            <input id="timeH" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" aria-label="小時" />
+          </div>
+          <div class="rp-sub-field">
+            <label for="timeM" class="rp-mini-label">分</label>
+            <input id="timeM" type="number" inputmode="numeric" min="0" step="1" value="50" placeholder="0" aria-label="分鐘" />
+          </div>
+          <div class="rp-sub-field">
+            <label for="timeS" class="rp-mini-label">秒</label>
+            <input id="timeS" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" aria-label="秒" />
+          </div>
+        </div>
+        <span class="rp-field-err" id="timeErr" hidden></span>
+      </div>
+
+      <div id="paceInputs" class="field" hidden>
+        <label>目標配速(/km)</label>
+        <div class="field-row-2">
+          <div class="rp-sub-field">
+            <label for="paceM" class="rp-mini-label">分</label>
+            <input id="paceM" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="5" aria-label="配速分鐘" />
+          </div>
+          <div class="rp-sub-field">
+            <label for="paceS" class="rp-mini-label">秒</label>
+            <input id="paceS" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" aria-label="配速秒數" />
+          </div>
+        </div>
+        <p class="rp-carry-note" id="paceCarryNote" hidden></p>
+        <span class="rp-field-err" id="paceErr" hidden></span>
+      </div>
+    </section>
+
+    <!-- 4. Advanced Settings (collapsed by default) -->
+    <details class="card rp-adv-details" id="rpAdvDetails">
+      <summary>⚙ 進階設定(分段表/速度換算)</summary>
+      <div class="form-stack rp-adv-body">
+        <div class="rp-adv-section">
+          <h3>速度換算</h3>
+          <div class="rp-speed-grid">
+            <div class="metric">
+              <span class="metric-label">英里配速</span>
+              <span class="metric-value" id="spdMinMile">8:03 /mi</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">英里時速</span>
+              <span class="metric-value" id="spdMph">7.46 mph</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">跑步機速度</span>
+              <span class="metric-value" id="spdKmh">12.00 km/h</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rp-divider"></div>
+
+        <div class="rp-adv-section">
+          <h3>分段累計時間表</h3>
+          <div class="field-row-2">
+            <div class="field">
+              <label>分段間隔</label>
+              <div class="segmented" role="radiogroup" aria-label="分段間隔">
+                <button type="button" class="seg-btn active" data-interval="1" aria-pressed="true">每1km</button>
+                <button type="button" class="seg-btn" data-interval="5" aria-pressed="false">每5km</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>配速策略</label>
+              <div class="segmented" role="radiogroup" aria-label="配速策略">
+                <button type="button" class="seg-btn active" data-strategy="even" aria-pressed="true">均速</button>
+                <button type="button" class="seg-btn" data-strategy="negative" aria-pressed="false">負分段</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field" id="negSplitWrap" hidden>
+            <label for="negSplitPct">後半程快幾多(%)</label>
+            <div class="chip-row" aria-label="負分段比例快捷鍵">
+              <button type="button" class="chip" data-neg-pct="1">1%</button>
+              <button type="button" class="chip active" data-neg-pct="2">2%</button>
+              <button type="button" class="chip" data-neg-pct="3">3%</button>
+              <button type="button" class="chip" data-neg-pct="5">5%</button>
+            </div>
+            <input id="negSplitPct" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="2" />
+            <p class="rp-hint">例：填2%代表後半程配速比前半程快約2%，總完賽時間維持不變。</p>
+          </div>
+
+          <div class="rp-table-wrap">
+            <table class="rp-split-table" id="splitTable">
+              <thead>
+                <tr>
+                  <th>里程</th>
+                  <th>分段配速</th>
+                  <th>累計時間</th>
+                </tr>
+              </thead>
+              <tbody id="splitTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card rp-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>點解用短距離配速推長距離會過分樂觀？</summary>
+        <p>本工具嘅賽程預計假設全程維持同一平均配速，並無計入後半程體能下降、補給停頓、天氣濕熱、風向或路線爬升。因此用5K或10K成績直接乘大推算半馬/全馬時間通常會偏樂觀，只適合作起手參考。</p>
+      </details>
+      <details>
+        <summary>半馬同全馬嘅精確距離係幾多？</summary>
+        <p>國際標準半程馬拉松為21.0975公里(21.1K)，全程馬拉松為42.195公里(42.2K)。使用本工具快捷鍵時會以精確距離計算。</p>
+      </details>
+      <details>
+        <summary>配速(/km)同速度(km/h、min/mile、mph)點換算？</summary>
+        <p>平均時速(km/h)=3600÷每公里配速秒數。例如5:00/km(300秒)等於12.00km/h。1英里=1.609344公里，所以min/mile=每公里秒數x1.609344，mph=km/h÷1.609344。</p>
+      </details>
+    </section>
   </div>
-
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="paceHeroLabel">平均配速</div>
-    <div class="result-hero-value" id="paceHeroValue">5:00 /km</div>
-    <p class="result-hero-sub" id="paceHeroSub">平均時速 12.00 km/h · 距離 10 km</p>
-    <div class="result-metrics" id="splitGrid">
-      <div class="metric">
-        <span class="metric-label">5K 預計</span>
-        <span class="metric-value" id="split5k">25:00</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">10K 預計</span>
-        <span class="metric-value" id="split10k">50:00</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">半馬 21.1K</span>
-        <span class="metric-value" id="splitHalf">1:45:29</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">全馬 42.2K</span>
-        <span class="metric-value" id="splitFull">3:30:59</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="card form-stack">
-    <div class="field">
-      <label for="distanceKm">跑步距離 (km)</label>
-      <input
-        id="distanceKm"
-        type="number"
-        inputmode="decimal"
-        min="0"
-        step="any"
-        value="10"
-        placeholder="10"
-      />
-      <div class="chip-row" aria-label="常用賽程快捷鍵">
-        <button type="button" class="chip" data-dist="5">5K</button>
-        <button type="button" class="chip" data-dist="10">10K</button>
-        <button type="button" class="chip" data-dist="21.0975">半馬</button>
-        <button type="button" class="chip" data-dist="42.195">全馬</button>
-      </div>
-    </div>
-
-    <div id="timeInputs" class="field">
-      <label>目標／完成時間（時：分：秒）</label>
-      <div class="field-row-3">
-        <input id="timeH" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="時" aria-label="小時" />
-        <input id="timeM" type="number" inputmode="numeric" min="0" step="1" value="50" placeholder="分" aria-label="分鐘" />
-        <input id="timeS" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="秒" aria-label="秒" />
-      </div>
-    </div>
-
-    <div id="paceInputs" class="field" hidden>
-      <label>目標配速（分：秒 /km）</label>
-      <div class="field-row-2">
-        <input id="paceM" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="分" aria-label="配速分鐘" />
-        <input id="paceS" type="number" inputmode="numeric" min="0" max="59" step="1" value="0" placeholder="秒" aria-label="配速秒數" />
-      </div>
-    </div>
-  </section>
 
   <script>
     import {
       calcPaceFromTime,
       calcTimeFromPace,
       toTotalSeconds,
+      splitSecondsToHMS,
+      splitPaceSecondsToMS,
+      normalizePaceInputs,
+      buildSplitTable,
+      buildRunPaceCopyText,
+      buildRunPaceShareText,
       type PaceCalcMode,
+      type SplitIntervalKm,
+      type SplitStrategy,
+      type RunPaceResult,
     } from '../../lib/calc-run-pace';
+    import { shareOrCopy } from '../../lib/share';
 
+    const panel = document.getElementById('rpPanel')!;
     const heroLabel = document.getElementById('paceHeroLabel')!;
     const heroValue = document.getElementById('paceHeroValue')!;
     const heroSub = document.getElementById('paceHeroSub')!;
+    const errorBanner = document.getElementById('rpErrorBanner')!;
+    const splitGrid = document.getElementById('splitGrid')!;
     const split5k = document.getElementById('split5k')!;
     const split10k = document.getElementById('split10k')!;
     const splitHalf = document.getElementById('splitHalf')!;
     const splitFull = document.getElementById('splitFull')!;
+    const copyBtn = document.getElementById('rpCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('rpShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('rpToast')!;
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pace-mode]');
     const distanceEl = document.getElementById('distanceKm') as HTMLInputElement;
+    const distErr = document.getElementById('distErr')!;
+    const distChips = document.querySelectorAll<HTMLButtonElement>('[data-dist]');
+
     const timeInputs = document.getElementById('timeInputs')!;
-    const paceInputs = document.getElementById('paceInputs')!;
     const timeH = document.getElementById('timeH') as HTMLInputElement;
     const timeM = document.getElementById('timeM') as HTMLInputElement;
     const timeS = document.getElementById('timeS') as HTMLInputElement;
+    const timeErr = document.getElementById('timeErr')!;
+
+    const paceInputs = document.getElementById('paceInputs')!;
     const paceM = document.getElementById('paceM') as HTMLInputElement;
     const paceS = document.getElementById('paceS') as HTMLInputElement;
+    const paceCarryNote = document.getElementById('paceCarryNote')!;
+    const paceErr = document.getElementById('paceErr')!;
+
+    const spdMinMile = document.getElementById('spdMinMile')!;
+    const spdMph = document.getElementById('spdMph')!;
+    const spdKmh = document.getElementById('spdKmh')!;
+
+    const intervalBtns = document.querySelectorAll<HTMLButtonElement>('[data-interval]');
+    const strategyBtns = document.querySelectorAll<HTMLButtonElement>('[data-strategy]');
+    const negSplitWrap = document.getElementById('negSplitWrap')!;
+    const negSplitPctEl = document.getElementById('negSplitPct') as HTMLInputElement;
+    const negPctChips = document.querySelectorAll<HTMLButtonElement>('[data-neg-pct]');
+    const splitTableBody = document.getElementById('splitTableBody')!;
 
     let mode: PaceCalcMode = 'find-pace';
+    let intervalKm: SplitIntervalKm = 1;
+    let strategy: SplitStrategy = 'even';
+    let lastValidResult: RunPaceResult | null = null;
+    let lastResult: RunPaceResult | null = null;
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const trimmed = raw.trim();
+      if (trimmed === '') return Number.NaN;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function setErr(el: HTMLElement, msg?: string) {
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+      }
+    }
+
+    function syncDistChipHighlight() {
+      const cur = parseStrictNumber(distanceEl.value);
+      distChips.forEach((chip) => {
+        const target = Number(chip.dataset.dist);
+        const match = Number.isFinite(cur) && Math.abs(cur - target) < 1e-4;
+        chip.classList.toggle('active', match);
+        chip.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
+
+    function syncNegPctHighlight() {
+      const cur = parseStrictNumber(negSplitPctEl.value);
+      negPctChips.forEach((chip) => {
+        const target = Number(chip.dataset.negPct);
+        const match = Number.isFinite(cur) && Math.abs(cur - target) < 1e-4;
+        chip.classList.toggle('active', match);
+      });
+    }
+
+    function renderSplitTable(res: RunPaceResult) {
+      splitTableBody.innerHTML = '';
+      if (!res.valid) return;
+      const pct = parseStrictNumber(negSplitPctEl.value);
+      const rows = buildSplitTable({
+        distanceKm: res.distanceKm,
+        totalSeconds: res.totalSeconds,
+        intervalKm,
+        strategy,
+        negativeSplitPct: Number.isFinite(pct) ? pct : 2,
+      });
+
+      rows.forEach((row) => {
+        const tr = document.createElement('tr');
+        if (row.isCheckpoint) tr.className = 'is-checkpoint';
+        const td1 = document.createElement('td');
+        td1.textContent = row.label;
+        const td2 = document.createElement('td');
+        td2.textContent = row.formattedSegmentPace;
+        const td3 = document.createElement('td');
+        td3.textContent = row.formattedCumulativeTime;
+        tr.append(td1, td2, td3);
+        splitTableBody.appendChild(tr);
+      });
+    }
+
+    function handlePaceSecondsCarry() {
+      const mRaw = parseStrictNumber(paceM.value);
+      const sRaw = parseStrictNumber(paceS.value);
+      if (Number.isFinite(mRaw) && mRaw >= 0 && Number.isFinite(sRaw) && sRaw >= 60) {
+        const norm = normalizePaceInputs(mRaw, sRaw);
+        if (norm.carried) {
+          paceM.value = String(norm.minutes);
+          paceS.value = String(norm.seconds);
+          paceCarryNote.textContent = `秒數滿60，已自動進位為 ${norm.minutes}:${String(Math.round(norm.seconds)).padStart(2, '0')} /km`;
+          paceCarryNote.hidden = false;
+        }
+      } else if (Number.isFinite(sRaw) && sRaw < 60 && sRaw >= 0) {
+        paceCarryNote.hidden = true;
+      }
+    }
 
     function update() {
-      const dist = parseFloat(distanceEl.value) || 0;
-      const res =
-        mode === 'find-pace'
-          ? calcPaceFromTime(
-              dist,
-              toTotalSeconds(
-                parseFloat(timeH.value) || 0,
-                parseFloat(timeM.value) || 0,
-                parseFloat(timeS.value) || 0
-              )
-            )
-          : calcTimeFromPace(
-              dist,
-              (parseFloat(paceM.value) || 0) * 60 + (parseFloat(paceS.value) || 0)
-            );
+      syncDistChipHighlight();
+      const dist = parseStrictNumber(distanceEl.value);
+
+      let res: RunPaceResult;
+      let distErrorMsg: string | undefined;
+      let timeErrorMsg: string | undefined;
+      let paceErrorMsg: string | undefined;
+
+      if (!Number.isFinite(dist) || dist <= 0) {
+        distErrorMsg = '請輸入大於0嘅距離(km)';
+      }
+
+      if (mode === 'find-pace') {
+        const h = parseStrictNumber(timeH.value);
+        const m = parseStrictNumber(timeM.value);
+        const s = parseStrictNumber(timeS.value);
+        const hOk = timeH.value.trim() === '' ? 0 : h;
+        const mOk = timeM.value.trim() === '' ? 0 : m;
+        const sOk = timeS.value.trim() === '' ? 0 : s;
+        const allEmpty =
+          timeH.value.trim() === '' && timeM.value.trim() === '' && timeS.value.trim() === '';
+        const total = toTotalSeconds(hOk, mOk, sOk);
+
+        if (allEmpty || !Number.isFinite(total) || total <= 0) {
+          timeErrorMsg = '請輸入大於0秒嘅完成時間(唔可填負數)';
+        }
+        res = calcPaceFromTime(dist, allEmpty ? Number.NaN : total);
+      } else {
+        handlePaceSecondsCarry();
+        const pmRaw = parseStrictNumber(paceM.value);
+        const psRaw = parseStrictNumber(paceS.value);
+        const pm = paceM.value.trim() === '' ? 0 : pmRaw;
+        const ps = paceS.value.trim() === '' ? 0 : psRaw;
+        const allEmpty = paceM.value.trim() === '' && paceS.value.trim() === '';
+
+        if (
+          allEmpty ||
+          !Number.isFinite(pm) ||
+          !Number.isFinite(ps) ||
+          pm < 0 ||
+          ps < 0 ||
+          pm * 60 + ps <= 0
+        ) {
+          paceErrorMsg = '請輸入大於0秒嘅目標配速(唔可填負數)';
+        }
+        const totalPaceSec = allEmpty || pm < 0 || ps < 0 ? Number.NaN : pm * 60 + ps;
+        res = calcTimeFromPace(dist, totalPaceSec);
+      }
+
+      setErr(distErr, distErrorMsg);
+      setErr(timeErr, mode === 'find-pace' ? timeErrorMsg : undefined);
+      setErr(paceErr, mode === 'find-time' ? paceErrorMsg : undefined);
+
+      distanceEl.toggleAttribute('aria-invalid', Boolean(distErrorMsg));
+      lastResult = res;
+
+      panel.classList.remove('is-error');
+      errorBanner.hidden = true;
+
+      if (!res.valid) {
+        panel.classList.add('is-error');
+        heroLabel.textContent = mode === 'find-pace' ? '平均配速' : '預計完賽時間';
+        heroValue.textContent = '—';
+        heroSub.textContent = '修正輸入後即時更新結果';
+        errorBanner.textContent = res.error || '請輸入有效數值';
+        errorBanner.hidden = false;
+        splitGrid.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        spdMinMile.textContent = '—';
+        spdMph.textContent = '—';
+        spdKmh.textContent = '—';
+        splitTableBody.innerHTML = '';
+        return;
+      }
+
+      lastValidResult = res;
+      splitGrid.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
 
       if (mode === 'find-pace') {
         heroLabel.textContent = '平均配速';
         heroValue.textContent = `${res.formattedPace} /km`;
-        heroSub.textContent = `平均時速 ${res.speedKmh.toFixed(2)} km/h · 完賽時間 ${res.formattedTime}`;
+        heroSub.textContent = `平均時速 ${res.speedKmh.toFixed(2)} km/h · 完賽時間 ${res.formattedTime} · 距離 ${Math.round(res.distanceKm * 10000) / 10000}km`;
       } else {
         heroLabel.textContent = '預計完賽時間';
         heroValue.textContent = res.formattedTime;
-        heroSub.textContent = `配速 ${res.formattedPace} /km · 平均時速 ${res.speedKmh.toFixed(2)} km/h`;
+        heroSub.textContent = `目標配速 ${res.formattedPace} /km · 平均時速 ${res.speedKmh.toFixed(2)} km/h · 距離 ${Math.round(res.distanceKm * 10000) / 10000}km`;
       }
 
-      if (res.splits.length === 4) {
-        split5k.textContent = res.splits[0].formattedTime;
-        split10k.textContent = res.splits[1].formattedTime;
-        splitHalf.textContent = res.splits[2].formattedTime;
-        splitFull.textContent = res.splits[3].formattedTime;
-      } else {
-        split5k.textContent = '—';
-        split10k.textContent = '—';
-        splitHalf.textContent = '—';
-        splitFull.textContent = '—';
-      }
+      split5k.textContent = res.splits[0].formattedTime;
+      split10k.textContent = res.splits[1].formattedTime;
+      splitHalf.textContent = res.splits[2].formattedTime;
+      splitFull.textContent = res.splits[3].formattedTime;
+
+      spdMinMile.textContent = `${res.formattedPacePerMile} /mi`;
+      spdMph.textContent = `${res.speedMph.toFixed(2)} mph`;
+      spdKmh.textContent = `${res.speedKmh.toFixed(2)} km/h`;
+
+      renderSplitTable(res);
     }
 
+    // Mode switching WITH seamless bi-directional sync
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = (btn.dataset.paceMode as PaceCalcMode) || 'find-pace';
+        const nextMode = (btn.dataset.paceMode as PaceCalcMode) || 'find-pace';
+        if (nextMode === mode) return;
+
+        // Carry calculated value across modes so the result stays consistent
+        if (lastValidResult && lastValidResult.valid) {
+          if (nextMode === 'find-time') {
+            const p = splitPaceSecondsToMS(lastValidResult.paceSecondsPerKm);
+            paceM.value = String(p.minutes);
+            paceS.value = String(p.seconds);
+            paceCarryNote.hidden = true;
+          } else {
+            const hms = splitSecondsToHMS(lastValidResult.totalSeconds);
+            timeH.value = String(hms.hours);
+            timeM.value = String(hms.minutes);
+            timeS.value = String(hms.seconds);
+          }
+        }
+
+        mode = nextMode;
         timeInputs.hidden = mode !== 'find-pace';
         paceInputs.hidden = mode !== 'find-time';
         modeBtns.forEach((b) => {
@@ -157,11 +490,49 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
     });
 
-    document.querySelectorAll<HTMLButtonElement>('[data-dist]').forEach((btn) => {
+    distChips.forEach((btn) => {
       btn.addEventListener('click', () => {
         distanceEl.value = btn.dataset.dist || '10';
         update();
       });
+    });
+
+    intervalBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        intervalKm = (Number(btn.dataset.interval) === 5 ? 5 : 1) as SplitIntervalKm;
+        intervalBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (lastResult && lastResult.valid) renderSplitTable(lastResult);
+      });
+    });
+
+    strategyBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        strategy = (btn.dataset.strategy as SplitStrategy) || 'even';
+        negSplitWrap.hidden = strategy !== 'negative';
+        strategyBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (lastResult && lastResult.valid) renderSplitTable(lastResult);
+      });
+    });
+
+    negPctChips.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        negSplitPctEl.value = btn.dataset.negPct || '2';
+        syncNegPctHighlight();
+        if (lastResult && lastResult.valid) renderSplitTable(lastResult);
+      });
+    });
+
+    negSplitPctEl.addEventListener('input', () => {
+      syncNegPctHighlight();
+      if (lastResult && lastResult.valid) renderSplitTable(lastResult);
     });
 
     [distanceEl, timeH, timeM, timeS, paceM, paceS].forEach((el) => {
@@ -169,6 +540,257 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       el.addEventListener('change', update);
     });
 
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildRunPaceCopyText(lastResult, mode);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildRunPaceShareText(lastResult, mode);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
     update();
   </script>
+
+  <style>
+    .rp-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rp-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .rp-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rp-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .rp-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .rp-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .rp-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .rp-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .rp-root input[type='number'] {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .rp-root input[aria-invalid='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .rp-sub-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .rp-mini-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .rp-field-err {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .rp-carry-note {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .rp-hint {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .rp-adv-details summary,
+    .rp-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .rp-adv-details summary::-webkit-details-marker,
+    .rp-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .rp-adv-details summary::after,
+    .rp-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .rp-adv-details[open] summary::after,
+    .rp-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .rp-adv-body {
+      margin-top: 14px;
+    }
+
+    .rp-adv-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rp-adv-section h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .rp-speed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .rp-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    .rp-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .rp-split-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rp-split-table th,
+    .rp-split-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rp-split-table th {
+      background: var(--surface-muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .rp-split-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .rp-split-table tr.is-checkpoint td {
+      font-weight: 700;
+      background: var(--accent-soft);
+    }
+
+    .rp-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rp-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .rp-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .rp-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .rp-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 390px) {
+      .rp-speed-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </ToolLayout>
