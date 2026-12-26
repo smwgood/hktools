@@ -1350,9 +1350,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     gap: 6px;
   }
 
-  /* Authentic HK-style white spherical lottery ball with red/blue/green perimeter blocks */
+  /* Vivid 3D solid red/blue/green lottery balls with white bold numbers */
   .ms-ball {
-    --ball-ring: #dc2626;
+    --ball-hi: #f87171;
+    --ball-mid: #dc2626;
+    --ball-lo: #991b1b;
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -1362,39 +1364,33 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     border-radius: 50%;
     font-weight: 800;
     font-size: 1rem;
-    color: #111827;
-    border: 1.5px solid rgba(15, 23, 42, 0.16);
+    color: #ffffff;
+    border: 1.5px solid rgba(15, 23, 42, 0.14);
     font-variant-numeric: tabular-nums;
     cursor: default;
-    background:
-      radial-gradient(circle at 33% 27%, #ffffff 0%, #f8fafc 42%, #e2e8f0 64%, transparent 66%),
-      conic-gradient(
-        from -22deg,
-        var(--ball-ring) 0deg 44deg,
-        #ffffff 44deg 90deg,
-        var(--ball-ring) 90deg 134deg,
-        #ffffff 134deg 180deg,
-        var(--ball-ring) 180deg 224deg,
-        #ffffff 224deg 270deg,
-        var(--ball-ring) 270deg 314deg,
-        #ffffff 314deg 360deg
-      );
+    background: radial-gradient(
+      circle at 32% 28%,
+      var(--ball-hi) 0%,
+      var(--ball-mid) 52%,
+      var(--ball-lo) 100%
+    );
     box-shadow:
-      inset 0 -3px 5px rgba(15, 23, 42, 0.18),
-      inset 0 2px 3px rgba(255, 255, 255, 0.9),
-      0 2px 5px rgba(15, 23, 42, 0.22);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+      inset 0 2px 4px rgba(255, 255, 255, 0.42),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.28),
+      0 2px 5px rgba(15, 23, 42, 0.24);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   }
   button.ms-ball { cursor: pointer; }
-  .ms-ball.is-red { --ball-ring: #dc2626; }
-  .ms-ball.is-blue { --ball-ring: #1d4ed8; }
-  .ms-ball.is-green { --ball-ring: #15803d; }
+  .ms-ball.is-red { --ball-hi: #f87171; --ball-mid: #dc2626; --ball-lo: #991b1b; }
+  .ms-ball.is-blue { --ball-hi: #60a5fa; --ball-mid: #2563eb; --ball-lo: #1e3a8a; }
+  .ms-ball.is-green { --ball-hi: #4ade80; --ball-mid: #16a34a; --ball-lo: #14532d; }
   .ms-ball.is-locked {
     border: 2.5px solid #111827;
     box-shadow:
       0 0 0 2.5px #facc15,
-      inset 0 -3px 5px rgba(15, 23, 42, 0.18),
-      0 3px 6px rgba(15, 23, 42, 0.24);
+      inset 0 2px 4px rgba(255, 255, 255, 0.42),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.28),
+      0 3px 6px rgba(15, 23, 42, 0.28);
   }
 
   .ms-ticket-meta {
@@ -1451,7 +1447,9 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   }
 
   .ms-pick-ball {
-    --ball-ring: #dc2626;
+    --ball-hi: #f87171;
+    --ball-mid: #dc2626;
+    --ball-lo: #991b1b;
     appearance: none;
     position: relative;
     aspect-ratio: 1 / 1;
@@ -1459,59 +1457,57 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     min-height: 40px;
     padding: 0;
     border-radius: 50%;
-    border: 1.5px solid rgba(15, 23, 42, 0.16);
-    color: #111827;
+    border: 1.5px solid rgba(15, 23, 42, 0.14);
+    color: #ffffff;
     font-weight: 800;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-    background:
-      radial-gradient(circle at 34% 28%, #ffffff 0%, #f8fafc 42%, #e2e8f0 64%, transparent 66%),
-      conic-gradient(
-        from -22deg,
-        var(--ball-ring) 0deg 44deg,
-        #ffffff 44deg 90deg,
-        var(--ball-ring) 90deg 134deg,
-        #ffffff 134deg 180deg,
-        var(--ball-ring) 180deg 224deg,
-        #ffffff 224deg 270deg,
-        var(--ball-ring) 270deg 314deg,
-        #ffffff 314deg 360deg
-      );
+    background: radial-gradient(
+      circle at 32% 28%,
+      var(--ball-hi) 0%,
+      var(--ball-mid) 54%,
+      var(--ball-lo) 100%
+    );
     box-shadow:
-      inset 0 -2px 4px rgba(15, 23, 42, 0.15),
-      0 1px 3px rgba(15, 23, 42, 0.18);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
-    opacity: 0.9;
+      inset 0 2px 3px rgba(255, 255, 255, 0.35),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.24),
+      0 1px 3px rgba(15, 23, 42, 0.2);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    opacity: 0.82;
     overflow: hidden;
   }
-  .ms-pick-ball.is-red { --ball-ring: #dc2626; }
-  .ms-pick-ball.is-blue { --ball-ring: #1d4ed8; }
-  .ms-pick-ball.is-green { --ball-ring: #15803d; }
+  .ms-pick-ball.is-red { --ball-hi: #f87171; --ball-mid: #dc2626; --ball-lo: #991b1b; }
+  .ms-pick-ball.is-blue { --ball-hi: #60a5fa; --ball-mid: #2563eb; --ball-lo: #1e3a8a; }
+  .ms-pick-ball.is-green { --ball-hi: #4ade80; --ball-mid: #16a34a; --ball-lo: #14532d; }
 
   /* Colorblind-friendly non-color state indicators */
   .ms-pick-ball.is-selected {
     opacity: 1;
     border: 2.5px solid #111827;
-    box-shadow: 0 0 0 2px #facc15, 0 2px 5px rgba(15, 23, 42, 0.25);
+    box-shadow:
+      0 0 0 2px #facc15,
+      inset 0 2px 3px rgba(255, 255, 255, 0.4),
+      0 2px 5px rgba(15, 23, 42, 0.28);
   }
   .ms-pick-ball.is-state-banker {
+    opacity: 1;
     border: 3px solid #111827;
     box-shadow: 0 0 0 2px #f59e0b;
   }
   .ms-pick-ball.is-state-leg {
+    opacity: 1;
     border: 2.5px dashed #111827;
     box-shadow: 0 0 0 2px #38bdf8;
   }
   .ms-pick-ball.is-state-excluded {
-    opacity: 0.45;
-    border: 2px solid #475569;
+    opacity: 0.42;
+    border: 2px solid #0f172a;
     box-shadow: none;
     background-image:
-      linear-gradient(135deg, transparent 44%, rgba(15, 23, 42, 0.72) 45%, rgba(15, 23, 42, 0.72) 55%, transparent 56%),
-      radial-gradient(circle at 34% 28%, #f1f5f9 0%, #e2e8f0 64%, transparent 66%),
-      conic-gradient(from -22deg, var(--ball-ring) 0deg 44deg, #ffffff 44deg 90deg, var(--ball-ring) 90deg 134deg, #ffffff 134deg 180deg, var(--ball-ring) 180deg 224deg, #ffffff 224deg 270deg, var(--ball-ring) 270deg 314deg, #ffffff 314deg 360deg);
+      linear-gradient(135deg, transparent 43%, rgba(15, 23, 42, 0.85) 45%, rgba(15, 23, 42, 0.85) 55%, transparent 57%),
+      radial-gradient(circle at 32% 28%, var(--ball-hi) 0%, var(--ball-mid) 54%, var(--ball-lo) 100%);
   }
 
   .ms-faq h2 {
