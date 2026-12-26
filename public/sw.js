@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v44';
+const CACHE_NAME = '852kit-v45';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -13,7 +13,7 @@ const CORE_ASSETS = [
   '/tools/whatsapp-link/',
   '/tools/weight-converter/',
   '/tools/scoreboard/',
-  '/tools/text-helper/',
+  '/tools/amount-in-words/',
   '/tools/hotpot-planner/',
   '/tools/volumetric-weight/',
   '/tools/run-pace/',
@@ -64,6 +64,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/tools/text-helper' || url.pathname === '/tools/text-helper/') return;
 
   if (event.request.mode === 'navigate') {
     event.respondWith(

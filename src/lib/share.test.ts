@@ -71,8 +71,8 @@ describe('shared share helper', () => {
     const mtg = readFileSync(resolve(process.cwd(), 'src/pages/tools/message-template-generator.astro'), 'utf8');
     expect(mtg).not.toContain('utm_source=share');
 
-    const th = readFileSync(resolve(process.cwd(), 'src/pages/tools/text-helper.astro'), 'utf8');
-    expect(th).not.toContain('utm_source=share');
+    const aw = readFileSync(resolve(process.cwd(), 'src/pages/tools/amount-in-words.astro'), 'utf8');
+    expect(aw).not.toContain('utm_source=share');
 
     const wa = readFileSync(resolve(process.cwd(), 'src/pages/tools/whatsapp-link.astro'), 'utf8');
     expect(wa).not.toContain('utm_source=share');

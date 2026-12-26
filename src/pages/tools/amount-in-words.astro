@@ -1,0 +1,890 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { AMOUNT_CURRENCIES } from '../../lib/calc-amount-in-words';
+
+const primaryCurrencies = AMOUNT_CURRENCIES.filter((c) => c.isPrimary);
+const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
+---
+
+<ToolLayout
+  toolId="amount-in-words"
+  pageTitle="中英文金額大寫｜港幣支票/合約/收據大寫轉換 | 852Kit"
+  pageDescription="將港幣、美元、人民幣、日圓、英鎊等金額即時轉成繁體中文大寫同英文支票大寫，支援多筆清單計算總額，純瀏覽器本地運算。"
+  relatedToolIds={['split-bill', 'lai-see-budget']}
+  disclaimer="大寫金額僅供日常文件填寫參考；寫支票或合約前請核對大寫金額與數字金額完全一致。"
+>
+  <div class="aw-root" id="awRoot">
+    <!-- Mode Switch -->
+    <div class="segmented" role="radiogroup" aria-label="轉換模式">
+      <button type="button" class="seg-btn active" id="modeSingleBtn" aria-pressed="true">單筆金額</button>
+      <button type="button" class="seg-btn" id="modeBatchBtn" aria-pressed="false">多筆清單</button>
+    </div>
+
+    <!-- Currency Selector (Always visible at top of Simple mode) -->
+    <section class="card aw-cur-card" aria-label="選擇貨幣">
+      <div class="aw-cur-row" id="awCurRow">
+        {primaryCurrencies.map((c) => (
+          <button
+            type="button"
+            class={`aw-cur-btn${c.code === 'HKD' ? ' is-active' : ''}`}
+            data-cur={c.code}
+            aria-pressed={c.code === 'HKD' ? 'true' : 'false'}
+          >
+            {c.label}
+          </button>
+        ))}
+        <label class="aw-more-wrap" aria-label="更多貨幣">
+          <select id="awMoreCur" class="aw-more-select" aria-label="更多貨幣選項">
+            <option value="">更多</option>
+            {moreCurrencies.map((c) => (
+              <option value={c.code}>{c.label}({c.symbol})</option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Single Amount Mode -->
+    <div id="awSingleView" class="aw-view">
+      <!-- Top Result Panel -->
+      <section class="result-panel is-ok" id="awSinglePanel" aria-live="polite">
+        <div class="result-hero-label" id="awEchoLabel">港幣金額</div>
+        <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
+        <p class="aw-warning" id="awRoundWarn" hidden></p>
+        <p class="aw-error" id="awErrorMsg" role="alert" hidden></p>
+
+        <div class="aw-output-card">
+          <div class="aw-output-head">
+            <span class="aw-output-tag">中文大寫</span>
+            <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
+          </div>
+          <div class="aw-output-text" id="awZhOut">港幣壹仟貳佰參拾肆元伍角陸分</div>
+        </div>
+
+        <div class="aw-output-card">
+          <div class="aw-output-head">
+            <span class="aw-output-tag">英文大寫</span>
+            <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
+          </div>
+          <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
+        </div>
+
+        <button type="button" class="btn-primary aw-copy-both" id="copyBothBtn">📋 複製中英雙行</button>
+        <p class="aw-cheque-hint">寫支票時請核對大寫金額與數字金額一致。</p>
+      </section>
+
+      <!-- Large Amount Input -->
+      <section class="card form-stack">
+        <div class="field">
+          <label for="awInput">輸入金額(支援貼上千分位逗號)</label>
+          <input
+            id="awInput"
+            class="aw-big-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value="1234.56"
+            placeholder="例如：12345.67"
+          />
+          <p class="field-hint">上限999,999,999,999.99(日圓最高999,999,999,999)。</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Batch List Mode -->
+    <div id="awBatchView" class="aw-view" hidden>
+      <!-- Batch Total Banner -->
+      <section class="result-panel is-ok" id="awBatchPanel" aria-live="polite">
+        <div class="result-hero-label" id="awBatchCount">共 3 筆</div>
+        <div class="result-hero-value aw-echo-val" id="awBatchTotal">呢批支票總額 HK$17,060</div>
+        <p class="field-hint aw-batch-note">總額只顯示數字，方便核對戶口一共扣幾多；每筆大寫獨立計算。</p>
+        <div class="aw-batch-actions">
+          <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
+          <button type="button" class="btn-secondary" id="clearDraftBtn">清除本機草稿</button>
+        </div>
+      </section>
+
+      <!-- Batch Input Rows -->
+      <section class="card form-stack">
+        <div id="awBatchInputs" class="aw-batch-inputs"></div>
+        <button type="button" class="aw-add-btn" id="awAddRowBtn">＋ 加一筆</button>
+        <p class="field-hint aw-limit-hint" id="awBatchLimitHint" hidden>已達10筆上限</p>
+        <p class="field-hint">草稿只儲存於你本機瀏覽器(localStorage)，唔會上載伺服器。</p>
+      </section>
+
+      <!-- Collapsible Per-Row Output Cards -->
+      <div id="awBatchResults" class="aw-batch-results"></div>
+    </div>
+
+    <div class="aw-toast" id="awToast" aria-live="polite" hidden></div>
+
+    <!-- FAQ -->
+    <section class="card aw-faq-card">
+      <h2 class="aw-faq-title">常見問題</h2>
+      <details class="aw-faq-item">
+        <summary>中文大寫「角」「分」同「正」點寫？</summary>
+        <p>整數金額會喺結尾加「正」(例如港幣壹萬元正)；有角有分會寫「伍角陸分」；有角無分寫「伍角」；零角有分會補「零」(例如10.05寫港幣壹拾元零伍分)。日圓無小數單位，統一加「正」。</p>
+      </details>
+      <details class="aw-faq-item">
+        <summary>英文大寫點解要加「Only」？</summary>
+        <p>支票及正式合約習慣喺英文金額大寫結尾加「Only」，表示金額到此為止，避免被塗改或加字。小數部分會以「and Cents ... Only」(英鎊用「Pence」)標示。</p>
+      </details>
+      <details class="aw-faq-item">
+        <summary>點解呢頁港幣寫「HK$」而唔係「$」？</summary>
+        <p>本工具用於支票、合約、收據及發票等正式文件場景，寫明「HK$」可清楚區分港幣與美元、澳元等其他貨幣，避免誤會；呢點屬於全站日常「$」格式嘅正式文件例外。</p>
+      </details>
+      <details class="aw-faq-item">
+        <summary>多筆清單模式可以點用？</summary>
+        <p>如果你要一次過開幾張支票(例如租金、管理費、水電)，可逐行輸入備註同金額，最多10筆。每張卡片會獨立顯示中文同英文大寫，頂部會顯示整批總額，按「複製清單」即可一鍵貼去WhatsApp或記帳。</p>
+      </details>
+      <details class="aw-faq-item">
+        <summary>金額上限係幾多？超過小數位會點處理？</summary>
+        <p>單筆金額上限為999,999,999,999.99(日圓為999,999,999,999)。如輸入超過貨幣最小單位嘅小數位(例如港幣輸入1.999)，工具會明確提示並顯示四捨五入後嘅結果，唔會靜默修改。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="中文正式大寫(壹、貳、參、肆、伍、陸、柒、捌、玖、拾、佰、仟、萬、億)及英文支票Only格式按香港常見商業文件及支票書寫習慣製作(核查日期：2026年12月)。工具純瀏覽器本地運算，唔會上載任何金額或備註。"
+    />
+  </div>
+
+  <script>
+    import {
+      getCurrencyMeta,
+      convertAmountToWords,
+      computeBatchList,
+      buildBatchCopyText,
+      MAX_BATCH_ITEMS,
+      MIN_BATCH_ITEMS,
+      type AmountCurrencyCode,
+      type AmountInWordsResult,
+      type BatchRowInput,
+      type BatchComputation,
+    } from '../../lib/calc-amount-in-words';
+
+    const DRAFT_KEY = 'hktools:amount-in-words:v2';
+
+    const modeSingleBtn = document.getElementById('modeSingleBtn') as HTMLButtonElement;
+    const modeBatchBtn = document.getElementById('modeBatchBtn') as HTMLButtonElement;
+    const singleView = document.getElementById('awSingleView')!;
+    const batchView = document.getElementById('awBatchView')!;
+
+    const curBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cur]'));
+    const moreCurSelect = document.getElementById('awMoreCur') as HTMLSelectElement;
+
+    // Single elements
+    const singlePanel = document.getElementById('awSinglePanel')!;
+    const echoLabel = document.getElementById('awEchoLabel')!;
+    const echoVal = document.getElementById('awEchoVal')!;
+    const roundWarn = document.getElementById('awRoundWarn')!;
+    const errorMsg = document.getElementById('awErrorMsg')!;
+    const zhOut = document.getElementById('awZhOut')!;
+    const enOut = document.getElementById('awEnOut')!;
+    const copyZhBtn = document.getElementById('copyZhBtn') as HTMLButtonElement;
+    const copyEnBtn = document.getElementById('copyEnBtn') as HTMLButtonElement;
+    const copyBothBtn = document.getElementById('copyBothBtn') as HTMLButtonElement;
+    const inputEl = document.getElementById('awInput') as HTMLInputElement;
+
+    // Batch elements
+    const batchCount = document.getElementById('awBatchCount')!;
+    const batchTotal = document.getElementById('awBatchTotal')!;
+    const copyBatchBtn = document.getElementById('copyBatchBtn') as HTMLButtonElement;
+    const clearDraftBtn = document.getElementById('clearDraftBtn') as HTMLButtonElement;
+    const batchInputsWrap = document.getElementById('awBatchInputs')!;
+    const addRowBtn = document.getElementById('awAddRowBtn') as HTMLButtonElement;
+    const batchLimitHint = document.getElementById('awBatchLimitHint')!;
+    const batchResultsWrap = document.getElementById('awBatchResults')!;
+
+    const toastEl = document.getElementById('awToast')!;
+
+    let mode: 'single' | 'batch' = 'single';
+    let currency: AmountCurrencyCode = 'HKD';
+    let lastSingle: AmountInWordsResult | null = null;
+    let lastBatch: BatchComputation | null = null;
+    let toastTimer: number | undefined;
+    let rowSeq = 3;
+
+    const DEFAULT_BATCH_ROWS: BatchRowInput[] = [
+      { id: 'r1', memo: '租金', amount: '15000' },
+      { id: 'r2', memo: '管理費', amount: '1200' },
+      { id: 'r3', memo: '水電', amount: '860' },
+    ];
+
+    let batchRows: BatchRowInput[] = DEFAULT_BATCH_ROWS.map((r) => ({ ...r }));
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2200);
+    }
+
+    async function copyText(text: string, label: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label);
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    }
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ currency, single: inputEl.value, batchRows })
+        );
+      } catch {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.currency === 'string') {
+            currency = getCurrencyMeta(parsed.currency as AmountCurrencyCode).code;
+          }
+          if (typeof parsed.single === 'string') {
+            inputEl.value = parsed.single;
+          }
+          if (Array.isArray(parsed.batchRows) && parsed.batchRows.length > 0) {
+            batchRows = parsed.batchRows.slice(0, MAX_BATCH_ITEMS).map((r: any, idx: number) => ({
+              id: typeof r?.id === 'string' ? r.id : `r_${idx + 1}`,
+              memo: typeof r?.memo === 'string' ? r.memo : '',
+              amount: typeof r?.amount === 'string' ? r.amount : '',
+            }));
+            rowSeq = Math.max(rowSeq, batchRows.length + 1);
+          }
+        }
+      } catch {}
+    }
+
+    function syncCurrencyUI() {
+      let matchedPrimary = false;
+      curBtns.forEach((btn) => {
+        const active = btn.dataset.cur === currency;
+        if (active) matchedPrimary = true;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      moreCurSelect.value = matchedPrimary ? '' : currency;
+    }
+
+    function updateSingle() {
+      const res = convertAmountToWords(inputEl.value, currency);
+      lastSingle = res;
+      echoLabel.textContent = `${res.currency.label}金額`;
+
+      if (res.status === 'empty') {
+        singlePanel.className = 'result-panel';
+        echoVal.textContent = '—';
+        zhOut.textContent = '請輸入金額';
+        enOut.textContent = 'Enter an amount above';
+        errorMsg.hidden = true;
+        roundWarn.hidden = true;
+        copyZhBtn.disabled = true;
+        copyEnBtn.disabled = true;
+        copyBothBtn.disabled = true;
+        return;
+      }
+
+      if (res.status === 'error') {
+        singlePanel.className = 'result-panel is-warn';
+        echoVal.textContent = '—';
+        zhOut.textContent = '—';
+        enOut.textContent = '—';
+        errorMsg.textContent = res.error ?? '金額無效';
+        errorMsg.hidden = false;
+        roundWarn.hidden = true;
+        copyZhBtn.disabled = true;
+        copyEnBtn.disabled = true;
+        copyBothBtn.disabled = true;
+        return;
+      }
+
+      singlePanel.className = 'result-panel is-ok';
+      echoVal.textContent = res.displayNumeric ?? '—';
+      zhOut.textContent = res.zhWords ?? '';
+      enOut.textContent = res.enWords ?? '';
+      errorMsg.hidden = true;
+
+      if (res.wasRounded && res.roundingWarning) {
+        roundWarn.textContent = res.roundingWarning;
+        roundWarn.hidden = false;
+      } else {
+        roundWarn.hidden = true;
+      }
+
+      copyZhBtn.disabled = false;
+      copyEnBtn.disabled = false;
+      copyBothBtn.disabled = false;
+    }
+
+    function renderBatchInputs() {
+      batchInputsWrap.innerHTML = '';
+      batchRows.forEach((row, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'aw-batch-input-row';
+
+        const memoInput = document.createElement('input');
+        memoInput.type = 'text';
+        memoInput.placeholder = '備註(可選)';
+        memoInput.maxLength = 32;
+        memoInput.value = row.memo;
+        memoInput.setAttribute('aria-label', `第${idx + 1}筆備註`);
+        memoInput.addEventListener('input', () => {
+          row.memo = memoInput.value;
+          saveDraft();
+          updateBatchResults();
+        });
+
+        const amtInput = document.createElement('input');
+        amtInput.type = 'text';
+        amtInput.inputMode = 'decimal';
+        amtInput.placeholder = '金額';
+        amtInput.value = row.amount;
+        amtInput.setAttribute('aria-label', `第${idx + 1}筆金額`);
+        amtInput.addEventListener('input', () => {
+          row.amount = amtInput.value;
+          saveDraft();
+          updateBatchResults();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'aw-del-btn';
+        delBtn.textContent = '移除';
+        delBtn.hidden = batchRows.length <= MIN_BATCH_ITEMS;
+        delBtn.addEventListener('click', () => {
+          if (batchRows.length <= MIN_BATCH_ITEMS) return;
+          batchRows = batchRows.filter((r) => r.id !== row.id);
+          saveDraft();
+          renderBatchInputs();
+          updateBatchResults();
+        });
+
+        wrap.append(memoInput, amtInput, delBtn);
+        batchInputsWrap.appendChild(wrap);
+      });
+
+      const atMax = batchRows.length >= MAX_BATCH_ITEMS;
+      addRowBtn.disabled = atMax;
+      batchLimitHint.hidden = !atMax;
+    }
+
+    function updateBatchResults() {
+      const batch = computeBatchList(batchRows, currency);
+      lastBatch = batch;
+
+      batchCount.textContent = `共 ${batch.validCount} 筆`;
+      batchTotal.textContent = `呢批支票總額 ${batch.totalDisplayNumeric}`;
+      copyBatchBtn.disabled = batch.validCount === 0;
+
+      batchResultsWrap.innerHTML = '';
+      batch.rows.forEach((row, idx) => {
+        const details = document.createElement('details');
+        details.className = 'card aw-batch-card';
+        const summary = document.createElement('summary');
+        summary.className = 'aw-batch-summary';
+
+        const top = document.createElement('div');
+        top.className = 'aw-batch-sum-top';
+        const memoEl = document.createElement('strong');
+        memoEl.textContent = row.memo.trim() || `第${idx + 1}筆`;
+        const amtEl = document.createElement('strong');
+        amtEl.className = 'aw-batch-sum-amt';
+        amtEl.textContent =
+          row.result.status === 'ok'
+            ? row.result.displayNumeric ?? ''
+            : row.result.status === 'empty'
+              ? '未輸入金額'
+              : '輸入有誤';
+        top.append(memoEl, amtEl);
+
+        const zhLine = document.createElement('div');
+        zhLine.className = 'aw-batch-sum-zh';
+        zhLine.textContent =
+          row.result.status === 'ok'
+            ? row.result.zhWords ?? ''
+            : row.result.status === 'empty'
+              ? '請喺上方填寫金額'
+              : row.result.error ?? '金額無效';
+
+        summary.append(top, zhLine);
+        details.appendChild(summary);
+
+        if (row.result.status === 'ok') {
+          const body = document.createElement('div');
+          body.className = 'aw-batch-detail-body';
+
+          if (row.result.wasRounded && row.result.roundingWarning) {
+            const w = document.createElement('p');
+            w.className = 'aw-warning';
+            w.textContent = row.result.roundingWarning;
+            body.appendChild(w);
+          }
+
+          const enLine = document.createElement('p');
+          enLine.className = 'aw-batch-detail-en';
+          enLine.textContent = row.result.enWords ?? '';
+          body.appendChild(enLine);
+
+          const btns = document.createElement('div');
+          btns.className = 'aw-batch-detail-btns';
+          const bZh = document.createElement('button');
+          bZh.type = 'button';
+          bZh.className = 'aw-mini-copy';
+          bZh.textContent = '複製中文';
+          bZh.addEventListener('click', () => copyText(row.result.zhWords ?? '', '已複製中文大寫'));
+
+          const bEn = document.createElement('button');
+          bEn.type = 'button';
+          bEn.className = 'aw-mini-copy';
+          bEn.textContent = '複製英文';
+          bEn.addEventListener('click', () => copyText(row.result.enWords ?? '', '已複製英文大寫'));
+
+          const bBoth = document.createElement('button');
+          bBoth.type = 'button';
+          bBoth.className = 'aw-mini-copy';
+          bBoth.textContent = '複製雙行';
+          bBoth.addEventListener('click', () =>
+            copyText(`${row.result.zhWords}\n${row.result.enWords}`, '已複製中英雙行')
+          );
+
+          btns.append(bZh, bEn, bBoth);
+          body.appendChild(btns);
+          details.appendChild(body);
+        }
+
+        batchResultsWrap.appendChild(details);
+      });
+    }
+
+    function setMode(next: 'single' | 'batch') {
+      mode = next;
+      const isSingle = mode === 'single';
+      singleView.hidden = !isSingle;
+      batchView.hidden = isSingle;
+      modeSingleBtn.classList.toggle('active', isSingle);
+      modeSingleBtn.setAttribute('aria-pressed', isSingle ? 'true' : 'false');
+      modeBatchBtn.classList.toggle('active', !isSingle);
+      modeBatchBtn.setAttribute('aria-pressed', !isSingle ? 'true' : 'false');
+      if (isSingle) updateSingle();
+      else updateBatchResults();
+    }
+
+    function setCurrency(next: AmountCurrencyCode) {
+      currency = next;
+      syncCurrencyUI();
+      saveDraft();
+      updateSingle();
+      updateBatchResults();
+    }
+
+    curBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setCurrency(btn.dataset.cur as AmountCurrencyCode);
+      });
+    });
+
+    moreCurSelect.addEventListener('change', () => {
+      if (!moreCurSelect.value) return;
+      setCurrency(moreCurSelect.value as AmountCurrencyCode);
+    });
+
+    modeSingleBtn.addEventListener('click', () => setMode('single'));
+    modeBatchBtn.addEventListener('click', () => setMode('batch'));
+
+    inputEl.addEventListener('input', () => {
+      saveDraft();
+      updateSingle();
+    });
+
+    copyZhBtn.addEventListener('click', () => {
+      if (lastSingle?.status === 'ok' && lastSingle.zhWords) {
+        copyText(lastSingle.zhWords, '已複製中文大寫');
+      }
+    });
+
+    copyEnBtn.addEventListener('click', () => {
+      if (lastSingle?.status === 'ok' && lastSingle.enWords) {
+        copyText(lastSingle.enWords, '已複製英文大寫');
+      }
+    });
+
+    copyBothBtn.addEventListener('click', () => {
+      if (lastSingle?.status === 'ok' && lastSingle.zhWords && lastSingle.enWords) {
+        copyText(`${lastSingle.zhWords}\n${lastSingle.enWords}`, '已複製中英雙行');
+      }
+    });
+
+    addRowBtn.addEventListener('click', () => {
+      if (batchRows.length >= MAX_BATCH_ITEMS) return;
+      rowSeq += 1;
+      batchRows.push({ id: `r_${rowSeq}`, memo: '', amount: '' });
+      saveDraft();
+      renderBatchInputs();
+      updateBatchResults();
+    });
+
+    copyBatchBtn.addEventListener('click', () => {
+      if (!lastBatch || lastBatch.validCount === 0) return;
+      copyText(buildBatchCopyText(lastBatch), '已複製整批清單');
+    });
+
+    clearDraftBtn.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      currency = 'HKD';
+      inputEl.value = '';
+      batchRows = [{ id: 'r_reset_1', memo: '', amount: '' }];
+      syncCurrencyUI();
+      updateSingle();
+      renderBatchInputs();
+      updateBatchResults();
+      showToast('已清除本機草稿');
+    });
+
+    loadDraft();
+    syncCurrencyUI();
+    updateSingle();
+    renderBatchInputs();
+    updateBatchResults();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .aw-root {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .aw-cur-card {
+    padding: 10px 12px;
+  }
+
+  .aw-cur-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .aw-cur-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .aw-cur-btn.is-active {
+    background: var(--accent, #c8102e);
+    border-color: var(--accent, #c8102e);
+    color: #fff;
+  }
+
+  .aw-more-wrap {
+    display: inline-flex;
+  }
+
+  .aw-more-select {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .aw-view {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .aw-echo-val {
+    font-size: 1.55rem;
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
+
+  .aw-big-input {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    min-height: 54px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .aw-warning {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .aw-error {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #b91c1c;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .aw-output-card {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .aw-output-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .aw-output-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .aw-mini-copy {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .aw-mini-copy:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .aw-output-text {
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .aw-en-text {
+    font-size: 0.96rem;
+  }
+
+  .aw-copy-both {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+  }
+
+  .aw-copy-both:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .aw-cheque-hint {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .aw-batch-note {
+    margin: 4px 0 0;
+    text-align: center;
+  }
+
+  .aw-batch-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .aw-batch-actions button {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .aw-batch-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .aw-batch-input-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .aw-batch-input-row input {
+    min-width: 0;
+  }
+
+  .aw-del-btn {
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: #b91c1c;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .aw-add-btn {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .aw-add-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .aw-limit-hint {
+    text-align: center;
+    margin: 0;
+  }
+
+  .aw-batch-results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .aw-batch-card {
+    padding: 10px 12px;
+  }
+
+  .aw-batch-summary {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .aw-batch-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .aw-batch-sum-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .aw-batch-sum-amt {
+    color: var(--accent, #c8102e);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .aw-batch-sum-zh {
+    margin-top: 4px;
+    font-size: 0.92rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .aw-batch-detail-body {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .aw-batch-detail-en {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    word-break: break-word;
+  }
+
+  .aw-batch-detail-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .aw-toast {
+    text-align: center;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--accent, #c8102e);
+  }
+
+  .aw-faq-card {
+    margin-top: 4px;
+  }
+
+  .aw-faq-title {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .aw-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .aw-faq-item:first-of-type {
+    border-top: none;
+  }
+
+  .aw-faq-item summary {
+    cursor: pointer;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .aw-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>

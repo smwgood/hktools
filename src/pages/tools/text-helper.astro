@@ -1,149 +1,21 @@
 ---
-import ToolLayout from '../../layouts/ToolLayout.astro';
+const target = '/tools/amount-in-words/';
+const canonicalUrl = 'https://www.852kit.com/tools/amount-in-words/';
 ---
-
-<ToolLayout toolId="text-helper">
-  <!-- Money converter result pinned at top -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label">繁體中文大寫金額</div>
-    <div class="result-hero-value th-money-out" id="thMoneyOut">港幣壹仟貳佰參拾肆元伍角陸分</div>
-    <button id="thCopyBtn" type="button" class="btn btn-primary btn-block" style="margin-top: 10px;">
-      📋 一鍵複製大寫金額
-    </button>
-  </section>
-
-  <section class="card form-stack">
-    <div class="field">
-      <label for="thAmount">阿拉伯數字金額($，港幣)</label>
-      <input
-        id="thAmount"
-        type="number"
-        inputmode="decimal"
-        min="0"
-        step="any"
-        value="1234.56"
-        placeholder="例如：1234.56"
-      />
-      <p class="field-hint">支援整數及小數（至角／分位），亦支援萬、億位大額數字。</p>
-    </div>
-  </section>
-
-  <!-- Text stats -->
-  <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="th-heading">即時字數統計</h2>
-    <div class="result-metrics th-stats">
-      <div class="metric">
-        <span class="metric-label">中文字數</span>
-        <span class="metric-value" id="thCjk">0</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">英文字母</span>
-        <span class="metric-value" id="thLetters">0</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">總字元數</span>
-        <span class="metric-value" id="thChars">0</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">行數</span>
-        <span class="metric-value" id="thLines">0</span>
-      </div>
-    </div>
-    <div class="field">
-      <label for="thText">輸入或貼上文字</label>
-      <textarea
-        id="thText"
-        rows="5"
-        placeholder="喺呢度貼上文字即時統計字數…"
-      >歡迎使用852Kit！
-呢度幫你即時統計字數。</textarea>
-    </div>
-    <button id="thClearBtn" type="button" class="btn btn-block">清除文字</button>
-  </section>
-
-  <script>
-    import { numberToTraditionalChineseMoney, getTextStats } from '../../lib/calc-text-helper';
-
-    const amountEl = document.getElementById('thAmount') as HTMLInputElement;
-    const moneyOut = document.getElementById('thMoneyOut')!;
-    const copyBtn = document.getElementById('thCopyBtn') as HTMLButtonElement;
-    const textEl = document.getElementById('thText') as HTMLTextAreaElement;
-    const clearBtn = document.getElementById('thClearBtn') as HTMLButtonElement;
-    const toast = document.getElementById('toast')!;
-
-    const cjkOut = document.getElementById('thCjk')!;
-    const lettersOut = document.getElementById('thLetters')!;
-    const charsOut = document.getElementById('thChars')!;
-    const linesOut = document.getElementById('thLines')!;
-
-    let lastMoney = '';
-
-    function showToast(msg: string) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
-    }
-
-    function updateMoney() {
-      const raw = amountEl.value.trim();
-      const val = raw === '' ? 0 : parseFloat(raw);
-      lastMoney = numberToTraditionalChineseMoney(val);
-      moneyOut.textContent = lastMoney;
-    }
-
-    function updateStats() {
-      const s = getTextStats(textEl.value);
-      cjkOut.textContent = s.chineseChars.toLocaleString('en-HK');
-      lettersOut.textContent = s.englishLetters.toLocaleString('en-HK');
-      charsOut.textContent = s.totalChars.toLocaleString('en-HK');
-      linesOut.textContent = s.lines.toLocaleString('en-HK');
-    }
-
-    amountEl.addEventListener('input', updateMoney);
-    textEl.addEventListener('input', updateStats);
-
-    copyBtn.addEventListener('click', async () => {
-      if (!lastMoney) return;
-      try {
-        await navigator.clipboard.writeText(lastMoney);
-        showToast('已複製大寫金額');
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastMoney;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製大寫金額');
-      }
-    });
-
-    clearBtn.addEventListener('click', () => {
-      textEl.value = '';
-      updateStats();
-      textEl.focus();
-    });
-
-    updateMoney();
-    updateStats();
-  </script>
-</ToolLayout>
-
-<style>
-  .th-money-out {
-    font-size: 1.35rem;
-    line-height: 1.35;
-  }
-
-  .th-heading {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-  }
-
-  .th-stats {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-</style>
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>中英文金額大寫 | 852Kit</title>
+    <link rel="canonical" href={canonicalUrl} />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <meta name="robots" content="noindex" />
+    <script define:vars={{ target }}>
+      window.location.replace(target);
+    </script>
+  </head>
+  <body>
+    <p>此工具已搬遷至 <a href={target}>中英文金額大寫</a>。</p>
+  </body>
+</html>
