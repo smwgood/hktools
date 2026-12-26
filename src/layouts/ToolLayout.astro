@@ -5,6 +5,7 @@ import BaseLayout from './BaseLayout.astro';
 import { TOOLS, getRelatedTools } from '../data/tools';
 import { buildToolShareText } from '../lib/share';
 import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
+import { splitTitleNoOrphan } from '../lib/title-wrap';
 
 interface Props {
   toolId: string;
@@ -43,6 +44,7 @@ const ogImage = existsSync(join(process.cwd(), 'public', candidateOgPath.replace
   ? candidateOgPath
   : DEFAULT_OG_IMAGE_PATH;
 const ogImageAlt = `${tool.title}｜852Kit`;
+const h1TitleParts = splitTitleNoOrphan(tool.title);
 ---
 
 <BaseLayout
@@ -79,7 +81,7 @@ const ogImageAlt = `${tool.title}｜852Kit`;
   <header class="tool-header">
     <h1>
       <span aria-hidden="true">{tool.icon}</span>
-      <span>{tool.title}</span>
+      <span>{h1TitleParts.head}{h1TitleParts.tail && <span class="title-keep">{h1TitleParts.tail}</span>}</span>
     </h1>
     <p>{tool.shortDesc}</p>
   </header>
@@ -109,15 +111,18 @@ const ogImageAlt = `${tool.title}｜852Kit`;
     <section class="related-section" aria-label="相關工具">
       <h2 class="section-title">相關工具</h2>
       <div class="tool-grid">
-        {relatedTools.map((item) => (
-          <a href={item.url} class="tool-card">
-            <span class="tool-card-icon" aria-hidden="true">{item.icon}</span>
-            <div class="tool-card-body">
-              <p class="tool-card-title">{item.title}</p>
-              <p class="tool-card-desc">{item.shortDesc}</p>
-            </div>
-          </a>
-        ))}
+        {relatedTools.map((item) => {
+          const parts = splitTitleNoOrphan(item.title);
+          return (
+            <a href={item.url} class="tool-card">
+              <span class="tool-card-icon" aria-hidden="true">{item.icon}</span>
+              <div class="tool-card-body">
+                <p class="tool-card-title">{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</p>
+                <p class="tool-card-desc">{item.shortDesc}</p>
+              </div>
+            </a>
+          );
+        })}
       </div>
     </section>
   )}
@@ -294,6 +299,7 @@ const ogImageAlt = `${tool.title}｜852Kit`;
     display: flex;
     align-items: center;
     gap: 8px;
+    text-wrap: balance;
   }
 
   .tool-header p {
@@ -335,6 +341,14 @@ const ogImageAlt = `${tool.title}｜852Kit`;
 </style>
 
 <style is:global>
+  .title-keep {
+    white-space: nowrap;
+  }
+
+  .tool-card-title {
+    text-wrap: balance;
+  }
+
   .btn:disabled,
   .btn[disabled] {
     opacity: 0.45;

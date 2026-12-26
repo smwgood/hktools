@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
+import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
 
 const shortCatLabelMap: Record<string, string> = {
   food: '飲食',
@@ -80,12 +81,15 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
   <section id="signatureSection" class="quick-section">
     <h2 class="section-title">常用招牌</h2>
     <div class="sig-grid">
-      {signatureTools.map((tool) => (
-        <a href={tool.url} class="sig-card">
-          <span class="sig-icon" aria-hidden="true">{tool.icon}</span>
-          <span class="sig-title">{tool.title}</span>
-        </a>
-      ))}
+      {signatureTools.map((tool) => {
+        const parts = splitTitleNoOrphan(tool.title);
+        return (
+          <a href={tool.url} class="sig-card">
+            <span class="sig-icon" aria-hidden="true">{tool.icon}</span>
+            <span class="sig-title">{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
+          </a>
+        );
+      })}
     </div>
   </section>
 
@@ -101,6 +105,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         const searchBlob = [tool.title, tool.shortDesc, ...tool.tags, ...tool.keywords]
           .join(' ')
           .toLowerCase();
+        const titleParts = splitTitleNoOrphan(tool.title);
         return tool.ready ? (
           <div
             class="tool-card-wrap"
@@ -113,7 +118,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
             <a href={tool.url} class="tool-card">
               <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
               <div class="tool-card-body">
-                <p class="tool-card-title">{tool.title}</p>
+                <p class="tool-card-title">{titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}</p>
                 <p class="tool-card-desc">{tool.shortDesc}</p>
               </div>
               <button
@@ -154,7 +159,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     <p id="emptyState" class="empty-state" hidden>搵唔到符合條件嘅工具，試下轉其他關鍵字或清除篩選。</p>
   </section>
 
-  <script is:inline define:vars={{ toolsMeta: TOOLS }}>
+  <script is:inline define:vars={{ toolsMeta: TOOLS, keepSuffixes: TITLE_KEEP_SUFFIXES }}>
     (function () {
       var FAV_KEY = 'hktools:favorites';
       var RECENT_KEY = 'hktools:recent';
@@ -206,7 +211,23 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
         var title = document.createElement('span');
         title.className = 'sig-title';
-        title.textContent = tool.title;
+        var matchedSuffix = '';
+        for (var i = 0; i < keepSuffixes.length; i++) {
+          var suf = keepSuffixes[i];
+          if (tool.title.length > suf.length && tool.title.endsWith(suf)) {
+            matchedSuffix = suf;
+            break;
+          }
+        }
+        if (matchedSuffix) {
+          title.appendChild(document.createTextNode(tool.title.slice(0, tool.title.length - matchedSuffix.length)));
+          var tailSpan = document.createElement('span');
+          tailSpan.className = 'title-keep';
+          tailSpan.textContent = matchedSuffix;
+          title.appendChild(tailSpan);
+        } else {
+          title.textContent = tool.title;
+        }
 
         a.appendChild(icon);
         a.appendChild(title);
@@ -498,6 +519,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     font-size: 0.88rem;
     font-weight: 700;
     line-height: 1.25;
+    text-wrap: balance;
   }
 
   .quick-section {
@@ -543,6 +565,14 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 </style>
 
 <style is:global>
+  .title-keep {
+    white-space: nowrap;
+  }
+
+  .tool-card-title {
+    text-wrap: balance;
+  }
+
   #favGrid .sig-card,
   #recentGrid .sig-card {
     display: flex;
@@ -574,5 +604,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     font-size: 0.88rem;
     font-weight: 700;
     line-height: 1.25;
+    text-wrap: balance;
   }
 </style>
