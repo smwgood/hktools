@@ -178,6 +178,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'cake-size',
+    title: '蛋糕磅數人數換算',
+    shortDesc: '按成人小童人數同聚會場景，即時換算蛋糕磅數與吋數',
+    category: 'food',
+    tags: ['聚會'],
+    keywords: ['蛋糕', '磅數', '吋數', '生日蛋糕', '切蛋糕', '人數', '幾多磅', '幾吋', '派對', '聚會'],
+    url: '/tools/cake-size/',
+    icon: '🎂',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'cha-chaan-teng-order',
     title: '茶餐廳落單紙生成器',
     shortDesc: '揀飲品食物要求，即時生成落單紙縮寫、完整講法同意思解釋',

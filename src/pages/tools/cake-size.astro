@@ -1,0 +1,652 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+---
+
+<ToolLayout
+  toolId="cake-size"
+  pageTitle="蛋糕磅數人數換算 | 852Kit"
+  pageDescription="按成人小童人數同聚會場景，即時換算生日蛋糕磅數與吋數(1磅約6吋至5磅約14吋)，支援反查幾多人食、方形對照、切件數及自填預算。"
+  relatedToolIds={['hotpot-planner', 'hk-food-calories']}
+  disclaimer="磅數與吋數屬香港餅店常見約數，各店配方與高度唔同，實際請以訂購餅店標示為準。"
+>
+  <div class="ck-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented" role="radiogroup" aria-label="換算模式">
+      <button type="button" class="seg-btn active" data-ck-mode="by-people" aria-pressed="true">
+        幾多人食
+      </button>
+      <button type="button" class="seg-btn" data-ck-mode="by-pounds" aria-pressed="false">
+        幾磅蛋糕
+      </button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok ck-panel" id="ckPanel" aria-live="polite">
+      <div class="result-hero-label" id="ckHeroLabel">建議蛋糕磅數 · 生日飯後甜品</div>
+      <div class="result-hero-value ck-hero" id="ckHeroValue">2磅</div>
+      <p class="result-hero-sub" id="ckHeroSub">約8吋圓形 · 每人約90g(折合10人份)</p>
+      <div class="ck-error-banner" id="ckErrorBanner" role="alert" hidden></div>
+
+      <p class="ck-multi-note" id="ckMultiNote" hidden></p>
+
+      <div class="result-metrics" id="ckMetrics">
+        <div class="metric">
+          <span class="metric-label" id="ckMetric1Label">大約夠食人數</span>
+          <span class="metric-value" id="ckMetric1Val">約8–12人</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">切件數參考</span>
+          <span class="metric-value" id="ckMetric2Val">約10件(每件約91g)</span>
+        </div>
+      </div>
+
+      <div class="ck-budget-out" id="ckBudgetOut" hidden></div>
+
+      <div class="ck-btn-row">
+        <button id="ckCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="ckShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="ck-toast" id="ckToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Simple Mode Inputs -->
+    <section class="card form-stack">
+      <div id="ckPeopleWrap" class="field-row-2">
+        <div class="field">
+          <label for="ckAdults">成人人數</label>
+          <input id="ckAdults" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="ckChildren">小童人數(預設半份)</label>
+          <input id="ckChildren" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+        </div>
+      </div>
+
+      <div id="ckPoundsWrap" class="field" hidden>
+        <label for="ckPounds">蛋糕磅數(磅)</label>
+        <input id="ckPounds" type="number" inputmode="decimal" min="0" step="0.5" value="2" placeholder="例：2" />
+        <div class="chip-row" aria-label="常見磅數快捷鍵">
+          <button type="button" class="chip" data-lb="1">1磅</button>
+          <button type="button" class="chip" data-lb="1.5">1.5磅</button>
+          <button type="button" class="chip active" data-lb="2">2磅</button>
+          <button type="button" class="chip" data-lb="2.5">2.5磅</button>
+          <button type="button" class="chip" data-lb="3">3磅</button>
+          <button type="button" class="chip" data-lb="4">4磅</button>
+          <button type="button" class="chip" data-lb="5">5磅</button>
+        </div>
+      </div>
+
+      <span class="ck-field-err" id="ckMainErr" hidden></span>
+
+      <div class="field">
+        <label>聚會場景</label>
+        <div class="segmented ck-occ-seg" role="radiogroup" aria-label="聚會場景">
+          <button type="button" class="seg-btn active" data-occ="dessert" aria-pressed="true">生日飯後甜品</button>
+          <button type="button" class="seg-btn" data-occ="main" aria-pressed="false">下午茶主角</button>
+          <button type="button" class="seg-btn" data-occ="kids" aria-pressed="false">小童生日會</button>
+        </div>
+        <p class="ck-hint" id="ckOccHint">食完正餐一人細件，每人約90g。</p>
+      </div>
+    </section>
+
+    <!-- 4. Advanced Settings (collapsed by default) -->
+    <details class="card ck-adv-details" id="ckAdvDetails">
+      <summary>⚙ 進階設定(自訂份量/方形對照/切件/預算)</summary>
+      <div class="form-stack ck-adv-body">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="ckCustomGrams">自訂每人份量(克，留空用預設)</label>
+            <input id="ckCustomGrams" type="number" inputmode="numeric" min="1" step="5" placeholder="例：100" />
+          </div>
+          <div class="field">
+            <label for="ckChildWeight">小童份量權重</label>
+            <input id="ckChildWeight" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ckPricePerLb">每磅價錢估算(選填，港幣$)</label>
+          <input id="ckPricePerLb" type="number" inputmode="decimal" min="0" step="any" placeholder="例：280(無內置餅店價)" />
+          <span class="ck-field-err" id="ckPriceErr" hidden></span>
+        </div>
+
+        <div class="ck-divider"></div>
+
+        <div class="ck-spec-section">
+          <h3>圓形與方形蛋糕尺寸對照(約數)</h3>
+          <p class="ck-hint" id="ckSquareCurrent">目前規格方形參考：約7×7吋(約18×18cm)</p>
+          <div class="ck-table-wrap">
+            <table class="ck-table">
+              <thead>
+                <tr>
+                  <th>磅數</th>
+                  <th>圓形(約)</th>
+                  <th>方形(約)</th>
+                  <th>飯後人數(約)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1磅</td><td>6吋</td><td>6×6吋</td><td>4–6人</td></tr>
+                <tr><td>1.5磅</td><td>7吋</td><td>6.5×6.5吋</td><td>6–9人</td></tr>
+                <tr><td>2磅</td><td>8吋</td><td>7×7吋</td><td>8–12人</td></tr>
+                <tr><td>2.5磅</td><td>9吋</td><td>8×8吋</td><td>10–15人</td></tr>
+                <tr><td>3磅</td><td>10吋</td><td>9×9吋</td><td>12–18人</td></tr>
+                <tr><td>4磅</td><td>12吋</td><td>10.5×10.5吋</td><td>16–24人</td></tr>
+                <tr><td>5磅</td><td>14吋</td><td>12×12吋</td><td>20–30人</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card ck-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>香港蛋糕磅數同吋數點對照？</summary>
+        <p>常見約數為：1磅約6吋、1.5磅約7吋、2磅約8吋、2.5磅約9吋、3磅約10吋、4磅約12吋、5磅約14吋。方形蛋糕面積比同邊長圓形大少少，所以邊長通常略短。</p>
+      </details>
+      <details>
+        <summary>點解唔同餅店嘅磅數同吋數會唔同？</summary>
+        <p>海綿蛋糕、慕絲、芝士蛋糕同千層蛋糕嘅密度同高度差好遠。例如重身芝士蛋糕可能1磅只有5吋，而鬆軟忌廉海綿蛋糕1磅可以做到6吋以上，所以訂購時應以餅店標示尺寸同建議人數為準。</p>
+      </details>
+      <details>
+        <summary>「生日飯後甜品」同「下午茶主角」點揀？</summary>
+        <p>如果係晚飯或打邊爐之後切蛋糕，大多數人已經飽，揀「生日飯後甜品」(細件)就夠。如果係下午茶派對或蛋糕係唯一主食，建議揀「下午茶主角」(每人預多約五成)。</p>
+      </details>
+      <details>
+        <summary>小童份量點計？</summary>
+        <p>預設每位小童按0.5位成人(半份)估算。如果同場小朋友偏大或好鍾意食蛋糕，可以喺進階設定將「小童份量權重」調高至0.7或1.0。</p>
+      </details>
+      <details>
+        <summary>買大咗食唔晒點保存？</summary>
+        <p>一般忌廉/鮮果蛋糕應儘快放返雪櫃(約0–4°C)，最好用密封盒或保鮮紙包好避免吸味及變乾，並於2–3日內食晒；如含鮮果、忌廉芝士或生果淋面，請按餅店指示嘅保存期限食用。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="本工具使用香港餅店常見蛋糕磅數與吋數約數(核查日期：2026年12月)，並非官方統一標準。不同款蛋糕(慕絲、芝士、千層、海綿)重量與高度差異頗大，實際尺寸、人數及價格請以訂購餅店公布為準。無內置餅店價格或牌子。"
+    />
+  </div>
+
+  <script>
+    import {
+      calcCakeByPeople,
+      calcCakeByPounds,
+      OCCASION_MAP,
+      buildCakeCopyText,
+      buildCakeShareText,
+      type CakeCalcMode,
+      type CakeOccasion,
+      type CakeCalcResult,
+    } from '../../lib/calc-cake-size';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('ckPanel')!;
+    const heroLabel = document.getElementById('ckHeroLabel')!;
+    const heroValue = document.getElementById('ckHeroValue')!;
+    const heroSub = document.getElementById('ckHeroSub')!;
+    const errorBanner = document.getElementById('ckErrorBanner')!;
+    const multiNote = document.getElementById('ckMultiNote')!;
+    const metricsEl = document.getElementById('ckMetrics')!;
+    const m1Label = document.getElementById('ckMetric1Label')!;
+    const m1Val = document.getElementById('ckMetric1Val')!;
+    const m2Val = document.getElementById('ckMetric2Val')!;
+    const budgetOut = document.getElementById('ckBudgetOut')!;
+    const copyBtn = document.getElementById('ckCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('ckShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('ckToast')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-ck-mode]');
+    const occBtns = document.querySelectorAll<HTMLButtonElement>('[data-occ]');
+    const occHint = document.getElementById('ckOccHint')!;
+    const peopleWrap = document.getElementById('ckPeopleWrap')!;
+    const poundsWrap = document.getElementById('ckPoundsWrap')!;
+    const adultsEl = document.getElementById('ckAdults') as HTMLInputElement;
+    const childrenEl = document.getElementById('ckChildren') as HTMLInputElement;
+    const poundsEl = document.getElementById('ckPounds') as HTMLInputElement;
+    const lbChips = document.querySelectorAll<HTMLButtonElement>('[data-lb]');
+    const mainErr = document.getElementById('ckMainErr')!;
+
+    const customGramsEl = document.getElementById('ckCustomGrams') as HTMLInputElement;
+    const childWeightEl = document.getElementById('ckChildWeight') as HTMLInputElement;
+    const pricePerLbEl = document.getElementById('ckPricePerLb') as HTMLInputElement;
+    const priceErr = document.getElementById('ckPriceErr')!;
+    const squareCurrent = document.getElementById('ckSquareCurrent')!;
+
+    let mode: CakeCalcMode = 'by-people';
+    let occasion: CakeOccasion = 'dessert';
+    let lastValidResult: CakeCalcResult | null = null;
+    let lastResult: CakeCalcResult | null = null;
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const trimmed = raw.trim();
+      if (trimmed === '') return Number.NaN;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function parseOptionalNumber(raw: string): number | null {
+      const trimmed = raw.trim();
+      if (trimmed === '') return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function syncLbChipHighlight() {
+      const cur = parseStrictNumber(poundsEl.value);
+      lbChips.forEach((chip) => {
+        const target = Number(chip.dataset.lb);
+        const match = Number.isFinite(cur) && Math.abs(cur - target) < 1e-4;
+        chip.classList.toggle('active', match);
+        chip.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
+
+    function update() {
+      syncLbChipHighlight();
+      const customGrams = parseOptionalNumber(customGramsEl.value);
+      const childWeightRaw = parseStrictNumber(childWeightEl.value);
+      const childWeight = Number.isFinite(childWeightRaw) && childWeightRaw >= 0 ? childWeightRaw : 0.5;
+      const pricePerLb = parseOptionalNumber(pricePerLbEl.value);
+
+      const occ = OCCASION_MAP[occasion];
+      const usedGrams = customGrams && customGrams > 0 ? Math.round(customGrams) : occ.gramsPerAdult;
+      occHint.textContent = `${occ.desc}，每人約${usedGrams}g。`;
+
+      let res: CakeCalcResult;
+      if (mode === 'by-people') {
+        const adultsRaw = adultsEl.value.trim() === '' ? 0 : parseStrictNumber(adultsEl.value);
+        const kidsRaw = childrenEl.value.trim() === '' ? 0 : parseStrictNumber(childrenEl.value);
+        const allEmpty = adultsEl.value.trim() === '' && childrenEl.value.trim() === '';
+        res = calcCakeByPeople({
+          adults: allEmpty ? Number.NaN : adultsRaw,
+          children: allEmpty ? Number.NaN : kidsRaw,
+          occasion,
+          childWeight,
+          customGramsPerAdult: customGrams,
+          pricePerLb,
+        });
+      } else {
+        const lbs = parseStrictNumber(poundsEl.value);
+        res = calcCakeByPounds({
+          pounds: lbs,
+          occasion,
+          customGramsPerAdult: customGrams,
+          pricePerLb,
+        });
+      }
+
+      lastResult = res;
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      errorBanner.hidden = true;
+      multiNote.hidden = true;
+      budgetOut.hidden = true;
+
+      if (!res.valid) {
+        panel.classList.add('is-error');
+        heroLabel.textContent = mode === 'by-people' ? '建議蛋糕磅數' : '預計夠食人數';
+        heroValue.textContent = '—';
+        heroSub.textContent = '修正輸入後即時顯示結果';
+        errorBanner.textContent = res.error || '請輸入有效數值';
+        errorBanner.hidden = false;
+        mainErr.textContent = res.error || '請輸入有效數值';
+        mainErr.hidden = false;
+        metricsEl.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        priceErr.hidden = true;
+        return;
+      }
+
+      lastValidResult = res;
+      mainErr.hidden = true;
+      metricsEl.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      if (res.mode === 'by-people') {
+        panel.classList.add(res.isMultiCake ? 'is-warn' : 'is-ok');
+        heroLabel.textContent = `建議蛋糕磅數 · ${res.occasionLabel}`;
+        if (res.isMultiCake) {
+          heroValue.textContent = res.recommendedCakes.map((c) => `${c}磅`).join(' + ');
+          heroSub.textContent = `共${res.totalLbs}磅 · ${res.roundInchText} · 每人約${res.gramsPerAdult}g`;
+          multiNote.textContent = `人數較多(單個5磅唔夠分)，建議訂${res.recommendedCakes.length}個蛋糕：${res.recommendedCakes.map((c) => `${c}磅`).join(' + ')}，切餅同擺放都更方便。`;
+          multiNote.hidden = false;
+        } else {
+          heroValue.textContent = `${res.totalLbs}磅`;
+          heroSub.textContent = `${res.roundInchText}圓形 · 每人約${res.gramsPerAdult}g(折合${res.effectivePeople}人份)`;
+        }
+        m1Label.textContent = '此規格夠食範圍';
+        m1Val.textContent = `約${res.servingMin}–${res.servingMax}人`;
+      } else {
+        panel.classList.add('is-ok');
+        heroLabel.textContent = `預計夠食人數 · ${res.occasionLabel}`;
+        heroValue.textContent = `約${res.servingMin}–${res.servingMax}人`;
+        heroSub.textContent = `${res.totalLbs}磅(${res.roundInchText}圓形) · 每人約${res.gramsPerAdult}g`;
+        m1Label.textContent = '蛋糕總重量(約)';
+        m1Val.textContent = `${res.totalGrams}g`;
+        if (res.totalLbs > 5) {
+          multiNote.textContent = `超過5磅較難搬運，部分餅店會建議拆成${res.recommendedCakes.map((c) => `${c}磅`).join(' + ')}。`;
+          multiNote.hidden = false;
+        }
+      }
+
+      m2Val.textContent = `約${res.suggestedSlices}件(每件約${res.gramsPerSlice}g)`;
+      squareCurrent.textContent = `目前規格方形參考：${res.squareText}`;
+
+      if (res.priceError) {
+        priceErr.textContent = res.priceError;
+        priceErr.hidden = false;
+      } else {
+        priceErr.hidden = true;
+        if (res.totalPrice !== null) {
+          budgetOut.textContent = `估算預算：約${formatHkdAmount(res.totalPrice)}(按你自填每磅${formatHkdAmount(res.pricePerLb ?? 0)})`;
+          budgetOut.hidden = false;
+        }
+      }
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = (btn.dataset.ckMode as CakeCalcMode) || 'by-people';
+        if (nextMode === mode) return;
+
+        // Seamless value handoff between modes
+        if (lastValidResult && lastValidResult.valid) {
+          if (nextMode === 'by-pounds') {
+            poundsEl.value = String(lastValidResult.totalLbs);
+          } else {
+            const midPeople = Math.max(1, Math.round((lastValidResult.servingMin + lastValidResult.servingMax) / 2));
+            adultsEl.value = String(midPeople);
+            childrenEl.value = '0';
+          }
+        }
+
+        mode = nextMode;
+        peopleWrap.hidden = mode !== 'by-people';
+        poundsWrap.hidden = mode !== 'by-pounds';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    occBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        occasion = (btn.dataset.occ as CakeOccasion) || 'dessert';
+        occBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    lbChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        poundsEl.value = chip.dataset.lb || '2';
+        update();
+      });
+    });
+
+    [adultsEl, childrenEl, poundsEl, customGramsEl, childWeightEl, pricePerLbEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildCakeCopyText(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildCakeShareText(lastResult);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
+    update();
+  </script>
+
+  <style>
+    .ck-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ck-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .ck-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ck-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .ck-multi-note {
+      margin: 8px 0 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .ck-budget-out {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .ck-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .ck-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .ck-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .ck-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .ck-root input[type='number'] {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .ck-field-err {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .ck-hint {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .ck-occ-seg .seg-btn {
+      font-size: 0.84rem;
+      padding: 8px 6px;
+    }
+
+    .ck-adv-details summary,
+    .ck-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .ck-adv-details summary::-webkit-details-marker,
+    .ck-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ck-adv-details summary::after,
+    .ck-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .ck-adv-details[open] summary::after,
+    .ck-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .ck-adv-body {
+      margin-top: 14px;
+    }
+
+    .ck-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    .ck-spec-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ck-spec-section h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .ck-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .ck-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ck-table th,
+    .ck-table td {
+      padding: 8px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ck-table th {
+      background: var(--surface-muted);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .ck-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .ck-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ck-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .ck-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .ck-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .ck-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
+</ToolLayout>
