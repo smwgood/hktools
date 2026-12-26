@@ -155,10 +155,14 @@ describe('calcAmountInWords v2', () => {
     expect(buildSingleShareText(convertAmountToWords('', 'HKD'))).toBe('');
   });
 
-  it('places currency selector above input, shows Chinese/English simultaneously in batch cards, and drops 呢批', () => {
+  it('follows site-wide single-column order (mode → result → currency+input), shows Chinese/English simultaneously, and drops 呢批', () => {
     const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/amount-in-words.astro'), 'utf8');
+    expect(page.indexOf('id="modeSingleBtn"')).toBeLessThan(page.indexOf('id="awSinglePanel"'));
+    expect(page.indexOf('id="awSinglePanel"')).toBeLessThan(page.indexOf('awCurRow'));
+    expect(page.indexOf('id="awBatchPanel"')).toBeLessThan(page.indexOf('awCurRow'));
     expect(page.indexOf('awCurRow')).toBeLessThan(page.indexOf('id="awInput"'));
     expect(page.indexOf('awCurRow')).toBeLessThan(page.indexOf('id="awBatchInputs"'));
+    expect(page).not.toContain('1060px');
     expect(page).not.toContain('呢批');
     expect(page).not.toContain("createElement('details')");
     expect(page).toContain('shareSingleBtn');

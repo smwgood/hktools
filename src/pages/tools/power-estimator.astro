@@ -7,6 +7,15 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   toolId="power-estimator"
   extraNote="預設只供參考，可自訂數值；實際電費以電力公司帳單及級別收費為準"
 >
+  <div class="segmented" role="radiogroup" aria-label="估算模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-pe-mode="appliance" aria-pressed="true">
+      電器耗電估算
+    </button>
+    <button type="button" class="seg-btn" data-pe-mode="meter" aria-pressed="false">
+      抄錶度數相減
+    </button>
+  </div>
+
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="pePanel" aria-live="polite">
     <div class="result-hero-label" id="peLabel">預計每月電費</div>
@@ -25,15 +34,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   </section>
 
   <section class="card form-stack">
-    <div class="segmented" role="radiogroup" aria-label="估算模式">
-      <button type="button" class="seg-btn active" data-pe-mode="appliance" aria-pressed="true">
-        電器耗電估算
-      </button>
-      <button type="button" class="seg-btn" data-pe-mode="meter" aria-pressed="false">
-        抄錶度數相減
-      </button>
-    </div>
-
     <!-- Appliance mode -->
     <div id="peApplianceWrap" class="form-stack">
       <div class="field-row-2">

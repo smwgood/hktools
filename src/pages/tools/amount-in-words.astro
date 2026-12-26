@@ -15,110 +15,106 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
   disclaimer="大寫金額僅供日常文件填寫參考；寫支票或合約前請核對大寫金額與數字金額完全一致。"
 >
   <div class="aw-root" id="awRoot">
-    <div class="aw-workspace">
-      <!-- Left column (desktop) / Unified top card (mobile): Mode + Currency + Input -->
-      <section class="card aw-controls-card" aria-label="輸入設定">
-        <div class="segmented aw-segmented" role="radiogroup" aria-label="轉換模式">
-          <button type="button" class="seg-btn active" id="modeSingleBtn" aria-pressed="true">單筆金額</button>
-          <button type="button" class="seg-btn" id="modeBatchBtn" aria-pressed="false">多筆清單</button>
-        </div>
+    <!-- 1. Mode Switch (ABOVE Result Card) -->
+    <div class="segmented aw-segmented" role="radiogroup" aria-label="轉換模式">
+      <button type="button" class="seg-btn active" id="modeSingleBtn" aria-pressed="true">單筆金額</button>
+      <button type="button" class="seg-btn" id="modeBatchBtn" aria-pressed="false">多筆清單</button>
+    </div>
 
-        <div class="aw-cur-row" id="awCurRow" role="group" aria-label="選擇貨幣">
-          {primaryCurrencies.map((c) => (
-            <button
-              type="button"
-              class={`aw-cur-btn${c.code === 'HKD' ? ' is-active' : ''}`}
-              data-cur={c.code}
-              aria-pressed={c.code === 'HKD' ? 'true' : 'false'}
-            >
-              {c.label}
-            </button>
-          ))}
-          <label class="aw-more-wrap" aria-label="更多貨幣">
-            <select id="awMoreCur" class="aw-more-select" aria-label="更多貨幣選項">
-              <option value="">更多</option>
-              {moreCurrencies.map((c) => (
-                <option value={c.code}>{c.label}({c.symbol})</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <!-- Single Input -->
-        <div id="awSingleInputs" class="aw-input-zone">
-          <div class="field aw-input-field">
-            <label for="awInput">輸入金額(支援逗號)</label>
-            <input
-              id="awInput"
-              class="aw-big-input"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              value="1234.56"
-              placeholder="例如：12345.67"
-            />
-          </div>
-          <p class="field-hint aw-desktop-limit">上限999,999,999,999.99(日圓999,999,999,999)。</p>
-        </div>
-
-        <!-- Batch Inputs -->
-        <div id="awBatchInputsWrap" class="aw-input-zone" hidden>
-          <div id="awBatchInputs" class="aw-batch-inputs"></div>
-          <button type="button" class="aw-add-btn" id="awAddRowBtn">＋ 加一筆</button>
-          <p class="field-hint aw-limit-hint" id="awBatchLimitHint" hidden>已達10筆上限</p>
-          <p class="field-hint aw-draft-hint">草稿只儲存於本機瀏覽器(localStorage)。</p>
-        </div>
-      </section>
-
-      <!-- Right column (desktop) / Directly below controls card (mobile): Results -->
-      <div class="aw-results-col">
-        <!-- Single Result Panel -->
-        <section class="result-panel is-ok aw-single-panel" id="awSinglePanel" aria-live="polite">
-          <div class="aw-echo-line">
-            <span class="result-hero-label" id="awEchoLabel">港幣金額</span>
-            <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
-          </div>
-          <p class="aw-warning" id="awRoundWarn" hidden></p>
-          <p class="aw-error" id="awErrorMsg" role="alert" hidden></p>
-
-          <div class="aw-output-card">
-            <span class="aw-output-tag">中文大寫</span>
-            <div class="aw-output-text" id="awZhOut">港幣壹仟貳佰參拾肆元伍角陸分</div>
-          </div>
-
-          <div class="aw-output-card">
-            <span class="aw-output-tag">英文大寫</span>
-            <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
-          </div>
-
-          <div class="aw-single-actions-grid">
-            <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
-            <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
-            <button type="button" class="btn-primary" id="copyBothBtn">📋 複製雙行</button>
-            <button type="button" class="btn-secondary" id="shareSingleBtn">↗ 分享結果</button>
-          </div>
-        </section>
-
-        <!-- Batch Results -->
-        <div id="awBatchResultsCol" class="aw-batch-col" hidden>
-          <section class="result-panel is-ok aw-batch-panel" id="awBatchPanel" aria-live="polite">
-            <div class="aw-batch-head-line">
-              <span class="result-hero-label" id="awBatchCount">共 3 筆</span>
-              <div class="result-hero-value aw-echo-val" id="awBatchTotal">支票總額 HK$17,060</div>
-            </div>
-            <p class="aw-batch-total-zh" id="awBatchTotalZh">港幣壹萬柒仟零陸拾元正</p>
-            <p class="aw-batch-total-en" id="awBatchTotalEn">Hong Kong Dollars Seventeen Thousand Sixty Only</p>
-            <p class="aw-error" id="awBatchErrorMsg" role="alert" hidden></p>
-            <div class="aw-batch-actions">
-              <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
-              <button type="button" class="btn-secondary" id="shareBatchBtn">↗ 分享結果</button>
-            </div>
-            <button type="button" class="aw-clear-draft-link" id="clearDraftBtn">清除本機草稿</button>
-          </section>
-
-          <div id="awBatchResults" class="aw-batch-results"></div>
-        </div>
+    <!-- 2. Result Cards (TOP — stays visible above mobile keyboard!) -->
+    <section class="result-panel is-ok aw-single-panel" id="awSinglePanel" aria-live="polite">
+      <div class="aw-echo-line">
+        <span class="result-hero-label" id="awEchoLabel">港幣金額</span>
+        <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
       </div>
+      <p class="aw-warning" id="awRoundWarn" hidden></p>
+      <p class="aw-error" id="awErrorMsg" role="alert" hidden></p>
+
+      <div class="aw-output-card">
+        <span class="aw-output-tag">中文大寫</span>
+        <div class="aw-output-text" id="awZhOut">港幣壹仟貳佰參拾肆元伍角陸分</div>
+      </div>
+
+      <div class="aw-output-card">
+        <span class="aw-output-tag">英文大寫</span>
+        <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
+      </div>
+
+      <div class="aw-single-actions-grid">
+        <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
+        <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
+        <button type="button" class="btn-primary" id="copyBothBtn">📋 複製雙行</button>
+        <button type="button" class="btn-secondary" id="shareSingleBtn">↗ 分享結果</button>
+      </div>
+    </section>
+
+    <section class="result-panel is-ok aw-batch-panel" id="awBatchPanel" aria-live="polite" hidden>
+      <div class="aw-batch-head-line">
+        <span class="result-hero-label" id="awBatchCount">共 3 筆</span>
+        <div class="result-hero-value aw-echo-val" id="awBatchTotal">支票總額 HK$17,060</div>
+      </div>
+      <p class="aw-batch-total-zh" id="awBatchTotalZh">港幣壹萬柒仟零陸拾元正</p>
+      <p class="aw-batch-total-en" id="awBatchTotalEn">Hong Kong Dollars Seventeen Thousand Sixty Only</p>
+      <p class="aw-error" id="awBatchErrorMsg" role="alert" hidden></p>
+      <div class="aw-batch-actions">
+        <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
+        <button type="button" class="btn-secondary" id="shareBatchBtn">↗ 分享結果</button>
+      </div>
+      <button type="button" class="aw-clear-draft-link" id="clearDraftBtn">清除本機草稿</button>
+    </section>
+
+    <!-- 3. Currency Selector + Inputs (BELOW Result Card) -->
+    <section class="card aw-controls-card" aria-label="貨幣與輸入">
+      <div class="aw-cur-row" id="awCurRow" role="group" aria-label="選擇貨幣">
+        {primaryCurrencies.map((c) => (
+          <button
+            type="button"
+            class={`aw-cur-btn${c.code === 'HKD' ? ' is-active' : ''}`}
+            data-cur={c.code}
+            aria-pressed={c.code === 'HKD' ? 'true' : 'false'}
+          >
+            {c.label}
+          </button>
+        ))}
+        <label class="aw-more-wrap" aria-label="更多貨幣">
+          <select id="awMoreCur" class="aw-more-select" aria-label="更多貨幣選項">
+            <option value="">更多</option>
+            {moreCurrencies.map((c) => (
+              <option value={c.code}>{c.label}({c.symbol})</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <!-- Single Input -->
+      <div id="awSingleInputs" class="aw-input-zone">
+        <div class="field aw-input-field">
+          <label for="awInput">輸入金額(支援逗號)</label>
+          <input
+            id="awInput"
+            class="aw-big-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value="1234.56"
+            placeholder="例如：12345.67"
+          />
+        </div>
+        <p class="field-hint aw-desktop-limit">上限999,999,999,999.99(日圓999,999,999,999)。</p>
+      </div>
+
+      <!-- Batch Inputs -->
+      <div id="awBatchInputsWrap" class="aw-input-zone" hidden>
+        <div id="awBatchInputs" class="aw-batch-inputs"></div>
+        <button type="button" class="aw-add-btn" id="awAddRowBtn">＋ 加一筆</button>
+        <p class="field-hint aw-limit-hint" id="awBatchLimitHint" hidden>已達10筆上限</p>
+        <p class="field-hint aw-draft-hint">草稿只儲存於本機瀏覽器(localStorage)。</p>
+      </div>
+    </section>
+
+    <!-- Batch Per-Row Cards (always visible Chinese & English) -->
+    <div id="awBatchResultsCol" class="aw-batch-col" hidden>
+      <div id="awBatchResults" class="aw-batch-results"></div>
     </div>
 
     <div class="aw-toast" id="awToast" aria-live="polite" hidden></div>
@@ -177,6 +173,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     const singleInputsEl = document.getElementById('awSingleInputs')!;
     const batchInputsWrapEl = document.getElementById('awBatchInputsWrap')!;
     const singlePanel = document.getElementById('awSinglePanel')!;
+    const batchPanel = document.getElementById('awBatchPanel')!;
     const batchResultsCol = document.getElementById('awBatchResultsCol')!;
 
     const curBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cur]'));
@@ -486,6 +483,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       const isSingle = mode === 'single';
       singleInputsEl.hidden = !isSingle;
       singlePanel.hidden = !isSingle;
+      batchPanel.hidden = isSingle;
       batchInputsWrapEl.hidden = isSingle;
       batchResultsCol.hidden = isSingle;
       modeSingleBtn.classList.toggle('active', isSingle);
@@ -626,13 +624,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     margin: 0;
   }
 
-  .aw-workspace {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
-    align-items: start;
-  }
-
+  /* Single-column centered layout matching site-wide rule */
   .aw-controls-card {
     display: flex;
     flex-direction: column;
@@ -751,42 +743,16 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     font-variant-numeric: tabular-nums;
   }
 
-  /* Desktop 2-column layout (>= 1024px) */
-  @media (min-width: 1024px) {
-    .container:has(#awRoot),
-    .tool-container:has(#awRoot),
-    main:has(#awRoot) {
-      max-width: 1060px !important;
-      width: min(100%, 1060px) !important;
-    }
-
-    main:has(#awRoot) .tool-header {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .aw-workspace {
-      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-      gap: 18px;
-    }
-
-    .aw-controls-card {
-      padding: 16px;
-      gap: 12px;
-    }
-
+  /* Keep currency bar crisp inside single-column centered width on desktop */
+  @media (min-width: 641px) {
     .aw-cur-row {
-      flex-wrap: wrap;
       justify-content: flex-start;
       gap: 6px;
     }
 
     .aw-cur-btn {
-      padding: 0 11px;
-      font-size: 0.86rem;
+      padding: 0 12px;
+      font-size: 0.88rem;
     }
 
     .aw-more-select {

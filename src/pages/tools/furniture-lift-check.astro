@@ -8,7 +8,47 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   pageDescription="輸入傢俬與𨋢的尺寸，即時檢查能否入𨋢及建議擺放方向。"
   disclaimer="估算結果按你輸入尺寸保守計算，落單前請再實地量度一次；包裝、扶手、門鉸及門框厚度均可能影響實際搬運。"
 >
-  <!-- Input form FIRST on both mobile and desktop -->
+  <!-- Result section PINNED ABOVE inputs -->
+  <section class="result-panel flc-panel is-compact" id="flcPanel" aria-live="polite" style="margin-bottom: 12px;">
+    <p class="flc-empty-hint" id="flcEmptyHint">填妥傢俬、𨋢內籠及𨋢門尺寸後會即時顯示判斷結果。</p>
+
+    <div id="flcResultBody" hidden>
+      <div class="result-hero-label" id="flcStatusLabel">尺寸檢查結果</div>
+      <div class="result-hero-value" id="flcHero">—</div>
+      <p class="result-hero-sub" id="flcSub"></p>
+      <p class="flc-min-margin" id="flcMinMargin" hidden></p>
+      <p class="flc-warning" id="flcWarning" hidden></p>
+      <p class="flc-home-note" id="flcHomeNote" hidden></p>
+
+      <div class="flc-diagrams" id="flcDiagrams" hidden>
+        <figure class="flc-fig">
+          <figcaption>俯視圖(內籠闊×深)</figcaption>
+          <svg id="flcSvgTop" viewBox="0 0 180 154" role="img" aria-label="俯視比例示意圖"></svg>
+        </figure>
+        <figure class="flc-fig">
+          <figcaption>側視圖(內籠深×高)</figcaption>
+          <svg id="flcSvgSide" viewBox="0 0 180 154" role="img" aria-label="側視比例示意圖"></svg>
+        </figure>
+      </div>
+
+      <div class="flc-margins" id="flcMargins" hidden></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" disabled>
+          📋 複製結果
+        </button>
+        <button id="flcShareBtn" type="button" class="btn btn-block" disabled>
+          ↗ 分享結果
+        </button>
+      </div>
+
+      <p class="flc-scope-note">
+        註：不使用對角線長度計算；走廊轉角同斜入角度未有計算在內。
+      </p>
+    </div>
+  </section>
+
+  <!-- Input form BELOW result panel -->
   <section class="card form-stack">
     <div class="flc-unit-row" role="group" aria-label="輸入單位">
       <button type="button" class="flc-unit-btn active" data-unit="cm" aria-pressed="true">厘米(cm)</button>
@@ -98,46 +138,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <input id="flcHomeH" type="number" inputmode="decimal" min="0" step="any" placeholder="留空則跳過" />
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Result section AFTER inputs -->
-  <section class="result-panel flc-panel is-compact" id="flcPanel" aria-live="polite" style="margin-top: 12px;">
-    <p class="flc-empty-hint" id="flcEmptyHint">填妥傢俬、𨋢內籠及𨋢門尺寸後會即時顯示判斷結果。</p>
-
-    <div id="flcResultBody" hidden>
-      <div class="result-hero-label" id="flcStatusLabel">尺寸檢查結果</div>
-      <div class="result-hero-value" id="flcHero">—</div>
-      <p class="result-hero-sub" id="flcSub"></p>
-      <p class="flc-min-margin" id="flcMinMargin" hidden></p>
-      <p class="flc-warning" id="flcWarning" hidden></p>
-      <p class="flc-home-note" id="flcHomeNote" hidden></p>
-
-      <div class="flc-diagrams" id="flcDiagrams" hidden>
-        <figure class="flc-fig">
-          <figcaption>俯視圖(內籠闊×深)</figcaption>
-          <svg id="flcSvgTop" viewBox="0 0 180 154" role="img" aria-label="俯視比例示意圖"></svg>
-        </figure>
-        <figure class="flc-fig">
-          <figcaption>側視圖(內籠深×高)</figcaption>
-          <svg id="flcSvgSide" viewBox="0 0 180 154" role="img" aria-label="側視比例示意圖"></svg>
-        </figure>
-      </div>
-
-      <div class="flc-margins" id="flcMargins" hidden></div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-        <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" disabled>
-          📋 複製結果
-        </button>
-        <button id="flcShareBtn" type="button" class="btn btn-block" disabled>
-          ↗ 分享結果
-        </button>
-      </div>
-
-      <p class="flc-scope-note">
-        註：不使用對角線長度計算；走廊轉角同斜入角度未有計算在內。
-      </p>
     </div>
   </section>
 

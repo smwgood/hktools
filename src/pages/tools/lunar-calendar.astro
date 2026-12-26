@@ -10,16 +10,52 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   relatedToolIds={['world-clock', 'lai-see-budget']}
   disclaimer="曆法換算及節日資料僅供日常參考，並不構成通勝擇日或命理建議。"
 >
-  <section class="card lc-mode-card">
-    <div class="segmented" role="tablist" aria-label="換算模式">
-      <button type="button" class="seg-btn active" id="modeSolarBtn" role="tab" aria-selected="true">
-        西曆轉農曆
-      </button>
-      <button type="button" class="seg-btn" id="modeLunarBtn" role="tab" aria-selected="false">
-        農曆轉西曆
-      </button>
+  <div class="segmented" role="tablist" aria-label="換算模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" id="modeSolarBtn" role="tab" aria-selected="true">
+      西曆轉農曆
+    </button>
+    <button type="button" class="seg-btn" id="modeLunarBtn" role="tab" aria-selected="false">
+      農曆轉西曆
+    </button>
+  </div>
+
+  <section class="result-panel lc-result-panel" id="lcResultPanel" aria-live="polite" style="margin-bottom: 12px;">
+    <p id="lcError" class="lc-error" hidden></p>
+
+    <div id="lcResultBody">
+      <div class="result-hero-label">農曆換算結果</div>
+      <div class="result-hero-value lc-lunar-main" id="resLunar">—</div>
+      <p class="result-hero-sub" id="resSolar">—</p>
+
+      <div id="resFestivalWrap" class="lc-festival-wrap" hidden>
+        <span class="lc-festival-badge" id="resFestival"></span>
+      </div>
+
+      <div class="result-metrics lc-metrics">
+        <div class="metric">
+          <span class="metric-label">生肖</span>
+          <span class="metric-value" id="resZodiac">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">干支</span>
+          <span class="metric-value" id="resGanzhi">—</span>
+        </div>
+      </div>
+
+      <div class="lc-next-box" id="nextBox" hidden>
+        <div class="lc-next-title" id="nextTitle">下一次同月同日農曆日期</div>
+        <div class="lc-next-value" id="nextValue">—</div>
+        <div class="lc-next-note" id="nextNote" hidden></div>
+      </div>
     </div>
 
+    <div class="lc-btn-row">
+      <button id="lcCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
+      <button id="lcShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <section class="card lc-mode-card">
     <div id="solarInputs" class="lc-inputs">
       <div class="field">
         <label for="solarPicker">選擇西曆日期</label>
@@ -58,42 +94,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         </div>
       </div>
       <p id="lunarAdjustNote" class="lc-adjust-note" hidden></p>
-    </div>
-  </section>
-
-  <section class="result-panel lc-result-panel" id="lcResultPanel" aria-live="polite">
-    <p id="lcError" class="lc-error" hidden></p>
-
-    <div id="lcResultBody">
-      <div class="result-hero-label">農曆換算結果</div>
-      <div class="result-hero-value lc-lunar-main" id="resLunar">—</div>
-      <p class="result-hero-sub" id="resSolar">—</p>
-
-      <div id="resFestivalWrap" class="lc-festival-wrap" hidden>
-        <span class="lc-festival-badge" id="resFestival"></span>
-      </div>
-
-      <div class="result-metrics lc-metrics">
-        <div class="metric">
-          <span class="metric-label">生肖</span>
-          <span class="metric-value" id="resZodiac">—</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">干支</span>
-          <span class="metric-value" id="resGanzhi">—</span>
-        </div>
-      </div>
-
-      <div class="lc-next-box" id="nextBox" hidden>
-        <div class="lc-next-title" id="nextTitle">下一次同月同日農曆日期</div>
-        <div class="lc-next-value" id="nextValue">—</div>
-        <div class="lc-next-note" id="nextNote" hidden></div>
-      </div>
-    </div>
-
-    <div class="lc-btn-row">
-      <button id="lcCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
-      <button id="lcShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
     </div>
   </section>
 

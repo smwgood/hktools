@@ -7,6 +7,15 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   toolId="world-clock"
   extraNote="使用瀏覽器原生 Intl.DateTimeFormat 計算，自動處理各地夏令時間"
 >
+  <div class="segmented" role="radiogroup" aria-label="時間模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-wc-mode="live" aria-pressed="true">
+      實時現在時間
+    </button>
+    <button type="button" class="seg-btn" data-wc-mode="custom" aria-pressed="false">
+      自訂香港時間
+    </button>
+  </div>
+
   <!-- Mode & reference time pinned near top -->
   <section class="result-panel" aria-live="polite">
     <div class="result-hero-label" id="wcModeLabel">實時香港時間</div>
@@ -14,17 +23,8 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <p class="result-hero-sub" id="wcHkDate">—</p>
   </section>
 
-  <section class="card form-stack">
-    <div class="segmented" role="radiogroup" aria-label="時間模式">
-      <button type="button" class="seg-btn active" data-wc-mode="live" aria-pressed="true">
-        實時現在時間
-      </button>
-      <button type="button" class="seg-btn" data-wc-mode="custom" aria-pressed="false">
-        自訂香港時間
-      </button>
-    </div>
-
-    <div class="field" id="wcCustomWrap" hidden>
+  <section class="card form-stack" id="wcCustomWrap" hidden>
+    <div class="field">
       <label for="wcDateTime">自訂香港日期時間（HKT / GMT+8）</label>
       <input id="wcDateTime" type="datetime-local" />
     </div>

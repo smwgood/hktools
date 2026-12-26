@@ -3,6 +3,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
 <ToolLayout toolId="paint-tile">
+  <div class="segmented" role="radiogroup" aria-label="裝修物料模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-pt-mode="paint" aria-pressed="true">
+      油漆
+    </button>
+    <button type="button" class="seg-btn" data-pt-mode="wallpaper" aria-pressed="false">
+      牆紙
+    </button>
+    <button type="button" class="seg-btn" data-pt-mode="tile" aria-pressed="false">
+      地磚
+    </button>
+  </div>
+
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="ptPanel" aria-live="polite">
     <div class="result-hero-label" id="ptLabel">預計油漆用量</div>
@@ -21,21 +33,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <section class="card form-stack">
-    <div class="field">
-      <label>物料模式</label>
-      <div class="segmented" role="radiogroup" aria-label="裝修物料模式">
-        <button type="button" class="seg-btn active" data-pt-mode="paint" aria-pressed="true">
-          油漆
-        </button>
-        <button type="button" class="seg-btn" data-pt-mode="wallpaper" aria-pressed="false">
-          牆紙
-        </button>
-        <button type="button" class="seg-btn" data-pt-mode="tile" aria-pressed="false">
-          地磚
-        </button>
-      </div>
-    </div>
-
     <div class="field-row-2">
       <div class="field">
         <label for="ptGross">總面積 (m²)</label>

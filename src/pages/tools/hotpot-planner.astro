@@ -3,6 +3,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
 <ToolLayout toolId="hotpot-planner">
+  <div class="segmented" role="radiogroup" aria-label="聚會模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-hp-mode="hotpot" aria-pressed="true">
+      🍲 打邊爐
+    </button>
+    <button type="button" class="seg-btn" data-hp-mode="bbq" aria-pressed="false">
+      🔥 BBQ 燒烤
+    </button>
+  </div>
+
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" aria-live="polite">
     <div class="result-hero-label" id="hpLabel">建議肉類份量（折合 5.2 人份）</div>
@@ -37,18 +46,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   </section>
 
   <section class="card form-stack">
-    <div class="field">
-      <label>聚會模式</label>
-      <div class="segmented" role="radiogroup" aria-label="聚會模式">
-        <button type="button" class="seg-btn active" data-hp-mode="hotpot" aria-pressed="true">
-          🍲 打邊爐
-        </button>
-        <button type="button" class="seg-btn" data-hp-mode="bbq" aria-pressed="false">
-          🔥 BBQ 燒烤
-        </button>
-      </div>
-    </div>
-
     <div class="field-row-2">
       <div class="field">
         <label for="hpAdults">成人人數</label>

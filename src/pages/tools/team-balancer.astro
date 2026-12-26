@@ -10,6 +10,38 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   disclaimer="名單只喺瀏覽器本地處理，唔會上載；如撳「保存常用名單」，只會儲存於你裝置localStorage，可隨時清除。按你填嘅評級盡量平衡，唔保證每隊實力完全一樣。"
 >
   <div id="tbRoot" class="tb-root">
+    <!-- Result Panel (PINNED ABOVE inputs) -->
+    <section class="result-panel tb-card" id="tbResultPanel" aria-live="polite">
+      <div id="tbStaleBanner" class="tb-stale" hidden>名單已變，尚未重分(撳「重新分隊」套用新名單)</div>
+      <div id="tbGkWarn" class="tb-stale adv-only" hidden></div>
+      <div id="tbSwapHint" class="tb-swap-hint adv-only" hidden>已揀選球員準備交換：再撳另一隊嘅球員即可交換，或撳「取消交換」</div>
+
+      <div id="tbEmptyState" class="tb-empty">請先輸入名單並撳「開始分隊」</div>
+      <div id="tbTeamsGrid" class="tb-teams-grid" hidden></div>
+
+      <div id="tbSideLists" class="tb-side-lists adv-only" hidden></div>
+
+      <div class="tb-tweak-row adv-only">
+        <button type="button" class="tb-mini-btn" id="tbUndoBtn" disabled>↶ 復原上一步</button>
+        <button type="button" class="tb-mini-btn" id="tbCancelSwapBtn" hidden>取消交換</button>
+      </div>
+
+      <details class="tb-preview-box" open>
+        <summary>WhatsApp 訊息預覽</summary>
+        <pre id="tbPreviewText" class="tb-preview-pre"></pre>
+      </details>
+
+      <div class="tb-btn-row">
+        <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block" disabled>📋 複製分隊名單</button>
+        <button id="tbShareBtn" type="button" class="btn btn-block" disabled>↗ 分享結果</button>
+      </div>
+
+      <details id="tbHistoryBox" class="tb-sub-details adv-only" style="margin-top:10px;" hidden>
+        <summary>最近分隊紀錄(僅存於本分頁)</summary>
+        <div id="tbHistoryList" class="tb-history-list"></div>
+      </details>
+    </section>
+
     <!-- Roster Input Card -->
     <section class="card form-stack tb-card">
       <div class="tb-head-row">
@@ -78,38 +110,6 @@ Kelvin</textarea>
       >
         ⚙ 進階設定(評級/GK/後備/鎖定/交換)
       </button>
-    </section>
-
-    <!-- Result Panel -->
-    <section class="result-panel tb-card" id="tbResultPanel" aria-live="polite">
-      <div id="tbStaleBanner" class="tb-stale" hidden>名單已變，尚未重分(撳「重新分隊」套用新名單)</div>
-      <div id="tbGkWarn" class="tb-stale adv-only" hidden></div>
-      <div id="tbSwapHint" class="tb-swap-hint adv-only" hidden>已揀選球員準備交換：再撳另一隊嘅球員即可交換，或撳「取消交換」</div>
-
-      <div id="tbEmptyState" class="tb-empty">請先輸入名單並撳「開始分隊」</div>
-      <div id="tbTeamsGrid" class="tb-teams-grid" hidden></div>
-
-      <div id="tbSideLists" class="tb-side-lists adv-only" hidden></div>
-
-      <div class="tb-tweak-row adv-only">
-        <button type="button" class="tb-mini-btn" id="tbUndoBtn" disabled>↶ 復原上一步</button>
-        <button type="button" class="tb-mini-btn" id="tbCancelSwapBtn" hidden>取消交換</button>
-      </div>
-
-      <details class="tb-preview-box" open>
-        <summary>WhatsApp 訊息預覽</summary>
-        <pre id="tbPreviewText" class="tb-preview-pre"></pre>
-      </details>
-
-      <div class="tb-btn-row">
-        <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block" disabled>📋 複製分隊名單</button>
-        <button id="tbShareBtn" type="button" class="btn btn-block" disabled>↗ 分享結果</button>
-      </div>
-
-      <details id="tbHistoryBox" class="tb-sub-details adv-only" style="margin-top:10px;" hidden>
-        <summary>最近分隊紀錄(僅存於本分頁)</summary>
-        <div id="tbHistoryList" class="tb-history-list"></div>
-      </details>
     </section>
 
     <!-- FAQ -->
