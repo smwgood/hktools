@@ -1,0 +1,742 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { TOPS_TABLE, PANTS_TABLE, SHIRT_TABLE, SHOES_TABLE } from '../../lib/calc-mens-size';
+---
+
+<ToolLayout
+  toolId="mens-size"
+  pageTitle="男裝尺碼換算 | 852Kit"
+  pageDescription="男裝日常(上身/褲/恤衫/鞋)、足球波衫(球迷/落場版)及籃球波衫尺碼換算，對照香港、英國、美國、歐洲、日本、韓國標準。"
+  relatedToolIds={['ring-size', 'unit-price', 'volumetric-weight']}
+  disclaimer="各品牌剪裁與版型有差異，本換算只供日常參考，實際請以購買店舖尺碼表為準。"
+>
+  <div class="ms-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented ms-mode-seg" role="radiogroup" aria-label="尺碼換算模式">
+      <button type="button" class="seg-btn active" data-ms-mode="daily" aria-pressed="true">男裝日常</button>
+      <button type="button" class="seg-btn" data-ms-mode="football" aria-pressed="false">足球波衫</button>
+      <button type="button" class="seg-btn" data-ms-mode="basketball" aria-pressed="false">籃球波衫</button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok ms-panel" id="msPanel" aria-live="polite">
+      <div class="result-hero-label" id="msHeroLabel">建議男裝上身</div>
+      <div class="result-hero-value ms-hero" id="msHeroValue">國際 M</div>
+      <p class="result-hero-sub" id="msHeroSub">香港M(38) · 胸圍約98cm</p>
+      <p class="ms-advice" id="msAdvice"></p>
+      <div class="ms-error-banner" id="msErrorBanner" role="alert" hidden></div>
+
+      <div class="result-metrics" id="msMetrics"></div>
+
+      <div class="ms-btn-row">
+        <button id="msCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="msShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="ms-toast" id="msToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Inputs -->
+    <section class="card form-stack">
+      <!-- Mode 1: Daily -->
+      <div id="msDailyWrap" class="form-stack">
+        <div class="field">
+          <label>類別</label>
+          <div class="segmented ms-sub-seg" role="radiogroup" aria-label="男裝日常子類">
+            <button type="button" class="seg-btn active" data-daily-cat="tops" aria-pressed="true">上身</button>
+            <button type="button" class="seg-btn" data-daily-cat="pants" aria-pressed="false">褲</button>
+            <button type="button" class="seg-btn" data-daily-cat="shirt" aria-pressed="false">恤衫</button>
+            <button type="button" class="seg-btn" data-daily-cat="shoes" aria-pressed="false">鞋</button>
+          </div>
+        </div>
+
+        <div id="msChestWrap" class="field">
+          <div class="ms-label-row">
+            <label for="msChest">胸圍</label>
+            <div class="ms-unit-pills" role="radiogroup" aria-label="尺寸單位">
+              <button type="button" class="ms-pill active" data-ms-unit="cm" aria-pressed="true">cm</button>
+              <button type="button" class="ms-pill" data-ms-unit="in" aria-pressed="false">吋</button>
+            </div>
+          </div>
+          <input id="msChest" type="number" inputmode="decimal" min="0" step="0.5" value="98" placeholder="例：98" />
+        </div>
+
+        <div id="msWaistWrap" class="field" hidden>
+          <label for="msWaist">腰圍(<span class="ms-cur-unit">cm</span>)</label>
+          <input id="msWaist" type="number" inputmode="decimal" min="0" step="0.5" value="82" placeholder="例：82" />
+        </div>
+
+        <div id="msCollarWrap" class="field" hidden>
+          <label for="msCollar">領圍(<span class="ms-cur-unit">cm</span>)</label>
+          <input id="msCollar" type="number" inputmode="decimal" min="0" step="0.5" value="39" placeholder="例：39" />
+        </div>
+
+        <div id="msFootWrap" class="field" hidden>
+          <label for="msFoot">腳長(cm，赤腳量度)</label>
+          <input id="msFoot" type="number" inputmode="decimal" min="0" step="0.5" value="26.5" placeholder="例：26.5" />
+        </div>
+      </div>
+
+      <!-- Mode 2 & 3 Shared Jersey Inputs -->
+      <div id="msJerseyWrap" class="form-stack" hidden>
+        <div class="field">
+          <label>輸入方式</label>
+          <div class="segmented" role="radiogroup" aria-label="波衫輸入方式">
+            <button type="button" class="seg-btn active" data-j-input="chest" aria-pressed="true">胸圍(cm)</button>
+            <button type="button" class="seg-btn" data-j-input="alpha" aria-pressed="false">平時國際碼</button>
+          </div>
+        </div>
+
+        <div id="msJChestWrap" class="field">
+          <label for="msJChest">胸圍(cm，與日常模式共用)</label>
+          <input id="msJChest" type="number" inputmode="decimal" min="0" step="0.5" value="98" placeholder="例：98" />
+        </div>
+
+        <div id="msJAlphaWrap" class="field" hidden>
+          <label for="msJAlpha">平時著開國際碼</label>
+          <select id="msJAlpha">
+            <option value="XS">XS</option>
+            <option value="S">S</option>
+            <option value="M" selected>M</option>
+            <option value="L">L</option>
+            <option value="XL">XL</option>
+            <option value="XXL">XXL</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label id="msVerLabel">版本</label>
+          <div class="segmented" role="radiogroup" aria-label="波衫版本">
+            <button type="button" class="seg-btn active" data-j-ver="fan" aria-pressed="true" id="msVerFanBtn">球迷版</button>
+            <button type="button" class="seg-btn" data-j-ver="player" aria-pressed="false" id="msVerPlayerBtn">落場版(修身)</button>
+          </div>
+        </div>
+
+        <div id="msBballWrap" class="form-stack" hidden>
+          <div class="field">
+            <label>著法偏好</label>
+            <div class="segmented" role="radiogroup" aria-label="著法偏好">
+              <button type="button" class="seg-btn active" data-bb-fit="regular" aria-pressed="true">合身</button>
+              <button type="button" class="seg-btn" data-bb-fit="loose" aria-pressed="false">寬鬆</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="msHeight">身高(cm，選填，作衫長參考)</label>
+            <input id="msHeight" type="number" inputmode="numeric" min="0" step="1" placeholder="例：175" />
+          </div>
+        </div>
+      </div>
+
+      <span class="ms-field-err" id="msFieldErr" hidden></span>
+    </section>
+
+    <!-- 4. Advanced Full Reference Tables (collapsed) -->
+    <details class="card ms-adv-details">
+      <summary>📋 完整對照表(方便截圖對照)</summary>
+      <div class="ms-adv-body">
+        <h3>男裝上身</h3>
+        <div class="ms-table-wrap">
+          <table class="ms-table">
+            <thead><tr><th>國際</th><th>UK/US</th><th>EU</th><th>JP</th><th>KR</th><th>胸圍cm</th></tr></thead>
+            <tbody>
+              {TOPS_TABLE.map((r) => (
+                <tr><td>{r.alpha}</td><td>{r.usUk}</td><td>{r.eu}</td><td>{r.jp}</td><td>{r.kr}</td><td>{r.chestMinCm}–{r.chestMaxCm}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>男裝褲裝(腰圍)</h3>
+        <div class="ms-table-wrap">
+          <table class="ms-table">
+            <thead><tr><th>常見碼</th><th>英/美吋</th><th>EU</th><th>腰圍cm</th></tr></thead>
+            <tbody>
+              {PANTS_TABLE.map((r) => (
+                <tr><td>{r.alpha}</td><td>W{r.usUkInch}</td><td>{r.eu}</td><td>{r.waistMinCm}–{r.waistMaxCm}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>男裝恤衫(領圍)</h3>
+        <div class="ms-table-wrap">
+          <table class="ms-table">
+            <thead><tr><th>常見碼</th><th>英/美吋</th><th>EU cm</th><th>JP</th><th>KR</th></tr></thead>
+            <tbody>
+              {SHIRT_TABLE.map((r) => (
+                <tr><td>{r.alpha}</td><td>{r.usUkInch}"</td><td>{r.euCm}</td><td>{r.jp}</td><td>{r.kr}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>男裝鞋碼(腳長cm基準)</h3>
+        <div class="ms-table-wrap">
+          <table class="ms-table">
+            <thead><tr><th>腳長cm</th><th>UK</th><th>US</th><th>EU</th><th>JP</th><th>KR</th></tr></thead>
+            <tbody>
+              {SHOES_TABLE.map((r) => (
+                <tr><td>{r.footCm}</td><td>{r.uk}</td><td>{r.us}</td><td>{r.eu}</td><td>{r.jpCm}</td><td>{r.krMm}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card ms-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>足球波衫「國際碼、亞洲碼、球迷版、落場版」有咩分別？</summary>
+        <p>「國際碼」剪裁按歐美身形，普遍比「亞洲碼」大1至2個碼(即國際M約等於亞洲L至XL)。「球迷版」屬日常常規寬鬆剪裁；「落場版」專為運動員設計、較修身貼身，一般建議比球迷版揀大一碼。</p>
+      </details>
+      <details>
+        <summary>籃球波衫點揀？身高同衫長有咩關係？</summary>
+        <p>籃球波衫本身設計偏長偏寬，球員版比球迷版略修身。如果身高較矮但胸圍夠大，著標準碼有機會衫長蓋過臀部，可以考慮細半號至一號或內搭T恤；身高182cm以上則留意衫長夠唔夠。</p>
+      </details>
+      <details>
+        <summary>量度結果介乎兩個size之間點揀？</summary>
+        <p>建議按你平時著衫偏好決定：鍾意修身合身就揀細一碼；打算冬天入面加底衫或者鍾意寬鬆舒適就揀大一碼。</p>
+      </details>
+      <details>
+        <summary>男裝鞋碼點解唔同牌子會有差異？</summary>
+        <p>國際對照表以腳長(cm/mm Mondopoint)做基準，但各鞋廠嘅鞋楦闊度、鞋頭形狀同換算捨入唔同，尤其闊腳或著厚運動襪時，建議同時參考店舖提供嘅內長(cm)數據。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="本工具對照表整理自公開國際尺碼資料(核查日期：2026年12月)：男裝服飾參考Wikipedia — Clothing sizes(https://en.wikipedia.org/wiki/Clothing_sizes)，男裝鞋碼參考Wikipedia — Shoe size / ISO/TS 19407(https://en.wikipedia.org/wiki/Shoe_size)。不同品牌剪裁與版型有差異，無寫死任何品牌標準，實際尺碼請以購買店舖尺碼表為準。"
+    />
+  </div>
+
+  <script>
+    import {
+      lookupDailyTops,
+      lookupDailyPants,
+      lookupDailyShirt,
+      lookupDailyShoes,
+      lookupFootballJersey,
+      lookupBasketballJersey,
+      buildMensCopyText,
+      buildMensShareText,
+      CM_PER_INCH,
+      type MensMode,
+      type DailyCategory,
+      type LengthUnit,
+      type JerseyVersion,
+      type FitPref,
+      type AlphaSize,
+      type MensLookupResult,
+    } from '../../lib/calc-mens-size';
+    import { shareOrCopy } from '../../lib/share';
+
+    let mode: MensMode = 'daily';
+    let dailyCat: DailyCategory = 'tops';
+    let lenUnit: LengthUnit = 'cm';
+    let jInputType: 'chest' | 'alpha' = 'chest';
+    let jVersion: JerseyVersion = 'fan';
+    let bbFit: FitPref = 'regular';
+    let lastResult: MensLookupResult | null = null;
+
+    const panel = document.getElementById('msPanel')!;
+    const heroLabel = document.getElementById('msHeroLabel')!;
+    const heroValue = document.getElementById('msHeroValue')!;
+    const heroSub = document.getElementById('msHeroSub')!;
+    const adviceEl = document.getElementById('msAdvice')!;
+    const errorBanner = document.getElementById('msErrorBanner')!;
+    const metricsEl = document.getElementById('msMetrics')!;
+    const copyBtn = document.getElementById('msCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('msShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('msToast')!;
+    const fieldErr = document.getElementById('msFieldErr')!;
+
+    const dailyWrap = document.getElementById('msDailyWrap')!;
+    const jerseyWrap = document.getElementById('msJerseyWrap')!;
+    const bballWrap = document.getElementById('msBballWrap')!;
+    const chestWrap = document.getElementById('msChestWrap')!;
+    const waistWrap = document.getElementById('msWaistWrap')!;
+    const collarWrap = document.getElementById('msCollarWrap')!;
+    const footWrap = document.getElementById('msFootWrap')!;
+    const jChestWrap = document.getElementById('msJChestWrap')!;
+    const jAlphaWrap = document.getElementById('msJAlphaWrap')!;
+    const verPlayerBtn = document.getElementById('msVerPlayerBtn')!;
+
+    const chestEl = document.getElementById('msChest') as HTMLInputElement;
+    const waistEl = document.getElementById('msWaist') as HTMLInputElement;
+    const collarEl = document.getElementById('msCollar') as HTMLInputElement;
+    const footEl = document.getElementById('msFoot') as HTMLInputElement;
+    const jChestEl = document.getElementById('msJChest') as HTMLInputElement;
+    const jAlphaEl = document.getElementById('msJAlpha') as HTMLSelectElement;
+    const heightEl = document.getElementById('msHeight') as HTMLInputElement;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-ms-mode]');
+    const catBtns = document.querySelectorAll<HTMLButtonElement>('[data-daily-cat]');
+    const unitBtns = document.querySelectorAll<HTMLButtonElement>('[data-ms-unit]');
+    const jInputBtns = document.querySelectorAll<HTMLButtonElement>('[data-j-input]');
+    const jVerBtns = document.querySelectorAll<HTMLButtonElement>('[data-j-ver]');
+    const bbFitBtns = document.querySelectorAll<HTMLButtonElement>('[data-bb-fit]');
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrict(raw: string): number {
+      const t = raw.trim();
+      if (t === '') return Number.NaN;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function update() {
+      let res: MensLookupResult;
+
+      if (mode === 'daily') {
+        if (dailyCat === 'tops') res = lookupDailyTops(parseStrict(chestEl.value), lenUnit);
+        else if (dailyCat === 'pants') res = lookupDailyPants(parseStrict(waistEl.value), lenUnit);
+        else if (dailyCat === 'shirt') res = lookupDailyShirt(parseStrict(collarEl.value), lenUnit);
+        else res = lookupDailyShoes(parseStrict(footEl.value));
+      } else if (mode === 'football') {
+        res =
+          jInputType === 'chest'
+            ? lookupFootballJersey({ chestCm: parseStrict(jChestEl.value), version: jVersion })
+            : lookupFootballJersey({ knownIntl: jAlphaEl.value as AlphaSize, version: jVersion });
+      } else {
+        const hRaw = heightEl.value.trim();
+        const heightCm = hRaw === '' ? null : parseStrict(hRaw);
+        res =
+          jInputType === 'chest'
+            ? lookupBasketballJersey({
+                chestCm: parseStrict(jChestEl.value),
+                version: jVersion,
+                fit: bbFit,
+                heightCm,
+              })
+            : lookupBasketballJersey({
+                knownIntl: jAlphaEl.value as AlphaSize,
+                version: jVersion,
+                fit: bbFit,
+                heightCm,
+              });
+      }
+
+      lastResult = res;
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      errorBanner.hidden = true;
+      fieldErr.hidden = true;
+      metricsEl.innerHTML = '';
+
+      if (!res.valid) {
+        panel.classList.add('is-error');
+        heroLabel.textContent = res.heroLabel;
+        heroValue.textContent = '—';
+        heroSub.textContent = res.subText;
+        adviceEl.hidden = true;
+        errorBanner.textContent = res.error || '請輸入有效數值';
+        errorBanner.hidden = false;
+        fieldErr.textContent = res.error || '請輸入有效數值';
+        fieldErr.hidden = false;
+        metricsEl.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        return;
+      }
+
+      panel.classList.add('is-ok');
+      metricsEl.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      heroLabel.textContent = res.heroLabel;
+      heroValue.textContent = res.heroValue;
+      heroSub.textContent = res.subText;
+      adviceEl.textContent = res.advice;
+      adviceEl.hidden = !res.advice;
+
+      res.metrics.forEach((m) => {
+        const div = document.createElement('div');
+        div.className = 'metric';
+        const l = document.createElement('span');
+        l.className = 'metric-label';
+        l.textContent = m.label;
+        const v = document.createElement('span');
+        v.className = 'metric-value';
+        v.textContent = m.value;
+        div.append(l, v);
+        metricsEl.appendChild(div);
+      });
+    }
+
+    // Keep chest measurement synced between daily and jersey modes
+    chestEl.addEventListener('input', () => {
+      const n = parseStrict(chestEl.value);
+      if (Number.isFinite(n) && n > 0) {
+        jChestEl.value = String(Math.round((lenUnit === 'in' ? n * CM_PER_INCH : n) * 10) / 10);
+      }
+      update();
+    });
+    jChestEl.addEventListener('input', () => {
+      const n = parseStrict(jChestEl.value);
+      if (Number.isFinite(n) && n > 0) {
+        chestEl.value = String(Math.round((lenUnit === 'in' ? n / CM_PER_INCH : n) * 10) / 10);
+      }
+      update();
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn.dataset.msMode as MensMode) || 'daily';
+        dailyWrap.hidden = mode !== 'daily';
+        jerseyWrap.hidden = mode === 'daily';
+        bballWrap.hidden = mode !== 'basketball';
+        verPlayerBtn.textContent = mode === 'basketball' ? '球員版(較修身)' : '落場版(修身)';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    catBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dailyCat = (btn.dataset.dailyCat as DailyCategory) || 'tops';
+        chestWrap.hidden = dailyCat !== 'tops';
+        waistWrap.hidden = dailyCat !== 'pants';
+        collarWrap.hidden = dailyCat !== 'shirt';
+        footWrap.hidden = dailyCat !== 'shoes';
+        catBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.msUnit as LengthUnit) || 'cm';
+        if (next === lenUnit) return;
+        const conv = (el: HTMLInputElement) => {
+          const n = parseStrict(el.value);
+          if (!Number.isFinite(n) || n <= 0) return;
+          const out = next === 'in' ? n / CM_PER_INCH : n * CM_PER_INCH;
+          el.value = String(Math.round(out * 10) / 10);
+        };
+        conv(chestEl);
+        conv(waistEl);
+        conv(collarEl);
+        lenUnit = next;
+        document.querySelectorAll('.ms-cur-unit').forEach((s) => {
+          s.textContent = next === 'in' ? '吋' : 'cm';
+        });
+        unitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    jInputBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        jInputType = (btn.dataset.jInput as 'chest' | 'alpha') || 'chest';
+        jChestWrap.hidden = jInputType !== 'chest';
+        jAlphaWrap.hidden = jInputType !== 'alpha';
+        jInputBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    jVerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        jVersion = (btn.dataset.jVer as JerseyVersion) || 'fan';
+        jVerBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    bbFitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        bbFit = (btn.dataset.bbFit as FitPref) || 'regular';
+        bbFitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [waistEl, collarEl, footEl, jAlphaEl, heightEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildMensCopyText(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp問店舖');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildMensShareText(lastResult);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
+    update();
+  </script>
+
+  <style>
+    .ms-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ms-mode-seg .seg-btn {
+      font-size: 0.88rem;
+      padding: 8px 4px;
+    }
+
+    .ms-sub-seg .seg-btn {
+      font-size: 0.86rem;
+      padding: 7px 4px;
+    }
+
+    .ms-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .ms-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ms-advice {
+      margin: 6px 0 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .ms-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .ms-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .ms-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .ms-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .ms-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .ms-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ms-label-row label {
+      margin: 0;
+    }
+
+    .ms-unit-pills {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .ms-pill {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      min-height: 30px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .ms-pill.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ms-root input[type='number'],
+    .ms-root select {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .ms-field-err {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .ms-adv-details summary,
+    .ms-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .ms-adv-details summary::-webkit-details-marker,
+    .ms-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ms-adv-details summary::after,
+    .ms-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .ms-adv-details[open] summary::after,
+    .ms-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .ms-adv-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ms-adv-body h3 {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+    }
+
+    .ms-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .ms-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ms-table th,
+    .ms-table td {
+      padding: 6px 5px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ms-table th {
+      background: var(--surface-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ms-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .ms-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ms-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .ms-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .ms-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .ms-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
+</ToolLayout>

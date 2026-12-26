@@ -238,6 +238,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'mens-size',
+    title: '男裝尺碼換算',
+    shortDesc: '男裝日常、波衫(球迷/落場版)、籃球波衫及男裝鞋碼國際對照',
+    category: 'shopping',
+    tags: ['網購'],
+    keywords: ['男裝', '尺碼', '換算', '波衫', '國際碼', '亞洲碼', '落場版', '球迷版', '籃球波衫', '鞋碼', '胸圍', '腰圍', '領圍'],
+    url: '/tools/mens-size/',
+    icon: '👕',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'run-pace',
     title: '跑步配速與完賽時間換算',
     shortDesc: '已知配速計完賽時間，快速換算5K/10K/半馬/全馬',
