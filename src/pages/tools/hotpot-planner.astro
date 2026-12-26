@@ -1,131 +1,309 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
-<ToolLayout toolId="hotpot-planner">
-  <div class="segmented" role="radiogroup" aria-label="聚會模式" style="margin-bottom: 12px;">
-    <button type="button" class="seg-btn active" data-hp-mode="hotpot" aria-pressed="true">
-      🍲 打邊爐
-    </button>
-    <button type="button" class="seg-btn" data-hp-mode="bbq" aria-pressed="false">
-      🔥 BBQ 燒烤
-    </button>
+<ToolLayout
+  toolId="hotpot-planner"
+  pageTitle="聚會食物份量｜打邊爐、BBQ燒烤、燒味斬料份量計數機 | 852Kit"
+  pageDescription="按成人小童人數、食量三檔、素食及唔食牛人數，即時拆明細估算打邊爐、BBQ燒烤同燒味斬料(半斤進位熟重)採購清單。"
+  relatedToolIds={['split-bill', 'hk-food-calories']}
+  disclaimer="份量按香港常見聚會經驗估算，實際請按現場食量及其他餸菜調整，並不構成官方營養指引。"
+>
+  <div class="pp-root" id="ppRoot">
+    <!-- 1. Mode Switch (3 modes, ABOVE result card) -->
+    <div class="segmented" role="radiogroup" aria-label="聚會模式">
+      <button type="button" class="seg-btn active" data-pp-mode="hotpot" aria-pressed="true">🍲 打邊爐</button>
+      <button type="button" class="seg-btn" data-pp-mode="bbq" aria-pressed="false">🔥 BBQ 燒烤</button>
+      <button type="button" class="seg-btn" data-pp-mode="siu-mei" aria-pressed="false">🍖 燒味斬料</button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok pp-panel" id="ppPanel" aria-live="polite">
+      <div class="result-hero-label" id="ppLabel">打邊爐份量建議</div>
+      <div class="result-hero-value pp-hero" id="ppHero">肉類海鮮 1250g</div>
+      <p class="result-hero-sub" id="ppSub">折合 5.2 人份</p>
+
+      <div class="pp-item-list" id="ppItemList"></div>
+      <ul class="pp-tips" id="ppTips" hidden></ul>
+
+      <div class="pp-budget-summary" id="ppBudgetOut" hidden></div>
+
+      <div class="pp-btn-row">
+        <button id="ppCopyBtn" type="button" class="btn-primary">📋 複製清單</button>
+        <button id="ppShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="pp-toast" id="ppToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Simple Mode Inputs -->
+    <section class="card form-stack">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="ppAdults">成人人數</label>
+          <input id="ppAdults" type="number" inputmode="numeric" min="0" step="1" value="4" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="ppChildren">小童人數</label>
+          <input id="ppChildren" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>食量</label>
+        <div class="segmented" role="radiogroup" aria-label="食量程度">
+          <button type="button" class="seg-btn" data-appetite="light" aria-pressed="false">細食</button>
+          <button type="button" class="seg-btn active" data-appetite="normal" aria-pressed="true">正常</button>
+          <button type="button" class="seg-btn" data-appetite="hearty" aria-pressed="false">大食</button>
+        </div>
+      </div>
+
+      <div class="field-row-2" id="ppDietRow">
+        <div class="field">
+          <label for="ppVeg">素食人數</label>
+          <input id="ppVeg" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+        </div>
+        <div class="field" id="ppNoBeefWrap">
+          <label for="ppNoBeef">唔食牛人數</label>
+          <input id="ppNoBeef" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+        </div>
+      </div>
+
+      <label class="pp-check" id="ppGooseWrap" hidden>
+        <input type="checkbox" id="ppGooseCheck" />
+        <span>加入燒鵝(貴價選擇)</span>
+      </label>
+    </section>
+
+    <!-- 4. Advanced Settings (collapsed by default) -->
+    <details class="card pp-adv-details">
+      <summary>⚙ 進階設定(預算試算/基準份量/時長/小童權重)</summary>
+      <div class="form-stack pp-adv-body">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="ppChildWeight">小童權重</label>
+            <input id="ppChildWeight" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.6" placeholder="0.6" />
+          </div>
+          <div class="field">
+            <label for="ppHours">聚會時長(小時)</label>
+            <input id="ppHours" type="number" inputmode="decimal" min="0.5" max="12" step="0.5" value="2.5" placeholder="2.5" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ppBaseMeat">自訂每人基準肉量(克，留空用預設)</label>
+          <input id="ppBaseMeat" type="number" inputmode="numeric" min="0" step="10" placeholder="打邊爐240 / BBQ 300 / 燒味220" />
+        </div>
+
+        <div class="pp-divider"></div>
+        <p class="field-hint">預算上限及各類單價由你自行輸入(無內置超市價，港幣$)：</p>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="ppBudgetCap">預算上限($)</label>
+            <input id="ppBudgetCap" type="number" inputmode="decimal" min="0" step="any" placeholder="例：800" />
+          </div>
+          <div class="field">
+            <label for="ppPriceMeat">肉類海鮮每100g($)</label>
+            <input id="ppPriceMeat" type="number" inputmode="decimal" min="0" step="any" placeholder="例：25" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="ppPriceOther">配料蔬菜其他($總計)</label>
+            <input id="ppPriceOther" type="number" inputmode="decimal" min="0" step="any" placeholder="例：220" />
+          </div>
+          <div class="field">
+            <label for="ppPriceDrink">飲品每罐($)</label>
+            <input id="ppPriceDrink" type="number" inputmode="decimal" min="0" step="any" placeholder="例：6" />
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card pp-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>每人基準份量點定？</summary>
+        <p>預設正常食量約2.5小時：打邊爐每人肉類海鮮240g、丸類配料180g、蔬菜菇類200g、飲品650ml；BBQ肉類海鮮300g、串燒丸腸180g、蔬菜140g、飲品850ml；燒味斬料熟重約220g。</p>
+      </details>
+      <details>
+        <summary>食量三檔點分？</summary>
+        <p>「細食」按基準約0.8倍估算，「正常」為1.0倍，「大食」為1.25倍。你可以直接按同場朋友食量揀選。</p>
+      </details>
+      <details>
+        <summary>燒味斬料「熟重」同「半斤進位」點計？</summary>
+        <p>燒味係煮熟後重量(熟重)，一般比生肉輕約25–30%。按香港買斬料習慣，以法定1斤=604.79克計算並「半斤進位」(例如0.5斤、1斤、1.5斤)，方便直接落單。</p>
+      </details>
+      <details>
+        <summary>點解份量同包裝盒數只係估算？</summary>
+        <p>超市肉片包裝由150g至300g不等，加上唔同人有唔同配菜、湯底同飲酒習慣。本工具提供起手參考清單，實際買餸請按現場情況微調。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="本工具份量按香港常見聚會經驗估算，並使用香港法例第68章《度量衡條例》1斤=604.78982克換算(核查日期：2026年12月)。無內置超市或燒味價格，亦不構成官方營養指引。"
+    />
   </div>
 
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="hpLabel">建議肉類份量（折合 5.2 人份）</div>
-    <div class="result-hero-value" id="hpMeat">1,140 g</div>
-    <p class="result-hero-sub" id="hpMeatCatty">約1.88斤</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">丸類／配料</span>
-        <span class="metric-value" id="hpSides">910 g</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">蔬菜／菇類</span>
-        <span class="metric-value" id="hpVeg">820 g</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label" id="hpStapleLabel">烏冬／即食麵</span>
-        <span class="metric-value" id="hpStaple">4 份</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">飲品</span>
-        <span class="metric-value" id="hpDrinks">3.0 L（9 罐）</span>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-      <button id="hpCopyBtn" type="button" class="btn btn-primary btn-block">
-        📋 複製清單
-      </button>
-      <button id="hpShareBtn" type="button" class="btn btn-block">
-        ↗ 分享結果
-      </button>
-    </div>
-  </section>
-
-  <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="hpAdults">成人人數</label>
-        <input id="hpAdults" type="number" inputmode="numeric" min="0" step="1" value="4" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="hpChildren">小童人數</label>
-        <input id="hpChildren" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="0" />
-      </div>
-    </div>
-
-    <div class="field-row-2">
-      <div class="field">
-        <label for="hpHours">預計時長（小時）</label>
-        <input id="hpHours" type="number" inputmode="decimal" min="0.5" step="0.5" value="2.5" placeholder="2.5" />
-      </div>
-      <div class="field">
-        <label for="hpWeight">小童份量權重</label>
-        <input id="hpWeight" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.6" placeholder="0.6" />
-      </div>
-    </div>
-  </section>
-
   <script>
-    import { buildResultShareText, shareOrCopy } from '../../lib/share';
-    import { calcHotpotPlan, buildPartyListText, type PartyMode } from '../../lib/calc-hotpot-planner';
+    import {
+      calcPartyFoodPlan,
+      buildPartyCopyText,
+      buildPartyShareText,
+      MODE_LABELS,
+      type PartyMode,
+      type AppetiteLevel,
+      type PartyFoodPlanV2,
+    } from '../../lib/calc-hotpot-planner';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
 
-    const labelEl = document.getElementById('hpLabel')!;
-    const meatEl = document.getElementById('hpMeat')!;
-    const meatCattyEl = document.getElementById('hpMeatCatty')!;
-    const sidesEl = document.getElementById('hpSides')!;
-    const vegEl = document.getElementById('hpVeg')!;
-    const stapleLabelEl = document.getElementById('hpStapleLabel')!;
-    const stapleEl = document.getElementById('hpStaple')!;
-    const drinksEl = document.getElementById('hpDrinks')!;
-    const copyBtn = document.getElementById('hpCopyBtn') as HTMLButtonElement;
-    const shareBtn = document.getElementById('hpShareBtn') as HTMLButtonElement;
-    const toast = document.getElementById('toast')!;
+    const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pp-mode]'));
+    const appetiteBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-appetite]'));
 
-    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-hp-mode]');
-    const adultsEl = document.getElementById('hpAdults') as HTMLInputElement;
-    const childrenEl = document.getElementById('hpChildren') as HTMLInputElement;
-    const hoursEl = document.getElementById('hpHours') as HTMLInputElement;
-    const weightEl = document.getElementById('hpWeight') as HTMLInputElement;
+    const panel = document.getElementById('ppPanel')!;
+    const labelEl = document.getElementById('ppLabel')!;
+    const heroEl = document.getElementById('ppHero')!;
+    const subEl = document.getElementById('ppSub')!;
+    const itemListEl = document.getElementById('ppItemList')!;
+    const tipsEl = document.getElementById('ppTips')!;
+    const budgetOutEl = document.getElementById('ppBudgetOut')!;
+    const copyBtn = document.getElementById('ppCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('ppShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('ppToast')!;
 
-    let mode: PartyMode = 'hotpot';
-    let lastSummary = '';
+    const adultsEl = document.getElementById('ppAdults') as HTMLInputElement;
+    const childrenEl = document.getElementById('ppChildren') as HTMLInputElement;
+    const vegEl = document.getElementById('ppVeg') as HTMLInputElement;
+    const noBeefWrap = document.getElementById('ppNoBeefWrap')!;
+    const noBeefEl = document.getElementById('ppNoBeef') as HTMLInputElement;
+    const gooseWrap = document.getElementById('ppGooseWrap')!;
+    const gooseCheck = document.getElementById('ppGooseCheck') as HTMLInputElement;
+
+    const childWeightEl = document.getElementById('ppChildWeight') as HTMLInputElement;
+    const hoursEl = document.getElementById('ppHours') as HTMLInputElement;
+    const baseMeatEl = document.getElementById('ppBaseMeat') as HTMLInputElement;
+    const budgetCapEl = document.getElementById('ppBudgetCap') as HTMLInputElement;
+    const priceMeatEl = document.getElementById('ppPriceMeat') as HTMLInputElement;
+    const priceOtherEl = document.getElementById('ppPriceOther') as HTMLInputElement;
+    const priceDrinkEl = document.getElementById('ppPriceDrink') as HTMLInputElement;
+
+    let currentMode: PartyMode = 'hotpot';
+    let currentAppetite: AppetiteLevel = 'normal';
+    let lastPlan: PartyFoodPlanV2 | null = null;
+    let toastTimer: number | undefined;
 
     function showToast(msg: string) {
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2200);
     }
 
     function update() {
-      const input = {
-        mode,
-        adults: parseInt(adultsEl.value, 10) || 0,
-        children: parseInt(childrenEl.value, 10) || 0,
-        childWeight: parseFloat(weightEl.value),
-        hours: parseFloat(hoursEl.value),
-      };
-      const res = calcHotpotPlan(input);
+      const isSiuMei = currentMode === 'siu-mei';
+      noBeefWrap.hidden = isSiuMei;
+      gooseWrap.hidden = !isSiuMei;
 
-      labelEl.textContent = `建議肉類份量（折合 ${res.effectivePeople} 人份）`;
-      meatEl.textContent = `${res.meatG.toLocaleString('en-HK')} g`;
-      meatCattyEl.textContent = `約${res.meatCatty}斤`;
-      sidesEl.textContent = `${res.ballsAndSidesG.toLocaleString('en-HK')} g`;
-      vegEl.textContent = `${res.vegAndMushroomsG.toLocaleString('en-HK')} g`;
-      stapleLabelEl.textContent = mode === 'bbq' ? '方包／法包份數' : '烏冬／即食麵';
-      stapleEl.textContent = `${res.noodlesOrBreadQty} 份`;
-      drinksEl.textContent = `${(res.drinksMl / 1000).toFixed(1)} L（${res.drinksCans330} 罐）`;
+      const baseMeatRaw = baseMeatEl.value.trim() ? Number(baseMeatEl.value) : undefined;
+      const plan = calcPartyFoodPlan({
+        mode: currentMode,
+        adults: Number(adultsEl.value),
+        children: Number(childrenEl.value),
+        childWeight: childWeightEl.value.trim() ? Number(childWeightEl.value) : 0.6,
+        hours: hoursEl.value.trim() ? Number(hoursEl.value) : 2.5,
+        appetite: currentAppetite,
+        vegetarians: Number(vegEl.value),
+        noBeef: Number(noBeefEl.value),
+        includeGoose: gooseCheck.checked,
+        baseMeatPerPersonG: baseMeatRaw,
+      });
+      lastPlan = plan;
 
-      lastSummary = buildPartyListText(input, res);
-      copyBtn.disabled = res.effectivePeople <= 0;
+      labelEl.textContent = `${MODE_LABELS[currentMode]}份量建議`;
+
+      if (!plan.valid) {
+        panel.className = 'result-panel is-warn pp-panel';
+        heroEl.textContent = plan.summaryHeadline;
+        subEl.textContent = plan.summarySub;
+        itemListEl.innerHTML = '';
+        tipsEl.hidden = true;
+        budgetOutEl.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        return;
+      }
+
+      panel.className = 'result-panel is-ok pp-panel';
+      heroEl.textContent = plan.summaryHeadline;
+      subEl.textContent = plan.summarySub;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      itemListEl.innerHTML = '';
+      for (const item of plan.items) {
+        const row = document.createElement('div');
+        row.className = 'pp-item-row';
+        const left = document.createElement('div');
+        left.className = 'pp-item-left';
+        const lbl = document.createElement('strong');
+        lbl.textContent = item.label;
+        left.appendChild(lbl);
+        if (item.packHint || item.note) {
+          const hint = document.createElement('span');
+          hint.className = 'pp-item-hint';
+          hint.textContent = item.packHint ?? item.note ?? '';
+          left.appendChild(hint);
+        }
+        const right = document.createElement('strong');
+        right.className = 'pp-item-val';
+        right.textContent = item.amountText;
+        row.append(left, right);
+        itemListEl.appendChild(row);
+      }
+
+      if (plan.tips.length > 0) {
+        tipsEl.innerHTML = '';
+        for (const t of plan.tips) {
+          const li = document.createElement('li');
+          li.textContent = t;
+          tipsEl.appendChild(li);
+        }
+        tipsEl.hidden = false;
+      } else {
+        tipsEl.hidden = true;
+      }
+
+      // Optional user-entered budget estimation (zero built-in prices)
+      const meatUnit = Number(priceMeatEl.value) || 0;
+      const otherCost = Number(priceOtherEl.value) || 0;
+      const drinkUnit = Number(priceDrinkEl.value) || 0;
+      const cap = Number(budgetCapEl.value) || 0;
+
+      if (meatUnit > 0 || otherCost > 0 || drinkUnit > 0) {
+        const meatCost = (plan.totalMeatG / 100) * meatUnit;
+        const drinkCost = plan.drinksCans330 * drinkUnit;
+        const totalCost = meatCost + otherCost + drinkCost;
+        const perPerson = plan.totalHeadcount > 0 ? totalCost / plan.totalHeadcount : 0;
+        const overText =
+          cap > 0 && totalCost > cap
+            ? ` · 超出預算 ${formatHkdAmount(totalCost - cap)}`
+            : cap > 0
+              ? ` · 預算內(餘 ${formatHkdAmount(cap - totalCost)})`
+              : '';
+        budgetOutEl.textContent = `自填單價估算總額：${formatHkdAmount(totalCost)} · 人均約 ${formatHkdAmount(perPerson)}${overText}`;
+        budgetOutEl.hidden = false;
+      } else {
+        budgetOutEl.hidden = true;
+      }
     }
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = (btn.dataset.hpMode as PartyMode) || 'hotpot';
+        currentMode = btn.dataset.ppMode as PartyMode;
         modeBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
@@ -135,38 +313,40 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
     });
 
-    [adultsEl, childrenEl, hoursEl, weightEl].forEach((el) => {
+    appetiteBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentAppetite = btn.dataset.appetite as AppetiteLevel;
+        appetiteBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    [
+      adultsEl, childrenEl, vegEl, noBeefEl, gooseCheck,
+      childWeightEl, hoursEl, baseMeatEl, budgetCapEl,
+      priceMeatEl, priceOtherEl, priceDrinkEl,
+    ].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
 
     copyBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
+      if (!lastPlan || !lastPlan.valid) return;
       try {
-        await navigator.clipboard.writeText(lastSummary);
+        await navigator.clipboard.writeText(buildPartyCopyText(lastPlan));
         showToast('已複製採購清單');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製採購清單');
+        showToast('複製失敗，請手動選取');
       }
     });
 
     shareBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
-      const text = buildResultShareText({
-        icon: '🍲',
-        title: '打邊爐/BBQ採購清單',
-        resultText: lastSummary,
-        cta: '你都計吓：',
-        slug: 'hotpot-planner',
-        url: '/tools/hotpot-planner/',
-      });
-      const outcome = await shareOrCopy(text);
+      if (!lastPlan || !lastPlan.valid) return;
+      const outcome = await shareOrCopy(buildPartyShareText(lastPlan));
       if (outcome === 'copied') showToast('已複製分享文字');
       else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
@@ -174,3 +354,157 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     update();
   </script>
 </ToolLayout>
+
+<style is:global>
+  .pp-root {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pp-panel {
+    margin: 0;
+  }
+
+  .pp-hero {
+    font-size: 1.45rem;
+  }
+
+  .pp-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .pp-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .pp-item-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 0.9rem;
+  }
+
+  .pp-item-hint {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .pp-item-val {
+    white-space: nowrap;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent, #c8102e);
+  }
+
+  .pp-tips {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .pp-budget-summary {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--accent, #c8102e);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .pp-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .pp-btn-row button {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .pp-btn-row button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .pp-toast {
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--accent, #c8102e);
+  }
+
+  .pp-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pp-adv-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .pp-adv-body {
+    margin-top: 10px;
+  }
+
+  .pp-divider {
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  .pp-faq h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .pp-faq details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .pp-faq details:first-of-type {
+    border-top: none;
+  }
+
+  .pp-faq summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .pp-faq p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>
