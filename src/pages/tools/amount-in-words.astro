@@ -753,8 +753,11 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
 
   /* Desktop 2-column layout (>= 1024px) */
   @media (min-width: 1024px) {
+    .container:has(#awRoot),
+    .tool-container:has(#awRoot),
     main:has(#awRoot) {
-      max-width: 1020px;
+      max-width: 1060px !important;
+      width: min(100%, 1060px) !important;
     }
 
     main:has(#awRoot) .tool-header {
@@ -766,13 +769,28 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     }
 
     .aw-workspace {
-      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-      gap: 16px;
+      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+      gap: 18px;
     }
 
     .aw-controls-card {
       padding: 16px;
       gap: 12px;
+    }
+
+    .aw-cur-row {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    .aw-cur-btn {
+      padding: 0 11px;
+      font-size: 0.86rem;
+    }
+
+    .aw-more-select {
+      max-width: 110px;
     }
 
     .aw-single-panel,
