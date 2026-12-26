@@ -23,6 +23,9 @@ describe('calcHkFoodCalories v2', () => {
       scaleFoodRange(getFoodById('pineapple-bun-butter'), 1),
       scaleFoodRange(getFoodById('egg-tart'), 1),
     ]);
+    expect(cmp.totalRangeText).toBe('約 580–720 kcal');
+    expect(cmp.totalRangeText).not.toMatch(/\dkcal/i);
+
     const copy = buildMultiCalorieCopyText(cmp);
     expect(copy).not.toMatch(/\dkcal/i);
     expect(copy).toContain(' kcal');
@@ -82,23 +85,87 @@ describe('calcHkFoodCalories v2', () => {
     expect(res.items.some((f) => f.name === '叉燒飯')).toBe(true);
   });
 
-  it('6. 複製與分享格式：包全部食物同排位、自訂名稱唔入分享 URL', () => {
+  it('6. 複製與分享格式：包全部食物、份量、排位同一餐加埋總數；自訂名稱唔入分享 URL', () => {
     const cmp = compareManyFoods([
-      scaleFoodRange({ name: '私人秘密餐', serving: '一份', minKcal: 400, maxKcal: 450, isCustom: true }, 1),
-      scaleFoodRange(getFoodById('egg-tart'), 1),
+      scaleFoodRange({ name: '私人秘密餐', serving: '一份', minKcal: 400, maxKcal: 450, isCustom: true }, 1.5),
+      scaleFoodRange(getFoodById('egg-tart'), 0.5),
     ]);
     const copy = buildMultiCalorieCopyText(cmp);
     expect(copy).toContain('私人秘密餐');
+    expect(copy).toContain('一份半');
+    expect(copy).toContain('半份');
+    expect(copy).toContain(`一餐加埋：${cmp.totalRangeText}`);
     expect(copy).not.toContain('http');
 
     const share = buildMultiCalorieShareText(cmp);
     expect(share).not.toContain('私人秘密餐');
+    expect(share).toContain(`一餐加埋：${cmp.totalRangeText}`);
+    expect(share).toContain('一份半');
     expect(share).toContain(
       'https://www.852kit.com/tools/hk-food-calories/?utm_source=share&utm_medium=referral&utm_campaign=hk-food-calories'
     );
   });
 
-  it('7. 一餐組合總和正確', () => {
+  it('7. 兩款加埋、五款加埋、份量比例計入總數與加減即時更新', () => {
+    const two = compareManyFoods([
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1),
+      scaleFoodRange(getFoodById('egg-tart'), 1),
+    ]);
+    expect(two.totalMinKcal).toBe(580);
+    expect(two.totalMaxKcal).toBe(720);
+    expect(two.totalRangeText).toBe('約 580–720 kcal');
+
+    // Half + double scaling
+    const scaled = compareManyFoods([
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 0.5), // 190-230
+      scaleFoodRange(getFoodById('egg-tart'), 2), // 400-520
+    ]);
+    expect(scaled.totalMinKcal).toBe(590);
+    expect(scaled.totalMaxKcal).toBe(750);
+
+    // 5 foods combined
+    const fiveItems = [
+      scaleFoodRange(getFoodById('egg-tart'), 1), // 200-260
+      scaleFoodRange(getFoodById('dry-fried-beef-horfun'), 1), // 850-1100
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1), // 380-460
+      scaleFoodRange(getFoodById('white-rice'), 1), // 250-280
+      scaleFoodRange(getFoodById('vegetables'), 1), // 30-60
+    ];
+    const five = compareManyFoods(fiveItems);
+    expect(five.totalMinKcal).toBe(1710);
+    expect(five.totalMaxKcal).toBe(2160);
+    expect(five.totalRangeText).toBe('約 1710–2160 kcal');
+
+    // Removing last item updates total immediately
+    const four = compareManyFoods(fiveItems.slice(0, 4));
+    expect(four.totalMinKcal).toBe(1680);
+    expect(four.totalMaxKcal).toBe(2100);
+    expect(four.totalRangeText).toBe('約 1680–2100 kcal');
+  });
+
+  it('8. 兩款或以上最大值相同時大標題寫明並列最高', () => {
+    const tied = compareManyFoods([
+      scaleFoodRange(getFoodById('siu-mei-combo-rice'), 1), // 720-920
+      scaleFoodRange(getFoodById('singapore-noodle'), 1), // 700-920
+      scaleFoodRange(getFoodById('egg-tart'), 1), // 200-260
+    ]);
+    expect(tied.ranked[0].rank).toBe(1);
+    expect(tied.ranked[1].rank).toBe(1);
+    expect(tied.ranked[0].isHighest).toBe(true);
+    expect(tied.ranked[1].isHighest).toBe(true);
+    expect(tied.ranked[2].rank).toBe(3);
+    expect(tied.ranked[2].isHighest).toBe(false);
+    expect(tied.headline).toContain('燒味雙拼飯');
+    expect(tied.headline).toContain('星洲炒米');
+    expect(tied.headline).toContain('並列最高');
+
+    const copy = buildMultiCalorieCopyText(tied);
+    expect(copy).toContain('並列最高');
+    expect(copy).toContain('燒味雙拼飯(最高)');
+    expect(copy).toContain('星洲炒米(最高)');
+  });
+
+  it('9. 一餐組合總和 helper 正確', () => {
     const total = sumMealCombo([
       scaleFoodRange(getFoodById('white-rice'), 1),
       scaleFoodRange(getFoodById('egg-tart'), 1),

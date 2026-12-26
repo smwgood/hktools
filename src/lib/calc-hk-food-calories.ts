@@ -176,9 +176,17 @@ export interface MultiCalorieCompareResult {
   allSimilar: boolean;
   diffMid: number;
   percentDiff: number;
+  totalMinKcal: number;
+  totalMaxKcal: number;
+  totalMidKcal: number;
+  totalRangeText: string;
   riceBowlsEquiv: number;
   sugarTspEquiv: number;
   oilTspEquiv: number;
+}
+
+export function getPortionLabel(portion: PortionMultiplier): string {
+  return PORTION_OPTIONS.find((p) => p.value === portion)?.label ?? '一份';
 }
 
 export function roundToNearest10(val: number): number {
@@ -303,15 +311,23 @@ export function compareManyFoods(items: ScaledFoodRange[]): MultiCalorieCompareR
 
   const highItem = sorted[0];
   const lowItem = sorted[sorted.length - 1];
+  const highestEntries = ranked.filter((r) => r.isHighest);
   const percentDiff =
     !allSimilar && lowestMid > 0 ? Math.round((diffMid / lowestMid) * 100) : 0;
 
   let headline = '估算熱量相若';
   let subline = '已選食物嘅大約範圍接近';
   if (!allSimilar && highItem && lowItem) {
-    headline = `${highItem.name}最高`;
+    if (highestEntries.length > 1) {
+      const names = highestEntries.map((r) => r.item.name).join('、');
+      headline = `${names}並列最高`;
+    } else {
+      headline = `${highItem.name}最高`;
+    }
     subline = `比${lowItem.name}高約 ${diffMid} kcal(多約 ${percentDiff}%)`;
   }
+
+  const total = sumMealCombo(items);
 
   return {
     ranked,
@@ -320,6 +336,10 @@ export function compareManyFoods(items: ScaledFoodRange[]): MultiCalorieCompareR
     allSimilar,
     diffMid,
     percentDiff,
+    totalMinKcal: total.minKcal,
+    totalMaxKcal: total.maxKcal,
+    totalMidKcal: total.midKcal,
+    totalRangeText: formatRange(total.minKcal, total.maxKcal),
     riceBowlsEquiv: Math.round((diffMid / 265) * 10) / 10,
     sugarTspEquiv: Math.round(diffMid / 16),
     oilTspEquiv: Math.round((diffMid / 45) * 10) / 10,
@@ -351,8 +371,10 @@ export function buildMultiCalorieCopyText(res: MultiCalorieCompareResult): strin
   const lines: string[] = ['香港食物卡路里對照'];
   res.ranked.forEach((r) => {
     const tag = r.isHighest ? '(最高)' : '';
-    lines.push(`${r.rank}. ${r.item.name}${tag}(${r.item.serving})：${formatRange(r.item.minKcal, r.item.maxKcal)}`);
+    const portionLabel = getPortionLabel(r.item.portion);
+    lines.push(`${r.rank}. ${r.item.name}${tag}(${portionLabel}・${r.item.serving})：${formatRange(r.item.minKcal, r.item.maxKcal)}`);
   });
+  lines.push(`一餐加埋：${res.totalRangeText}`);
   lines.push(`結論：${res.headline} — ${res.subline}`);
   lines.push('只係粗略估算範圍，實際因份量、油糖醬汁同店舖煮法而異。');
   return lines.join('\n');
@@ -363,14 +385,15 @@ export function buildMultiCalorieShareText(res: MultiCalorieCompareResult): stri
   const resultLines = res.ranked.map((r, idx) => {
     const label = r.item.isCustom ? `自訂食物${idx + 1}` : r.item.name;
     const tag = r.isHighest ? '(最高)' : '';
-    return `${r.rank}. ${label}${tag}：${formatRange(r.item.minKcal, r.item.maxKcal)}`;
+    const portionLabel = getPortionLabel(r.item.portion);
+    return `${r.rank}. ${label}${tag}(${portionLabel})：${formatRange(r.item.minKcal, r.item.maxKcal)}`;
   });
   const headline = res.allSimilar ? '估算熱量相若' : `最高相差約 ${res.diffMid} kcal`;
 
   return buildResultShareText({
     icon: '🍜',
     title: '香港食物卡路里對照',
-    resultText: `${resultLines.join('\n')}\n${headline}`,
+    resultText: `${resultLines.join('\n')}\n一餐加埋：${res.totalRangeText}\n${headline}`,
     cta: '你都可以即刻對照：',
     slug: 'hk-food-calories',
     url: '/tools/hk-food-calories/',
