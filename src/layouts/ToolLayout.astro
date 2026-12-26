@@ -117,7 +117,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
             <a href={item.url} class="tool-card">
               <span class="tool-card-icon" aria-hidden="true">{item.icon}</span>
               <div class="tool-card-body">
-                <p class="tool-card-title">{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</p>
+                <p class="tool-card-title"><span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span></p>
                 <p class="tool-card-desc">{item.shortDesc}</p>
               </div>
             </a>

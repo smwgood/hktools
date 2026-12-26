@@ -118,7 +118,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
             <a href={tool.url} class="tool-card">
               <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
               <div class="tool-card-body">
-                <p class="tool-card-title">{titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}</p>
+                <p class="tool-card-title"><span>{titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}</span></p>
                 <p class="tool-card-desc">{tool.shortDesc}</p>
               </div>
               <button
