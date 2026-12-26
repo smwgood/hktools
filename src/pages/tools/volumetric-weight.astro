@@ -3,133 +3,646 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
-<ToolLayout toolId="volumetric-weight" extraNote="預設只供參考，可自訂數值">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="vwPanel" aria-live="polite">
-    <div class="result-hero-label" id="vwBasisLabel">最終計費重 · 以體積重計費</div>
-    <div class="result-hero-value" id="vwChargeable">6 kg</div>
-    <p class="result-hero-sub" id="vwChargeableLb">≈ 13.23 lb · 紙箱體積 36,000 cm³</p>
-    <div class="result-metrics">
-      <div class="metric">
-        <span class="metric-label">體積重</span>
-        <span class="metric-value" id="vwVol">6 kg / 13.23 lb</span>
-      </div>
-      <div class="metric">
-        <span class="metric-label">實際重量</span>
-        <span class="metric-value" id="vwAct">2 kg / 4.41 lb</span>
-      </div>
-    </div>
-  </section>
+<ToolLayout
+  toolId="volumetric-weight"
+  pageTitle="集運/寄件體積重計數機 | 852Kit"
+  pageDescription="輸入包裹長闊高同實重，支援/6000集運、/5000快遞及自訂除數、cm/吋及kg/lb雙向換算、進位選項、多件加總與運費估算。"
+  extraNote="預設只供參考，可自訂數值"
+>
+  <div class="vw-root" id="vwRoot">
+    <!-- 1. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-warn vw-panel" id="vwPanel" aria-live="polite">
+      <div class="result-hero-label" id="vwBasisLabel">最終計費重 · 以體積重計費</div>
+      <div class="result-hero-value vw-hero" id="vwChargeable">6 kg</div>
+      <p class="result-hero-sub" id="vwChargeableSub">≈ 13.23 lb · 紙箱體積 36,000 cm³</p>
+      <p class="vw-round-note" id="vwRoundNote" hidden></p>
 
-  <section class="card form-stack">
-    <div class="field">
-      <label>紙箱尺寸：長 × 闊 × 高 (cm)</label>
-      <div class="field-row-3">
-        <input id="vwL" type="number" inputmode="decimal" min="0" step="any" value="40" placeholder="長" aria-label="紙箱長度 cm" />
-        <input id="vwW" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="闊" aria-label="紙箱闊度 cm" />
-        <input id="vwH" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="高" aria-label="紙箱高度 cm" />
-      </div>
-    </div>
+      <div class="vw-error-banner" id="vwErrorBanner" role="alert" hidden></div>
 
-    <div class="field-row-2">
+      <div class="result-metrics" id="vwMetrics">
+        <div class="metric">
+          <span class="metric-label">體積重</span>
+          <span class="metric-value" id="vwVol">6 kg / 13.23 lb</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">實際重量</span>
+          <span class="metric-value" id="vwAct">2 kg / 4.41 lb</span>
+        </div>
+      </div>
+
+      <div class="vw-breakdown" id="vwBreakdown" hidden></div>
+      <div class="vw-fee-out" id="vwFeeOut" hidden></div>
+
+      <div class="vw-btn-row">
+        <button id="vwCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="vwShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="vw-toast" id="vwToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 2. Simple Mode Inputs -->
+    <section class="card form-stack">
       <div class="field">
-        <label for="vwWeight">實際重量</label>
-        <input id="vwWeight" type="number" inputmode="decimal" min="0" step="any" value="2" placeholder="0" />
+        <div class="vw-label-row">
+          <label id="vwDimLabel">包裹尺寸：長×闊×高</label>
+          <div class="vw-unit-pills" role="radiogroup" aria-label="尺寸單位">
+            <button type="button" class="vw-pill active" data-len-unit="cm" aria-pressed="true">cm</button>
+            <button type="button" class="vw-pill" data-len-unit="in" aria-pressed="false">吋</button>
+          </div>
+        </div>
+        <div class="field-row-3">
+          <div class="vw-sub-field">
+            <input id="vwL" type="number" inputmode="decimal" min="0" step="any" value="40" placeholder="長" aria-label="包裹長度" />
+            <span class="vw-field-err" id="vwLErr" hidden></span>
+          </div>
+          <div class="vw-sub-field">
+            <input id="vwW" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="闊" aria-label="包裹闊度" />
+            <span class="vw-field-err" id="vwWErr" hidden></span>
+          </div>
+          <div class="vw-sub-field">
+            <input id="vwH" type="number" inputmode="decimal" min="0" step="any" value="30" placeholder="高" aria-label="包裹高度" />
+            <span class="vw-field-err" id="vwHErr" hidden></span>
+          </div>
+        </div>
       </div>
+
       <div class="field">
-        <label for="vwUnit">重量單位</label>
-        <select id="vwUnit">
-          <option value="kg" selected>千克(kg)</option>
-          <option value="lb">磅 (lb)</option>
-        </select>
+        <div class="vw-label-row">
+          <label for="vwWeight">實際重量</label>
+          <div class="vw-unit-pills" role="radiogroup" aria-label="重量單位">
+            <button type="button" class="vw-pill active" data-wt-unit="kg" aria-pressed="true">千克(kg)</button>
+            <button type="button" class="vw-pill" data-wt-unit="lb" aria-pressed="false">磅(lb)</button>
+          </div>
+        </div>
+        <input id="vwWeight" type="number" inputmode="decimal" min="0" step="any" value="2" placeholder="0" aria-label="實際重量" />
+        <span class="vw-field-err" id="vwWeightErr" hidden></span>
       </div>
-    </div>
 
-    <div class="field">
-      <label>體積重除數公式</label>
-      <div class="segmented" role="radiogroup" aria-label="除數公式">
-        <button type="button" class="seg-btn active" data-divisor="6000" aria-pressed="true">
-          /6000 集運
-        </button>
-        <button type="button" class="seg-btn" data-divisor="5000" aria-pressed="false">
-          /5000 快遞
-        </button>
-        <button type="button" class="seg-btn" data-divisor="custom" aria-pressed="false">
-          自訂
-        </button>
+      <div class="field">
+        <label>體積重除數公式</label>
+        <div class="segmented" role="radiogroup" aria-label="除數公式">
+          <button type="button" class="seg-btn active" data-divisor="6000" aria-pressed="true">/6000 集運</button>
+          <button type="button" class="seg-btn" data-divisor="5000" aria-pressed="false">/5000 快遞</button>
+          <button type="button" class="seg-btn" data-divisor="custom" aria-pressed="false">自訂除數</button>
+        </div>
       </div>
-    </div>
 
-    <div class="field" id="vwCustomWrap" hidden>
-      <label for="vwCustomDiv">自訂除數</label>
-      <input id="vwCustomDiv" type="number" inputmode="numeric" min="1" step="1" value="6000" placeholder="6000" />
-    </div>
-  </section>
+      <div class="field" id="vwCustomWrap" hidden>
+        <label for="vwCustomDiv">自訂除數(必須大於0)</label>
+        <input id="vwCustomDiv" type="number" inputmode="decimal" min="1" step="any" value="6000" placeholder="例如：6000" />
+        <span class="vw-field-err" id="vwCustomDivErr" hidden></span>
+      </div>
+
+      <div class="field">
+        <label>計費重進位選項</label>
+        <div class="segmented" role="radiogroup" aria-label="計費重進位">
+          <button type="button" class="seg-btn active" data-rounding="none" aria-pressed="true">唔進位</button>
+          <button type="button" class="seg-btn" data-rounding="0.5" aria-pressed="false">進位至0.5kg</button>
+          <button type="button" class="seg-btn" data-rounding="1" aria-pressed="false">進位至1kg</button>
+        </div>
+        <p class="vw-hint">實際進位規則以集運公司公布為準。</p>
+      </div>
+    </section>
+
+    <!-- 3. Advanced Settings (collapsed by default) -->
+    <details class="card vw-adv-details" id="vwAdvDetails">
+      <summary>⚙ 進階設定(多件包裹/運費估算)</summary>
+      <div class="form-stack vw-adv-body">
+        <!-- Multi-parcel section -->
+        <div class="vw-adv-section">
+          <div class="vw-adv-head">
+            <h3>多件包裹</h3>
+            <button type="button" class="btn-secondary vw-add-btn" id="vwAddParcelBtn">+ 新增包裹</button>
+          </div>
+          <p class="vw-hint">上面主輸入區係「包裹1」。喺度新增包裹後會逐件計算並加總。合併計費定逐件計費以集運公司規則為準。</p>
+          <div class="vw-extra-list" id="vwExtraList"></div>
+        </div>
+
+        <div class="vw-divider"></div>
+
+        <!-- Shipping fee estimator section -->
+        <div class="vw-adv-section">
+          <h3>運費估算(選填，金額：港幣$)</h3>
+          <p class="vw-hint">運費單價由你自行輸入，本站無內置集運商收費表，實際收費以服務商公布為準。</p>
+
+          <div class="segmented" role="radiogroup" aria-label="運費計算方式">
+            <button type="button" class="seg-btn active" data-fee-mode="flat" aria-pressed="true">按每kg計</button>
+            <button type="button" class="seg-btn" data-fee-mode="tiered" aria-pressed="false">首重+續重</button>
+          </div>
+
+          <div id="vwFeeFlatWrap" class="field">
+            <label for="vwRatePerKg">每千克(kg)運費($)</label>
+            <input id="vwRatePerKg" type="number" inputmode="decimal" min="0" step="any" placeholder="留空則唔估算" />
+          </div>
+
+          <div id="vwFeeTieredWrap" class="form-stack" hidden>
+            <div class="field-row-2">
+              <div class="field">
+                <label for="vwFirstKg">首重重量(kg)</label>
+                <input id="vwFirstKg" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1" />
+              </div>
+              <div class="field">
+                <label for="vwFirstFee">首重費用($)</label>
+                <input id="vwFirstFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例：20" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="vwAddRate">續重每kg費用($)</label>
+              <input id="vwAddRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例：8" />
+            </div>
+          </div>
+          <span class="vw-field-err" id="vwFeeErr" hidden></span>
+        </div>
+      </div>
+    </details>
+
+    <!-- 4. FAQ -->
+    <section class="card vw-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>量度包裹尺寸時要注意咩？</summary>
+        <p>量度時應量包裝好之後嘅「外箱尺寸」，並以長、闊、高三邊最凸出嘅位置為準(包括膨脹位、手柄或突出配件)，避免集運倉復核尺寸後同估算有落差。</p>
+      </details>
+      <details>
+        <summary>除數/5000同/6000點揀？</summary>
+        <p>網購集運倉多數採用/6000作為參考，而國際快遞常見採用/5000(同樣尺寸下/5000計出嘅體積重會較高)。個別服務商可能用其他除數，請按服務商公布數值切換或使用「自訂除數」。</p>
+      </details>
+      <details>
+        <summary>點解計費重要取實重同體積重較高者？</summary>
+        <p>貨機及貨車嘅載重同空間都有上限。如果一件貨好輕但好大件(例如羽絨被或毛公仔)，佢佔用嘅倉位遠大於實際重量，因此物流商通常會按體積重同實重兩者取較高者計費。</p>
+      </details>
+      <details>
+        <summary>進位規則(0.5kg/1kg)點計？</summary>
+        <p>唔少集運公司會將計費重向上進位至每0.5千克或每1千克計算(例如2.12kg進位至2.5kg或3kg)。你可以在上方切換進位選項，同時睇到進位前同進位後嘅重量。</p>
+      </details>
+      <details>
+        <summary>多箱包裹合併集運點計？</summary>
+        <p>部分集運商會逐件計算計費重後再相加，亦有部分允許合箱或將總實重同總體積重一齊比較。你可以在進階設定加入多件包裹查看逐件加總，實際計算方式以集運公司公布為準。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="體積重公式為「長×闊×高(cm)÷除數」。除數/6000及/5000屬集運及快遞常見參考做法，並非統一強制標準(核查日期：2026年12月)。不同集運倉及快遞商規則唔同，實際計費重及運費以服務商公布為準，你可隨時切換或自訂除數。"
+    />
+  </div>
 
   <script>
-    import { calcVolumetricWeight, type WeightInputUnit } from '../../lib/calc-volumetric-weight';
+    import {
+      calcMultiParcelVolumetric,
+      convertLength,
+      convertWeight,
+      formatInputNumber,
+      roundTo,
+      buildVolumetricCopyText,
+      buildVolumetricShareText,
+      type LengthInputUnit,
+      type WeightInputUnit,
+      type ChargeRoundingMode,
+      type FeeCalcMode,
+      type MultiParcelResult,
+    } from '../../lib/calc-volumetric-weight';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
 
+    interface CanonicalParcel {
+      id: string;
+      lengthCm: number;
+      widthCm: number;
+      heightCm: number;
+      actualWeightKg: number;
+    }
+
+    let lengthUnit: LengthInputUnit = 'cm';
+    let weightUnit: WeightInputUnit = 'kg';
+    let divisorMode = '6000';
+    let roundingMode: ChargeRoundingMode = 'none';
+    let feeMode: FeeCalcMode = 'flat';
+    let lastResult: MultiParcelResult | null = null;
+    let nextExtraId = 2;
+
+    // Canonical storage prevents unit round-trip drift (e.g. 10 kg -> 22.05 lb -> 10 kg)
+    const primaryParcel: CanonicalParcel = {
+      id: 'parcel-1',
+      lengthCm: 40,
+      widthCm: 30,
+      heightCm: 30,
+      actualWeightKg: 2,
+    };
+
+    const extraParcels: CanonicalParcel[] = [];
+
+    // DOM refs
     const panel = document.getElementById('vwPanel')!;
     const basisLabel = document.getElementById('vwBasisLabel')!;
     const chargeableEl = document.getElementById('vwChargeable')!;
-    const chargeableLbEl = document.getElementById('vwChargeableLb')!;
+    const chargeableSubEl = document.getElementById('vwChargeableSub')!;
+    const roundNoteEl = document.getElementById('vwRoundNote')!;
+    const errorBanner = document.getElementById('vwErrorBanner')!;
+    const metricsEl = document.getElementById('vwMetrics')!;
     const volEl = document.getElementById('vwVol')!;
     const actEl = document.getElementById('vwAct')!;
+    const breakdownEl = document.getElementById('vwBreakdown')!;
+    const feeOutEl = document.getElementById('vwFeeOut')!;
+    const copyBtn = document.getElementById('vwCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('vwShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('vwToast')!;
 
+    const dimLabel = document.getElementById('vwDimLabel')!;
     const lEl = document.getElementById('vwL') as HTMLInputElement;
     const wEl = document.getElementById('vwW') as HTMLInputElement;
     const hEl = document.getElementById('vwH') as HTMLInputElement;
     const weightEl = document.getElementById('vwWeight') as HTMLInputElement;
-    const unitEl = document.getElementById('vwUnit') as HTMLSelectElement;
+    const lErrEl = document.getElementById('vwLErr')!;
+    const wErrEl = document.getElementById('vwWErr')!;
+    const hErrEl = document.getElementById('vwHErr')!;
+    const weightErrEl = document.getElementById('vwWeightErr')!;
+
+    const lenUnitBtns = document.querySelectorAll<HTMLButtonElement>('[data-len-unit]');
+    const wtUnitBtns = document.querySelectorAll<HTMLButtonElement>('[data-wt-unit]');
     const divBtns = document.querySelectorAll<HTMLButtonElement>('[data-divisor]');
     const customWrap = document.getElementById('vwCustomWrap')!;
     const customDivEl = document.getElementById('vwCustomDiv') as HTMLInputElement;
+    const customDivErrEl = document.getElementById('vwCustomDivErr')!;
+    const roundBtns = document.querySelectorAll<HTMLButtonElement>('[data-rounding]');
 
-    let divisorMode = '6000';
+    const addParcelBtn = document.getElementById('vwAddParcelBtn') as HTMLButtonElement;
+    const extraListEl = document.getElementById('vwExtraList')!;
+
+    const feeModeBtns = document.querySelectorAll<HTMLButtonElement>('[data-fee-mode]');
+    const feeFlatWrap = document.getElementById('vwFeeFlatWrap')!;
+    const feeTieredWrap = document.getElementById('vwFeeTieredWrap')!;
+    const ratePerKgEl = document.getElementById('vwRatePerKg') as HTMLInputElement;
+    const firstKgEl = document.getElementById('vwFirstKg') as HTMLInputElement;
+    const firstFeeEl = document.getElementById('vwFirstFee') as HTMLInputElement;
+    const addRateEl = document.getElementById('vwAddRate') as HTMLInputElement;
+    const feeErrEl = document.getElementById('vwFeeErr')!;
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const trimmed = raw.trim();
+      if (trimmed === '') return Number.NaN;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function parseOptionalNumber(raw: string): number | null {
+      const trimmed = raw.trim();
+      if (trimmed === '') return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function setFieldErr(el: HTMLElement, input: HTMLInputElement | null, msg?: string) {
+      if (msg) {
+        el.textContent = msg;
+        el.hidden = false;
+        input?.setAttribute('aria-invalid', 'true');
+      } else {
+        el.textContent = '';
+        el.hidden = true;
+        input?.removeAttribute('aria-invalid');
+      }
+    }
+
+    function getDisplayLen(cmVal: number): string {
+      if (!Number.isFinite(cmVal)) return '';
+      return formatInputNumber(convertLength(cmVal, 'cm', lengthUnit), 2);
+    }
+
+    function getDisplayWt(kgVal: number): string {
+      if (!Number.isFinite(kgVal)) return '';
+      return formatInputNumber(convertWeight(kgVal, 'kg', weightUnit), 2);
+    }
+
+    function syncAllDisplayInputs() {
+      dimLabel.textContent = `包裹尺寸：長×闊×高(${lengthUnit === 'in' ? '吋' : 'cm'})`;
+      lEl.value = Number.isFinite(primaryParcel.lengthCm) ? getDisplayLen(primaryParcel.lengthCm) : '';
+      wEl.value = Number.isFinite(primaryParcel.widthCm) ? getDisplayLen(primaryParcel.widthCm) : '';
+      hEl.value = Number.isFinite(primaryParcel.heightCm) ? getDisplayLen(primaryParcel.heightCm) : '';
+      weightEl.value = Number.isFinite(primaryParcel.actualWeightKg)
+        ? getDisplayWt(primaryParcel.actualWeightKg)
+        : '';
+
+      extraParcels.forEach((p) => {
+        const card = extraListEl.querySelector(`[data-parcel-id="${p.id}"]`);
+        if (!card) return;
+        const unitLabel = card.querySelector('.vw-extra-unit');
+        if (unitLabel) unitLabel.textContent = lengthUnit === 'in' ? '吋' : 'cm';
+        const wtLabel = card.querySelector('.vw-extra-wt-unit');
+        if (wtLabel) wtLabel.textContent = weightUnit === 'lb' ? 'lb' : 'kg';
+        const li = card.querySelector('.vw-ex-l') as HTMLInputElement;
+        const wi = card.querySelector('.vw-ex-w') as HTMLInputElement;
+        const hi = card.querySelector('.vw-ex-h') as HTMLInputElement;
+        const mi = card.querySelector('.vw-ex-wt') as HTMLInputElement;
+        if (li && Number.isFinite(p.lengthCm)) li.value = getDisplayLen(p.lengthCm);
+        if (wi && Number.isFinite(p.widthCm)) wi.value = getDisplayLen(p.widthCm);
+        if (hi && Number.isFinite(p.heightCm)) hi.value = getDisplayLen(p.heightCm);
+        if (mi && Number.isFinite(p.actualWeightKg)) mi.value = getDisplayWt(p.actualWeightKg);
+      });
+    }
+
+    function renderExtraParcelCards() {
+      extraListEl.innerHTML = '';
+      extraParcels.forEach((p, idx) => {
+        const boxNum = idx + 2;
+        const card = document.createElement('div');
+        card.className = 'vw-extra-card';
+        card.dataset.parcelId = p.id;
+
+        const head = document.createElement('div');
+        head.className = 'vw-extra-head';
+        const title = document.createElement('strong');
+        title.textContent = `包裹${boxNum}`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'vw-del-btn';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          const i = extraParcels.findIndex((x) => x.id === p.id);
+          if (i >= 0) extraParcels.splice(i, 1);
+          renderExtraParcelCards();
+          update();
+        });
+        head.append(title, delBtn);
+
+        const dimText = document.createElement('label');
+        dimText.className = 'vw-extra-label';
+        dimText.innerHTML = `尺寸：長×闊×高(<span class="vw-extra-unit">${lengthUnit === 'in' ? '吋' : 'cm'}</span>)`;
+
+        const row3 = document.createElement('div');
+        row3.className = 'field-row-3';
+
+        const makeInput = (cls: string, ph: string, aria: string, val: string) => {
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.inputMode = 'decimal';
+          inp.min = '0';
+          inp.step = 'any';
+          inp.className = cls;
+          inp.placeholder = ph;
+          inp.ariaLabel = aria;
+          inp.value = val;
+          return inp;
+        };
+
+        const li = makeInput('vw-ex-l', '長', `包裹${boxNum}長度`, Number.isFinite(p.lengthCm) ? getDisplayLen(p.lengthCm) : '');
+        const wi = makeInput('vw-ex-w', '闊', `包裹${boxNum}闊度`, Number.isFinite(p.widthCm) ? getDisplayLen(p.widthCm) : '');
+        const hi = makeInput('vw-ex-h', '高', `包裹${boxNum}高度`, Number.isFinite(p.heightCm) ? getDisplayLen(p.heightCm) : '');
+        row3.append(li, wi, hi);
+
+        const wtLabel = document.createElement('label');
+        wtLabel.className = 'vw-extra-label';
+        wtLabel.innerHTML = `實重(<span class="vw-extra-wt-unit">${weightUnit === 'lb' ? 'lb' : 'kg'}</span>)`;
+        const mi = makeInput('vw-ex-wt', '0', `包裹${boxNum}實重`, Number.isFinite(p.actualWeightKg) ? getDisplayWt(p.actualWeightKg) : '');
+
+        const errSpan = document.createElement('span');
+        errSpan.className = 'vw-field-err vw-ex-err';
+        errSpan.hidden = true;
+
+        li.addEventListener('input', () => {
+          const n = parseStrictNumber(li.value);
+          p.lengthCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+          update();
+        });
+        wi.addEventListener('input', () => {
+          const n = parseStrictNumber(wi.value);
+          p.widthCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+          update();
+        });
+        hi.addEventListener('input', () => {
+          const n = parseStrictNumber(hi.value);
+          p.heightCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+          update();
+        });
+        mi.addEventListener('input', () => {
+          const n = parseStrictNumber(mi.value);
+          p.actualWeightKg = Number.isFinite(n) ? convertWeight(n, weightUnit, 'kg') : Number.NaN;
+          update();
+        });
+
+        card.append(head, dimText, row3, wtLabel, mi, errSpan);
+        extraListEl.appendChild(card);
+      });
+    }
 
     function update() {
-      const divisor =
-        divisorMode === 'custom'
-          ? parseFloat(customDivEl.value) || 6000
-          : Number(divisorMode);
+      const rawDiv = divisorMode === 'custom' ? parseStrictNumber(customDivEl.value) : Number(divisorMode);
+      const parcelsInput = [
+        { ...primaryParcel, label: '包裹1' },
+        ...extraParcels.map((p, idx) => ({ ...p, label: `包裹${idx + 2}` })),
+      ];
 
-      const res = calcVolumetricWeight({
-        lengthCm: parseFloat(lEl.value),
-        widthCm: parseFloat(wEl.value),
-        heightCm: parseFloat(hEl.value),
-        actualWeight: parseFloat(weightEl.value),
-        actualUnit: unitEl.value as WeightInputUnit,
-        divisor,
+      const feeInput =
+        feeMode === 'flat'
+          ? { mode: 'flat' as const, ratePerKg: parseOptionalNumber(ratePerKgEl.value) }
+          : {
+              mode: 'tiered' as const,
+              firstWeightKg: parseOptionalNumber(firstKgEl.value),
+              firstWeightFee: parseOptionalNumber(firstFeeEl.value),
+              additionalRatePerKg: parseOptionalNumber(addRateEl.value),
+            };
+
+      const res = calcMultiParcelVolumetric({
+        parcels: parcelsInput,
+        divisor: rawDiv,
+        rounding: roundingMode,
+        fee: feeInput,
       });
 
-      panel.classList.remove('is-ok', 'is-warn');
+      lastResult = res;
+
+      // Per-field inline errors for Box 1
+      const p1 = res.parcels[0];
+      setFieldErr(lErrEl, lEl, p1.errors.length);
+      setFieldErr(wErrEl, wEl, p1.errors.width);
+      setFieldErr(hErrEl, hEl, p1.errors.height);
+      setFieldErr(weightErrEl, weightEl, p1.errors.weight);
+      setFieldErr(customDivErrEl, customDivEl, divisorMode === 'custom' ? res.divisorError : undefined);
+
+      // Per-card errors for Extra Boxes
+      extraParcels.forEach((p, idx) => {
+        const card = extraListEl.querySelector(`[data-parcel-id="${p.id}"]`);
+        if (!card) return;
+        const errSpan = card.querySelector('.vw-ex-err') as HTMLElement | null;
+        if (!errSpan) return;
+        const pr = res.parcels[idx + 1];
+        const msgs = [pr.errors.length, pr.errors.width, pr.errors.height, pr.errors.weight].filter(Boolean);
+        if (msgs.length > 0) {
+          errSpan.textContent = msgs.join('、');
+          errSpan.hidden = false;
+        } else {
+          errSpan.textContent = '';
+          errSpan.hidden = true;
+        }
+      });
+
+      // Reset panel visual states
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      breakdownEl.innerHTML = '';
+      breakdownEl.hidden = true;
+      feeOutEl.innerHTML = '';
+      feeOutEl.hidden = true;
+      roundNoteEl.hidden = true;
+      errorBanner.hidden = true;
 
       if (!res.valid) {
-        panel.classList.add('is-warn');
-        basisLabel.textContent = '等待輸入';
+        panel.classList.add('is-error');
+        basisLabel.textContent = '請修正輸入錯誤';
         chargeableEl.textContent = '—';
-        chargeableLbEl.textContent = '請輸入紙箱尺寸或實際重量';
-        volEl.textContent = '—';
-        actEl.textContent = '—';
+        chargeableSubEl.textContent = '修正後即時顯示最終計費重';
+        metricsEl.hidden = true;
+
+        const errMessages: string[] = [];
+        if (res.divisorError) errMessages.push(res.divisorError);
+        res.parcels.forEach((pr, idx) => {
+          const msgs = [pr.errors.length, pr.errors.width, pr.errors.height, pr.errors.weight].filter(Boolean);
+          if (msgs.length > 0) {
+            errMessages.push(`${pr.label}：${msgs.join('、')}`);
+          }
+        });
+        errorBanner.textContent = errMessages.join('；');
+        errorBanner.hidden = false;
+
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        setFieldErr(feeErrEl, null, undefined);
         return;
       }
 
-      if (res.basis === 'volumetric') {
+      metricsEl.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      if (res.combinedBasis === 'volumetric') {
         panel.classList.add('is-warn');
-        basisLabel.textContent = '最終計費重 · 以體積重計費';
-      } else if (res.basis === 'actual') {
+        basisLabel.textContent =
+          res.parcels.length > 1
+            ? `共${res.parcels.length}件 · 逐件計費重加總`
+            : '最終計費重 · 以體積重計費';
+      } else if (res.combinedBasis === 'actual') {
         panel.classList.add('is-ok');
-        basisLabel.textContent = '最終計費重 · 以實重計費';
+        basisLabel.textContent =
+          res.parcels.length > 1
+            ? `共${res.parcels.length}件 · 逐件計費重加總`
+            : '最終計費重 · 以實重計費';
       } else {
-        basisLabel.textContent = '最終計費重 · 體積重與實重相同';
+        basisLabel.textContent =
+          res.parcels.length > 1
+            ? `共${res.parcels.length}件 · 逐件計費重加總`
+            : '最終計費重 · 體積重與實重相同';
       }
 
-      chargeableEl.textContent = `${res.chargeableKg} kg`;
-      chargeableLbEl.textContent = `≈ ${res.chargeableLb} lb · 紙箱體積 ${res.volumeCm3.toLocaleString('en-HK')} cm³`;
-      volEl.textContent = `${res.volumetricKg} kg / ${res.volumetricLb} lb`;
-      actEl.textContent = `${res.actualKg} kg / ${res.actualLb} lb`;
+      chargeableEl.textContent = `${res.totalChargeableKg} kg`;
+      chargeableSubEl.textContent = `≈ ${res.totalChargeableLb} lb · 總體積 ${res.totalVolumeCm3.toLocaleString('en-HK')} cm³`;
+
+      if (res.rounding !== 'none') {
+        const roundText = res.rounding === '0.5' ? '進位至0.5kg' : '進位至1kg';
+        roundNoteEl.textContent = `進位前：${res.totalChargeableBeforeRoundKg} kg → ${roundText}後：${res.totalChargeableKg} kg(以集運公司規則為準)`;
+        roundNoteEl.hidden = false;
+      }
+
+      volEl.textContent = `${res.totalVolumetricKg} kg / ${res.totalVolumetricLb} lb`;
+      actEl.textContent = `${res.totalActualKg} kg / ${res.totalActualLb} lb`;
+
+      // Multi-parcel breakdown
+      if (res.parcels.length > 1) {
+        res.parcels.forEach((pr) => {
+          const row = document.createElement('div');
+          row.className = 'vw-breakdown-row';
+          const left = document.createElement('span');
+          left.textContent = `${pr.label}(${roundTo(pr.lengthCm, 2)}x${roundTo(pr.widthCm, 2)}x${roundTo(pr.heightCm, 2)}cm · 實重${pr.actualKg}kg · 體積重${pr.volumetricKg}kg)`;
+          const right = document.createElement('strong');
+          right.textContent = `${pr.chargeableKg} kg`;
+          row.append(left, right);
+          breakdownEl.appendChild(row);
+        });
+        const mergeNote = document.createElement('p');
+        mergeNote.className = 'vw-merge-note';
+        mergeNote.textContent = `參考：如按總實重與總體積重直接比較，未進位為${res.mergedChargeableBeforeRoundKg} kg；合併計費定逐件計費以集運公司規則為準。`;
+        breakdownEl.appendChild(mergeNote);
+        breakdownEl.hidden = false;
+      }
+
+      // Shipping fee output
+      if (!res.fee.valid) {
+        setFieldErr(feeErrEl, null, res.fee.error);
+      } else {
+        setFieldErr(feeErrEl, null, undefined);
+        if (res.fee.hasFee) {
+          const feeMain = document.createElement('strong');
+          feeMain.textContent = `估算運費：約${formatHkdAmount(res.fee.totalFee)}`;
+          const feeSub = document.createElement('span');
+          feeSub.textContent = `${res.fee.summary}(按你自填單價計)`;
+          feeOutEl.append(feeMain, feeSub);
+          feeOutEl.hidden = false;
+        }
+      }
     }
 
+    // Bind Box 1 inputs (convert to canonical cm/kg immediately)
+    lEl.addEventListener('input', () => {
+      const n = parseStrictNumber(lEl.value);
+      primaryParcel.lengthCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+      update();
+    });
+    wEl.addEventListener('input', () => {
+      const n = parseStrictNumber(wEl.value);
+      primaryParcel.widthCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+      update();
+    });
+    hEl.addEventListener('input', () => {
+      const n = parseStrictNumber(hEl.value);
+      primaryParcel.heightCm = Number.isFinite(n) ? convertLength(n, lengthUnit, 'cm') : Number.NaN;
+      update();
+    });
+    weightEl.addEventListener('input', () => {
+      const n = parseStrictNumber(weightEl.value);
+      primaryParcel.actualWeightKg = Number.isFinite(n) ? convertWeight(n, weightUnit, 'kg') : Number.NaN;
+      update();
+    });
+
+    // Length unit toggle (cm <-> in) without drift
+    lenUnitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.lenUnit as LengthInputUnit) || 'cm';
+        if (next === lengthUnit) return;
+        lengthUnit = next;
+        lenUnitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        syncAllDisplayInputs();
+        update();
+      });
+    });
+
+    // Weight unit toggle (kg <-> lb) without drift
+    wtUnitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.wtUnit as WeightInputUnit) || 'kg';
+        if (next === weightUnit) return;
+        weightUnit = next;
+        wtUnitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        syncAllDisplayInputs();
+        update();
+      });
+    });
+
+    // Divisor toggle
     divBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         divisorMode = btn.dataset.divisor || '6000';
@@ -142,16 +655,414 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         update();
       });
     });
+    customDivEl.addEventListener('input', update);
+    customDivEl.addEventListener('change', update);
 
-    [lEl, wEl, hEl, weightEl, unitEl, customDivEl].forEach((el) => {
+    // Rounding toggle
+    roundBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        roundingMode = (btn.dataset.rounding as ChargeRoundingMode) || 'none';
+        roundBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    // Add extra parcel
+    addParcelBtn.addEventListener('click', () => {
+      extraParcels.push({
+        id: `parcel-${nextExtraId++}`,
+        lengthCm: 30,
+        widthCm: 20,
+        heightCm: 20,
+        actualWeightKg: 1.5,
+      });
+      renderExtraParcelCards();
+      update();
+    });
+
+    // Fee mode toggle
+    feeModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        feeMode = (btn.dataset.feeMode as FeeCalcMode) || 'flat';
+        feeFlatWrap.hidden = feeMode !== 'flat';
+        feeTieredWrap.hidden = feeMode !== 'tiered';
+        feeModeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+    [ratePerKgEl, firstKgEl, firstFeeEl, addRateEl].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
 
+    // Copy & Share buttons (never put dimensions/weight into URL or GA4)
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildVolumetricCopyText(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildVolumetricShareText(lastResult);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
+    // Initial render
+    syncAllDisplayInputs();
     update();
   </script>
 
-  <DataSourceNote
-    text="體積重公式為「長×闊×高(cm)÷除數」。除數/6000及/5000屬集運及國際快遞常見參考做法，並非統一強制標準(核查日期：2026年12月)。不同集運倉及快遞商規則唔同，實際計費重以服務商公布為準，你可隨時切換或自訂除數。"
-  />
+  <style>
+    .vw-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .vw-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .vw-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vw-round-note {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: inline-block;
+    }
+
+    .vw-error-banner {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .vw-breakdown {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .vw-breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .vw-breakdown-row span {
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .vw-breakdown-row strong {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .vw-merge-note {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .vw-fee-out {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.92rem;
+    }
+
+    .vw-fee-out span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .vw-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .vw-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .vw-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .vw-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .vw-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vw-label-row label {
+      margin: 0;
+    }
+
+    .vw-unit-pills {
+      display: inline-flex;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .vw-pill {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      min-height: 32px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .vw-pill.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .vw-sub-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .vw-sub-field input,
+    .vw-root input[type='number'] {
+      font-size: 16px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .vw-root input[aria-invalid='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .vw-field-err {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      line-height: 1.3;
+    }
+
+    .vw-hint {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .vw-adv-details summary,
+    .vw-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .vw-adv-details summary::-webkit-details-marker,
+    .vw-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .vw-adv-details summary::after,
+    .vw-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .vw-adv-details[open] summary::after,
+    .vw-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .vw-adv-body {
+      margin-top: 14px;
+    }
+
+    .vw-adv-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vw-adv-section h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .vw-adv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .vw-add-btn {
+      padding: 8px 12px;
+      min-height: 38px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .vw-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    .vw-extra-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vw-extra-card {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .vw-extra-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vw-extra-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .vw-del-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent-text);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    .vw-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vw-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .vw-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .vw-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .vw-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 390px) {
+      .vw-btn-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .vw-breakdown-row {
+        flex-direction: column;
+        gap: 2px;
+      }
+    }
+  </style>
 </ToolLayout>
