@@ -2,7 +2,17 @@ import { buildResultShareText } from './share';
 
 export type FoodCategory = 'basic' | 'hk' | 'snack' | 'drink-dessert';
 export type PortionMultiplier = 0.5 | 1 | 1.5 | 2;
-export type AdjustPreset = 'none' | 'less-sweet' | 'more-sweet' | 'no-sauce' | 'extra-sauce' | 'steamed' | 'fried';
+export type AdjustPreset =
+  | 'none'
+  | 'less-sweet'
+  | 'more-sweet'
+  | 'no-sauce'
+  | 'extra-sauce'
+  | 'steamed'
+  | 'fried';
+
+export const MIN_COMPARE_SLOTS = 2;
+export const MAX_COMPARE_SLOTS = 5;
 
 export interface FoodItem {
   id: string;
@@ -40,7 +50,7 @@ export const ADJUST_OPTIONS: Array<{ id: AdjustPreset; label: string; factor: nu
   { id: 'fried', label: '煎炸(+25%)', factor: 1.25 },
 ];
 
-/** 全部通用名稱，不含任何餐廳、零食或連鎖店牌子名。數值為粗略估算範圍(約至10kcal)。 */
+/** 全部通用名稱，不含任何餐廳、零食或連鎖店牌子名。已移除「車仔麵」及「兩餸飯」。數值為粗略估算範圍(約至10 kcal)。 */
 export const HK_FOODS: readonly FoodItem[] = [
   // 基本食物 (24)
   { id: 'white-rice', name: '白飯', category: 'basic', serving: '一碗(約200克)', minKcal: 250, maxKcal: 280, per100g: [125, 140] },
@@ -68,7 +78,7 @@ export const HK_FOODS: readonly FoodItem[] = [
   { id: 'vegetables', name: '蔬菜', category: 'basic', serving: '一碟焯菜(走油約150克)', minKcal: 30, maxKcal: 60, per100g: [20, 40] },
   { id: 'fruit', name: '生果', category: 'basic', serving: '一份(如一隻蘋果約150克)', minKcal: 70, maxKcal: 100, per100g: [45, 70] },
 
-  // 香港特色 (27)
+  // 香港特色 (25) — 已刪除車仔麵及兩餸飯
   { id: 'pineapple-bun-butter', name: '菠蘿油', category: 'hk', serving: '一件(含厚牛油)', minKcal: 380, maxKcal: 460 },
   { id: 'french-toast', name: '西多士', category: 'hk', serving: '一份(含牛油糖漿)', minKcal: 480, maxKcal: 620 },
   { id: 'egg-tart', name: '蛋撻', category: 'hk', serving: '一件(牛油皮/酥皮)', minKcal: 200, maxKcal: 260 },
@@ -78,10 +88,8 @@ export const HK_FOODS: readonly FoodItem[] = [
   { id: 'set-breakfast', name: '常餐', category: 'hk', serving: '一份(麵+蛋多士，未計飲品)', minKcal: 750, maxKcal: 980 },
   { id: 'char-siu-rice', name: '叉燒飯', category: 'hk', serving: '一碟(連飯及少許汁)', minKcal: 620, maxKcal: 780 },
   { id: 'siu-mei-combo-rice', name: '燒味雙拼飯', category: 'hk', serving: '一碟(例：叉燒燒肉/油雞)', minKcal: 720, maxKcal: 920 },
-  { id: 'two-dish-rice', name: '兩餸飯', category: 'hk', serving: '一盒(白飯+兩款常見餸)', minKcal: 680, maxKcal: 950 },
   { id: 'dry-fried-beef-horfun', name: '乾炒牛河', category: 'hk', serving: '一碟', minKcal: 850, maxKcal: 1100 },
   { id: 'singapore-noodle', name: '星洲炒米', category: 'hk', serving: '一碟', minKcal: 700, maxKcal: 920 },
-  { id: 'cart-noodle', name: '車仔麵', category: 'hk', serving: '一碗(粉麵+約3款餸)', minKcal: 520, maxKcal: 760 },
   { id: 'mixian', name: '米線', category: 'hk', serving: '一碗(清湯/麻辣視配料)', minKcal: 480, maxKcal: 720 },
   { id: 'wonton-noodle', name: '雲吞麵', category: 'hk', serving: '一碗細蓉至普通碗', minKcal: 360, maxKcal: 480 },
   { id: 'beef-brisket-noodle', name: '牛腩麵', category: 'hk', serving: '一碗', minKcal: 500, maxKcal: 680 },
@@ -143,6 +151,7 @@ export const HK_FOODS: readonly FoodItem[] = [
 ];
 
 export interface ScaledFoodRange {
+  slotId?: string;
   name: string;
   serving: string;
   minKcal: number;
@@ -153,12 +162,18 @@ export interface ScaledFoodRange {
   isCustom?: boolean;
 }
 
-export interface CalorieCompareResult {
-  a: ScaledFoodRange;
-  b: ScaledFoodRange;
-  higher: 'a' | 'b' | 'similar';
-  diffMin: number;
-  diffMax: number;
+export interface RankedFoodEntry {
+  rank: number;
+  item: ScaledFoodRange;
+  isHighest: boolean;
+  isLowest: boolean;
+}
+
+export interface MultiCalorieCompareResult {
+  ranked: RankedFoodEntry[];
+  headline: string;
+  subline: string;
+  allSimilar: boolean;
   diffMid: number;
   percentDiff: number;
   riceBowlsEquiv: number;
@@ -171,21 +186,71 @@ export function roundToNearest10(val: number): number {
   return Math.round(val / 10) * 10;
 }
 
+export function formatRange(minKcal: number, maxKcal: number): string {
+  if (minKcal === maxKcal) return `約 ${minKcal} kcal`;
+  return `約 ${minKcal}–${maxKcal} kcal`;
+}
+
 export function getFoodById(id: string): FoodItem {
   return HK_FOODS.find((f) => f.id === id) ?? HK_FOODS[0];
 }
 
+export function sanitizeSavedFoodItems(
+  items: Array<{ id?: string; name?: string; serving?: string; minKcal?: number; maxKcal?: number; isCustom?: boolean }>
+): ScaledFoodRange[] {
+  const validIds = new Set(HK_FOODS.map((f) => f.id));
+  const out: ScaledFoodRange[] = [];
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    if (raw.isCustom) {
+      if (typeof raw.name === 'string' && Number.isFinite(raw.minKcal) && Number.isFinite(raw.maxKcal)) {
+        out.push(
+          scaleFoodRange({
+            name: raw.name.trim() || '自訂食物',
+            serving: typeof raw.serving === 'string' && raw.serving.trim() ? raw.serving.trim() : '一份',
+            minKcal: Math.max(0, raw.minKcal!),
+            maxKcal: Math.max(0, raw.maxKcal!),
+            isCustom: true,
+          })
+        );
+      }
+      continue;
+    }
+    if (raw.id && validIds.has(raw.id)) {
+      out.push(scaleFoodRange(getFoodById(raw.id), 1));
+    }
+  }
+  return out;
+}
+
 export function filterFoods(query: string, category: FoodCategory | 'all'): FoodItem[] {
   const q = query.trim().toLowerCase();
-  return HK_FOODS.filter((f) => {
+  const matched = HK_FOODS.filter((f) => {
     const matchCat = category === 'all' || f.category === category;
     const matchQuery = !q || f.name.toLowerCase().includes(q) || f.serving.toLowerCase().includes(q);
     return matchCat && matchQuery;
   });
+  return [...matched].sort((a, b) => {
+    if (b.maxKcal !== a.maxKcal) return b.maxKcal - a.maxKcal;
+    if (b.minKcal !== a.minKcal) return b.minKcal - a.minKcal;
+    return a.name.localeCompare(b.name, 'zh-Hant-HK');
+  });
+}
+
+export function filterFoodsWithFallback(
+  query: string,
+  category: FoodCategory | 'all'
+): { items: FoodItem[]; usedFallbackAll: boolean } {
+  const primary = filterFoods(query, category);
+  if (primary.length > 0 || category === 'all' || !query.trim()) {
+    return { items: primary, usedFallbackAll: false };
+  }
+  const allMatches = filterFoods(query, 'all');
+  return { items: allMatches, usedFallbackAll: allMatches.length > 0 };
 }
 
 export function scaleFoodRange(
-  food: { name: string; serving: string; minKcal: number; maxKcal: number; isCustom?: boolean },
+  food: { slotId?: string; name: string; serving: string; minKcal: number; maxKcal: number; isCustom?: boolean },
   portion: PortionMultiplier = 1,
   adjust: AdjustPreset = 'none'
 ): ScaledFoodRange {
@@ -197,6 +262,7 @@ export function scaleFoodRange(
   const midKcal = Math.round((minKcal + maxKcal) / 2);
 
   return {
+    slotId: food.slotId,
     name: food.name,
     serving: food.serving,
     minKcal,
@@ -208,45 +274,61 @@ export function scaleFoodRange(
   };
 }
 
-export function compareFoods(a: ScaledFoodRange, b: ScaledFoodRange): CalorieCompareResult {
-  const diffMid = Math.abs(a.midKcal - b.midKcal);
-  const higher: CalorieCompareResult['higher'] =
-    diffMid <= 10 ? 'similar' : a.midKcal > b.midKcal ? 'a' : 'b';
+export function compareManyFoods(items: ScaledFoodRange[]): MultiCalorieCompareResult {
+  const sorted = [...items].sort((a, b) => {
+    if (b.maxKcal !== a.maxKcal) return b.maxKcal - a.maxKcal;
+    return b.midKcal - a.midKcal;
+  });
 
-  const high = higher === 'b' ? b : a;
-  const low = higher === 'b' ? a : b;
+  const highestMax = sorted[0]?.maxKcal ?? 0;
+  const lowestMax = sorted[sorted.length - 1]?.maxKcal ?? 0;
+  const highestMid = sorted[0]?.midKcal ?? 0;
+  const lowestMid = sorted[sorted.length - 1]?.midKcal ?? 0;
+
+  const diffMid = Math.abs(highestMid - lowestMid);
+  const allSimilar = sorted.length < 2 || (Math.abs(highestMax - lowestMax) <= 10 && diffMid <= 10);
+
+  let currentRank = 1;
+  const ranked: RankedFoodEntry[] = sorted.map((item, idx) => {
+    if (idx > 0 && item.maxKcal !== sorted[idx - 1].maxKcal) {
+      currentRank = idx + 1;
+    }
+    return {
+      rank: currentRank,
+      item,
+      isHighest: !allSimilar && item.maxKcal === highestMax,
+      isLowest: !allSimilar && item.maxKcal === lowestMax,
+    };
+  });
+
+  const highItem = sorted[0];
+  const lowItem = sorted[sorted.length - 1];
   const percentDiff =
-    low.midKcal > 0 && higher !== 'similar'
-      ? Math.round((diffMid / low.midKcal) * 100)
-      : 0;
+    !allSimilar && lowestMid > 0 ? Math.round((diffMid / lowestMid) * 100) : 0;
 
-  const diffMin = Math.max(0, roundToNearest10(high.minKcal - low.maxKcal));
-  const diffMax = Math.max(diffMin, roundToNearest10(high.maxKcal - low.minKcal));
-
-  // 生活化對照(以中位差距作感受參考，非精確處方)
-  // 1碗白飯≈265 kcal；1茶匙糖≈16 kcal；1茶匙油≈45 kcal
-  const riceBowlsEquiv = Math.round((diffMid / 265) * 10) / 10;
-  const sugarTspEquiv = Math.round(diffMid / 16);
-  const oilTspEquiv = Math.round((diffMid / 45) * 10) / 10;
+  let headline = '估算熱量相若';
+  let subline = '已選食物嘅大約範圍接近';
+  if (!allSimilar && highItem && lowItem) {
+    headline = `${highItem.name}最高`;
+    subline = `比${lowItem.name}高約 ${diffMid} kcal(多約 ${percentDiff}%)`;
+  }
 
   return {
-    a,
-    b,
-    higher,
-    diffMin,
-    diffMax,
+    ranked,
+    headline,
+    subline,
+    allSimilar,
     diffMid,
     percentDiff,
-    riceBowlsEquiv,
-    sugarTspEquiv,
-    oilTspEquiv,
+    riceBowlsEquiv: Math.round((diffMid / 265) * 10) / 10,
+    sugarTspEquiv: Math.round(diffMid / 16),
+    oilTspEquiv: Math.round((diffMid / 45) * 10) / 10,
   };
 }
 
 export function estimateWalkingMinutes(kcalMid: number, weightKg = 60): number {
   const safeW = Number.isFinite(weightKg) && weightKg > 0 ? weightKg : 60;
   const safeKcal = Number.isFinite(kcalMid) && kcalMid > 0 ? kcalMid : 0;
-  // 平地輕鬆步行約 3.5 METs: kcal/min ≈ 3.5 * 3.5 * weightKg / 200
   const kcalPerMin = (3.5 * 3.5 * safeW) / 200;
   return kcalPerMin > 0 ? Math.round(safeKcal / kcalPerMin) : 0;
 }
@@ -265,43 +347,30 @@ export function sumMealCombo(items: ScaledFoodRange[]): {
   };
 }
 
-export function formatRange(minKcal: number, maxKcal: number): string {
-  if (minKcal === maxKcal) return `約${minKcal}kcal`;
-  return `約${minKcal}–${maxKcal}kcal`;
-}
-
-export function buildCalorieCopyText(res: CalorieCompareResult): string {
-  const lines: string[] = [
-    '香港食物卡路里對照',
-    `${res.a.name}(${res.a.serving})：${formatRange(res.a.minKcal, res.a.maxKcal)}`,
-    `${res.b.name}(${res.b.serving})：${formatRange(res.b.minKcal, res.b.maxKcal)}`,
-  ];
-  if (res.higher === 'similar') {
-    lines.push('結果：兩款估算卡路里相若');
-  } else {
-    const highName = res.higher === 'a' ? res.a.name : res.b.name;
-    const lowName = res.higher === 'a' ? res.b.name : res.a.name;
-    lines.push(
-      `結果：${highName}較${lowName}高約${res.diffMid}kcal(多約${res.percentDiff}%)`
-    );
-  }
+export function buildMultiCalorieCopyText(res: MultiCalorieCompareResult): string {
+  const lines: string[] = ['香港食物卡路里對照'];
+  res.ranked.forEach((r) => {
+    const tag = r.isHighest ? '(最高)' : '';
+    lines.push(`${r.rank}. ${r.item.name}${tag}(${r.item.serving})：${formatRange(r.item.minKcal, r.item.maxKcal)}`);
+  });
+  lines.push(`結論：${res.headline} — ${res.subline}`);
   lines.push('只係粗略估算範圍，實際因份量、油糖醬汁同店舖煮法而異。');
   return lines.join('\n');
 }
 
-export function buildCalorieShareText(res: CalorieCompareResult): string {
+export function buildMultiCalorieShareText(res: MultiCalorieCompareResult): string {
   // Never encode custom food names into URL!
-  const aLabel = res.a.isCustom ? '自訂食物A' : res.a.name;
-  const bLabel = res.b.isCustom ? '自訂食物B' : res.b.name;
-  const headline =
-    res.higher === 'similar'
-      ? `${aLabel}同${bLabel}估算卡路里相若`
-      : `${res.higher === 'a' ? aLabel : bLabel}較高約${res.diffMid}kcal`;
+  const resultLines = res.ranked.map((r, idx) => {
+    const label = r.item.isCustom ? `自訂食物${idx + 1}` : r.item.name;
+    const tag = r.isHighest ? '(最高)' : '';
+    return `${r.rank}. ${label}${tag}：${formatRange(r.item.minKcal, r.item.maxKcal)}`;
+  });
+  const headline = res.allSimilar ? '估算熱量相若' : `最高相差約 ${res.diffMid} kcal`;
 
   return buildResultShareText({
     icon: '🍜',
     title: '香港食物卡路里對照',
-    resultText: `${aLabel}：${formatRange(res.a.minKcal, res.a.maxKcal)}\n${bLabel}：${formatRange(res.b.minKcal, res.b.maxKcal)}\n${headline}`,
+    resultText: `${resultLines.join('\n')}\n${headline}`,
     cta: '你都可以即刻對照：',
     slug: 'hk-food-calories',
     url: '/tools/hk-food-calories/',

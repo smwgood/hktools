@@ -195,7 +195,7 @@ export const TOOLS: ToolItem[] = [
     shortDesc: '免開戶即時對照兩款港式食物、基本主食同零食大約卡路里範圍',
     category: 'food',
     tags: ['煮嘢食', '快捷工具'],
-    keywords: ['卡路里', '熱量', '菠蘿油', '蛋撻', '茶餐廳', '兩餸飯', '零食', '薯片', '蝦條'],
+    keywords: ['卡路里', '熱量', '菠蘿油', '蛋撻', '茶餐廳', '叉燒飯', '零食', '薯片', '蝦條'],
     url: '/tools/hk-food-calories/',
     icon: '🍜',
     featured: false,
