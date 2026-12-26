@@ -284,17 +284,17 @@ function formatGroupedInt(value: bigint): string {
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/**
+ * 正式文件工具例外：除無小數單位貨幣(如日圓)外，一律固定顯示兩位小數(包括 .00)。
+ */
 export function formatCurrencyEcho(
   intVal: bigint,
   minorVal: number,
   currency: AmountCurrencyMeta,
-  showZeroDecimals = false
+  _showZeroDecimals = true
 ): string {
   const intText = formatGroupedInt(intVal);
   if (currency.decimals === 0) {
-    return `${currency.symbol}${intText}`;
-  }
-  if (minorVal === 0 && !showZeroDecimals) {
     return `${currency.symbol}${intText}`;
   }
   return `${currency.symbol}${intText}.${String(minorVal).padStart(2, '0')}`;

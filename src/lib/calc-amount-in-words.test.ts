@@ -15,7 +15,7 @@ describe('calcAmountInWords v2', () => {
   it('handles 0 accurately', () => {
     const res = convertAmountToWords('0', 'HKD');
     expect(res.status).toBe('ok');
-    expect(res.displayNumeric).toBe('HK$0');
+    expect(res.displayNumeric).toBe('HK$0.00');
     expect(res.zhWords).toBe('港幣零元正');
     expect(res.enWords).toBe('Hong Kong Dollars Zero Only');
   });
@@ -31,7 +31,7 @@ describe('calcAmountInWords v2', () => {
   it('handles 10010 accurately', () => {
     const res = convertAmountToWords('10010', 'HKD');
     expect(res.status).toBe('ok');
-    expect(res.displayNumeric).toBe('HK$10,010');
+    expect(res.displayNumeric).toBe('HK$10,010.00');
     expect(res.zhWords).toBe('港幣壹萬零壹拾元正');
     expect(res.enWords).toBe('Hong Kong Dollars Ten Thousand Ten Only');
   });
@@ -49,9 +49,13 @@ describe('calcAmountInWords v2', () => {
   it('handles pasted commas and adds 正 for integers', () => {
     const res = convertAmountToWords('1,000,000', 'HKD');
     expect(res.status).toBe('ok');
-    expect(res.displayNumeric).toBe('HK$1,000,000');
+    expect(res.displayNumeric).toBe('HK$1,000,000.00');
     expect(res.zhWords).toBe('港幣壹佰萬元正');
     expect(res.enWords).toContain('Only');
+
+    // 1 decimal place pads trailing zero
+    const half = convertAmountToWords('1234.5', 'HKD');
+    expect(half.displayNumeric).toBe('HK$1,234.50');
   });
 
   it('handles HKD formal document HK$ exception and multi-currency units', () => {
@@ -110,16 +114,16 @@ describe('calcAmountInWords v2', () => {
     );
     expect(batch.validCount).toBe(3);
     expect(batch.invalidRowNumbers).toEqual([]);
-    expect(batch.totalDisplayNumeric).toBe('HK$17,060');
+    expect(batch.totalDisplayNumeric).toBe('HK$17,060.00');
     expect(batch.totalZhWords).toBe('港幣壹萬柒仟零陸拾元正');
     expect(batch.totalEnWords).toBe('Hong Kong Dollars Seventeen Thousand Sixty Only');
 
     const copyText = buildBatchCopyText(batch);
-    expect(copyText).toContain('租金 HK$15,000');
+    expect(copyText).toContain('租金 HK$15,000.00');
     expect(copyText).toContain('港幣壹萬伍仟元正');
-    expect(copyText).toContain('管理費 HK$1,200');
-    expect(copyText).toContain('水電 HK$860');
-    expect(copyText).toContain('支票總額(共3筆)：HK$17,060');
+    expect(copyText).toContain('管理費 HK$1,200.00');
+    expect(copyText).toContain('水電 HK$860.00');
+    expect(copyText).toContain('支票總額(共3筆)：HK$17,060.00');
     expect(copyText).toContain('總額中文：港幣壹萬柒仟零陸拾元正');
     expect(copyText).toContain('總額英文：Hong Kong Dollars Seventeen Thousand Sixty Only');
     expect(copyText).not.toContain('呢批');
