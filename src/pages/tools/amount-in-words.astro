@@ -48,9 +48,9 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     <!-- Single Amount Mode -->
     <div id="awSingleView" class="aw-view">
       <!-- Large Amount Input (directly below currency selector: pick currency first, then type amount) -->
-      <section class="card form-stack">
-        <div class="field">
-          <label for="awInput">輸入金額(支援貼上千分位逗號)</label>
+      <section class="card aw-input-card form-stack">
+        <div class="field aw-input-field">
+          <label for="awInput">輸入金額(支援逗號)</label>
           <input
             id="awInput"
             class="aw-big-input"
@@ -60,35 +60,32 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
             value="1234.56"
             placeholder="例如：12345.67"
           />
-          <p class="field-hint">上限999,999,999,999.99(日圓最高999,999,999,999)。</p>
         </div>
       </section>
 
-      <!-- Result Panel -->
-      <section class="result-panel is-ok" id="awSinglePanel" aria-live="polite">
-        <div class="result-hero-label" id="awEchoLabel">港幣金額</div>
-        <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
+      <!-- Result Panel (tightly below input) -->
+      <section class="result-panel is-ok aw-single-panel" id="awSinglePanel" aria-live="polite">
+        <div class="aw-echo-line">
+          <span class="result-hero-label" id="awEchoLabel">港幣金額</span>
+          <div class="result-hero-value aw-echo-val" id="awEchoVal">HK$1,234.56</div>
+        </div>
         <p class="aw-warning" id="awRoundWarn" hidden></p>
         <p class="aw-error" id="awErrorMsg" role="alert" hidden></p>
 
         <div class="aw-output-card">
-          <div class="aw-output-head">
-            <span class="aw-output-tag">中文大寫</span>
-            <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
-          </div>
+          <span class="aw-output-tag">中文大寫</span>
           <div class="aw-output-text" id="awZhOut">港幣壹仟貳佰參拾肆元伍角陸分</div>
         </div>
 
         <div class="aw-output-card">
-          <div class="aw-output-head">
-            <span class="aw-output-tag">英文大寫</span>
-            <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
-          </div>
+          <span class="aw-output-tag">英文大寫</span>
           <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
         </div>
 
-        <div class="aw-single-actions">
-          <button type="button" class="btn-primary" id="copyBothBtn">📋 複製中英雙行</button>
+        <div class="aw-single-actions-grid">
+          <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
+          <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
+          <button type="button" class="btn-primary" id="copyBothBtn">📋 複製雙行</button>
           <button type="button" class="btn-secondary" id="shareSingleBtn">↗ 分享結果</button>
         </div>
         <p class="aw-cheque-hint">寫支票時請核對大寫金額與數字金額一致。</p>
@@ -600,18 +597,19 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
   }
 
   .aw-cur-card {
-    padding: 10px 12px;
+    padding: 8px 10px;
   }
 
   .aw-cur-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 6px;
     align-items: center;
+    justify-content: space-between;
   }
 
   .aw-cur-btn {
-    min-height: 40px;
+    min-height: 38px;
     padding: 0 12px;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -620,6 +618,8 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 
   .aw-cur-btn.is-active {
@@ -630,35 +630,59 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
 
   .aw-more-wrap {
     display: inline-flex;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .aw-more-select {
-    min-height: 40px;
-    padding: 0 10px;
+    min-height: 38px;
+    padding: 0 6px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
     font-size: 16px;
     font-weight: 600;
+    width: auto;
+    max-width: 96px;
   }
 
   .aw-view {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .aw-input-card {
+    padding: 10px 12px;
+  }
+
+  .aw-input-field {
+    gap: 4px;
+  }
+
+  .aw-single-panel {
+    padding: 12px 14px;
+  }
+
+  .aw-echo-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .aw-echo-val {
-    font-size: 1.55rem;
+    font-size: 1.45rem;
     font-variant-numeric: tabular-nums;
     word-break: break-all;
   }
 
   .aw-big-input {
-    font-size: 1.5rem !important;
+    font-size: 1.4rem !important;
     font-weight: 700;
-    min-height: 54px;
+    min-height: 48px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -736,21 +760,137 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
     font-size: 0.96rem;
   }
 
-  .aw-single-actions {
+  .aw-single-actions-grid {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 8px;
-    margin-top: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
   }
 
-  .aw-single-actions button {
-    min-height: 46px;
-    font-size: 0.92rem;
+  .aw-single-actions-grid button {
+    min-height: 40px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 0 8px;
   }
 
-  .aw-single-actions button:disabled {
+  .aw-single-actions-grid button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  @media (max-width: 640px) {
+    main:has(#awRoot) .tool-nav {
+      margin-bottom: 4px;
+    }
+
+    main:has(#awRoot) .tool-header {
+      margin-bottom: 8px;
+    }
+
+    main:has(#awRoot) .tool-header h1 {
+      font-size: 1.25rem;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    main:has(#awRoot) .tool-header p {
+      display: none;
+    }
+
+    .aw-root {
+      gap: 8px;
+    }
+
+    .aw-root .seg-btn {
+      min-height: 36px;
+      font-size: 0.88rem;
+      padding: 0 8px;
+    }
+
+    .aw-cur-card {
+      padding: 6px 8px;
+    }
+
+    .aw-cur-row {
+      gap: 3px;
+    }
+
+    .aw-cur-btn {
+      min-height: 34px;
+      padding: 0 6px;
+      font-size: 0.78rem;
+    }
+
+    .aw-more-select {
+      min-height: 34px;
+      padding: 0 2px;
+      max-width: 66px;
+    }
+
+    .aw-view {
+      gap: 8px;
+    }
+
+    .aw-input-card {
+      padding: 8px 10px;
+    }
+
+    .aw-input-field label {
+      font-size: 0.78rem;
+      margin: 0;
+    }
+
+    .aw-big-input {
+      min-height: 44px;
+      font-size: 1.25rem !important;
+      padding: 6px 10px;
+    }
+
+    .aw-single-panel {
+      padding: 10px;
+    }
+
+    .aw-echo-val {
+      font-size: 1.3rem;
+      line-height: 1.2;
+    }
+
+    .aw-output-card {
+      margin-top: 6px;
+      padding: 7px 9px;
+    }
+
+    .aw-output-tag {
+      font-size: 0.72rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .aw-output-text {
+      font-size: 0.96rem;
+      line-height: 1.4;
+    }
+
+    .aw-en-text {
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .aw-cheque-hint {
+      margin-top: 6px;
+      font-size: 0.74rem;
+    }
+
+    .aw-batch-input-row input {
+      min-height: 40px;
+      padding: 4px 8px;
+    }
+
+    .aw-del-btn {
+      min-height: 40px;
+      padding: 0 8px;
+    }
   }
 
   .aw-batch-total-zh {
