@@ -80,6 +80,7 @@ describe('calcPartyFoodPlan v2', () => {
     expect(copy).not.toContain('utm_source=share');
 
     const share = buildPartyShareText(plan);
+    expect(share).toContain('打邊爐/BBQ燒烤/燒味斬料份量');
     expect(share).toContain('https://www.852kit.com/tools/hotpot-planner/?utm_source=share&utm_medium=referral&utm_campaign=hotpot-planner');
     expect(share).not.toContain('adults=');
   });

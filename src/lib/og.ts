@@ -20,10 +20,15 @@ export const SPECIAL_PAGE_OG_MAP: Record<string, SpecialPageOgEntry> = {
   },
 };
 
+export const TOOL_OG_VERSION_MAP: Record<string, string> = {
+  'hotpot-planner': 'v2',
+};
+
 export function getToolOgImagePath(toolId: string): string {
   const safeId = toolId.trim().replace(/[^a-z0-9-]/gi, '');
   if (!safeId) return DEFAULT_OG_IMAGE_PATH;
-  return `/og/og-${safeId}-${OG_IMAGE_VERSION}.png`;
+  const ver = TOOL_OG_VERSION_MAP[safeId] ?? OG_IMAGE_VERSION;
+  return `/og/og-${safeId}-${ver}.png`;
 }
 
 export function normalizePathname(pathname: string): string {

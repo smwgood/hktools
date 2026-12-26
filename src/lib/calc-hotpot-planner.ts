@@ -572,7 +572,7 @@ export function buildPartyShareText(plan: PartyFoodPlanV2): string {
   const body = buildPartyCopyText(plan);
   return buildResultShareText({
     icon: plan.mode === 'bbq' ? '🔥' : plan.mode === 'siu-mei' ? '🍖' : '🍲',
-    title: '聚會食物份量',
+    title: '打邊爐/BBQ燒烤/燒味斬料份量',
     resultText: body,
     cta: '一齊計份量：',
     slug: 'hotpot-planner',
