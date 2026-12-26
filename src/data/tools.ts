@@ -250,6 +250,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'womens-size',
+    title: '女裝尺碼換算',
+    shortDesc: '女裝上身/裙、褲及鞋碼國際對照，含韓國44/55/66/77及日本差異',
+    category: 'shopping',
+    tags: ['網購'],
+    keywords: ['女裝', '尺碼', '換算', '裙', '褲', '鞋碼', '胸圍', '腰圍', '臀圍', '韓國44', '55', '66', '77', '高跟鞋', '日本碼'],
+    url: '/tools/womens-size/',
+    icon: '👗',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'run-pace',
     title: '跑步配速與完賽時間換算',
     shortDesc: '已知配速計完賽時間，快速換算5K/10K/半馬/全馬',

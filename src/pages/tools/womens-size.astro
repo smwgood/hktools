@@ -1,0 +1,617 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { WOMENS_CLOTHING_TABLE, WOMENS_SHOES_TABLE } from '../../lib/calc-womens-size';
+---
+
+<ToolLayout
+  toolId="womens-size"
+  pageTitle="女裝尺碼換算 | 852Kit"
+  pageDescription="女裝上身/裙、褲及鞋碼國際對照換算，支援三圍不一致取最大圍、韓國44/55/66/77、日本尺碼差異及高跟鞋貼士。"
+  relatedToolIds={['mens-size', 'ring-size', 'unit-price']}
+  disclaimer="各品牌剪裁與版型有差異，本換算只供日常參考，實際請以購買店舖尺碼表為準。"
+>
+  <div class="ws-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented ws-mode-seg" role="radiogroup" aria-label="尺碼換算模式">
+      <button type="button" class="seg-btn active" data-ws-mode="tops" aria-pressed="true">上身/裙</button>
+      <button type="button" class="seg-btn" data-ws-mode="pants" aria-pressed="false">褲</button>
+      <button type="button" class="seg-btn" data-ws-mode="shoes" aria-pressed="false">鞋</button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok ws-panel" id="wsPanel" aria-live="polite">
+      <div class="result-hero-label" id="wsHeroLabel">建議女裝上身/裙</div>
+      <div class="result-hero-value ws-hero" id="wsHeroValue">國際 S</div>
+      <p class="result-hero-sub" id="wsHeroSub">香港S · 韓國55 · 歐洲36</p>
+      <p class="ws-advice" id="wsAdvice"></p>
+      <div class="ws-error-banner" id="wsErrorBanner" role="alert" hidden></div>
+
+      <div class="result-metrics" id="wsMetrics"></div>
+
+      <div class="ws-btn-row">
+        <button id="wsCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="wsShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="ws-toast" id="wsToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Inputs -->
+    <section class="card form-stack">
+      <!-- Tops/Dress input type toggle -->
+      <div id="wsTopsTypeWrap" class="field">
+        <label>輸入方式</label>
+        <div class="segmented" role="radiogroup" aria-label="輸入方式">
+          <button type="button" class="seg-btn active" data-ws-in="measure" aria-pressed="true">量度三圍(cm)</button>
+          <button type="button" class="seg-btn" data-ws-in="size" aria-pressed="false">已知某國size</button>
+        </div>
+      </div>
+
+      <!-- Known size selector -->
+      <div id="wsKnownWrap" class="field-row-2" hidden>
+        <div class="field">
+          <label for="wsSys">地區標準</label>
+          <select id="wsSys">
+            <option value="kr" selected>韓國(44/55/66…)</option>
+            <option value="hk">香港(HK)</option>
+            <option value="uk">英國(UK)</option>
+            <option value="us">美國(US)</option>
+            <option value="eu">歐洲(EU)</option>
+            <option value="jp">日本(JP)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wsSizeVal">尺碼</label>
+          <select id="wsSizeVal"></select>
+        </div>
+      </div>
+
+      <!-- Bust (shared across tops) -->
+      <div id="wsBustWrap" class="field">
+        <label for="wsBust">胸圍(cm)</label>
+        <input id="wsBust" type="number" inputmode="decimal" min="0" step="0.5" value="86" placeholder="例：86" />
+      </div>
+
+      <!-- Waist & Hip (shared across tops & pants) -->
+      <div id="wsWaistHipWrap" class="field-row-2">
+        <div class="field">
+          <label for="wsWaist">腰圍(cm)</label>
+          <input id="wsWaist" type="number" inputmode="decimal" min="0" step="0.5" value="67" placeholder="例：67" />
+        </div>
+        <div class="field">
+          <label for="wsHip">臀圍(cm)</label>
+          <input id="wsHip" type="number" inputmode="decimal" min="0" step="0.5" value="93" placeholder="例：93" />
+        </div>
+      </div>
+
+      <!-- Shoes input -->
+      <div id="wsFootWrap" class="field" hidden>
+        <label for="wsFoot">腳長(cm，赤腳量度)</label>
+        <input id="wsFoot" type="number" inputmode="decimal" min="0" step="0.5" value="23.5" placeholder="例：23.5" />
+      </div>
+
+      <span class="ws-field-err" id="wsFieldErr" hidden></span>
+
+      <div class="ws-tips-box">
+        <p class="ws-tips-title">量度小貼士</p>
+        <ul>
+          <li><strong>胸圍：</strong>軟尺水平繞過胸部最豐滿處，自然呼吸唔好收胸。</li>
+          <li><strong>腰圍：</strong>軟尺水平繞過腰部最幼位置(通常喺肚臍對上約2–3cm)。</li>
+          <li><strong>臀圍：</strong>雙腳併攏企直，軟尺水平繞過臀部最突出位置。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Advanced Full Reference Tables (collapsed) -->
+    <details class="card ws-adv-details">
+      <summary>📋 完整對照表(方便截圖對照)</summary>
+      <div class="ws-adv-body">
+        <h3>女裝上身/裙/褲(含韓國44/55/66/77)</h3>
+        <div class="ws-table-wrap">
+          <table class="ws-table">
+            <thead>
+              <tr>
+                <th>國際</th>
+                <th>HK</th>
+                <th>UK</th>
+                <th>US</th>
+                <th>EU</th>
+                <th>JP</th>
+                <th>KR</th>
+                <th>腰圍吋</th>
+              </tr>
+            </thead>
+            <tbody>
+              {WOMENS_CLOTHING_TABLE.map((r) => (
+                <tr>
+                  <td>{r.alpha}</td>
+                  <td>{r.hk}</td>
+                  <td>{r.uk}</td>
+                  <td>{r.us}</td>
+                  <td>{r.eu}</td>
+                  <td>{r.jp}</td>
+                  <td>{r.kr}</td>
+                  <td>{r.waistInch}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h3>女裝鞋碼(腳長cm基準)</h3>
+        <div class="ws-table-wrap">
+          <table class="ws-table">
+            <thead>
+              <tr>
+                <th>腳長cm</th>
+                <th>UK</th>
+                <th>US</th>
+                <th>EU</th>
+                <th>JP</th>
+                <th>KR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {WOMENS_SHOES_TABLE.map((r) => (
+                <tr>
+                  <td>{r.footCm}</td>
+                  <td>{r.uk}</td>
+                  <td>{r.us}</td>
+                  <td>{r.eu}</td>
+                  <td>{r.jpCm}</td>
+                  <td>{r.krMm}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card ws-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>韓國女裝44/55/66/77點對應香港/國際碼？</summary>
+        <p>常見約數為：韓國44≈XXS、韓國55≈S(UK 8–10/US 4–6)、韓國66≈M(UK 12/US 8)、韓國77≈L(UK 14–16/US 10–12)、韓國88≈XL。韓版剪裁普遍偏修身，網購時仍建議核對實物平量尺碼。</p>
+      </details>
+      <details>
+        <summary>日本女裝S/M/L同歐美尺碼有咩分別？</summary>
+        <p>日本尺碼通常用數字(7/9/11/13號)或S/M/L標示，整體腰圍、肩闊同胸圍普遍比歐美同碼細約半號至一號。如果買歐美品牌，通常要留意係咪需要揀細一碼。</p>
+      </details>
+      <details>
+        <summary>三圍對應唔同尺碼點揀？</summary>
+        <p>如果布料無彈性(例如襯衫、牛仔裙或西裝褲)，本工具預設以「最大圍」為準避免著唔落；如果是針織或高彈性連身裙，可以按版型偏好微調。</p>
+      </details>
+      <details>
+        <summary>買高跟鞋同平底鞋揀碼有咩唔同？</summary>
+        <p>著高跟鞋時腳掌承受較大壓力且容易向前滑，尖頭或窄楦鞋款更明顯。如腳偏闊或介乎兩碼之間，一般建議揀大半碼較穩陣(實際仍以試穿同鞋楦為準)。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="本工具對照表整理自公開國際尺碼資料(核查日期：2026年12月)：女裝服飾參考Wikipedia — Clothing sizes(https://en.wikipedia.org/wiki/Clothing_sizes)，女裝鞋碼參考Wikipedia — Shoe size / ISO/TS 19407(https://en.wikipedia.org/wiki/Shoe_size)。不同品牌剪裁與版型有差異，無維護品牌資料庫，實際尺碼請以購買店舖尺碼表為準。"
+    />
+  </div>
+
+  <script>
+    import {
+      WOMENS_CLOTHING_TABLE,
+      lookupWomensTops,
+      lookupWomensBySize,
+      lookupWomensPants,
+      lookupWomensShoes,
+      buildWomensCopyText,
+      buildWomensShareText,
+      type WomensMode,
+      type WomensSystem,
+      type WomensLookupResult,
+    } from '../../lib/calc-womens-size';
+    import { shareOrCopy } from '../../lib/share';
+
+    let mode: WomensMode = 'tops';
+    let topsInputType: 'measure' | 'size' = 'measure';
+    let lastResult: WomensLookupResult | null = null;
+
+    const panel = document.getElementById('wsPanel')!;
+    const heroLabel = document.getElementById('wsHeroLabel')!;
+    const heroValue = document.getElementById('wsHeroValue')!;
+    const heroSub = document.getElementById('wsHeroSub')!;
+    const adviceEl = document.getElementById('wsAdvice')!;
+    const errorBanner = document.getElementById('wsErrorBanner')!;
+    const metricsEl = document.getElementById('wsMetrics')!;
+    const copyBtn = document.getElementById('wsCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('wsShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('wsToast')!;
+    const fieldErr = document.getElementById('wsFieldErr')!;
+
+    const topsTypeWrap = document.getElementById('wsTopsTypeWrap')!;
+    const knownWrap = document.getElementById('wsKnownWrap')!;
+    const bustWrap = document.getElementById('wsBustWrap')!;
+    const waistHipWrap = document.getElementById('wsWaistHipWrap')!;
+    const footWrap = document.getElementById('wsFootWrap')!;
+
+    const sysEl = document.getElementById('wsSys') as HTMLSelectElement;
+    const sizeValEl = document.getElementById('wsSizeVal') as HTMLSelectElement;
+    const bustEl = document.getElementById('wsBust') as HTMLInputElement;
+    const waistEl = document.getElementById('wsWaist') as HTMLInputElement;
+    const hipEl = document.getElementById('wsHip') as HTMLInputElement;
+    const footEl = document.getElementById('wsFoot') as HTMLInputElement;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-ws-mode]');
+    const inTypeBtns = document.querySelectorAll<HTMLButtonElement>('[data-ws-in]');
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrict(raw: string): number {
+      const t = raw.trim();
+      if (t === '') return Number.NaN;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function populateSizeSelect(sys: WomensSystem, preferredAlpha = 'S') {
+      sizeValEl.innerHTML = '';
+      WOMENS_CLOTHING_TABLE.forEach((row) => {
+        const opt = document.createElement('option');
+        opt.value = row.alpha;
+        const labelVal = sys === 'alpha' ? row.alpha : row[sys];
+        opt.textContent = `${labelVal} (國際${row.alpha})`;
+        if (row.alpha === preferredAlpha) opt.selected = true;
+        sizeValEl.appendChild(opt);
+      });
+    }
+
+    function syncVisibility() {
+      const isTops = mode === 'tops';
+      const isMeasure = topsInputType === 'measure';
+      topsTypeWrap.hidden = !isTops;
+      knownWrap.hidden = !(isTops && !isMeasure);
+      bustWrap.hidden = !(isTops && isMeasure);
+      waistHipWrap.hidden = !(mode === 'pants' || (isTops && isMeasure));
+      footWrap.hidden = mode !== 'shoes';
+    }
+
+    function update() {
+      let res: WomensLookupResult;
+      if (mode === 'tops') {
+        res =
+          topsInputType === 'measure'
+            ? lookupWomensTops({
+                bustCm: parseStrict(bustEl.value),
+                waistCm: parseStrict(waistEl.value),
+                hipCm: parseStrict(hipEl.value),
+              })
+            : lookupWomensBySize(sysEl.value as WomensSystem, sizeValEl.value);
+      } else if (mode === 'pants') {
+        res = lookupWomensPants({
+          waistCm: parseStrict(waistEl.value),
+          hipCm: parseStrict(hipEl.value),
+        });
+      } else {
+        res = lookupWomensShoes(parseStrict(footEl.value));
+      }
+
+      lastResult = res;
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      errorBanner.hidden = true;
+      fieldErr.hidden = true;
+      metricsEl.innerHTML = '';
+
+      if (!res.valid) {
+        panel.classList.add('is-error');
+        heroLabel.textContent = res.heroLabel;
+        heroValue.textContent = '—';
+        heroSub.textContent = res.subText;
+        adviceEl.hidden = true;
+        errorBanner.textContent = res.error || '請輸入有效數值';
+        errorBanner.hidden = false;
+        fieldErr.textContent = res.error || '請輸入有效數值';
+        fieldErr.hidden = false;
+        metricsEl.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        return;
+      }
+
+      panel.classList.add('is-ok');
+      metricsEl.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      heroLabel.textContent = res.heroLabel;
+      heroValue.textContent = res.heroValue;
+      heroSub.textContent = res.subText;
+      adviceEl.textContent = res.advice;
+      adviceEl.hidden = !res.advice;
+
+      res.metrics.forEach((m) => {
+        const div = document.createElement('div');
+        div.className = 'metric';
+        const l = document.createElement('span');
+        l.className = 'metric-label';
+        l.textContent = m.label;
+        const v = document.createElement('span');
+        v.className = 'metric-value';
+        v.textContent = m.value;
+        div.append(l, v);
+        metricsEl.appendChild(div);
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn.dataset.wsMode as WomensMode) || 'tops';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        syncVisibility();
+        update();
+      });
+    });
+
+    inTypeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        topsInputType = (btn.dataset.wsIn as 'measure' | 'size') || 'measure';
+        inTypeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        syncVisibility();
+        update();
+      });
+    });
+
+    sysEl.addEventListener('change', () => {
+      populateSizeSelect(sysEl.value as WomensSystem, sizeValEl.value || 'S');
+      update();
+    });
+
+    [sizeValEl, bustEl, waistEl, hipEl, footEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildWomensCopyText(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp問店舖');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildWomensShareText(lastResult);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
+    populateSizeSelect('kr', 'S');
+    syncVisibility();
+    update();
+  </script>
+
+  <style>
+    .ws-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ws-mode-seg .seg-btn {
+      font-size: 0.9rem;
+      padding: 8px 6px;
+    }
+
+    .ws-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .ws-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ws-advice {
+      margin: 6px 0 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .ws-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .ws-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .ws-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .ws-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .ws-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .ws-root input[type='number'],
+    .ws-root select {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .ws-field-err {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .ws-tips-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .ws-tips-title {
+      margin: 0 0 4px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ws-tips-box ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ws-adv-details summary,
+    .ws-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .ws-adv-details summary::-webkit-details-marker,
+    .ws-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ws-adv-details summary::after,
+    .ws-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .ws-adv-details[open] summary::after,
+    .ws-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .ws-adv-body {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ws-adv-body h3 {
+      margin: 4px 0 0;
+      font-size: 0.92rem;
+    }
+
+    .ws-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .ws-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ws-table th,
+    .ws-table td {
+      padding: 6px 5px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ws-table th {
+      background: var(--surface-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ws-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .ws-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ws-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .ws-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .ws-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .ws-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
+</ToolLayout>

@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v66';
+const CACHE_NAME = '852kit-v67';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
   '/tools/volumetric-weight/',
   '/tools/ring-size/',
   '/tools/mens-size/',
+  '/tools/womens-size/',
   '/tools/run-pace/',
   '/tools/court-split/',
   '/tools/ac-btu/',
