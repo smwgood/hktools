@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout toolId="trip-budget">
@@ -305,6 +306,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     loadSaved();
     update();
   </script>
+
+  <DataSourceNote
+    text="預算、固定開支、使費紀錄及可選匯率均由用戶自行輸入，純瀏覽器本地運算，唔會上載伺服器(核查日期：2026年12月)。外幣換算非即時報價，實際兌換以銀行、找換店或發卡機構結算為準。"
+  />
 </ToolLayout>
 
 <style is:global>

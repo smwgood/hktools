@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -117,4 +118,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     update();
   </script>
+
+  <DataSourceNote
+    text="預設服務費10%、稅項10%及每晚固定附加費50只屬試算例子，本站無內置任何城市或國家稅制表(核查日期：2026年12月)。不同地區住宿稅及計稅基準各異，請自行輸入，實際金額以訂房平台及酒店最終結算為準。"
+  />
 </ToolLayout>

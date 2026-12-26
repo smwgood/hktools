@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -630,6 +631,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     updateWeight('catty');
     updatePrices();
   </script>
+
+  <DataSourceNote
+    text="換算採用法定及國際標準係數(核查日期：2026年12月)：香港1斤=16兩=604.78982克(1兩=37.79936375克)；大陸市斤=500克；台灣台斤=600克；1磅=453.59237克；1安士=28.349523125克。"
+    links={[
+      {
+        label: '香港法例第68章《度量衡條例》',
+        url: 'https://www.elegislation.gov.hk/hk/cap68',
+      },
+    ]}
+  />
 </ToolLayout>
 
 <style is:global>

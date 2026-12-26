@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -466,6 +467,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       renderSuccess(initRes.data);
     }
   </script>
+
+  <DataSourceNote
+    text="本工具使用本地靜態農曆年份位元編碼表(1900-2100年共201年，涵蓋大小月與閏月)，純瀏覽器以日期整數離線運算，無外部API或即時同步(核查日期：2026年12月)。農曆與西曆對照可參考以下官方對照表；不提供通勝擇日或命理預測。"
+    links={[
+      {
+        label: '香港天文台「公曆與農曆日期對照表」',
+        url: 'https://www.hko.gov.hk/tc/gts/time/conversion.htm',
+      },
+    ]}
+  />
 </ToolLayout>
 
 <style>

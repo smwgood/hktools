@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 import { CURRENCIES } from '../../lib/calc-fx';
 ---
 
@@ -47,7 +48,7 @@ import { CURRENCIES } from '../../lib/calc-fx';
 
     <!-- Inline editable exchange rate strip -->
     <div class="fx-rate-strip">
-      <span class="fx-rate-text" id="fxRateText">1 JPY=0.0520 HKD</span>
+      <span class="fx-rate-text" id="fxRateText">1 JPY=0.0520 HKD(例子匯率，非即時)</span>
       <button type="button" class="fx-rate-edit-btn" id="fxRateEditBtn" aria-expanded="false">
         自訂匯率
       </button>
@@ -180,7 +181,11 @@ import { CURRENCIES } from '../../lib/calc-fx';
       const rateB = rates[curB] || 1;
 
       const pairRate = rateA / rateB;
-      rateTextEl.textContent = `1 ${curA}=${pairRate.toFixed(pairRate < 0.1 ? 4 : pairRate < 10 ? 4 : 2)} ${curB}`;
+      const isDefaultPair =
+        Math.abs(rateA - DEFAULT_RATES_TO_HKD[curA]) < 1e-9 &&
+        Math.abs(rateB - DEFAULT_RATES_TO_HKD[curB]) < 1e-9;
+      const rateBadge = isDefaultPair ? '(例子匯率，非即時)' : '(自訂匯率)';
+      rateTextEl.textContent = `1 ${curA}=${pairRate.toFixed(pairRate < 0.1 ? 4 : pairRate < 10 ? 4 : 2)} ${curB}${rateBadge}`;
 
       boxA.classList.toggle('is-active', activeSide === 'A');
       boxB.classList.toggle('is-active', activeSide === 'B');
@@ -372,6 +377,10 @@ import { CURRENCIES } from '../../lib/calc-fx';
     syncRateEditor();
     render();
   </script>
+
+  <DataSourceNote
+    text="預設匯率只屬靜態例子匯率，非即時外匯報價，亦唔會自動同步銀行或市場價格(核查日期：2026年12月)。建議按「自訂匯率」輸入你目前嘅參考匯率；實際兌換及簽賬匯率以銀行、找換店或發卡機構結算為準。"
+  />
 </ToolLayout>
 
 <style is:global>

@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -143,4 +144,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     update();
   </script>
+
+  <DataSourceNote
+    text="估算按香港住宅常見經驗公式計算：基準每平方呎75 BTU/h，按樓底(標準1.0倍/高樓底1.12倍/特高1.25倍)、西斜(+15%)、頂樓(+15%)及超過2人後每人+600 BTU/h調整，只供日常參考(核查日期：2026年12月)。實際所需製冷量視乎現場隔熱、窗戶面積及機電工程師評估。"
+  />
 </ToolLayout>

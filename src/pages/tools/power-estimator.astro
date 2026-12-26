@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -72,7 +73,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <div class="field">
-      <label for="peRate">每度電參考價($/kWh，港幣)</label>
+      <label for="peRate">每度電例子參考價($/kWh，非即時電費表，可自訂)</label>
       <input id="peRate" type="number" inputmode="decimal" min="0" step="any" value="1.5" placeholder="1.5" />
     </div>
   </section>
@@ -176,4 +177,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     update();
   </script>
+
+  <DataSourceNote
+    text="電量公式為「功率(W)×時數÷1000=度數(kWh)」。預設$1.5/kWh只屬方便試算嘅例子電價，並非電力公司即時收費或階梯電費表(核查日期：2026年12月)。請按你帳單嘅平均每度電價自行修改；實際電費以電力公司最新帳單、燃料調整費及回扣為準。"
+  />
 </ToolLayout>

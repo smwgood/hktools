@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout toolId="feet-inch-calc">
@@ -204,4 +205,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       gap: 10px;
     }
   </style>
+
+  <DataSourceNote
+    text="換算採用國際標準定義(核查日期：2026年12月)：1吋=2.54cm，1呎=12吋=30.48cm。分數吋顯示按最簡分數(預設1/16吋精度)四捨五入。"
+  />
 </ToolLayout>

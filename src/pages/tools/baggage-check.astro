@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
 ---
 
@@ -17,7 +18,7 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
 
   <section class="card form-stack">
     <div class="field">
-      <label for="bcPreset">常見航空公司／行李預設</label>
+      <label for="bcPreset">通用行李參考預設(非特定航空公司)</label>
       <select id="bcPreset">
         {BAGGAGE_PRESETS.map((p) => (
           <option value={p.id}>{p.label}</option>
@@ -145,6 +146,10 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
 
     update();
   </script>
+
+  <DataSourceNote
+    text="內置預設(如手提7kg/56×36×23cm/三邊和115cm、寄艙20/23/30kg及三邊和158cm)純屬業界常見通用參考值，並不代表任何指定航空公司規定(核查日期：2026年12月)。不同航線、票價類別同航空公司限制差異甚大，請以你所乘搭航空公司官網最新公布為準，或選「自訂上限」輸入。"
+  />
 </ToolLayout>
 
 <style>

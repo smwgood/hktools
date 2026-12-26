@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -154,6 +155,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     render();
     startTimer();
   </script>
+
+  <DataSourceNote
+    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴；準確度取決於你裝置嘅系統時鐘同時區更新。"
+  />
 </ToolLayout>
 
 <style>

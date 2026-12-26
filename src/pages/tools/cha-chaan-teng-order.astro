@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 import { DRINKS, FOODS, QUICK_PRESETS } from '../../lib/calc-cct-order';
 ---
 
@@ -500,6 +501,10 @@ import { DRINKS, FOODS, QUICK_PRESETS } from '../../lib/calc-cct-order';
     renderControls();
     updateResult();
   </script>
+
+  <DataSourceNote
+    text="落單紙縮寫按香港日常茶餐廳常見習慣整理(核查日期：2026年12月)。各間茶餐廳寫法略有不同，並無官方統一標準，實際以店員理解為準。"
+  />
 </ToolLayout>
 
 <style is:global>

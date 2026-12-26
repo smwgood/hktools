@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout toolId="volumetric-weight" extraNote="預設只供參考，可自訂數值">
@@ -149,4 +150,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     update();
   </script>
+
+  <DataSourceNote
+    text="體積重公式為「長×闊×高(cm)÷除數」。除數/6000及/5000屬集運及國際快遞常見參考做法，並非統一強制標準(核查日期：2026年12月)。不同集運倉及快遞商規則唔同，實際計費重以服務商公布為準，你可隨時切換或自訂除數。"
+  />
 </ToolLayout>

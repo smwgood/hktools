@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout
@@ -1109,6 +1110,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     updateModeUI();
     runGenerate();
   </script>
+
+  <DataSourceNote
+    text="1至49號嘅紅、藍、綠波顏色分配按固定官方表(紅波17個、藍波16個、綠波16個)設定(核查日期：2026年12月)。本工具只供隨機娛樂，唔提供攪珠結果、獎金或貼士；未滿18歲唔可以投注。"
+    links={[
+      {
+        label: '香港賽馬會六合彩官方網頁',
+        url: 'https://bet.hkjc.com/ch/marksix/',
+      },
+    ]}
+  />
 </ToolLayout>
 
 <style is:global>

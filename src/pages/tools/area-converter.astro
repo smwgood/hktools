@@ -1,5 +1,6 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
 <ToolLayout toolId="area-converter">
@@ -918,6 +919,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     updateArea('sqft');
     updateLength('cm');
   </script>
+
+  <DataSourceNote
+    text="換算採用國際及常用標準定義(核查日期：2026年12月)：1吋=2.54cm、1呎=12吋=30.48cm、1平方米=10.7639104平方呎、1坪=3.305785平方米、1市畝=2000/3平方米(約666.67平方米)。實際尺寸及樓面面積定義以賣家標示、圖則或實物量度為準。"
+  />
 </ToolLayout>
 
 <style is:global>
