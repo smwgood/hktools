@@ -1,0 +1,556 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { RING_SIZE_TABLE } from '../../lib/calc-ring-size';
+---
+
+<ToolLayout
+  toolId="ring-size"
+  pageTitle="戒指圈口換算 | 852Kit"
+  pageDescription="輸入手指圍長mm、戒指內徑mm或已知圈口，即時換算香港(HK)、美國(US)、歐洲(EU/ISO 8653)及日本(JP)戒指尺碼。"
+  relatedToolIds={['unit-price', 'volumetric-weight', 'feet-inch-calc']}
+  disclaimer="各品牌量度與工藝略有差異，實際圈口請以購買店舖尺碼表或門市試戴為準。"
+>
+  <div class="rs-root">
+    <!-- 1. Mode Switch (ABOVE result card) -->
+    <div class="segmented rs-mode-seg" role="radiogroup" aria-label="輸入方式">
+      <button type="button" class="seg-btn active" data-rs-mode="circumference" aria-pressed="true">手指圍長</button>
+      <button type="button" class="seg-btn" data-rs-mode="diameter" aria-pressed="false">戒指內徑</button>
+      <button type="button" class="seg-btn" data-rs-mode="size" aria-pressed="false">已知圈口</button>
+    </div>
+
+    <!-- 2. Result Card (PINNED ABOVE inputs) -->
+    <section class="result-panel is-ok rs-panel" id="rsPanel" aria-live="polite">
+      <div class="result-hero-label" id="rsHeroLabel">香港圈口(HK)</div>
+      <div class="result-hero-value rs-hero" id="rsHeroValue">HK 13</div>
+      <p class="result-hero-sub" id="rsHeroSub">圍長約51.9mm · 內徑約16.5mm</p>
+      <p class="rs-advice" id="rsAdvice" hidden></p>
+      <div class="rs-error-banner" id="rsErrorBanner" role="alert" hidden></div>
+
+      <div class="result-metrics" id="rsMetrics">
+        <div class="metric">
+          <span class="metric-label">美國(US)</span>
+          <span class="metric-value" id="rsOutUs">6</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">歐洲(EU)</span>
+          <span class="metric-value" id="rsOutEu">52</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">日本(JP)</span>
+          <span class="metric-value" id="rsOutJp">11</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">內徑(約)</span>
+          <span class="metric-value" id="rsOutDiam">16.5 mm</span>
+        </div>
+      </div>
+
+      <div class="rs-btn-row">
+        <button id="rsCopyBtn" type="button" class="btn-primary">📋 複製結果</button>
+        <button id="rsShareBtn" type="button" class="btn-secondary">↗ 分享結果</button>
+      </div>
+      <p class="rs-toast" id="rsToast" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 3. Simple Mode Inputs -->
+    <section class="card form-stack">
+      <div id="rsCircWrap" class="field">
+        <label for="rsCirc">手指圍長(mm，常見43–69)</label>
+        <input id="rsCirc" type="number" inputmode="decimal" min="0" step="0.1" value="51.9" placeholder="例：51.9" />
+        <span class="rs-field-err" id="rsCircErr" hidden></span>
+      </div>
+
+      <div id="rsDiamWrap" class="field" hidden>
+        <label for="rsDiam">戒指內徑(mm，常見13.7–22.0)</label>
+        <input id="rsDiam" type="number" inputmode="decimal" min="0" step="0.1" value="16.5" placeholder="例：16.5" />
+        <span class="rs-field-err" id="rsDiamErr" hidden></span>
+      </div>
+
+      <div id="rsSizeWrap" class="field-row-2" hidden>
+        <div class="field">
+          <label for="rsSys">圈口標準</label>
+          <select id="rsSys">
+            <option value="hk" selected>香港(HK)</option>
+            <option value="us">美國(US)</option>
+            <option value="eu">歐洲(EU)</option>
+            <option value="jp">日本(JP)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="rsSizeVal">圈口尺碼</label>
+          <select id="rsSizeVal"></select>
+        </div>
+      </div>
+
+      <div class="rs-tips-box">
+        <p class="rs-tips-title">量度小貼士</p>
+        <ul>
+          <li>用紙條或無彈性細線圍手指最粗位置(連關節位)，唔好勒得太緊。</li>
+          <li>夜晚或天氣較熱時手指會較脹，建議呢個時間量較穩陣。</li>
+          <li>左右手同一隻手指圍長可能唔同，記得量返實際要戴嗰隻。</li>
+          <li><strong>偷偷買求婚戒：</strong>量度對方現有且戴得啱嘅戒指<strong>內圈直徑</strong>最準，唔好估。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Advanced Full Reference Table (collapsed) -->
+    <details class="card rs-adv-details">
+      <summary>📋 完整圈口對照表(方便截圖對照)</summary>
+      <div class="rs-table-wrap">
+        <table class="rs-table">
+          <thead>
+            <tr>
+              <th>香港HK</th>
+              <th>美國US</th>
+              <th>歐洲EU</th>
+              <th>日本JP</th>
+              <th>圍長mm</th>
+              <th>內徑mm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {RING_SIZE_TABLE.map((row) => (
+              <tr>
+                <td>{row.hk}</td>
+                <td>{row.us}</td>
+                <td>{row.eu}</td>
+                <td>{row.jp}</td>
+                <td>{row.circMm}</td>
+                <td>{row.diamMm}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <!-- 5. FAQ -->
+    <section class="card rs-faq">
+      <h2>常見問題</h2>
+      <details>
+        <summary>點樣量戒指圈口最準？</summary>
+        <p>如果有現成戴得舒適嘅戒指，平放喺直尺量度「內圈最闊直徑(mm)」(唔包戒圈金屬厚度)係最準；若用手量度，用紙條繞手指根部同關節最粗處作記號，再用直尺量度長度即為圍長。</p>
+      </details>
+      <details>
+        <summary>量度結果介乎兩個size之間點揀？</summary>
+        <p>一般建議揀「大半號」較穩陣，尤其係夏天或夜晚手指容易微脹。如果之後發覺略鬆，亦較容易加防鬆戒墊或交畀珠寶店改圈。</p>
+      </details>
+      <details>
+        <summary>寬版戒指係咪要買大半號？</summary>
+        <p>係。戒臂越闊(例如4mm以上)，包覆手指嘅接觸面越大、阻尼感越強，實際戴上會感覺比幼圈緊少少，多數建議比平時圈口揀大半號至一號。</p>
+      </details>
+      <details>
+        <summary>點解各國戒指圈口數字唔一樣？</summary>
+        <p>歐洲標準(ISO 8653)直接用內圈圍長mm做尺碼；美國、日本(JIS)同香港各自沿用唔同嘅起點同級距公式。即使同一標準，各品牌工藝同內弧設計亦可能差約0.2–0.5mm，訂購前建議以店舖尺碼表為準。</p>
+      </details>
+    </section>
+
+    <DataSourceNote
+      text="本工具對照表按ISO 8653(歐洲圍長mm)、美國常見級距公式及日本JIS圈口資料交叉核對整理(核查日期：2026年12月)，並參考Wikipedia Ring size條目(https://en.wikipedia.org/wiki/Ring_size)。各珠寶品牌量度與工藝略有差異，實際圈口請以購買店舖尺碼表為準，並非官方統一強制標準。"
+    />
+  </div>
+
+  <script>
+    import {
+      RING_SIZE_TABLE,
+      lookupByCircumference,
+      lookupByDiameter,
+      lookupBySize,
+      buildRingCopyText,
+      buildRingShareText,
+      type RingInputMode,
+      type RingSystem,
+      type RingLookupResult,
+    } from '../../lib/calc-ring-size';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('rsPanel')!;
+    const heroLabel = document.getElementById('rsHeroLabel')!;
+    const heroValue = document.getElementById('rsHeroValue')!;
+    const heroSub = document.getElementById('rsHeroSub')!;
+    const adviceEl = document.getElementById('rsAdvice')!;
+    const errorBanner = document.getElementById('rsErrorBanner')!;
+    const metricsEl = document.getElementById('rsMetrics')!;
+    const outUs = document.getElementById('rsOutUs')!;
+    const outEu = document.getElementById('rsOutEu')!;
+    const outJp = document.getElementById('rsOutJp')!;
+    const outDiam = document.getElementById('rsOutDiam')!;
+    const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('rsShareBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('rsToast')!;
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-rs-mode]');
+    const circWrap = document.getElementById('rsCircWrap')!;
+    const diamWrap = document.getElementById('rsDiamWrap')!;
+    const sizeWrap = document.getElementById('rsSizeWrap')!;
+    const circEl = document.getElementById('rsCirc') as HTMLInputElement;
+    const diamEl = document.getElementById('rsDiam') as HTMLInputElement;
+    const circErr = document.getElementById('rsCircErr')!;
+    const diamErr = document.getElementById('rsDiamErr')!;
+    const sysEl = document.getElementById('rsSys') as HTMLSelectElement;
+    const sizeValEl = document.getElementById('rsSizeVal') as HTMLSelectElement;
+
+    let mode: RingInputMode = 'circumference';
+    let lastValidResult: RingLookupResult | null = null;
+    let lastResult: RingLookupResult | null = null;
+
+    let toastTimer: number | null = null;
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2500);
+    }
+
+    function parseStrictNumber(raw: string): number {
+      const trimmed = raw.trim();
+      if (trimmed === '') return Number.NaN;
+      const n = Number(trimmed);
+      return Number.isFinite(n) ? n : Number.NaN;
+    }
+
+    function populateSizeSelect(sys: RingSystem, preferredVal?: number) {
+      sizeValEl.innerHTML = '';
+      RING_SIZE_TABLE.forEach((row) => {
+        const opt = document.createElement('option');
+        opt.value = String(row[sys]);
+        opt.textContent = `${row[sys]} (圍長${row.circMm}mm)`;
+        if (preferredVal !== undefined && Math.abs(row[sys] - preferredVal) < 1e-4) {
+          opt.selected = true;
+        }
+        sizeValEl.appendChild(opt);
+      });
+    }
+
+    function update() {
+      let res: RingLookupResult;
+      if (mode === 'circumference') {
+        res = lookupByCircumference(parseStrictNumber(circEl.value));
+      } else if (mode === 'diameter') {
+        res = lookupByDiameter(parseStrictNumber(diamEl.value));
+      } else {
+        res = lookupBySize(sysEl.value as RingSystem, parseStrictNumber(sizeValEl.value));
+      }
+
+      lastResult = res;
+      panel.classList.remove('is-ok', 'is-warn', 'is-error');
+      adviceEl.hidden = true;
+      errorBanner.hidden = true;
+      circErr.hidden = true;
+      diamErr.hidden = true;
+      circEl.removeAttribute('aria-invalid');
+      diamEl.removeAttribute('aria-invalid');
+
+      if (!res.valid || !res.match) {
+        panel.classList.add('is-error');
+        heroLabel.textContent = '香港圈口(HK)';
+        heroValue.textContent = '—';
+        heroSub.textContent = '修正輸入後即時顯示換算結果';
+        errorBanner.textContent = res.error || '請輸入有效數值';
+        errorBanner.hidden = false;
+        metricsEl.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        if (mode === 'circumference') {
+          circErr.textContent = res.error || '請輸入有效數值';
+          circErr.hidden = false;
+          circEl.setAttribute('aria-invalid', 'true');
+        } else if (mode === 'diameter') {
+          diamErr.textContent = res.error || '請輸入有效數值';
+          diamErr.hidden = false;
+          diamEl.setAttribute('aria-invalid', 'true');
+        }
+        return;
+      }
+
+      lastValidResult = res;
+      metricsEl.hidden = false;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      const m = res.match;
+      panel.classList.add(res.isBetweenSizes ? 'is-warn' : 'is-ok');
+      heroLabel.textContent = res.isBetweenSizes ? '建議香港圈口(HK · 大半號)' : '香港圈口(HK)';
+      heroValue.textContent = `HK ${m.hk}`;
+      heroSub.textContent = `圍長約${m.circMm}mm · 內徑約${m.diamMm}mm`;
+
+      if (res.advice) {
+        adviceEl.textContent = res.advice;
+        adviceEl.hidden = false;
+      }
+
+      outUs.textContent = String(m.us);
+      outEu.textContent = String(m.eu);
+      outJp.textContent = String(m.jp);
+      outDiam.textContent = `${m.diamMm} mm`;
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = (btn.dataset.rsMode as RingInputMode) || 'circumference';
+        if (nextMode === mode) return;
+
+        // Seamless value handoff between all 3 modes
+        if (lastValidResult && lastValidResult.valid && lastValidResult.match) {
+          if (nextMode === 'circumference') {
+            circEl.value = String(lastValidResult.inputCircMm);
+          } else if (nextMode === 'diameter') {
+            diamEl.value = String(lastValidResult.inputDiamMm);
+          } else {
+            const sys = sysEl.value as RingSystem;
+            populateSizeSelect(sys, lastValidResult.match[sys]);
+          }
+        }
+
+        mode = nextMode;
+        circWrap.hidden = mode !== 'circumference';
+        diamWrap.hidden = mode !== 'diameter';
+        sizeWrap.hidden = mode !== 'size';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    sysEl.addEventListener('change', () => {
+      const sys = sysEl.value as RingSystem;
+      const keep = lastValidResult?.match ? lastValidResult.match[sys] : undefined;
+      populateSizeSelect(sys, keep);
+      update();
+    });
+
+    sizeValEl.addEventListener('change', update);
+    circEl.addEventListener('input', update);
+    diamEl.addEventListener('input', update);
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildRingCopyText(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製乾淨結果，可直接貼去WhatsApp問店舖');
+      } catch {
+        showToast('無法讀取剪貼簿，請手動複製');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastResult || !lastResult.valid) return;
+      const text = buildRingShareText(lastResult);
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('暫時無法分享，請改用複製結果');
+    });
+
+    populateSizeSelect('hk', 13);
+    update();
+  </script>
+
+  <style>
+    .rs-root {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rs-mode-seg .seg-btn {
+      font-size: 0.88rem;
+      padding: 8px 4px;
+    }
+
+    .rs-panel.is-error {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .rs-hero {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rs-advice {
+      margin: 6px 0 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .rs-error-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .rs-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .rs-btn-row button {
+      min-height: 44px;
+      font-size: 0.95rem;
+    }
+
+    .rs-btn-row button:disabled {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .rs-toast {
+      margin: 8px 0 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ok-text);
+    }
+
+    .rs-root input[type='number'],
+    .rs-root select {
+      font-size: 16px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .rs-root input[aria-invalid='true'] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .rs-field-err {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .rs-tips-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .rs-tips-title {
+      margin: 0 0 4px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .rs-tips-box ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rs-adv-details summary,
+    .rs-faq summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.96rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .rs-adv-details summary::-webkit-details-marker,
+    .rs-faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .rs-adv-details summary::after,
+    .rs-faq summary::after {
+      content: '＋';
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .rs-adv-details[open] summary::after,
+    .rs-faq details[open] summary::after {
+      content: '−';
+    }
+
+    .rs-table-wrap {
+      margin-top: 12px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .rs-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rs-table th,
+    .rs-table td {
+      padding: 7px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rs-table th {
+      background: var(--surface-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .rs-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .rs-faq {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rs-faq h2 {
+      margin: 0 0 2px;
+      font-size: 1.05rem;
+    }
+
+    .rs-faq details {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .rs-faq details:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .rs-faq details p {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+  </style>
+</ToolLayout>

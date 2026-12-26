@@ -226,6 +226,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'ring-size',
+    title: '戒指圈口換算',
+    shortDesc: '圍長/內徑/圈口雙向換算香港(HK)、美國(US)、歐洲(EU)、日本(JP)',
+    category: 'shopping',
+    tags: ['網購'],
+    keywords: ['戒指', '圈口', '戒圍', '香港圈口', '美碼', '歐碼', '日碼', '內徑', '圍長', '求婚戒', 'ring size'],
+    url: '/tools/ring-size/',
+    icon: '💍',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'run-pace',
     title: '跑步配速與完賽時間換算',
     shortDesc: '已知配速計完賽時間，快速換算5K/10K/半馬/全馬',
