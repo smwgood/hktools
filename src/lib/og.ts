@@ -16,7 +16,7 @@ export interface SpecialPageOgEntry {
 export const SPECIAL_PAGE_OG_MAP: Record<string, SpecialPageOgEntry> = {
   '/tools/tau-ha-la/': {
     image: `/og/og-tau-ha-la-${OG_IMAGE_VERSION}.png`,
-    alt: '唞吓啦舒壓角落｜852kit',
+    alt: '唞吓啦舒壓角落｜852Kit',
   },
 };
 
@@ -38,8 +38,8 @@ export function resolveOgMeta(
 ): { ogImage: string; ogImageAlt: string } {
   const norm = normalizePathname(pathname);
   const special = SPECIAL_PAGE_OG_MAP[norm];
-  const fallbackTitle = opts?.title ?? '852kit';
-  const defaultAlt = fallbackTitle === '852kit' ? '852kit｜香港日常工具箱' : fallbackTitle;
+  const fallbackTitle = opts?.title ?? '852Kit';
+  const defaultAlt = fallbackTitle === '852Kit' ? '852Kit｜香港日常工具箱' : fallbackTitle;
 
   if (opts?.ogImage) {
     return {

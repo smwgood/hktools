@@ -71,11 +71,11 @@ describe('OG images and metadata', () => {
   });
 
   it('resolves special hub pages like /tools/tau-ha-la/ to dedicated OG images and leaves zero unused PNGs', () => {
-    const thl = resolveOgMeta('/tools/tau-ha-la/', { title: '唞吓啦 | 852kit' });
+    const thl = resolveOgMeta('/tools/tau-ha-la/', { title: '唞吓啦 | 852Kit' });
     expect(thl.ogImage).toBe('/og/og-tau-ha-la-v1.png');
-    expect(thl.ogImageAlt).toBe('唞吓啦舒壓角落｜852kit');
+    expect(thl.ogImageAlt).toBe('唞吓啦舒壓角落｜852Kit');
 
-    const home = resolveOgMeta('/', { title: '852kit | 香港日常實用工具箱' });
+    const home = resolveOgMeta('/', { title: '852Kit | 香港日常實用工具箱' });
     expect(home.ogImage).toBe(DEFAULT_OG_IMAGE_PATH);
 
     // Ensure every PNG file under public/og/ is mapped to default, a tool in TOOLS, or SPECIAL_PAGE_OG_MAP

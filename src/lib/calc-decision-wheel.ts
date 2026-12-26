@@ -312,7 +312,7 @@ export function buildWheelShareText(
   isRaffle: boolean
 ): string {
   if (isRaffle) {
-    return `852kit 抽獎結果：第${drawNumber}次抽中${winnerName}`;
+    return `852Kit 抽獎結果：第${drawNumber}次抽中${winnerName}`;
   }
   return `${presetTitle}轉盤結果：${winnerName}`;
 }

@@ -208,7 +208,7 @@ export function buildShareText(result: FurnitureLiftResult, unit: LengthUnit = '
       ? `，卡喺：${buildFailureLabels(result.best.failures, unit).join('、')}`
       : '';
 
-  return `傢俬${fText}(${pkgNote})，𨋢內籠${lText}，𨋢門${dText}${hText}，852kit判斷：${statusText}(${orientDesc.short}，最窄餘裕${minMarginText}${extraFail})。請幫忙確認。`;
+  return `傢俬${fText}(${pkgNote})，𨋢內籠${lText}，𨋢門${dText}${hText}，852Kit判斷：${statusText}(${orientDesc.short}，最窄餘裕${minMarginText}${extraFail})。請幫忙確認。`;
 }
 
 export function checkFurnitureLift(input: FurnitureLiftInput, displayUnit: LengthUnit = 'cm'): FurnitureLiftResult {

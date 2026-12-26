@@ -42,11 +42,11 @@ const candidateOgPath = getToolOgImagePath(tool.id);
 const ogImage = existsSync(join(process.cwd(), 'public', candidateOgPath.replace(/^\//, '')))
   ? candidateOgPath
   : DEFAULT_OG_IMAGE_PATH;
-const ogImageAlt = `${tool.title}｜852kit`;
+const ogImageAlt = `${tool.title}｜852Kit`;
 ---
 
 <BaseLayout
-  title={pageTitle ?? `${tool.title} | 852kit`}
+  title={pageTitle ?? `${tool.title} | 852Kit`}
   description={pageDescription ?? tool.shortDesc}
   containerClass="tool-container"
   ogImage={ogImage}

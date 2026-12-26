@@ -140,7 +140,7 @@ function Render-DefaultCard {
 
   $titleFont = New-Object System.Drawing.Font('Microsoft JhengHei', 92, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
   $titleBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(22, 27, 38))
-  $g.DrawString('852kit', $titleFont, $titleBrush, 88, 200)
+  $g.DrawString('852Kit', $titleFont, $titleBrush, 88, 200)
   $titleBrush.Dispose()
   $titleFont.Dispose()
 
@@ -207,7 +207,7 @@ function Render-ToolCard {
 
   $brandFont = New-Object System.Drawing.Font('Microsoft JhengHei', 32, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
   $brandBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(22, 27, 38))
-  $g.DrawString('852kit', $brandFont, $brandBrush, 160, 102)
+  $g.DrawString('852Kit', $brandFont, $brandBrush, 160, 102)
   $brandBrush.Dispose()
   $brandFont.Dispose()
 

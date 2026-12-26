@@ -108,12 +108,12 @@ describe('calc-decision-wheel', () => {
     const parsed = parseWheelInput(`${payload}\n正常選項`);
     expect(parsed.entries[0].name).toBe(payload);
     const share = buildWheelShareText('抽獎結果', payload, 1, true);
-    expect(share).toBe(`852kit 抽獎結果：第1次抽中${payload}`);
+    expect(share).toBe(`852Kit 抽獎結果：第1次抽中${payload}`);
   });
 
   it('10. 複製文字同畫面結果一致，不包含完整參加者名單', () => {
     const raffleShare = buildWheelShareText('抽獎結果', '阿明', 1, true);
-    expect(raffleShare).toBe('852kit 抽獎結果：第1次抽中阿明');
+    expect(raffleShare).toBe('852Kit 抽獎結果：第1次抽中阿明');
     expect(raffleShare).not.toContain('阿強');
 
     const foodShare = buildWheelShareText('今日食咩好？', '米線', 1, false);

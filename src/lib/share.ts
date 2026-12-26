@@ -27,7 +27,7 @@ export function buildShareUrl(path: string, campaignSlug: string): string {
  */
 export function buildToolShareText(tool: ShareToolMeta): string {
   const shareUrl = buildShareUrl(tool.url, tool.id);
-  return `852kit｜${tool.title}\n${tool.shortDesc}\n${shareUrl}`;
+  return `852Kit｜${tool.title}\n${tool.shortDesc}\n${shareUrl}`;
 }
 
 /**

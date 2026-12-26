@@ -46,7 +46,7 @@ describe('shared share helper', () => {
     const tool = TOOLS.find((t) => t.id === 'unit-price')!;
     const toolText = buildToolShareText(tool);
     expect((toolText.match(/https:\/\/www\.852kit\.com/g) ?? []).length).toBe(1);
-    expect(toolText).toContain(`852kit｜${tool.title}`);
+    expect(toolText).toContain(`852Kit｜${tool.title}`);
     expect(toolText).toContain(tool.shortDesc);
   });
 
