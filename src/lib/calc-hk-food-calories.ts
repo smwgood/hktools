@@ -50,7 +50,32 @@ export const ADJUST_OPTIONS: Array<{ id: AdjustPreset; label: string; factor: nu
   { id: 'fried', label: '煎炸(+25%)', factor: 1.25 },
 ];
 
-/** 全部通用名稱，不含任何餐廳、零食或連鎖店牌子名。已移除「車仔麵」及「兩餸飯」。數值為粗略估算範圍(約至10 kcal)。 */
+export const DATA_AUDIT_DATE = '2026年12月';
+
+export const OFFICIAL_NUTRITION_SOURCES: ReadonlyArray<{ label: string; url: string }> = [
+  {
+    label: '香港食物安全中心「營養資料查詢系統」',
+    url: 'https://www.cfs.gov.hk/tc_chi/nutrient/index.php',
+  },
+  {
+    label: '衞生防護中心《熱量知多少》常見食物熱量含量表(PDF)',
+    url: 'https://www.chp.gov.hk/files/pdf/exn_nutp_058b.pdf',
+  },
+  {
+    label: '食物安全中心風險評估研究報告(營養素專題總覽)',
+    url: 'https://www.cfs.gov.hk/tc_chi/programme/programme_rafs/programme_rafs_n_01.html',
+  },
+  {
+    label: '食物安全中心《本港一些非預先包裝食物的糖含量》',
+    url: 'https://www.cfs.gov.hk/tc_chi/programme/programme_rafs/programme_rafs_n_01_19.html',
+  },
+  {
+    label: '食物安全中心《餐飲中常見的中式飲品的糖含量》',
+    url: 'https://www.cfs.gov.hk/tc_chi/programme/programme_rafs/programme_rafs_n_01_24.html',
+  },
+];
+
+/** 全部通用名稱，不含任何餐廳、零食或連鎖店牌子名。已移除「車仔麵」及「兩餸飯」。數值為參考公開資料之粗略估算範圍(約至10 kcal)。 */
 export const HK_FOODS: readonly FoodItem[] = [
   // 基本食物 (24)
   { id: 'white-rice', name: '白飯', category: 'basic', serving: '一碗(約200克)', minKcal: 250, maxKcal: 280, per100g: [125, 140] },
@@ -64,7 +89,7 @@ export const HK_FOODS: readonly FoodItem[] = [
   { id: 'white-bread', name: '麵包', category: 'basic', serving: '兩片方包(約70克)', minKcal: 180, maxKcal: 220, per100g: [250, 300] },
   { id: 'wholemeal-bread', name: '全麥麵包', category: 'basic', serving: '兩片方包(約70克)', minKcal: 160, maxKcal: 200, per100g: [230, 280] },
   { id: 'mantou', name: '饅頭', category: 'basic', serving: '一個(約100克)', minKcal: 210, maxKcal: 250, per100g: [210, 250] },
-  { id: 'congee', name: '粥', category: 'basic', serving: '一碗白粥(約250克)', minKcal: 90, maxKcal: 130, per100g: [35, 55] },
+  { id: 'congee', name: '粥', category: 'basic', serving: '一碗白粥(約250克)', minKcal: 60, maxKcal: 110, per100g: [25, 45] },
   { id: 'oats', name: '燕麥', category: 'basic', serving: '乾燕麥約50克', minKcal: 180, maxKcal: 200, per100g: [360, 400] },
   { id: 'sweet-potato', name: '番薯', category: 'basic', serving: '一條中型(約150克)', minKcal: 120, maxKcal: 160, per100g: [80, 110] },
   { id: 'corn', name: '粟米', category: 'basic', serving: '一條(可食約120克)', minKcal: 100, maxKcal: 140, per100g: [85, 115] },
@@ -79,14 +104,14 @@ export const HK_FOODS: readonly FoodItem[] = [
   { id: 'fruit', name: '生果', category: 'basic', serving: '一份(如一隻蘋果約150克)', minKcal: 70, maxKcal: 100, per100g: [45, 70] },
 
   // 香港特色 (25) — 已刪除車仔麵及兩餸飯
-  { id: 'pineapple-bun-butter', name: '菠蘿油', category: 'hk', serving: '一件(含厚牛油)', minKcal: 380, maxKcal: 460 },
+  { id: 'pineapple-bun-butter', name: '菠蘿油', category: 'hk', serving: '一件(含厚牛油)', minKcal: 380, maxKcal: 500 },
   { id: 'french-toast', name: '西多士', category: 'hk', serving: '一份(含牛油糖漿)', minKcal: 480, maxKcal: 620 },
   { id: 'egg-tart', name: '蛋撻', category: 'hk', serving: '一件(牛油皮/酥皮)', minKcal: 200, maxKcal: 260 },
   { id: 'coconut-tart', name: '椰撻', category: 'hk', serving: '一件', minKcal: 280, maxKcal: 360 },
   { id: 'chicken-pie', name: '雞批', category: 'hk', serving: '一件', minKcal: 320, maxKcal: 420 },
-  { id: 'satay-beef-noodle', name: '沙嗲牛肉麵', category: 'hk', serving: '一碗(即食麵連湯)', minKcal: 580, maxKcal: 750 },
+  { id: 'satay-beef-noodle', name: '沙嗲牛肉麵', category: 'hk', serving: '一碗(即食麵連湯)', minKcal: 500, maxKcal: 720 },
   { id: 'set-breakfast', name: '常餐', category: 'hk', serving: '一份(麵+蛋多士，未計飲品)', minKcal: 750, maxKcal: 980 },
-  { id: 'char-siu-rice', name: '叉燒飯', category: 'hk', serving: '一碟(連飯及少許汁)', minKcal: 620, maxKcal: 780 },
+  { id: 'char-siu-rice', name: '叉燒飯', category: 'hk', serving: '一碟(約400至480克，連飯及汁)', minKcal: 750, maxKcal: 960 },
   { id: 'siu-mei-combo-rice', name: '燒味雙拼飯', category: 'hk', serving: '一碟(例：叉燒燒肉/油雞)', minKcal: 720, maxKcal: 920 },
   { id: 'dry-fried-beef-horfun', name: '乾炒牛河', category: 'hk', serving: '一碟', minKcal: 850, maxKcal: 1100 },
   { id: 'singapore-noodle', name: '星洲炒米', category: 'hk', serving: '一碟', minKcal: 700, maxKcal: 920 },
@@ -97,9 +122,9 @@ export const HK_FOODS: readonly FoodItem[] = [
   { id: 'har-gow', name: '蝦餃', category: 'hk', serving: '一籠4粒', minKcal: 140, maxKcal: 190 },
   { id: 'cheung-fun', name: '腸粉', category: 'hk', serving: '一條/一碟素腸(連少許豉油麻醬)', minKcal: 200, maxKcal: 320 },
   { id: 'turnip-cake', name: '蘿蔔糕', category: 'hk', serving: '兩件煎', minKcal: 180, maxKcal: 260 },
-  { id: 'fish-ball', name: '魚蛋', category: 'hk', serving: '一串5至6粒(咖喱/清湯)', minKcal: 120, maxKcal: 190 },
+  { id: 'fish-ball', name: '魚蛋', category: 'hk', serving: '一串5至6粒(咖喱/清湯)', minKcal: 110, maxKcal: 180 },
   { id: 'beef-offal', name: '牛雜', category: 'hk', serving: '一小碗(約150克)', minKcal: 220, maxKcal: 340 },
-  { id: 'imitation-shark-fin', name: '碗仔翅', category: 'hk', serving: '一小碗', minKcal: 130, maxKcal: 190 },
+  { id: 'imitation-shark-fin', name: '碗仔翅', category: 'hk', serving: '一小碗(約300克)', minKcal: 100, maxKcal: 170 },
   { id: 'egg-waffle', name: '雞蛋仔', category: 'hk', serving: '一底(原味)', minKcal: 360, maxKcal: 460 },
   { id: 'grid-cake', name: '格仔餅', category: 'hk', serving: '一份(塗牛油花生醬煉奶)', minKcal: 480, maxKcal: 640 },
   { id: 'tofu-pudding', name: '豆腐花', category: 'hk', serving: '一碗(加糖水/黃糖)', minKcal: 140, maxKcal: 220 },
@@ -107,11 +132,11 @@ export const HK_FOODS: readonly FoodItem[] = [
 
   // 飲品甜品 (7)
   { id: 'red-bean-ice', name: '紅豆冰', category: 'drink-dessert', serving: '一杯', minKcal: 220, maxKcal: 320 },
-  { id: 'bubble-tea', name: '珍珠奶茶', category: 'drink-dessert', serving: '一杯正常甜(約500ml)', minKcal: 360, maxKcal: 520 },
-  { id: 'hk-milk-tea', name: '港式奶茶', category: 'drink-dessert', serving: '一杯(正常甜)', minKcal: 140, maxKcal: 220 },
+  { id: 'bubble-tea', name: '珍珠奶茶', category: 'drink-dessert', serving: '一杯正常甜(約500至550ml)', minKcal: 380, maxKcal: 560 },
+  { id: 'hk-milk-tea', name: '港式奶茶', category: 'drink-dessert', serving: '一杯(正常甜，約240至300ml)', minKcal: 110, maxKcal: 210 },
   { id: 'lemon-tea', name: '檸檬茶', category: 'drink-dessert', serving: '一杯凍(正常甜)', minKcal: 110, maxKcal: 170 },
-  { id: 'salted-lemon-7', name: '鹹檸七', category: 'drink-dessert', serving: '一杯', minKcal: 130, maxKcal: 190 },
-  { id: 'mango-sago', name: '楊枝甘露', category: 'drink-dessert', serving: '一碗', minKcal: 260, maxKcal: 360 },
+  { id: 'salted-lemon-7', name: '鹹檸七', category: 'drink-dessert', serving: '一杯', minKcal: 90, maxKcal: 160 },
+  { id: 'mango-sago', name: '楊枝甘露', category: 'drink-dessert', serving: '一碗(約300至350克)', minKcal: 190, maxKcal: 280 },
   { id: 'sesame-paste', name: '芝麻糊', category: 'drink-dessert', serving: '一碗', minKcal: 240, maxKcal: 340 },
 
   // 香港人常食零食 (33 - 全通用名稱，無牌子)

@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   HK_FOODS,
   MAX_COMPARE_SLOTS,
+  DATA_AUDIT_DATE,
+  OFFICIAL_NUTRITION_SOURCES,
   getFoodById,
   filterFoods,
   filterFoodsWithFallback,
@@ -23,7 +25,7 @@ describe('calcHkFoodCalories v2', () => {
       scaleFoodRange(getFoodById('pineapple-bun-butter'), 1),
       scaleFoodRange(getFoodById('egg-tart'), 1),
     ]);
-    expect(cmp.totalRangeText).toBe('約 580–720 kcal');
+    expect(cmp.totalRangeText).toBe('約 580–760 kcal');
     expect(cmp.totalRangeText).not.toMatch(/\dkcal/i);
 
     const copy = buildMultiCalorieCopyText(cmp);
@@ -108,39 +110,39 @@ describe('calcHkFoodCalories v2', () => {
 
   it('7. 兩款加埋、五款加埋、份量比例計入總數與加減即時更新', () => {
     const two = compareManyFoods([
-      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1),
-      scaleFoodRange(getFoodById('egg-tart'), 1),
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1), // 380-500
+      scaleFoodRange(getFoodById('egg-tart'), 1), // 200-260
     ]);
     expect(two.totalMinKcal).toBe(580);
-    expect(two.totalMaxKcal).toBe(720);
-    expect(two.totalRangeText).toBe('約 580–720 kcal');
+    expect(two.totalMaxKcal).toBe(760);
+    expect(two.totalRangeText).toBe('約 580–760 kcal');
 
     // Half + double scaling
     const scaled = compareManyFoods([
-      scaleFoodRange(getFoodById('pineapple-bun-butter'), 0.5), // 190-230
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 0.5), // 190-250
       scaleFoodRange(getFoodById('egg-tart'), 2), // 400-520
     ]);
     expect(scaled.totalMinKcal).toBe(590);
-    expect(scaled.totalMaxKcal).toBe(750);
+    expect(scaled.totalMaxKcal).toBe(770);
 
     // 5 foods combined
     const fiveItems = [
       scaleFoodRange(getFoodById('egg-tart'), 1), // 200-260
       scaleFoodRange(getFoodById('dry-fried-beef-horfun'), 1), // 850-1100
-      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1), // 380-460
+      scaleFoodRange(getFoodById('pineapple-bun-butter'), 1), // 380-500
       scaleFoodRange(getFoodById('white-rice'), 1), // 250-280
       scaleFoodRange(getFoodById('vegetables'), 1), // 30-60
     ];
     const five = compareManyFoods(fiveItems);
     expect(five.totalMinKcal).toBe(1710);
-    expect(five.totalMaxKcal).toBe(2160);
-    expect(five.totalRangeText).toBe('約 1710–2160 kcal');
+    expect(five.totalMaxKcal).toBe(2200);
+    expect(five.totalRangeText).toBe('約 1710–2200 kcal');
 
     // Removing last item updates total immediately
     const four = compareManyFoods(fiveItems.slice(0, 4));
     expect(four.totalMinKcal).toBe(1680);
-    expect(four.totalMaxKcal).toBe(2100);
-    expect(four.totalRangeText).toBe('約 1680–2100 kcal');
+    expect(four.totalMaxKcal).toBe(2140);
+    expect(four.totalRangeText).toBe('約 1680–2140 kcal');
   });
 
   it('8. 兩款或以上最大值相同時大標題寫明並列最高', () => {
@@ -172,5 +174,24 @@ describe('calcHkFoodCalories v2', () => {
     ]);
     expect(total.minKcal).toBe(450);
     expect(total.maxKcal).toBe(540);
+  });
+
+  it('10. 已核查官方範圍與來源連結設定完整', () => {
+    expect(DATA_AUDIT_DATE).toBe('2026年12月');
+    expect(OFFICIAL_NUTRITION_SOURCES.length).toBeGreaterThanOrEqual(3);
+    for (const src of OFFICIAL_NUTRITION_SOURCES) {
+      expect(src.url).toMatch(/^https:\/\/www\.(cfs|chp)\.gov\.hk\//);
+    }
+
+    expect(getFoodById('congee')).toMatchObject({ minKcal: 60, maxKcal: 110 });
+    expect(getFoodById('char-siu-rice')).toMatchObject({ minKcal: 750, maxKcal: 960 });
+    expect(getFoodById('pineapple-bun-butter')).toMatchObject({ minKcal: 380, maxKcal: 500 });
+    expect(getFoodById('bubble-tea')).toMatchObject({ minKcal: 380, maxKcal: 560 });
+    expect(getFoodById('mango-sago')).toMatchObject({ minKcal: 190, maxKcal: 280 });
+    expect(getFoodById('hk-milk-tea')).toMatchObject({ minKcal: 110, maxKcal: 210 });
+    expect(getFoodById('salted-lemon-7')).toMatchObject({ minKcal: 90, maxKcal: 160 });
+    expect(getFoodById('satay-beef-noodle')).toMatchObject({ minKcal: 500, maxKcal: 720 });
+    expect(getFoodById('imitation-shark-fin')).toMatchObject({ minKcal: 100, maxKcal: 170 });
+    expect(getFoodById('fish-ball')).toMatchObject({ minKcal: 110, maxKcal: 180 });
   });
 });

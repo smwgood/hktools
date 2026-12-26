@@ -3,6 +3,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 import {
   HK_FOODS,
   ADJUST_OPTIONS,
+  DATA_AUDIT_DATE,
+  OFFICIAL_NUTRITION_SOURCES,
 } from '../../lib/calc-hk-food-calories';
 ---
 
@@ -18,11 +20,11 @@ import {
     <section class="result-panel is-ok" id="calPanel" aria-live="polite">
       <div class="result-hero-label">大約卡路里對照</div>
       <div class="result-hero-value cal-hero" id="calHero">菠蘿油最高</div>
-      <p class="result-hero-sub" id="calHeroSub">比蛋撻高約 190 kcal(多約 83%)</p>
+      <p class="result-hero-sub" id="calHeroSub">比蛋撻高約 210 kcal(多約 91%)</p>
 
       <div class="cal-total-box" id="calTotalBox">
         <span class="cal-total-label">一餐加埋</span>
-        <strong class="cal-total-value" id="calTotalValue">約 580–720 kcal</strong>
+        <strong class="cal-total-value" id="calTotalValue">約 580–760 kcal</strong>
       </div>
 
       <div class="cal-rank-list" id="calRankList"></div>
@@ -105,7 +107,7 @@ import {
       <h2 class="cal-title">常見問題</h2>
       <details class="cal-faq-item">
         <summary>點解卡路里用「範圍」而唔係單一精確數字？</summary>
-        <p>真實食物嘅份量、用油、糖分同醬汁差異好大，標示到個位數反而容易令人誤以為絕對準確。用範圍估算(例如約 380–460 kcal)更貼近日常情況。</p>
+        <p>真實食物嘅份量、用油、糖分同醬汁差異好大，標示到個位數反而容易令人誤以為絕對準確。本站參考公開資料後用範圍估算(例如約 380–500 kcal)，更貼近日常情況；數據亦唔會即時同步官方資料庫。</p>
       </details>
       <details class="cal-faq-item">
         <summary>半份、兩份點計？</summary>
@@ -123,6 +125,21 @@ import {
         <summary>點解唔提供每日攝取建議或減肥計劃？</summary>
         <p>每人活動量、健康狀況同需求唔同。本工具純粹幫你快速比較食物嘅大約熱量，唔構成醫療、營養或體重管理建議。</p>
       </details>
+    </section>
+
+    <!-- Sources & methodology (low-key) -->
+    <section class="card cal-sources-card">
+      <h2 class="cal-sources-title">資料來源與估算方法</h2>
+      <p class="cal-sources-text">
+        卡路里範圍參考食物安全中心、衞生防護中心等公開資料，按常見份量估算(核查日期：{DATA_AUDIT_DATE})。此為一次性核查資料，唔會即時同步官方資料庫；實際數字會因份量、醬汁、油糖同煮法而異。零食類無單一官方化驗報告，按常見包裝營養標籤範圍估算，不含任何牌子。
+      </p>
+      <ul class="cal-sources-list">
+        {OFFICIAL_NUTRITION_SOURCES.map((src) => (
+          <li>
+            <a href={src.url} target="_blank" rel="noopener noreferrer">{src.label}</a>
+          </li>
+        ))}
+      </ul>
     </section>
 
     <p class="field-hint cal-total-meta">現收錄{HK_FOODS.length}款通用香港食物(無任何牌子名)。</p>
@@ -815,5 +832,40 @@ import {
   .cal-total-meta {
     text-align: center;
     margin-top: 10px;
+  }
+
+  .cal-sources-card {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+  }
+
+  .cal-sources-title {
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .cal-sources-text {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .cal-sources-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.82rem;
+  }
+
+  .cal-sources-list a {
+    color: var(--accent, #c8102e);
+    text-decoration: underline;
+    word-break: break-word;
   }
 </style>
