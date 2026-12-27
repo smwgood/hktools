@@ -103,6 +103,7 @@ describe('CalcSteps.astro structure, placement & share', () => {
     // Share includes UTM URL inside text only (no duplicate url field)
     expect(comp).toContain('utm_source=share');
     expect(comp).toContain('navigator.share({ text: full })');
+    expect(comp).toContain('dataset.isEmpty');
     // Both <details> must be default-closed & NOT mutually exclusive
     expect(comp).not.toContain(' open>');
     expect(comp).not.toContain('<details name=');

@@ -256,7 +256,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
       label: '魚(整條蒸魚)',
       amountText: `${fmtIntRange(t, Math.ceil(t * Math.max(1, mult)), '條')}｜${fmtCattyTael(lowCatty)}–${fmtCattyTael(highCatty)}`,
       kgRef: fmtKgRange(lowCatty, highCatty),
-      perTableNote: `每圍1條(約1斤4兩)`,
+      perTableNote: `每圍約${fmtCattyTael(lowCatty / t)}–${fmtCattyTael(highCatty / t)}`,
       prepTip: '蒸魚上枱前先預留大長碟',
     });
   }
@@ -269,7 +269,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
       label: '燒味(頭盤一味)',
       amountText: `${fmtRange(lowCatty, highCatty, '斤')}`,
       kgRef: fmtKgRange(lowCatty, highCatty),
-      perTableNote: `每圍約1斤`,
+      perTableNote: `每圍約${fmtRange(lowCatty / t, highCatty / t, '斤')}`,
       prepTip: '只作其中一味份量估算，詳細斬料組合可睇打邊爐/燒味工具',
     });
   }
@@ -282,7 +282,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
       label: '海鮮(蝦/蟹/帶子等)',
       amountText: `${fmtRange(lowCatty, highCatty, '斤')}`,
       kgRef: fmtKgRange(lowCatty, highCatty),
-      perTableNote: `每圍約1–1.5斤`,
+      perTableNote: `每圍約${fmtRange(lowCatty / t, highCatty / t, '斤')}`,
       prepTip: '蝦可按每人約2–3隻預算',
     });
   }
@@ -295,7 +295,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
       label: '豬牛羊(主菜肉類)',
       amountText: `${fmtRange(lowCatty, highCatty, '斤')}`,
       kgRef: fmtKgRange(lowCatty, highCatty),
-      perTableNote: `每圍約1.2–1.8斤`,
+      perTableNote: `每圍約${fmtRange(lowCatty / t, highCatty / t, '斤')}`,
       prepTip: '分開1–2碟煮(例：炆腩/炒牛肉)方便夾餸',
     });
   }
@@ -308,7 +308,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
       label: '蔬菜',
       amountText: `${fmtRange(lowCatty, highCatty, '斤')}`,
       kgRef: fmtKgRange(lowCatty, highCatty),
-      perTableNote: `每圍約1.5–2斤`,
+      perTableNote: `每圍約${fmtRange(lowCatty / t, highCatty / t, '斤')}`,
       prepTip: '上湯浸菜或蠔油生菜各1碟最穩陣',
     });
   }
@@ -383,6 +383,11 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
   }
 
   const dishCountHint = SCENE_DISH_HINT[input.scene];
+  const casualExtraNote =
+    input.scene === 'casual' && dishItems.length > 6
+      ? `｜已勾選${dishItems.length}類，多過六類屬自己加餸`
+      : '';
+  const drinkTip = '紅酒白酒啤酒汽水按口味揀一至兩類買，唔使樣樣買到上限';
   const heroValue =
     input.mode === 'by-people'
       ? `建議${recommendedTables}圍`
@@ -391,7 +396,7 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
     input.mode === 'by-people'
       ? `${sceneLabel}｜共${totalHeadcount}人(折合${effectivePeople}人份)`
       : `${sceneLabel}｜${recommendedTables}圍參考人數`;
-  const subline = `${peoplePerTableText}｜${dishCountHint}(常見約數，非官方標準)`;
+  const subline = `${peoplePerTableText}｜${dishCountHint}(常見約數，非官方標準)${casualExtraNote}`;
 
   const keyLine = `${sceneLabel}｜${recommendedTables}圍(${peoplePerTableText})，${dishCountHint}，飲酒比例：${DRINK_RATIO_LABELS[input.drinkRatio]}。`;
   const plain =
@@ -399,7 +404,8 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
     (input.mode === 'by-people'
       ? `總人數${totalHeadcount}人(成人${input.adults}＋小童${input.children}×${childWeight}＋長者${input.seniors}×${seniorWeight}=折合${effectivePeople}人份)，按每圍上限${maxPerTable}人計，建議開${recommendedTables}圍(${peoplePerTableText})。\n`
       : `輸入${recommendedTables}圍，按一圍${Math.max(6, maxPerTable - 2)}–${maxPerTable}人基準，大約夠${Math.max(6, maxPerTable - 2) * recommendedTables}–${maxPerTable * recommendedTables}人食。\n`) +
-    `已選${dishItems.length}類餸菜，按街市常用單位估算份量範圍；酒水按飲酒比例「${DRINK_RATIO_LABELS[input.drinkRatio]}」(約${drinkers}人飲酒)估算。\n` +
+    `已選${dishItems.length}類餸菜${input.scene === 'casual' && dishItems.length > 6 ? '(多過六類屬自己加餸)' : ''}，按街市常用單位估算份量範圍；酒水按飲酒比例「${DRINK_RATIO_LABELS[input.drinkRatio]}」(約${drinkers}人飲酒)估算。\n` +
+    `${drinkTip}。\n` +
     `所有數字只係日常約數，實際會因家人食量同菜式做法而唔同。`;
 
   const copyLines = [

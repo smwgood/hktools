@@ -68,6 +68,23 @@ describe('calcFestivalBanquet', () => {
     expect(reunion.dishItems[0].amountText).not.toBe(casual.dishItems[0].amountText);
   });
 
+  it('syncs per-table note with actual calculated range and notes extra dishes in casual scene', () => {
+    const casual = calcFestivalBanquet({
+      mode: 'by-tables',
+      scene: 'casual',
+      adults: 0,
+      children: 0,
+      seniors: 0,
+      tables: 1,
+      selectedDishes: ALL_DISH_KEYS,
+      drinkRatio: 'mid',
+    });
+    const meat = casual.dishItems.find((i) => i.key === 'meat')!;
+    expect(meat.perTableNote).toContain(meat.amountText);
+    expect(casual.subline).toContain('多過六類屬自己加餸');
+    expect(casual.plain).toContain('紅酒白酒啤酒汽水按口味揀一至兩類買，唔使樣樣買到上限');
+  });
+
   it('unchecked dishes are completely omitted from shopping list', () => {
     const res = calcFestivalBanquet({
       mode: 'by-tables',

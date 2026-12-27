@@ -131,11 +131,12 @@ const allowFoldShare = toolId !== 'whatsapp-link' && toolId !== 'message-templat
     function syncButtons(root) {
       var plainEl = root.querySelector('[data-role="plain"]');
       var mathEl = root.querySelector('[data-role="math"]');
+      var isEmpty = root.dataset.isEmpty === '1';
       root.querySelectorAll('[data-copy-role], [data-share-role]').forEach(function (btn) {
         var role = btn.getAttribute('data-copy-role') || btn.getAttribute('data-share-role');
         var target = role === 'math' ? mathEl : plainEl;
         var txt = target ? (target.textContent || '').trim() : '';
-        btn.disabled = !txt || txt === '—';
+        btn.disabled = isEmpty || !txt || txt === '—';
       });
     }
 
@@ -144,6 +145,7 @@ const allowFoldShare = toolId !== 'whatsapp-link' && toolId !== 'message-templat
         update: function (toolId, payload) {
           var root = document.getElementById('calcSteps-' + toolId);
           if (!root || !payload) return;
+          delete root.dataset.isEmpty;
           var keyEl = root.querySelector('[data-role="key"]');
           var plainEl = root.querySelector('[data-role="plain"]');
           var mathEl = root.querySelector('[data-role="math"]');
@@ -153,8 +155,17 @@ const allowFoldShare = toolId !== 'whatsapp-link' && toolId !== 'message-templat
           syncButtons(root);
         },
         clear: function (toolId, msg) {
+          var root = document.getElementById('calcSteps-' + toolId);
+          if (!root) return;
           var text = msg || '—';
-          this.update(toolId, { keyLine: text, plain: text, math: text });
+          root.dataset.isEmpty = '1';
+          var keyEl = root.querySelector('[data-role="key"]');
+          var plainEl = root.querySelector('[data-role="plain"]');
+          var mathEl = root.querySelector('[data-role="math"]');
+          if (keyEl) keyEl.textContent = text;
+          if (plainEl) plainEl.textContent = text;
+          if (mathEl) mathEl.textContent = text;
+          syncButtons(root);
         },
         placeAfter: function (toolId, el) {
           placeSection(toolId, el);
