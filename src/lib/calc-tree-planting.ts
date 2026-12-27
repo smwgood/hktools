@@ -1,12 +1,14 @@
 /**
  * 「數日子唔好數錯：幾多日、幾多晚？」純前端計算核心
  * 支援 5 種情境：days(預設)、clothes、queue、cut、fence
- * 支援 4 種兩端規則：both、one、none、loop(圍圈)
- * 日期運算全用本地年月日(Date.UTC 僅作整日差值，唔受時區/DST影響)
+ * 數日子內設 3 種模式：days-nights(預設)、days-only、between-only
+ * 支援 4 種兩點規則：both、one、none、loop(圍圈)
+ * 日期顯示統一英式 D/M/YYYY 及 D/M；計算全用本地年月日(唔受時區/DST影響)
  */
 import { buildResultShareText } from './share';
 
 export type IntervalMode = 'days' | 'clothes' | 'queue' | 'cut' | 'fence';
+export type DaysSubMode = 'days-nights' | 'days-only' | 'between-only';
 export type EndpointRule = 'both' | 'one' | 'none' | 'loop';
 export type LengthUnit = 'm' | 'cm' | 'ft';
 
@@ -18,6 +20,12 @@ export const MODE_LABELS: Record<IntervalMode, string> = {
   queue: '排隊',
   cut: '切嘢剪段',
   fence: '圍欄欄杆',
+};
+
+export const DAYS_SUB_LABELS: Record<DaysSubMode, string> = {
+  'days-nights': '日＋晚',
+  'days-only': '只有日',
+  'between-only': '中間幾多日',
 };
 
 export const UNIT_TO_CM: Record<LengthUnit, number> = {
@@ -39,9 +47,10 @@ export const UNIT_SHORT: Record<LengthUnit, string> = {
 };
 
 export interface DaysInput {
-  startDate: string; // YYYY-MM-DD
+  startDate: string; // YYYY-MM-DD (from <input type="date">)
   endDate: string; // YYYY-MM-DD
-  rule: Exclude<EndpointRule, 'loop'>;
+  subMode?: DaysSubMode;
+  rule?: Exclude<EndpointRule, 'loop'>;
 }
 
 export interface LengthInput {
@@ -55,25 +64,30 @@ export interface LengthInput {
 export interface DiagramModel {
   isLoop: boolean;
   isDays: boolean;
-  dots: string[]; // e.g. ['●','●','●'] or ['1號','2號','3號']
+  isCut?: boolean;
+  cutCount?: number;
+  dots: string[]; // e.g. ['●','●','●'] or ['1/12','2/12','3/12']
   segments: number;
   truncated: boolean;
   hiddenDots: number;
   unitLabel: string;
   endpointName: string;
   intervalName: string;
+  emptyText?: string;
 }
 
 export interface IntervalCalcResult {
   valid: boolean;
   error?: string;
   mode: IntervalMode;
+  daysSubMode?: DaysSubMode;
   rule: EndpointRule;
   heroValue: string;
   heroLabel: string;
   subline: string;
   intervals: number;
   endpoints: number;
+  cuts?: number;
   remainder?: number;
   unitShort?: string;
   diagram?: DiagramModel;
@@ -120,8 +134,14 @@ export function parseLocalDateParts(str: string): { y: number; m: number; d: num
   return { y, m, d };
 }
 
+/** 英式完整日期：D/M/YYYY（例如 1/12/2026） */
 export function formatLocalDateShort(p: { y: number; m: number; d: number }): string {
-  return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+  return `${p.d}/${p.m}/${p.y}`;
+}
+
+/** 英式簡短日期：D/M（例如 1/12） */
+export function formatLocalDayMonth(p: { m: number; d: number }): string {
+  return `${p.d}/${p.m}`;
 }
 
 export function isLeapYear(y: number): boolean {
@@ -138,7 +158,7 @@ export function diffLocalCalendarDays(startStr: string, endStr: string): number 
   return Math.round((msB - msA) / 86_400_000);
 }
 
-/** 按間隔數與兩端規則計端點數 */
+/** 按間隔數與兩點規則計端點數 */
 export function countEndpointsFromIntervals(intervals: number, rule: EndpointRule): number {
   const k = Math.max(0, Math.floor(intervals));
   if (rule === 'both') return k + 1;
@@ -149,13 +169,13 @@ export function countEndpointsFromIntervals(intervals: number, rule: EndpointRul
 function buildRuleLabel(mode: IntervalMode, rule: EndpointRule): string {
   if (mode === 'days') {
     if (rule === 'both') return '連頭連尾';
-    if (rule === 'one') return '只計一端';
+    if (rule === 'one') return '只計一點';
     return '唔連頭尾';
   }
-  if (rule === 'both') return '兩端都計';
-  if (rule === 'one') return '只計一端';
+  if (rule === 'both') return '兩點都計';
+  if (rule === 'one') return '只計一點';
   if (rule === 'loop') return '圍圈';
-  return '兩端都唔計';
+  return '兩點都唔計';
 }
 
 function buildRuleFormulaDesc(rule: EndpointRule): string {
@@ -170,10 +190,35 @@ function buildDiagram(
   rule: EndpointRule,
   endpoints: number,
   intervals: number,
-  startDate?: { y: number; m: number; d: number }
+  startDate?: { y: number; m: number; d: number },
+  cuts?: number,
+  emptyText?: string
 ): DiagramModel {
   const isLoop = rule === 'loop';
   const isDays = mode === 'days';
+  const isCut = mode === 'cut';
+
+  if (isCut) {
+    const segCount = Math.max(0, intervals);
+    const actualCuts = cuts ?? (isLoop ? segCount : Math.max(0, segCount - 1));
+    const maxShowSegs = 6;
+    const truncated = segCount > maxShowSegs;
+    const shownSegs = truncated ? maxShowSegs : segCount;
+    return {
+      isLoop,
+      isDays: false,
+      isCut: true,
+      cutCount: actualCuts,
+      dots: Array.from({ length: shownSegs }, (_, i) => `段${i + 1}`),
+      segments: segCount,
+      truncated,
+      hiddenDots: Math.max(0, segCount - maxShowSegs),
+      unitLabel: '刀/段',
+      endpointName: '刀數',
+      intervalName: '段數',
+    };
+  }
+
   const maxShow = 6;
   const totalDots = Math.max(0, endpoints);
   const truncated = totalDots > maxShow;
@@ -186,11 +231,11 @@ function buildDiagram(
     for (let i = 0; i < shownCount; i++) {
       const idx = truncated && i === shownCount - 1 ? totalDots - 1 : i;
       const dt = new Date(baseMs + (idx + offset) * 86_400_000);
-      dots.push(`${dt.getUTCMonth() + 1}/${dt.getUTCDate()}`);
+      dots.push(`${dt.getUTCDate()}/${dt.getUTCMonth() + 1}`);
     }
   } else {
     for (let i = 0; i < shownCount; i++) {
-      dots.push(mode === 'cut' ? '✂' : '●');
+      dots.push('●');
     }
   }
 
@@ -198,7 +243,7 @@ function buildDiagram(
     days: '日子',
     clothes: '衣夾',
     queue: '企位/人',
-    cut: '刀口',
+    cut: '刀數',
     fence: '支柱',
   };
   const intervalMap: Record<IntervalMode, string> = {
@@ -219,10 +264,19 @@ function buildDiagram(
     unitLabel: isDays ? '日/晚' : '',
     endpointName: endpointMap[mode],
     intervalName: intervalMap[mode],
+    emptyText,
   };
 }
 
 export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
+  const subMode: DaysSubMode = input.subMode ?? 'days-nights';
+  const effectiveRule: Exclude<EndpointRule, 'loop'> =
+    subMode === 'between-only'
+      ? 'none'
+      : subMode === 'days-only'
+        ? 'both'
+        : (input.rule ?? 'both');
+
   const start = parseLocalDateParts(input.startDate);
   const end = parseLocalDateParts(input.endDate);
   if (!start || !end) {
@@ -230,7 +284,8 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
       valid: false,
       error: '請選擇有效嘅開始同結束日期',
       mode: 'days',
-      rule: input.rule,
+      daysSubMode: subMode,
+      rule: effectiveRule,
       heroValue: '—',
       heroLabel: '輸入有誤',
       subline: '請選擇有效嘅開始同結束日期',
@@ -250,7 +305,8 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
       valid: false,
       error: '結束日期唔可以早過開始日期',
       mode: 'days',
-      rule: input.rule,
+      daysSubMode: subMode,
+      rule: effectiveRule,
       heroValue: '—',
       heroLabel: '日期次序有誤',
       subline: '結束日期唔可以早過開始日期',
@@ -264,8 +320,7 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
     };
   }
 
-  const days = countEndpointsFromIntervals(nights, input.rule);
-  const ruleLabel = buildRuleLabel('days', input.rule);
+  const days = countEndpointsFromIntervals(nights, effectiveRule);
   const sText = formatLocalDateShort(start);
   const eText = formatLocalDateShort(end);
   const leapNote =
@@ -273,24 +328,90 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
       ? `(含閏年判斷：${start.y === end.y ? `${start.y}年` : `${start.y}–${end.y}年`}2月29日已正確處理)`
       : '';
 
-  const heroValue = `${days}日・${nights}晚`;
-  const subline = `${sText}至${eText}｜${ruleLabel}計法：日子係端點，晚數係間隔`;
-  const keyLine = `相隔${nights}晚(間隔)，${ruleLabel}即${days}日(端點)。`;
-  const plain =
-    `由${sText}到${eText}，中間相隔${nights}晚。\n` +
-    `記住口訣：「日子係端點，晚數係間隔」。\n` +
-    `今次揀「${ruleLabel}」，所以日子=${days}日${nights === 0 ? '(同日進出)' : ''}。${leapNote}`;
-  const math =
-    `已知條件：開始日期=${sText}、結束日期=${eText}、規則=${ruleLabel}\n` +
-    `公式：間隔(晚數)=結束−開始；${buildRuleFormulaDesc(input.rule)}\n` +
-    `代入：晚數=${nights}\n` +
-    `運算：日數=${input.rule === 'both' ? `${nights}+1` : input.rule === 'one' ? `${nights}` : `max(0, ${nights}−1)`}=${days}\n` +
-    `答案：${days}日、${nights}晚`;
+  let heroValue = '';
+  let heroLabel = '';
+  let subline = '';
+  let keyLine = '';
+  let plain = '';
+  let math = '';
+  let copyText = '';
+  let shareResultText = '';
+  let emptyText: string | undefined;
 
-  const copyText = `【數日子結果】\n${sText}至${eText}(${ruleLabel})\n${days}日・${nights}晚`;
+  if (subMode === 'days-only') {
+    heroValue = `${days}日`;
+    heroLabel = '數日子(只有日・連頭連尾)';
+    subline = `${sText}至${eText}｜連頭連尾共${days}日(只計日數，唔顯示晚數)`;
+    keyLine = `由${sText}到${eText}，連頭連尾一共${days}日。`;
+    plain =
+      `由${sText}到${eText}，中間相隔${nights}日步距。\n` +
+      `連頭連尾將頭尾兩日都計入去，所以總共係${days}日(例如請假星期一到星期五=5日)。${leapNote}`;
+    math =
+      `已知條件：開始日期=${sText}、結束日期=${eText}、模式=只有日(連頭連尾)\n` +
+      `公式：間隔=結束−開始；日數=間隔+1\n` +
+      `代入：間隔=${nights}\n` +
+      `運算：日數=${nights}+1=${days}\n` +
+      `答案：${days}日`;
+    copyText = `【數日子・只有日】\n${sText}至${eText}(連頭連尾)\n${days}日`;
+    shareResultText = `${sText}至${eText}(連頭連尾)：${days}日`;
+  } else if (subMode === 'between-only') {
+    const betweenList: string[] = [];
+    if (days > 0 && days <= 5) {
+      const baseMs = Date.UTC(start.y, start.m - 1, start.d);
+      for (let i = 1; i <= days; i++) {
+        const dt = new Date(baseMs + i * 86_400_000);
+        betweenList.push(`${dt.getUTCDate()}/${dt.getUTCMonth() + 1}`);
+      }
+    }
+    const listText = betweenList.length > 0 ? `(${betweenList.join('、')})` : '';
+    heroValue = `${days}日`;
+    heroLabel = '數日子(中間幾多日・唔連頭尾)';
+    subline =
+      days === 0
+        ? `${sText}至${eText}｜${nights <= 1 ? '相鄰或同一日，' : ''}中間無隔住其他日子(0日)`
+        : `${sText}至${eText}｜唔連頭尾，中間有${days}日${listText}`;
+    keyLine =
+      days === 0
+        ? `${sText}同${eText}中間隔咗0日。`
+        : `${sText}同${eText}唔連頭尾，中間有${days}日${listText}。`;
+    plain =
+      `由${sText}到${eText}，相隔${nights}格。\n` +
+      `揀咗「中間幾多日」(唔連頭尾)，頭尾兩日都唔計：${nights}−1=${days}日${listText}。` +
+      (days === 0 ? `\n兩個日子相鄰或相同，中間係0日。` : '') +
+      leapNote;
+    math =
+      `已知條件：開始日期=${sText}、結束日期=${eText}、模式=中間幾多日(唔連頭尾)\n` +
+      `公式：間隔=結束−開始；中間日數=max(0, 間隔−1)\n` +
+      `代入：間隔=${nights}\n` +
+      `運算：中間日數=max(0, ${nights}−1)=${days}\n` +
+      `答案：${days}日`;
+    copyText = `【數日子・中間幾多日】\n${sText}至${eText}(唔連頭尾)\n中間${days}日${listText}`;
+    shareResultText = `${sText}至${eText}(中間幾多日)：${days}日${listText}`;
+    if (days === 0) emptyText = '頭尾之間無其他日子(0日)';
+  } else {
+    const ruleLabel = buildRuleLabel('days', effectiveRule);
+    heroValue = `${days}日・${nights}晚`;
+    heroLabel = `數日子(${ruleLabel})`;
+    subline = `${sText}至${eText}｜${ruleLabel}計法：日子係端點，晚數係間隔`;
+    keyLine = `相隔${nights}晚(間隔)，${ruleLabel}即${days}日(端點)。`;
+    plain =
+      `由${sText}到${eText}，中間相隔${nights}晚。\n` +
+      `記住口訣：「日子係端點，晚數係間隔」。\n` +
+      `今次揀「${ruleLabel}」，所以日子=${days}日${nights === 0 ? '(同日進出)' : ''}。${leapNote}`;
+    math =
+      `已知條件：開始日期=${sText}、結束日期=${eText}、模式=日＋晚(${ruleLabel})\n` +
+      `公式：間隔(晚數)=結束−開始；${buildRuleFormulaDesc(effectiveRule)}\n` +
+      `代入：晚數=${nights}\n` +
+      `運算：日數=${effectiveRule === 'both' ? `${nights}+1` : effectiveRule === 'one' ? `${nights}` : `max(0, ${nights}−1)`}=${days}\n` +
+      `答案：${days}日、${nights}晚`;
+    copyText = `【數日子結果】\n${sText}至${eText}(${ruleLabel})\n${days}日・${nights}晚`;
+    shareResultText = `${sText}至${eText}(${ruleLabel})：${days}日・${nights}晚`;
+    if (days === 0) emptyText = '目前規則下無完整日子端點';
+  }
+
   const shareText = buildResultShareText({
     title: TOOL_TITLE,
-    resultText: `${sText}至${eText}(${ruleLabel})：${days}日・${nights}晚`,
+    resultText: shareResultText,
     slug: SLUG,
     url: `/tools/${SLUG}/`,
   });
@@ -298,13 +419,14 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
   return {
     valid: true,
     mode: 'days',
-    rule: input.rule,
+    daysSubMode: subMode,
+    rule: effectiveRule,
     heroValue,
-    heroLabel: `數日子(${ruleLabel})`,
+    heroLabel,
     subline,
     intervals: nights,
     endpoints: days,
-    diagram: buildDiagram('days', input.rule, days, nights, start),
+    diagram: buildDiagram('days', effectiveRule, days, nights, start, undefined, emptyText),
     keyLine,
     plain,
     math,
@@ -355,7 +477,6 @@ export function calcLengthInterval(input: LengthInput): IntervalCalcResult {
     };
   }
 
-  // Canonical integer-safe arithmetic in cm to avoid floating-point drift (e.g. 0.3/0.1)
   const totalCm = total * UNIT_TO_CM[unit];
   const stepCm = step * UNIT_TO_CM[unit];
   const rawIntervals = totalCm / stepCm;
@@ -365,6 +486,7 @@ export function calcLengthInterval(input: LengthInput): IntervalCalcResult {
   const hasRemainder = remCm / stepCm > 1e-6 && remInUnit > 0;
 
   const endpoints = countEndpointsFromIntervals(fullIntervals, rule);
+  const cuts = mode === 'cut' ? (rule === 'loop' ? fullIntervals : Math.max(0, fullIntervals - 1)) : undefined;
   const ruleLabel = buildRuleLabel(mode, rule);
   const tStr = formatClean(total);
   const sStr = formatClean(step);
@@ -401,20 +523,19 @@ export function calcLengthInterval(input: LengthInput): IntervalCalcResult {
       `按「${ruleLabel}」計，企到${endpoints}人。` +
       (hasRemainder ? `\n尾段仲剩${remStr}${u}，唔夠完整一個間距。` : '');
   } else if (mode === 'cut') {
-    // 切嘢剪段：完整段數 = fullIntervals；直線剪開刀數 = max(0, fullIntervals - 1)；圍圈剪開刀數 = fullIntervals
     const pieces = fullIntervals;
-    const cuts = rule === 'loop' ? fullIntervals : Math.max(0, fullIntervals - 1);
-    heroValue = hasRemainder ? `剪${cuts}刀・${pieces}完整段+尾段` : `剪${cuts}刀・出${pieces}段`;
-    heroLabel = `切嘢剪段(${ruleLabel})`;
+    const actualCuts = cuts!;
+    heroValue = hasRemainder ? `剪${actualCuts}刀・${pieces}完整段+尾段` : `剪${actualCuts}刀・出${pieces}段`;
+    heroLabel = `切嘢剪段(${rule === 'loop' ? '圍圈' : '直線'})`;
     subline = hasRemainder
       ? `總長${tStr}${u}、每段${sStr}${u}｜尾段剩${remStr}${u}(最後一段窄啲)`
       : `總長${tStr}${u}、每段${sStr}${u}｜啱啱好切出${pieces}段`;
-    keyLine = `切出${pieces}段，${rule === 'loop' ? '圍圈' : '直線'}只需要剪${cuts}刀。`;
+    keyLine = `切出${pieces}段，${rule === 'loop' ? '圍圈' : '直線'}只需要剪${actualCuts}刀。`;
     plain =
       `總長${tStr}${u}，每段${sStr}${u}，可以分到${pieces}段完整長度。\n` +
       (rule === 'loop'
-        ? `圍圈切(例如冬甩/圓形蛋糕)剪開每一格都要一刀，所以要剪${cuts}刀。`
-        : `直線切(例如腸粉/剪繩)刀口喺段同段中間，所以係段數減一：剪${cuts}刀。`) +
+        ? `圍圈切(例如冬甩/圓形蛋糕)剪開每一格都要一刀，所以要剪${actualCuts}刀。`
+        : `直線切(例如腸粉/剪繩)刀口喺段同段中間，所以係段數減一：剪${actualCuts}刀。`) +
       (hasRemainder ? `\n尾段剩餘${remStr}${u}，會比其他段窄啲。` : '');
   } else {
     heroValue = `${endpoints}支柱`;
@@ -430,17 +551,17 @@ export function calcLengthInterval(input: LengthInput): IntervalCalcResult {
   }
 
   const math =
-    `已知條件：總長=${tStr}${u}、間距=${sStr}${u}、規則=${ruleLabel}\n` +
-    `公式：完整間隔數=floor(總長÷間距)；${buildRuleFormulaDesc(rule)}\n` +
+    `已知條件：總長=${tStr}${u}、間距=${sStr}${u}、規則=${mode === 'cut' ? (rule === 'loop' ? '圍圈' : '直線') : ruleLabel}\n` +
+    `公式：完整間隔數=floor(總長÷間距)；${mode === 'cut' ? (rule === 'loop' ? '刀數=段數' : '刀數=max(0, 段數−1)') : buildRuleFormulaDesc(rule)}\n` +
     `代入：間隔數=floor(${tStr}÷${sStr})=${fullIntervals}` +
     (hasRemainder ? `(餘數=${remStr}${u})` : `(無餘數)`) +
-    `\n運算：${mode === 'cut' ? (rule === 'loop' ? `刀數=${fullIntervals}` : `刀數=${fullIntervals}−1=${Math.max(0, fullIntervals - 1)}`) : `端點數=${rule === 'both' ? `${fullIntervals}+1` : rule === 'one' || rule === 'loop' ? `${fullIntervals}` : `max(0, ${fullIntervals}−1)`}=${endpoints}`}\n` +
+    `\n運算：${mode === 'cut' ? (rule === 'loop' ? `刀數=${fullIntervals}` : `刀數=${fullIntervals}−1=${cuts}`) : `端點數=${rule === 'both' ? `${fullIntervals}+1` : rule === 'one' || rule === 'loop' ? `${fullIntervals}` : `max(0, ${fullIntervals}−1)`}=${endpoints}`}\n` +
     `答案：${heroValue}`;
 
-  const copyText = `【${MODE_LABELS[mode]}結果】\n總長${tStr}${u}、間距${sStr}${u}(${ruleLabel})\n${heroValue}`;
+  const copyText = `【${MODE_LABELS[mode]}結果】\n總長${tStr}${u}、間距${sStr}${u}(${mode === 'cut' ? (rule === 'loop' ? '圍圈' : '直線') : ruleLabel})\n${heroValue}`;
   const shareText = buildResultShareText({
     title: TOOL_TITLE,
-    resultText: `${MODE_LABELS[mode]}(${ruleLabel})｜總長${tStr}${u}、間距${sStr}${u}：${heroValue}`,
+    resultText: `${MODE_LABELS[mode]}(${mode === 'cut' ? (rule === 'loop' ? '圍圈' : '直線') : ruleLabel})｜總長${tStr}${u}、間距${sStr}${u}：${heroValue}`,
     slug: SLUG,
     url: `/tools/${SLUG}/`,
   });
@@ -454,9 +575,10 @@ export function calcLengthInterval(input: LengthInput): IntervalCalcResult {
     subline,
     intervals: fullIntervals,
     endpoints,
+    cuts,
     remainder: hasRemainder ? remInUnit : 0,
     unitShort: u,
-    diagram: buildDiagram(mode, rule, endpoints, fullIntervals),
+    diagram: buildDiagram(mode, rule, endpoints, fullIntervals, undefined, cuts),
     keyLine,
     plain,
     math,

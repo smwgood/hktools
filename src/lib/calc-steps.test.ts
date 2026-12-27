@@ -11,7 +11,7 @@ import {
 
 const FORBIDDEN_AUDIENCE_WORDS = ['教學', '家長', '老師', '學生', '功課', '溫習', '考試'];
 const FORBIDDEN_SITE_TERMS = ['淘寶', '淘宝', '公斤', '內地', '計算機'];
-const FORBIDDEN_STEP_LABELS = ['貼地版', '數學版', '列式', '複製數學步驟'];
+const FORBIDDEN_STEP_LABELS = ['貼地版', '數學版', '列式', '複製數學步驟', '兩端'];
 
 function walkSourceFiles(dir: string, out: string[] = []): string[] {
   for (const ent of readdirSync(dir)) {

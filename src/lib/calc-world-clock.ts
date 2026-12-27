@@ -8,7 +8,7 @@ export interface WorldCity {
 export interface CityTimeRow {
   city: WorldCity;
   timeText: string; // HH:mm
-  dateText: string; // MM/DD
+  dateText: string; // D/M (英式日期)
   weekdayText: string; // 週一..週日
   dayShift: -1 | 0 | 1;
   dayShiftLabel: '前一日' | '當日' | '翌日';
@@ -115,7 +115,7 @@ export function getWorldClockRows(
       weekday: 'short',
     }).format(referenceDate);
 
-    const dateText = `${String(cityYmd.m).padStart(2, '0')}/${String(cityYmd.d).padStart(2, '0')}`;
+    const dateText = `${cityYmd.d}/${cityYmd.m}`;
 
     return {
       city,

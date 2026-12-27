@@ -2,9 +2,11 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
 import {
+  DAYS_SUB_LABELS,
   MODE_LABELS,
   MODE_ORDER,
   UNIT_LABELS,
+  type DaysSubMode,
   type LengthUnit,
 } from '../../lib/calc-tree-planting';
 ---
@@ -12,7 +14,7 @@ import {
 <ToolLayout
   toolId="tree-planting-intervals"
   pageTitle="數日子唔好數錯：幾多日、幾多晚？｜晾衫、排隊、剪段間隔計數機 | 852Kit"
-  pageDescription="晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩端計唔計一次過搞清楚。即時計算酒店幾多日幾多晚、請假連頭連尾及圍圈間隔。"
+  pageDescription="晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩點計唔計一次過搞清楚。即時計算酒店幾多日幾多晚、請假連頭連尾及圍圈間隔。"
   relatedToolIds={['lunar-calendar', 'world-clock', 'mark-six-random']}
   disclaimer="工具結果僅供日常參考，日期按本地日曆計算，唔會上傳你嘅輸入。"
 >
@@ -35,9 +37,9 @@ import {
   <section class="result-panel is-ok" id="tpPanel" aria-live="polite">
     <div class="result-hero-label" id="tpHeroLabel">數日子(連頭連尾)</div>
     <div class="result-hero-value" id="tpHeroValue">3日・2晚</div>
-    <p class="result-hero-sub" id="tpHeroSub">2026-12-01至2026-12-03｜連頭連尾計法：日子係端點，晚數係間隔</p>
+    <p class="result-hero-sub" id="tpHeroSub">1/12/2026至3/12/2026｜連頭連尾計法：日子係端點，晚數係間隔</p>
 
-    <!-- Visual dot/interval diagram (pure HTML/CSS, zero chart libraries) -->
+    <!-- Visual dot/interval/cut diagram (pure HTML/CSS, zero chart libraries) -->
     <div class="tp-diagram-wrap" id="tpDiagramWrap" aria-label="端點同間隔圖示">
       <div class="tp-diagram-track" id="tpDiagramTrack"></div>
       <div class="tp-diagram-legend" id="tpDiagramLegend"></div>
@@ -49,10 +51,26 @@ import {
     </div>
   </section>
 
-  <!-- 3. Inputs card (endpoint rules directly visible in simple mode) -->
+  <!-- 3. Inputs card -->
   <section class="card form-stack" id="tpInputCard">
     <!-- Days mode inputs -->
     <div id="tpDaysWrap" class="form-stack">
+      <div class="field">
+        <span class="tp-field-label">數日子模式</span>
+        <div class="tp-rule-row" role="radiogroup" aria-label="數日子模式">
+          {(['days-nights', 'days-only', 'between-only'] as DaysSubMode[]).map((sm, idx) => (
+            <button
+              type="button"
+              class={`tp-sub-btn${idx === 0 ? ' active' : ''}`}
+              data-days-sub={sm}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+            >
+              {DAYS_SUB_LABELS[sm]}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div class="field-row-2">
         <div class="field">
           <label for="tpStartDate">開始日期</label>
@@ -64,8 +82,9 @@ import {
         </div>
       </div>
       <div class="tp-preset-row" aria-label="常見日子例子">
-        <button type="button" class="chip" data-days-preset="hotel">酒店1號至3號</button>
+        <button type="button" class="chip" data-days-preset="hotel">酒店1/12至3/12</button>
         <button type="button" class="chip" data-days-preset="leave">請假星期一至五</button>
+        <button type="button" class="chip" data-days-preset="adjacent">相鄰兩日(中間0日)</button>
         <button type="button" class="chip" data-days-preset="leap">閏年2月測試</button>
       </div>
     </div>
@@ -84,12 +103,12 @@ import {
       </div>
     </div>
 
-    <!-- Endpoint rule selector (directly visible in simple mode!) -->
-    <div class="field">
-      <span class="tp-field-label" id="tpRuleLabel">點計兩端？</span>
-      <div class="tp-rule-row" role="radiogroup" aria-label="兩端規則">
+    <!-- Endpoint rule selector (hidden for days-only / between-only / cut modes where rule is inherent) -->
+    <div class="field" id="tpRuleField">
+      <span class="tp-field-label" id="tpRuleLabel">點計兩點？</span>
+      <div class="tp-rule-row" role="radiogroup" aria-label="兩點規則">
         <button type="button" class="tp-rule-btn active" data-tp-rule="both" aria-pressed="true" id="tpRuleBoth">連頭連尾</button>
-        <button type="button" class="tp-rule-btn" data-tp-rule="one" aria-pressed="false" id="tpRuleOne">只計一端</button>
+        <button type="button" class="tp-rule-btn" data-tp-rule="one" aria-pressed="false" id="tpRuleOne">只計一點</button>
         <button type="button" class="tp-rule-btn" data-tp-rule="none" aria-pressed="false" id="tpRuleNone">唔連頭尾</button>
       </div>
     </div>
@@ -124,9 +143,9 @@ import {
   <section class="card form-stack tp-guide-card">
     <h2>通用公式與香港日常例子</h2>
     <ul class="tp-guide-list">
-      <li><strong>兩端都計(連頭連尾)：</strong>先數間隔，再<strong>加一</strong>。例子：酒店 1 號入住、3 號退房，相隔 2 晚，連頭連尾共 <strong>3 日 2 晚</strong>；請假星期一到星期五，連頭連尾共 <strong>5 日</strong>；租約、試用期、坐月、紀念日倒數都係同一計法。</li>
-      <li><strong>只計一端：</strong>端點數等於間隔數。例子：樓梯其中一邊靠牆、或計算「滿幾多日之後第幾日」。</li>
-      <li><strong>兩端都唔計(唔連頭尾)：</strong>端點數等於間隔數減一。例子：直線切腸粉或剪繩，切出 4 段只需要剪 <strong>3 刀</strong>。</li>
+      <li><strong>兩點都計(連頭連尾)：</strong>先數間隔，再<strong>加一</strong>。例子：酒店 1/12 入住、3/12 退房，相隔 2 晚，連頭連尾共 <strong>3 日 2 晚</strong>；請假星期一到星期五，連頭連尾共 <strong>5 日</strong>；租約、試用期、坐月、紀念日倒數都係同一計法。</li>
+      <li><strong>只計一點：</strong>端點數等於間隔數。例子：樓梯其中一邊靠牆、或計算「滿幾多日之後第幾日」。</li>
+      <li><strong>兩點都唔計(唔連頭尾)：</strong>端點數等於間隔數減一。例子：1/12 同 3/12 中間只隔 <strong>1 日(2/12)</strong>；直線切腸粉或剪繩，切出 4 段只需要剪 <strong>3 刀</strong>。</li>
       <li><strong>圍圈(首尾相接)：</strong>端點數等於間隔數。例子：圓形晾衫架晾 4 件衫，頭尾共用一個位。</li>
     </ul>
   </section>
@@ -136,24 +155,24 @@ import {
     <h2>常見問題</h2>
     <details>
       <summary>酒店幾晚點計？</summary>
-      <p>入住日到退房日之間嘅相隔數就係晚數(間隔)，例如 1 號入住 3 號退房係 2 晚，但計行程日子連頭連尾通常會講成 3 日 2 晚。</p>
+      <p>入住日到退房日之間嘅相隔數就係晚數(間隔)，例如 1/12 入住 3/12 退房係 2 晚，但計行程日子連頭連尾通常會講成 3 日 2 晚。</p>
     </details>
     <details>
       <summary>請假連頭連尾點數？</summary>
-      <p>星期一請到星期五，頭尾兩日都唔返工，中間相隔 4 晚，連頭連尾就係 4 + 1 = 5 日假。</p>
+      <p>星期一請到星期五，頭尾兩日都唔返工，中間相隔 4 晚，揀「只有日」連頭連尾就係 4 + 1 = 5 日假。</p>
     </details>
     <details>
       <summary>點解有時要加一、有時要減一？</summary>
-      <p>只要先數「中間有幾多格(間隔)」，再睇頭尾兩個端點算唔算數：兩端都計加一、只計一端唔加減、兩端都唔計減一。</p>
+      <p>只要先數「中間有幾多格(間隔)」，再睇頭尾兩點算唔算數：兩點都計加一、只計一點唔加減、兩點都唔計減一。</p>
     </details>
     <details>
       <summary>即係植樹問題？</summary>
-      <p>係，呢套「先數間隔再決定兩端加唔加一」嘅規則，即係數學入面講嘅植樹問題，套落數日子、晾衫、排隊、切嘢剪段同圍欄都完全相通。</p>
+      <p>係，呢套「先數間隔再決定兩點加唔加一」嘅規則，即係數學入面講嘅植樹問題，套落數日子、晾衫、排隊、切嘢剪段同圍欄都完全相通。</p>
     </details>
   </section>
 
   <DataSourceNote
-    text="所有日期差值按本地年月日計算(正確處理閏年2月29日，唔受時區誤差影響)；長度單位按國際標準 1米=100厘米、1呎=30.48厘米換算。計算純瀏覽器本地進行，唔會上傳你嘅輸入。"
+    text="所有日期顯示統一英式格式(日/月/年)，差值按本地年月日計算(正確處理閏年2月29日，唔受時區誤差影響)；長度單位按國際標準 1米=100厘米、1呎=30.48厘米換算。計算純瀏覽器本地進行，唔會上傳你嘅輸入。"
   />
 
   <script>
@@ -162,6 +181,7 @@ import {
       calcLengthInterval,
       convertLengthUnit,
       roundClean,
+      type DaysSubMode,
       type EndpointRule,
       type IntervalMode,
       type LengthUnit,
@@ -169,6 +189,7 @@ import {
     import { shareOrCopy } from '../../lib/share';
 
     let mode: IntervalMode = 'days';
+    let daysSubMode: DaysSubMode = 'days-nights';
     let rule: Exclude<EndpointRule, 'loop'> = 'both';
     let isLoop = false;
     let unit: LengthUnit = 'm';
@@ -176,7 +197,9 @@ import {
     let lastShare = '';
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-tp-mode]');
+    const daysSubBtns = document.querySelectorAll<HTMLButtonElement>('[data-days-sub]');
     const ruleBtns = document.querySelectorAll<HTMLButtonElement>('[data-tp-rule]');
+    const ruleFieldEl = document.getElementById('tpRuleField')!;
     const ruleBothEl = document.getElementById('tpRuleBoth')!;
     const ruleOneEl = document.getElementById('tpRuleOne')!;
     const ruleNoneEl = document.getElementById('tpRuleNone')!;
@@ -223,16 +246,20 @@ import {
       loopField.hidden = isDays;
       loopHint.hidden = isDays;
 
+      // Show endpoint rule selector only where adjustable
+      ruleFieldEl.hidden =
+        (isDays && daysSubMode !== 'days-nights') || mode === 'cut';
+
       if (isDays) {
         ruleLabelEl.textContent = '數日子規則';
         ruleBothEl.textContent = '連頭連尾';
-        ruleOneEl.textContent = '只計一端';
+        ruleOneEl.textContent = '只計一點';
         ruleNoneEl.textContent = '唔連頭尾';
       } else {
-        ruleLabelEl.textContent = '兩端規則';
-        ruleBothEl.textContent = '兩端都計';
-        ruleOneEl.textContent = '只計一端';
-        ruleNoneEl.textContent = '兩端都唔計';
+        ruleLabelEl.textContent = '兩點規則';
+        ruleBothEl.textContent = '兩點都計';
+        ruleOneEl.textContent = '只計一點';
+        ruleNoneEl.textContent = '兩點都唔計';
       }
 
       if (mode === 'clothes') {
@@ -259,10 +286,39 @@ import {
       diagramWrap.hidden = false;
       diagramTrack.innerHTML = '';
 
+      if (d.isCut) {
+        // Segments with actual scissors between them (loop adds final closing scissor)
+        d.dots.forEach((segLabel, idx) => {
+          const seg = document.createElement('span');
+          seg.className = 'tp-cut-seg';
+          seg.textContent = segLabel;
+          diagramTrack.appendChild(seg);
+
+          const isLast = idx === d.dots.length - 1;
+          if (!isLast || d.isLoop) {
+            const cutIcon = document.createElement('span');
+            cutIcon.className = 'tp-cut-icon';
+            cutIcon.setAttribute('aria-label', '一刀');
+            cutIcon.textContent = d.truncated && idx === d.dots.length - 2 ? '···' : '✂';
+            diagramTrack.appendChild(cutIcon);
+          }
+        });
+
+        if (d.isLoop) {
+          const loopTag = document.createElement('span');
+          loopTag.className = 'tp-loop-tag';
+          loopTag.textContent = '↺ 頭尾相接';
+          diagramTrack.appendChild(loopTag);
+        }
+
+        diagramLegend.textContent = `剪刀=刀數(${d.cutCount ?? 0})｜格=段數(${d.segments})${d.truncated ? `｜中間略去${d.hiddenDots}段` : ''}`;
+        return;
+      }
+
       if (d.dots.length === 0) {
         const empty = document.createElement('span');
         empty.className = 'tp-dot-empty';
-        empty.textContent = '目前規則下無完整端點';
+        empty.textContent = d.emptyText || '目前規則下無完整端點';
         diagramTrack.appendChild(empty);
       } else {
         d.dots.forEach((lbl, idx) => {
@@ -302,6 +358,7 @@ import {
           ? calcDaysInterval({
               startDate: startDateEl.value,
               endDate: endDateEl.value,
+              subMode: daysSubMode,
               rule,
             })
           : calcLengthInterval({
@@ -364,6 +421,19 @@ import {
       });
     });
 
+    daysSubBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        daysSubMode = btn.dataset.daysSub as DaysSubMode;
+        daysSubBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        // Never clear startDate / endDate when switching days sub-modes
+        update();
+      });
+    });
+
     ruleBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         rule = btn.dataset.tpRule as Exclude<EndpointRule, 'loop'>;
@@ -403,14 +473,26 @@ import {
         if (key === 'hotel') {
           startDateEl.value = '2026-12-01';
           endDateEl.value = '2026-12-03';
+          daysSubMode = 'days-nights';
         } else if (key === 'leave') {
           startDateEl.value = '2026-12-07';
           endDateEl.value = '2026-12-11';
+          daysSubMode = 'days-only';
+        } else if (key === 'adjacent') {
+          startDateEl.value = '2026-12-01';
+          endDateEl.value = '2026-12-02';
+          daysSubMode = 'between-only';
         } else if (key === 'leap') {
           startDateEl.value = '2024-02-28';
           endDateEl.value = '2024-03-01';
+          daysSubMode = 'days-nights';
         }
         rule = 'both';
+        daysSubBtns.forEach((b) => {
+          const active = b.dataset.daysSub === daysSubMode;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
         ruleBtns.forEach((b) => {
           const active = b.dataset.tpRule === 'both';
           b.classList.toggle('active', active);
@@ -488,7 +570,7 @@ import {
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     min-height: 28px;
   }
 
@@ -510,6 +592,31 @@ import {
   .tp-dot.is-date {
     padding: 0 7px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .tp-cut-seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .tp-cut-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-text);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 0 1px;
   }
 
   .tp-seg {
@@ -575,7 +682,8 @@ import {
     gap: 6px;
   }
 
-  .tp-rule-btn {
+  .tp-rule-btn,
+  .tp-sub-btn {
     appearance: none;
     min-height: 42px;
     padding: 0 6px;
@@ -588,7 +696,8 @@ import {
     cursor: pointer;
   }
 
-  .tp-rule-btn.active {
+  .tp-rule-btn.active,
+  .tp-sub-btn.active {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent-text);

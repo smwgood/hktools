@@ -504,7 +504,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'tree-planting-intervals',
     title: '數日子唔好數錯：幾多日、幾多晚？',
-    shortDesc: '晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩端計唔計一次過搞清楚',
+    shortDesc: '晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩點計唔計一次過搞清楚',
     category: 'utils',
     tags: ['快捷工具'],
     keywords: ['數日子', '幾多日', '幾多晚', '酒店', '請假', '連頭連尾', '晾衫', '排隊', '剪段', '圍欄', '間隔', '植樹問題'],

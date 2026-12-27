@@ -21,36 +21,54 @@ describe('countEndpointsFromIntervals', () => {
   });
 });
 
-describe('calcDaysInterval (數日子)', () => {
-  it('calculates hotel check-in 1st to check-out 3rd as 3 days / 2 nights (inclusive)', () => {
+describe('calcDaysInterval (3 sub-modes + UK dates)', () => {
+  it('days-nights: hotel check-in 1/12 to check-out 3/12 = 3 days / 2 nights in UK date format', () => {
     const res = calcDaysInterval({
       startDate: '2026-12-01',
       endDate: '2026-12-03',
+      subMode: 'days-nights',
       rule: 'both',
     });
     expect(res.valid).toBe(true);
     expect(res.intervals).toBe(2);
     expect(res.endpoints).toBe(3);
     expect(res.heroValue).toBe('3日・2晚');
+    expect(res.subline).toContain('1/12/2026至3/12/2026');
+    expect(res.diagram?.dots).toEqual(['1/12', '2/12', '3/12']);
     expect(res.plain).toContain('日子係端點，晚數係間隔');
   });
 
-  it('calculates leave Mon-Fri as 5 days inclusive / 3 days exclusive', () => {
-    const incl = calcDaysInterval({
+  it('days-only: leave Mon-Fri shows 5日 only (no nights)', () => {
+    const res = calcDaysInterval({
       startDate: '2026-12-07',
       endDate: '2026-12-11',
-      rule: 'both',
+      subMode: 'days-only',
     });
-    expect(incl.endpoints).toBe(5);
-    expect(incl.intervals).toBe(4);
+    expect(res.valid).toBe(true);
+    expect(res.heroValue).toBe('5日');
+    expect(res.heroValue).not.toContain('晚');
+    expect(res.plain).toContain('5日');
+  });
 
-    const excl = calcDaysInterval({
-      startDate: '2026-12-07',
-      endDate: '2026-12-11',
-      rule: 'none',
+  it('between-only: 1/12 to 3/12 has 1 day between (2/12); adjacent dates have 0 days', () => {
+    const mid = calcDaysInterval({
+      startDate: '2026-12-01',
+      endDate: '2026-12-03',
+      subMode: 'between-only',
     });
-    expect(excl.endpoints).toBe(3);
-    expect(excl.intervals).toBe(4);
+    expect(mid.valid).toBe(true);
+    expect(mid.heroValue).toBe('1日');
+    expect(mid.subline).toContain('2/12');
+    expect(mid.diagram?.dots).toEqual(['2/12']);
+
+    const adj = calcDaysInterval({
+      startDate: '2026-12-01',
+      endDate: '2026-12-02',
+      subMode: 'between-only',
+    });
+    expect(adj.valid).toBe(true);
+    expect(adj.heroValue).toBe('0日');
+    expect(adj.subline).toContain('0日');
   });
 
   it('handles leap year 2024 vs non-leap year 2025 accurately without UTC shift', () => {
@@ -75,7 +93,7 @@ describe('calcDaysInterval (數日子)', () => {
 });
 
 describe('calcLengthInterval (晾衫/排隊/切嘢剪段/圍欄)', () => {
-  it('calculates clothes line pieces and clips with both endpoints vs loop', () => {
+  it('calculates clothes line pieces and clips with both points vs loop', () => {
     const both = calcLengthInterval({ mode: 'clothes', total: 4, step: 1, unit: 'm', rule: 'both' });
     expect(both.valid).toBe(true);
     expect(both.intervals).toBe(4);
@@ -96,13 +114,18 @@ describe('calcLengthInterval (晾衫/排隊/切嘢剪段/圍欄)', () => {
     expect(res.subline).toContain('尾段剩1m');
   });
 
-  it('calculates cutting straight vs closed loop accurately', () => {
-    const straight = calcLengthInterval({ mode: 'cut', total: 12, step: 4, unit: 'cm', rule: 'both' });
-    expect(straight.intervals).toBe(3);
-    expect(straight.heroValue).toContain('剪2刀');
+  it('calculates cutting straight (3 cuts for 4 segs) vs loop (4 cuts for 4 segs) with accurate diagram cutCount', () => {
+    const straight = calcLengthInterval({ mode: 'cut', total: 4, step: 1, unit: 'm', rule: 'both' });
+    expect(straight.intervals).toBe(4);
+    expect(straight.cuts).toBe(3);
+    expect(straight.diagram?.isCut).toBe(true);
+    expect(straight.diagram?.cutCount).toBe(3);
+    expect(straight.heroValue).toContain('剪3刀・出4段');
 
-    const loop = calcLengthInterval({ mode: 'cut', total: 12, step: 4, unit: 'cm', rule: 'loop' });
-    expect(loop.heroValue).toContain('剪3刀');
+    const loop = calcLengthInterval({ mode: 'cut', total: 4, step: 1, unit: 'm', rule: 'loop' });
+    expect(loop.cuts).toBe(4);
+    expect(loop.diagram?.cutCount).toBe(4);
+    expect(loop.heroValue).toContain('剪4刀・出4段');
   });
 
   it('converts units drift-free between m, cm, ft', () => {

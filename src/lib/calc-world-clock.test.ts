@@ -10,6 +10,7 @@ describe('calcWorldClock', () => {
     const byId = Object.fromEntries(rows.map((r) => [r.city.id, r]));
 
     expect(byId.hk.timeText).toBe('12:00');
+    expect(byId.hk.dateText).toBe('24/12');
     expect(byId.hk.dayShiftLabel).toBe('當日');
 
     expect(byId.tokyo.timeText).toBe('13:00');
