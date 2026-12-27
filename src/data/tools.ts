@@ -192,7 +192,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'buffet-calc',
     title: '放題/自助餐回本計算',
-    shortDesc: '自訂人均價連加一與每碟估值，即時計回本進度同尚差幾多',
+    shortDesc: '自訂人均價連加一與每碟估值，即時計回本進度同仲差幾多先回本',
     category: 'food',
     tags: ['聚會', '飲食'],
     keywords: ['放題', '自助餐', '回本', '加一', '刺身', '壽司', '燒肉', '海鮮', '甜品', 'buffet'],

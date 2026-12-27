@@ -292,7 +292,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </details>
     <details class="ds-faq-item">
       <summary>門檻基數揀「原價」定「折後」有咩分別？</summary>
-      <p>如果商戶規定按折後金額計滿減，原價$600打八折變$480就會未達滿$500門檻；用基數選擇器可以睇到尚差幾多達標。</p>
+      <p>如果商戶規定按折後金額計滿減，原價$600打八折變$480就會未達滿$500門檻；用基數選擇器可以睇到仲差幾多達標。</p>
     </details>
     <details class="ds-faq-item">
       <summary>現金券面額大過應付金額會點？</summary>
@@ -572,10 +572,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       // Warnings & shortfalls
       const alertLines: string[] = [];
       if (res.thresholdShortfall > 0) {
-        alertLines.push(`尚差${fmt(res.thresholdShortfall)}達滿減門檻(按${res.thresholdBaseLabel})。`);
+        alertLines.push(`仲差${fmt(res.thresholdShortfall)}達滿減門檻(按${res.thresholdBaseLabel})。`);
       }
       if (res.freeShippingShortfall > 0) {
-        alertLines.push(`尚差${fmt(res.freeShippingShortfall)}達免運門檻。`);
+        alertLines.push(`仲差${fmt(res.freeShippingShortfall)}達免運門檻。`);
       }
       if (res.couponMinSpendNotMet) {
         alertLines.push('未達現金券最低消費，現金券未套用。');
@@ -584,7 +584,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         alertLines.push(`⚠️券額未用盡${fmt(res.couponUnusedAmount)}(一般唔找續)。`);
       }
       if (res.rebateShortfall > 0) {
-        alertLines.push(`尚差${fmt(res.rebateShortfall)}達回贈最低簽賬。`);
+        alertLines.push(`仲差${fmt(res.rebateShortfall)}達回贈最低簽賬。`);
       }
       if (alertLines.length > 0) {
         alertsEl.innerHTML = alertLines.map((l) => `<div>${l}</div>`).join('');

@@ -58,7 +58,7 @@ describe('site-wide Chinese typography rules', () => {
   });
 
   it('zero forbidden legacy/non-HK wording in user-facing copy across src/', () => {
-    const banned = ['避坑', '分潤', '計算機', '軟體', '網路', '視頻', '信息', '默認', '緩存', '鏈接', '淘寶', '淘宝', '內地', '點擊', '機率'];
+    const banned = ['避坑', '分潤', '計算機', '軟體', '網路', '視頻', '信息', '默認', '緩存', '鏈接', '淘寶', '淘宝', '內地', '點擊', '機率', '尚差'];
     const violations: string[] = [];
 
     for (const file of srcFiles) {
