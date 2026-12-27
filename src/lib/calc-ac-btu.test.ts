@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { calcAcBtu, convertAreaSqftAndSqm, pickSuggestedHp } from './calc-ac-btu';
+import { calcAcBtu, convertAreaSqftAndSqm, convertLengthFtAndM, pickSuggestedHp } from './calc-ac-btu';
 
 const FORBIDDEN_WORDS = ['教學', '家長', '老師', '學生'];
 
@@ -94,6 +94,25 @@ describe('calcAcBtu', () => {
     const sqm = convertAreaSqftAndSqm(120, 'sqft', 'sqm');
     const back = convertAreaSqftAndSqm(sqm, 'sqm', 'sqft');
     expect(back).toBeCloseTo(120, 6);
+  });
+
+  it('長×闊模式單位來回切換無漂移（10.95 呎 ↔ 米 ↔ 呎）', () => {
+    const lenM = convertLengthFtAndM(10.95, 'sqft', 'sqm');
+    const lenBackFt = convertLengthFtAndM(lenM, 'sqm', 'sqft');
+    expect(lenBackFt).toBeCloseTo(10.95, 6);
+    expect(Math.round(lenBackFt * 100) / 100).toBe(10.95);
+
+    const customM = 3.5;
+    const customFt = convertLengthFtAndM(customM, 'sqm', 'sqft');
+    const customBackM = convertLengthFtAndM(customFt, 'sqft', 'sqm');
+    expect(customBackM).toBeCloseTo(3.5, 6);
+    expect(Math.round(customBackM * 100) / 100).toBe(3.5);
+
+    // 確認頁面保留 canonicalLengthFt / canonicalWidthFt，避免讀 DOM 四捨五入值導致 10.95 -> 10.96
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/ac-btu.astro'), 'utf8');
+    expect(page).toContain('canonicalLengthFt');
+    expect(page).toContain('canonicalWidthFt');
+    expect(page).toContain('convertLengthFtAndM');
   });
 
   it('0 / 負數 / NaN 面積與人數 0 均返回錯誤並清空步驟', () => {

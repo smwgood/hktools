@@ -80,6 +80,7 @@ export const APPLIANCE_EXTRA_BTU: Record<ApplianceHeat, number> = {
 };
 
 export const SQFT_PER_SQM = 10.7639104;
+export const FT_PER_M = Math.sqrt(SQFT_PER_SQM);
 export const BASE_BTU_PER_SQFT = 75;
 
 export interface AcBtuResult {
@@ -106,6 +107,11 @@ const TOOL_TITLE = '冷氣機匹數估算';
 export function convertAreaSqftAndSqm(val: number, from: AreaInputUnit, to: AreaInputUnit): number {
   if (!Number.isFinite(val) || from === to) return val;
   return from === 'sqft' ? val / SQFT_PER_SQM : val * SQFT_PER_SQM;
+}
+
+export function convertLengthFtAndM(val: number, from: AreaInputUnit, to: AreaInputUnit): number {
+  if (!Number.isFinite(val) || from === to) return val;
+  return from === 'sqft' ? val / FT_PER_M : val * FT_PER_M;
 }
 
 export function pickSuggestedHp(btu: number): string {

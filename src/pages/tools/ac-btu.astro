@@ -221,6 +221,7 @@ import {
     import {
       calcAcBtu,
       convertAreaSqftAndSqm,
+      convertLengthFtAndM,
       type ApplianceHeat,
       type AreaInputUnit,
       type CeilingHeight,
@@ -263,8 +264,10 @@ import {
 
     let inputMode: 'area' | 'lxw' = 'area';
     let areaUnit: AreaInputUnit = 'sqft';
-    // Canonical internal values to guarantee ZERO unit-switch drift (120 -> 11.15 -> 120)
+    // Canonical internal values to guarantee ZERO unit-switch drift (120 -> 11.15 -> 120, 10.95 -> 3.34 -> 10.95)
     let canonicalSqft = 120;
+    let canonicalLengthFt = 12;
+    let canonicalWidthFt = 10;
     let lastCopy = '';
     let lastShare = '';
 
@@ -308,7 +311,21 @@ import {
 
     function update(preserveCanonical = false) {
       const sqft = computeCurrentAreaInSqft();
-      if (!preserveCanonical && Number.isFinite(sqft) && sqft > 0) canonicalSqft = sqft;
+      if (!preserveCanonical) {
+        if (inputMode === 'lxw') {
+          const lRaw = lenEl.value.trim();
+          const wRaw = widEl.value.trim();
+          const l = lRaw === '' ? NaN : Number(lRaw);
+          const w = wRaw === '' ? NaN : Number(wRaw);
+          if (Number.isFinite(l) && l > 0) {
+            canonicalLengthFt = areaUnit === 'sqft' ? l : convertLengthFtAndM(l, 'sqm', 'sqft');
+          }
+          if (Number.isFinite(w) && w > 0) {
+            canonicalWidthFt = areaUnit === 'sqft' ? w : convertLengthFtAndM(w, 'sqm', 'sqft');
+          }
+        }
+        if (Number.isFinite(sqft) && sqft > 0) canonicalSqft = sqft;
+      }
       const calcSqft = preserveCanonical && Number.isFinite(canonicalSqft) && canonicalSqft > 0 ? canonicalSqft : sqft;
 
       const res = calcAcBtu({
@@ -375,10 +392,13 @@ import {
         if (nextMode === inputMode) return;
         // Sync between area and LxW without losing current canonical area
         if (nextMode === 'lxw') {
-          const valInUnit = areaUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
-          const side = Math.sqrt(valInUnit);
-          lenEl.value = fmtNum(side);
-          widEl.value = fmtNum(valInUnit / side);
+          const sideFt = Math.sqrt(canonicalSqft);
+          canonicalLengthFt = sideFt;
+          canonicalWidthFt = canonicalSqft / sideFt;
+          const dispL = areaUnit === 'sqft' ? canonicalLengthFt : convertLengthFtAndM(canonicalLengthFt, 'sqft', 'sqm');
+          const dispW = areaUnit === 'sqft' ? canonicalWidthFt : convertLengthFtAndM(canonicalWidthFt, 'sqft', 'sqm');
+          lenEl.value = fmtNum(dispL);
+          widEl.value = fmtNum(dispW);
         } else {
           const valInUnit = areaUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
           areaEl.value = fmtNum(valInUnit);
@@ -403,11 +423,16 @@ import {
         const nextArea = nextUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
         areaEl.value = fmtNum(nextArea);
         if (inputMode === 'lxw') {
-          const curL = Number(lenEl.value);
-          const curW = Number(widEl.value);
-          const linearFactor = nextUnit === 'sqft' ? Math.sqrt(10.7639104) : 1 / Math.sqrt(10.7639104);
-          if (Number.isFinite(curL) && curL > 0) lenEl.value = fmtNum(curL * linearFactor);
-          if (Number.isFinite(curW) && curW > 0) widEl.value = fmtNum(curW * linearFactor);
+          if (lenEl.value.trim() !== '' && Number.isFinite(canonicalLengthFt) && canonicalLengthFt > 0) {
+            lenEl.value = fmtNum(
+              nextUnit === 'sqft' ? canonicalLengthFt : convertLengthFtAndM(canonicalLengthFt, 'sqft', 'sqm')
+            );
+          }
+          if (widEl.value.trim() !== '' && Number.isFinite(canonicalWidthFt) && canonicalWidthFt > 0) {
+            widEl.value = fmtNum(
+              nextUnit === 'sqft' ? canonicalWidthFt : convertLengthFtAndM(canonicalWidthFt, 'sqft', 'sqm')
+            );
+          }
         }
         areaUnit = nextUnit;
         areaLabel.textContent = areaUnit === 'sqft' ? '房間實用面積 (平方呎)' : '房間實用面積 (平方米)';
