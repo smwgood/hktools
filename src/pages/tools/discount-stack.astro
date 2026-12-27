@@ -2,31 +2,121 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="discount-stack">
+<ToolLayout
+  toolId="discount-stack"
+  relatedToolIds={['unit-price', 'volumetric-weight', 'split-bill']}
+  extraNote="所有情境預設均屬可修改試算例子，唔寫死任何商戶優惠。本頁只計總價同件均價，要比較不同容量(g/ml)單位價請去「超市單位格價」。"
+>
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel is-ok" id="dsPanel" aria-live="polite">
-    <div class="result-hero-label">折實最終價錢</div>
+    <div class="result-hero-label">收銀實付金額(唔扣回贈)</div>
     <div class="result-hero-value" id="dsFinal">$706.75</div>
     <p class="result-hero-sub" id="dsSub">共慳$293.25(29.33%)·等效約7.1折</p>
+    <p class="ds-order-badge" id="dsOrderBadge">假設順序：滿減→折數→用券｜門檻基數：原價</p>
+
+    <div id="dsAlerts" class="ds-alerts" hidden></div>
+
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">滿減金額</span>
-        <span class="metric-value" id="dsThresholdOff">$100.00</span>
+        <span class="metric-value" id="dsThresholdOff">$100</span>
       </div>
       <div class="metric">
         <span class="metric-label">總慳金額</span>
         <span class="metric-value" id="dsSaved">$293.25</span>
       </div>
+      <div class="metric" id="dsAvgWrap" hidden>
+        <span class="metric-label">每件平均價</span>
+        <span class="metric-value" id="dsAvg">—</span>
+      </div>
+      <div class="metric" id="dsShipWrap" hidden>
+        <span class="metric-label">運費實付</span>
+        <span class="metric-value" id="dsShip">$0</span>
+      </div>
     </div>
+
+    <div class="ds-rebate-box" id="dsRebateBox" hidden>
+      <div class="ds-rebate-item"><span>收銀實付</span><strong id="dsRbPay">—</strong></div>
+      <div class="ds-rebate-item"><span>預計回贈</span><strong id="dsRbAmt">—</strong></div>
+      <div class="ds-rebate-item"><span>回贈後淨成本</span><strong id="dsRbNet">—</strong></div>
+    </div>
+
     <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="discount-stack" data-quick-share-title="多重折扣折實計算" data-quick-share-selectors="#dsFinal,#dsSub">↗ 分享結果</button>
+      <button type="button" class="btn btn-primary btn-sm" id="dsCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="dsShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- Simple inputs -->
   <section class="card form-stack">
     <div class="field">
-      <label for="dsOrig">貨品原價($，港幣)</label>
-      <input id="dsOrig" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+      <span class="ds-sub-label">常見情境快速填入(只屬例子，唔代表任何商戶)</span>
+      <div class="ds-preset-row">
+        <button type="button" class="ds-chip" data-preset="dept">百貨感謝日</button>
+        <button type="button" class="ds-chip" data-preset="mall">商場滿額贈券</button>
+        <button type="button" class="ds-chip" data-preset="super">超市會員日</button>
+        <button type="button" class="ds-chip" data-preset="drug">藥妝第二件</button>
+        <button type="button" class="ds-chip" data-preset="online">網購平台券免運</button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dsOrig">貨品原價/單件價($，港幣)</label>
+        <input id="dsOrig" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+      </div>
+      <div class="field">
+        <label for="dsQty">購買數量</label>
+        <input id="dsQty" data-stepper="1" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" placeholder="1" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dsOrder">優惠疊加順序</label>
+        <select id="dsOrder">
+          <option value="threshold_fold_coupon" selected>滿減→折數→用券(預設)</option>
+          <option value="fold_threshold_coupon">折數→滿減→用券</option>
+          <option value="coupon_fold_threshold">用券→折數→滿減</option>
+          <option value="custom">自訂排序</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dsThBase">滿減門檻基數</label>
+        <select id="dsThBase">
+          <option value="original" selected>按原價</option>
+          <option value="after_member">按會員價後</option>
+          <option value="after_fold">按折後</option>
+          <option value="after_coupon">按用券後</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row-3" id="dsCustomOrderWrap" hidden>
+      <div class="field">
+        <label for="dsOrd1">第1步</label>
+        <select id="dsOrd1">
+          <option value="threshold" selected>滿減</option>
+          <option value="fold">折數</option>
+          <option value="coupon">用券</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dsOrd2">第2步</label>
+        <select id="dsOrd2">
+          <option value="threshold">滿減</option>
+          <option value="fold" selected>折數</option>
+          <option value="coupon">用券</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="dsOrd3">第3步</label>
+        <select id="dsOrd3">
+          <option value="threshold">滿減</option>
+          <option value="fold">折數</option>
+          <option value="coupon" selected>用券</option>
+        </select>
+      </div>
     </div>
 
     <div class="field-row-2">
@@ -41,7 +131,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <label class="toggle-row" for="dsStack">
-      <span><strong>滿額減價可疊加</strong></span>
+      <span><strong>按門檻倍數重複減</strong><small class="ds-mini-hint">例:滿$500減$50，買$1,000會減2次共$100</small></span>
       <input id="dsStack" type="checkbox" checked />
     </label>
 
@@ -62,21 +152,204 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <p class="field-hint">折數可填85或8.5(代表八五折)，填100或0代表唔折</p>
 
     <div class="field">
-      <label for="dsCoupon">額外現金券減免</label>
+      <label for="dsCoupon">額外商品現金券($)</label>
       <input id="dsCoupon" type="number" inputmode="decimal" min="0" step="any" value="20" placeholder="0" />
     </div>
   </section>
 
+  <!-- Advanced 1: Multi-buy promo -->
+  <details class="card ds-details" id="dsAdvMulti">
+    <summary class="ds-summary">進階:多件優惠(買X送Y/第二件/混搭低價免費)</summary>
+    <div class="form-stack ds-details-body">
+      <div class="field">
+        <label for="dsMultiMode">多件優惠類型</label>
+        <select id="dsMultiMode">
+          <option value="none" selected>無</option>
+          <option value="buy_x_get_y">買X送Y(例:買一送一)</option>
+          <option value="second_item">第二件折扣(例:半價填50)</option>
+          <option value="mix_lowest_free">混搭低價免費</option>
+        </select>
+      </div>
+      <div class="field-row-2" id="dsBuyXYWrap" hidden>
+        <div class="field">
+          <label for="dsBuyX">買X件</label>
+          <input id="dsBuyX" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="dsFreeY">送Y件</label>
+          <input id="dsFreeY" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" />
+        </div>
+      </div>
+      <div class="field" id="dsSecondWrap" hidden>
+        <label for="dsSecondFold">第二件折數(50=半價，70=七折)</label>
+        <input id="dsSecondFold" type="number" inputmode="decimal" min="0" max="100" step="any" value="50" />
+      </div>
+      <div class="field-row-2" id="dsMixWrap" hidden>
+        <div class="field">
+          <label for="dsMixPrices">混搭各件原價(逗號分隔)</label>
+          <input id="dsMixPrices" type="text" placeholder="例:120,100,80" />
+        </div>
+        <div class="field">
+          <label for="dsMixGroup">每N件免最低1件</label>
+          <input id="dsMixGroup" data-stepper="1" type="number" inputmode="numeric" min="2" max="10" step="1" value="3" />
+        </div>
+      </div>
+      <p class="field-hint">分工提示：本頁計總價同件均價，要跨容量(g/ml)格價請去<a href="/tools/unit-price/">超市單位格價</a>。</p>
+    </div>
+  </details>
+
+  <!-- Advanced 2: Member / Coupons / Tiered / Shipping / Points -->
+  <details class="card ds-details" id="dsAdvCoupon">
+    <summary class="ds-summary">進階:會員價/積分/階梯滿減/多張券/運費免運</summary>
+    <div class="form-stack ds-details-body">
+      <label class="toggle-row" for="dsUseMember">
+        <span><strong>套用會員價</strong></span>
+        <input id="dsUseMember" type="checkbox" />
+      </label>
+      <div class="field-row-2" id="dsMemberWrap" hidden>
+        <div class="field">
+          <label for="dsMemberPrice">會員單價($)</label>
+          <input id="dsMemberPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例:88" />
+        </div>
+        <div class="field">
+          <label for="dsMemberExtra">會員日額外折(例:95或9.5)</label>
+          <input id="dsMemberExtra" type="number" inputmode="decimal" min="0" step="any" value="100" />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="dsPoints">積分抵扣現金價值($)</label>
+          <input id="dsPoints" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="dsTiered">階梯滿減(例:500:50,1000:120)</label>
+          <input id="dsTiered" type="text" placeholder="留空用上面單一滿減" />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="dsCouponPct">百分比券減免(%)</label>
+          <input id="dsCouponPct" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="例:10" />
+        </div>
+        <div class="field">
+          <label for="dsCouponMin">現金券最低消費($)</label>
+          <input id="dsCouponMin" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="dsExtraCoupons">其他商品現金券(多張用逗號分隔)</label>
+        <input id="dsExtraCoupons" type="text" placeholder="例:50,20" />
+      </div>
+
+      <hr class="ds-divider" />
+      <div class="field-row-3">
+        <div class="field">
+          <label for="dsShipFee">運費($)</label>
+          <input id="dsShipFee" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="dsFreeShip">免運門檻($)</label>
+          <input id="dsFreeShip" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="dsShipCoupon">運費券($)</label>
+          <input id="dsShipCoupon" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Advanced 3: Credit card / e-wallet rebate -->
+  <details class="card ds-details" id="dsAdvRebate">
+    <summary class="ds-summary">進階:信用卡/電子錢包回贈(與收銀實付分開)</summary>
+    <div class="form-stack ds-details-body">
+      <div class="field-row-3">
+        <div class="field">
+          <label for="dsRbRate">回贈率(%)</label>
+          <input id="dsRbRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:5" />
+        </div>
+        <div class="field">
+          <label for="dsRbCap">回贈上限($)</label>
+          <input id="dsRbCap" type="number" inputmode="decimal" min="0" step="any" placeholder="例:50" />
+        </div>
+        <div class="field">
+          <label for="dsRbMin">最低簽賬($)</label>
+          <input id="dsRbMin" type="number" inputmode="decimal" min="0" step="any" placeholder="例:500" />
+        </div>
+      </div>
+      <p class="field-hint">預計回贈通常於月結單或指定日期入帳，唔會扣減收銀實付金額。</p>
+    </div>
+  </details>
+
+  <!-- FAQ -->
+  <section class="card ds-faq">
+    <h2 class="ds-faq-title">常見問題</h2>
+    <details class="ds-faq-item">
+      <summary>優惠疊加順序點影響最終價錢？</summary>
+      <p>先滿減再打折同先打折再滿減結果唔同。例：$1,000八折再減$100係$700；先減$100再八折係$720。你可以用「優惠疊加順序」切換核對收銀假設。</p>
+    </details>
+    <details class="ds-faq-item">
+      <summary>門檻基數揀「原價」定「折後」有咩分別？</summary>
+      <p>如果商戶規定按折後金額計滿減，原價$600打八折變$480就會未達滿$500門檻；用基數選擇器可以睇到尚差幾多達標。</p>
+    </details>
+    <details class="ds-faq-item">
+      <summary>現金券面額大過應付金額會點？</summary>
+      <p>商品應付最低只去到$0，唔會變負數，亦一般唔找續。系統會顯示「券額未用盡」金額提醒你留意。</p>
+    </details>
+    <details class="ds-faq-item">
+      <summary>買一送一等效幾多折？</summary>
+      <p>買一送一兩件只付一件價錢，等效5折；但要留意兩件價錢唔同時，一般只免較低價嗰件，可用「混搭低價免費」試算。</p>
+    </details>
+    <details class="ds-faq-item">
+      <summary>信用卡回贈應唔應該扣入收銀實付？</summary>
+      <p>唔應該。回贈通常事後入帳兼有上限同最低簽賬限制，本工具將「收銀實付」「預計回贈」同「回贈後淨成本」分開列明。</p>
+    </details>
+    <details class="ds-faq-item">
+      <summary>運費同商品券可唔可以共用？</summary>
+      <p>多數網購平台商品券同運費券係分開計嘅；本工具亦將兩者分開，避免誤將商品券多出嘅金額用嚟扣運費。</p>
+    </details>
+  </section>
+
   <script>
-    import { calcDiscountStack } from '../../lib/calc-discount-stack';
+    import {
+      calcDiscountStack,
+      type MultiBuyMode,
+      type StackOrderPreset,
+      type StackStepKey,
+      type ThresholdBase,
+    } from '../../lib/calc-discount-stack';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('dsPanel')!;
     const finalEl = document.getElementById('dsFinal')!;
     const subEl = document.getElementById('dsSub')!;
+    const orderBadgeEl = document.getElementById('dsOrderBadge')!;
+    const alertsEl = document.getElementById('dsAlerts')!;
     const thOffOut = document.getElementById('dsThresholdOff')!;
     const savedOut = document.getElementById('dsSaved')!;
+    const avgWrap = document.getElementById('dsAvgWrap')!;
+    const avgOut = document.getElementById('dsAvg')!;
+    const shipWrap = document.getElementById('dsShipWrap')!;
+    const shipOut = document.getElementById('dsShip')!;
+    const rebateBox = document.getElementById('dsRebateBox')!;
+    const rbPayEl = document.getElementById('dsRbPay')!;
+    const rbAmtEl = document.getElementById('dsRbAmt')!;
+    const rbNetEl = document.getElementById('dsRbNet')!;
+    const copyBtn = document.getElementById('dsCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('dsShareBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
 
     const origEl = document.getElementById('dsOrig') as HTMLInputElement;
+    const qtyEl = document.getElementById('dsQty') as HTMLInputElement;
+    const orderEl = document.getElementById('dsOrder') as HTMLSelectElement;
+    const thBaseEl = document.getElementById('dsThBase') as HTMLSelectElement;
+    const customOrderWrap = document.getElementById('dsCustomOrderWrap')!;
+    const ord1El = document.getElementById('dsOrd1') as HTMLSelectElement;
+    const ord2El = document.getElementById('dsOrd2') as HTMLSelectElement;
+    const ord3El = document.getElementById('dsOrd3') as HTMLSelectElement;
     const thAmtEl = document.getElementById('dsThAmt') as HTMLInputElement;
     const thOffEl = document.getElementById('dsThOff') as HTMLInputElement;
     const stackEl = document.getElementById('dsStack') as HTMLInputElement;
@@ -85,12 +358,138 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const d3El = document.getElementById('dsD3') as HTMLInputElement;
     const couponEl = document.getElementById('dsCoupon') as HTMLInputElement;
 
-    const fmt = (n: number) =>
-      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const multiModeEl = document.getElementById('dsMultiMode') as HTMLSelectElement;
+    const buyXYWrap = document.getElementById('dsBuyXYWrap')!;
+    const buyXEl = document.getElementById('dsBuyX') as HTMLInputElement;
+    const freeYEl = document.getElementById('dsFreeY') as HTMLInputElement;
+    const secondWrap = document.getElementById('dsSecondWrap')!;
+    const secondFoldEl = document.getElementById('dsSecondFold') as HTMLInputElement;
+    const mixWrap = document.getElementById('dsMixWrap')!;
+    const mixPricesEl = document.getElementById('dsMixPrices') as HTMLInputElement;
+    const mixGroupEl = document.getElementById('dsMixGroup') as HTMLInputElement;
+
+    const useMemberEl = document.getElementById('dsUseMember') as HTMLInputElement;
+    const memberWrap = document.getElementById('dsMemberWrap')!;
+    const memberPriceEl = document.getElementById('dsMemberPrice') as HTMLInputElement;
+    const memberExtraEl = document.getElementById('dsMemberExtra') as HTMLInputElement;
+    const pointsEl = document.getElementById('dsPoints') as HTMLInputElement;
+    const tieredEl = document.getElementById('dsTiered') as HTMLInputElement;
+    const couponPctEl = document.getElementById('dsCouponPct') as HTMLInputElement;
+    const couponMinEl = document.getElementById('dsCouponMin') as HTMLInputElement;
+    const extraCouponsEl = document.getElementById('dsExtraCoupons') as HTMLInputElement;
+    const shipFeeEl = document.getElementById('dsShipFee') as HTMLInputElement;
+    const freeShipEl = document.getElementById('dsFreeShip') as HTMLInputElement;
+    const shipCouponEl = document.getElementById('dsShipCoupon') as HTMLInputElement;
+
+    const rbRateEl = document.getElementById('dsRbRate') as HTMLInputElement;
+    const rbCapEl = document.getElementById('dsRbCap') as HTMLInputElement;
+    const rbMinEl = document.getElementById('dsRbMin') as HTMLInputElement;
+
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    const fmt = (n: number) => formatHkdAmount(n);
+
+    function applyPreset(name: string) {
+      // All generic editable examples — zero hardcoded merchant rules
+      multiModeEl.value = 'none';
+      useMemberEl.checked = false;
+      shipFeeEl.value = '';
+      freeShipEl.value = '';
+      shipCouponEl.value = '';
+      rbRateEl.value = '';
+      rbCapEl.value = '';
+      rbMinEl.value = '';
+      tieredEl.value = '';
+      extraCouponsEl.value = '';
+      couponPctEl.value = '';
+      pointsEl.value = '';
+      orderEl.value = 'threshold_fold_coupon';
+      thBaseEl.value = 'original';
+
+      if (name === 'dept') {
+        origEl.value = '1200';
+        qtyEl.value = '1';
+        thAmtEl.value = '1000';
+        thOffEl.value = '100';
+        stackEl.checked = false;
+        d1El.value = '90';
+        d2El.value = '95';
+        d3El.value = '100';
+        couponEl.value = '50';
+      } else if (name === 'mall') {
+        origEl.value = '800';
+        qtyEl.value = '1';
+        thAmtEl.value = '500';
+        thOffEl.value = '50';
+        stackEl.checked = true;
+        d1El.value = '100';
+        d2El.value = '100';
+        d3El.value = '100';
+        couponEl.value = '100';
+      } else if (name === 'super') {
+        origEl.value = '100';
+        qtyEl.value = '3';
+        useMemberEl.checked = true;
+        memberPriceEl.value = '90';
+        memberExtraEl.value = '92';
+        thAmtEl.value = '200';
+        thOffEl.value = '20';
+        stackEl.checked = false;
+        d1El.value = '100';
+        d2El.value = '100';
+        d3El.value = '100';
+        couponEl.value = '0';
+        (document.getElementById('dsAdvCoupon') as HTMLDetailsElement).open = true;
+      } else if (name === 'drug') {
+        origEl.value = '120';
+        qtyEl.value = '2';
+        multiModeEl.value = 'second_item';
+        secondFoldEl.value = '50';
+        thAmtEl.value = '0';
+        thOffEl.value = '0';
+        d1El.value = '100';
+        d2El.value = '100';
+        d3El.value = '100';
+        couponEl.value = '0';
+        (document.getElementById('dsAdvMulti') as HTMLDetailsElement).open = true;
+      } else if (name === 'online') {
+        origEl.value = '350';
+        qtyEl.value = '1';
+        thAmtEl.value = '300';
+        thOffEl.value = '30';
+        stackEl.checked = false;
+        d1El.value = '95';
+        d2El.value = '100';
+        d3El.value = '100';
+        couponEl.value = '20';
+        shipFeeEl.value = '40';
+        freeShipEl.value = '400';
+        shipCouponEl.value = '15';
+        rbRateEl.value = '4';
+        rbCapEl.value = '50';
+        (document.getElementById('dsAdvCoupon') as HTMLDetailsElement).open = true;
+        (document.getElementById('dsAdvRebate') as HTMLDetailsElement).open = true;
+      }
+      update();
+    }
 
     function update() {
+      customOrderWrap.hidden = orderEl.value !== 'custom';
+      const mm = multiModeEl.value as MultiBuyMode;
+      buyXYWrap.hidden = mm !== 'buy_x_get_y';
+      secondWrap.hidden = mm !== 'second_item';
+      mixWrap.hidden = mm !== 'mix_lowest_free';
+      memberWrap.hidden = !useMemberEl.checked;
+
       const res = calcDiscountStack({
         originalPrice: parseFloat(origEl.value),
+        quantity: parseInt(qtyEl.value, 10),
         thresholdAmount: parseFloat(thAmtEl.value),
         thresholdOff: parseFloat(thOffEl.value),
         stackThreshold: stackEl.checked,
@@ -98,6 +497,33 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         discount2Fold: parseFloat(d2El.value),
         discount3Fold: parseFloat(d3El.value),
         couponOff: parseFloat(couponEl.value),
+        orderPreset: orderEl.value as StackOrderPreset,
+        customOrder: [
+          ord1El.value as StackStepKey,
+          ord2El.value as StackStepKey,
+          ord3El.value as StackStepKey,
+        ],
+        thresholdBase: thBaseEl.value as ThresholdBase,
+        tieredRules: tieredEl.value,
+        useMemberPrice: useMemberEl.checked,
+        memberPrice: parseFloat(memberPriceEl.value),
+        memberExtraFold: parseFloat(memberExtraEl.value),
+        pointsCashOff: parseFloat(pointsEl.value),
+        multiBuyMode: mm,
+        buyX: parseInt(buyXEl.value, 10),
+        freeY: parseInt(freeYEl.value, 10),
+        secondItemFold: parseFloat(secondFoldEl.value),
+        mixPrices: mixPricesEl.value,
+        mixGroupSize: parseInt(mixGroupEl.value, 10),
+        couponPctOff: parseFloat(couponPctEl.value),
+        extraCoupons: extraCouponsEl.value,
+        couponMinSpend: parseFloat(couponMinEl.value),
+        shippingFee: parseFloat(shipFeeEl.value),
+        freeShippingThreshold: parseFloat(freeShipEl.value),
+        shippingCouponOff: parseFloat(shipCouponEl.value),
+        rebateRatePercent: parseFloat(rbRateEl.value),
+        rebateCap: parseFloat(rbCapEl.value),
+        rebateMinSpend: parseFloat(rbMinEl.value),
       });
 
       panel.classList.remove('is-ok', 'is-warn');
@@ -105,29 +531,178 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         panel.classList.add('is-warn');
         finalEl.textContent = '—';
         subEl.textContent = '請輸入大於0嘅貨品原價';
+        orderBadgeEl.textContent = '';
+        alertsEl.hidden = true;
         thOffOut.textContent = '—';
         savedOut.textContent = '—';
+        avgWrap.hidden = true;
+        shipWrap.hidden = true;
+        rebateBox.hidden = true;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        lastSummary = '';
         (window as any).kitCalcSteps?.clear('discount-stack', '—');
         return;
       }
 
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
       panel.classList.add('is-ok');
       finalEl.textContent = fmt(res.finalPrice);
-      subEl.textContent = `共慳${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`;
+      subEl.textContent = `商品折實${fmt(res.goodsFinalPrice)}｜共慳${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`;
+      orderBadgeEl.textContent = `假設順序：${res.orderLabel}｜門檻基數：${res.thresholdBaseLabel}`;
+
       thOffOut.textContent = fmt(res.thresholdDeduction);
       savedOut.textContent = fmt(res.savedAmount);
+
+      if (res.quantity > 1) {
+        avgWrap.hidden = false;
+        avgOut.textContent = `${fmt(res.avgPerItem)}(共${res.quantity}件)`;
+      } else {
+        avgWrap.hidden = true;
+      }
+
+      if (res.shippingBeforeCoupon > 0 || res.shippingPayable > 0 || parseFloat(freeShipEl.value) > 0) {
+        shipWrap.hidden = false;
+        shipOut.textContent = res.shippingPayable === 0 ? '已免運' : fmt(res.shippingPayable);
+      } else {
+        shipWrap.hidden = true;
+      }
+
+      // Warnings & shortfalls
+      const alertLines: string[] = [];
+      if (res.thresholdShortfall > 0) {
+        alertLines.push(`尚差${fmt(res.thresholdShortfall)}達滿減門檻(按${res.thresholdBaseLabel})。`);
+      }
+      if (res.freeShippingShortfall > 0) {
+        alertLines.push(`尚差${fmt(res.freeShippingShortfall)}達免運門檻。`);
+      }
+      if (res.couponMinSpendNotMet) {
+        alertLines.push('未達現金券最低消費，現金券未套用。');
+      }
+      if (res.couponUnusedAmount > 0) {
+        alertLines.push(`⚠️券額未用盡${fmt(res.couponUnusedAmount)}(一般唔找續)。`);
+      }
+      if (res.rebateShortfall > 0) {
+        alertLines.push(`尚差${fmt(res.rebateShortfall)}達回贈最低簽賬。`);
+      }
+      if (alertLines.length > 0) {
+        alertsEl.innerHTML = alertLines.map((l) => `<div>${l}</div>`).join('');
+        alertsEl.hidden = false;
+      } else {
+        alertsEl.hidden = true;
+      }
+
+      // Rebate box strictly separate from checkout finalPrice
+      if (parseFloat(rbRateEl.value) > 0) {
+        rebateBox.hidden = false;
+        rbPayEl.textContent = fmt(res.finalPrice);
+        rbAmtEl.textContent = res.rebateEligible ? fmt(res.estimatedRebate) : '$0(未達門檻)';
+        rbNetEl.textContent = fmt(res.netCostAfterRebate);
+      } else {
+        rebateBox.hidden = true;
+      }
+
+      // Calc steps with explicit calculation base per step
       const csDs = (window as any).kitCalcSteps;
       if (csDs) {
-        const orig = parseFloat(origEl.value) || 0;
+        const plainTrace = res.traces
+          .map((t) => `•${t.label}：基數${fmt(t.base)}→${t.delta >= 0 ? '+' : ''}${fmt(t.delta)}→${fmt(t.after)}${t.note ? `(${t.note})` : ''}`)
+          .join('\n');
+        const mathTrace = res.traces
+          .map((t) => `${t.label}：${t.base}${t.delta >= 0 ? '+' : ''}${t.delta}=${t.after}`)
+          .join('\n');
         csDs.update('discount-stack', {
-          keyLine: `關鍵一步：原價${fmt(orig)}扣滿減(${fmt(res.thresholdDeduction)})及疊加折扣現金券後，實付${fmt(res.finalPrice)}(約${res.effectiveFold}折)。`,
-          plain: `由原價${fmt(orig)}出發，先扣滿額減(${fmt(res.thresholdDeduction)})，再將已填嘅折數逐層相乘並減去現金券，最後實付${fmt(res.finalPrice)}，總共慳咗${fmt(res.savedAmount)}(${res.savedPercent}%)，等效約${res.effectiveFold}折。`,
-          math: `已知條件：原價=${fmt(orig)}、滿額減=${fmt(res.thresholdDeduction)}\n公式：等效折數=(實付價÷原價)×10\n代入數字：實付=${fmt(res.finalPrice)}；慳=${fmt(orig)}−${fmt(res.finalPrice)}\n逐步運算：總慳=${fmt(res.savedAmount)}(${res.savedPercent}%)；等效約${res.effectiveFold}折\n答案：${fmt(res.finalPrice)}`,
+          keyLine: `順序${res.orderLabel}(門檻基數:${res.thresholdBaseLabel})：收銀實付${fmt(res.finalPrice)}。`,
+          plain: `由折前總額${fmt(res.grossSubtotal)}開始，按「${res.orderLabel}」逐歩計算：\n${plainTrace || '(未有額外折扣)'}\n收銀實付${fmt(res.finalPrice)}。`,
+          math: `折前總額=${res.grossSubtotal}\n${mathTrace}\n商品折實=${res.goodsFinalPrice}；運費實付=${res.shippingPayable}\n收銀實付=${res.finalPrice}；預計回贈=${res.estimatedRebate}(不扣入實付)`,
         });
       }
+
+      lastSummary = [
+        `收銀實付：${fmt(res.finalPrice)}(商品${fmt(res.goodsFinalPrice)}${res.shippingPayable > 0 ? `+運費${fmt(res.shippingPayable)}` : ''})`,
+        `總慳：${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`,
+        res.quantity > 1 ? `每件平均價：${fmt(res.avgPerItem)}(共${res.quantity}件)` : '',
+        `假設順序：${res.orderLabel}｜門檻基數：${res.thresholdBaseLabel}`,
+        parseFloat(rbRateEl.value) > 0
+          ? `預計回贈(另計)：${fmt(res.estimatedRebate)}｜回贈後淨成本：${fmt(res.netCostAfterRebate)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
     }
 
-    [origEl, thAmtEl, thOffEl, stackEl, d1El, d2El, d3El, couponEl].forEach((el) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset || ''));
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製結果');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製結果');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '💸',
+        title: '多重折扣折實計算',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'discount-stack',
+        url: '/tools/discount-stack/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [
+      origEl,
+      qtyEl,
+      orderEl,
+      thBaseEl,
+      ord1El,
+      ord2El,
+      ord3El,
+      thAmtEl,
+      thOffEl,
+      stackEl,
+      d1El,
+      d2El,
+      d3El,
+      couponEl,
+      multiModeEl,
+      buyXEl,
+      freeYEl,
+      secondFoldEl,
+      mixPricesEl,
+      mixGroupEl,
+      useMemberEl,
+      memberPriceEl,
+      memberExtraEl,
+      pointsEl,
+      tieredEl,
+      couponPctEl,
+      couponMinEl,
+      extraCouponsEl,
+      shipFeeEl,
+      freeShipEl,
+      shipCouponEl,
+      rbRateEl,
+      rbCapEl,
+      rbMinEl,
+    ].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
@@ -135,3 +710,170 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     update();
   </script>
 </ToolLayout>
+
+<style is:global>
+  .ds-order-badge {
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .ds-alerts {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ds-rebate-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    text-align: center;
+    font-size: 0.82rem;
+  }
+
+  .ds-rebate-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ds-rebate-item span {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+  }
+
+  .ds-sub-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-muted);
+  }
+
+  .ds-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ds-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 36px;
+  }
+
+  .ds-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .ds-mini-hint {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .ds-details {
+    margin-top: 12px;
+    padding: 12px 14px;
+  }
+
+  .ds-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ds-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ds-summary::after {
+    content: '▾';
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .ds-details[open] .ds-summary::after {
+    content: '▴';
+  }
+
+  .ds-details-body {
+    margin-top: 12px;
+  }
+
+  .ds-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 0.84rem;
+  }
+
+  .ds-faq {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ds-faq-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ds-faq-item {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .ds-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .ds-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .field input,
+  .field select {
+    min-width: 0;
+    width: 100%;
+  }
+</style>
