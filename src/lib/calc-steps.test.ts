@@ -134,6 +134,11 @@ describe('CalcSteps.astro structure & helpers', () => {
     const tapSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/tap-counter.astro'), 'utf8');
     expect(tapSrc).toContain('countsByTitle');
 
+    const unitSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/unit-price.astro'), 'utf8');
+    expect(unitSrc).toContain('baseQuantity');
+    expect(unitSrc).toContain('totalCost');
+    expect(unitSrc).not.toContain('totalQuantity');
+
     expect(CALC_STEPS_META['team-balancer'].keyLine).not.toContain('9人分2隊');
     expect(CALC_STEPS_META['team-balancer'].plainStatic).not.toContain('9人分2隊');
     expect(CALC_STEPS_META['scoreboard'].plainStatic).toContain('籃球');

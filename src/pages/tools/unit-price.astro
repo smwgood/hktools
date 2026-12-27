@@ -740,19 +740,19 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             : '請先填妥至少兩款有效貨品資料。'
         );
       } else {
-        const validItems = res.items.filter((x) => x.valid && x.unitPrice !== null);
+        const validItems = res.items.filter((x) => x.valid && Number.isFinite(x.effectiveUnitPrice));
         const plainLines = validItems.map(
-          (x) => `• 貨品${x.id}：折實${formatHkdAmount(x.effectiveTotal)}÷${Number(x.totalQuantity.toFixed(2))}${x.baseUnit}=${formatHkdAmount(x.unitPrice!)}/每${x.displayUnitLabel}`
+          (x) => `• ${x.label}：實付${formatHkdAmount(x.totalCost)}÷${Number(x.baseQuantity.toFixed(2))}${x.qtyUnitShort} → ${formatHkdAmount(x.effectiveUnitPrice)}/${x.baseUnitShort}`
         );
         const mathLines = validItems.map(
-          (x) => `${x.id}: ${x.effectiveTotal}÷${Number(x.totalQuantity.toFixed(2))}=${x.unitPrice!.toFixed(4)}`
+          (x) => `${x.id}: ${x.totalCost}÷${Number(x.baseQuantity.toFixed(2))}${x.qtyUnitShort}→${x.effectiveUnitPrice.toFixed(4)}/${x.baseUnitShort}`
         );
         (window as any).kitCalcSteps?.update('unit-price', {
           keyLine: res.headline + (res.subline ? `｜${res.subline}` : ''),
           plain:
             `先將各貨品換算成同一個基本單位，再以「實付總價÷總淨重/淨容量」計出單位價：\n` +
             plainLines.join('\n') +
-            `\n${res.subline || ''}`,
+            (res.subline ? `\n${res.subline}` : ''),
           math:
             `單位價=實付總價÷換算後總數量\n` +
             mathLines.join('\n'),
