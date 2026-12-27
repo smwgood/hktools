@@ -38,7 +38,7 @@ describe('calcDaysInterval (3 sub-modes + UK dates)', () => {
     expect(res.plain).toContain('日子係端點，晚數係間隔');
   });
 
-  it('days-only: leave Mon-Fri shows 5日 only (no nights)', () => {
+  it('days-only: leave Mon-Fri shows 5日 only and ZERO 晚 anywhere in output/diagram', () => {
     const res = calcDaysInterval({
       startDate: '2026-12-07',
       endDate: '2026-12-11',
@@ -46,8 +46,20 @@ describe('calcDaysInterval (3 sub-modes + UK dates)', () => {
     });
     expect(res.valid).toBe(true);
     expect(res.heroValue).toBe('5日');
-    expect(res.heroValue).not.toContain('晚');
-    expect(res.plain).toContain('5日');
+    expect(res.diagram?.intervalName).toBe('間隔');
+    const allOut = [
+      res.heroValue,
+      res.heroLabel,
+      res.subline,
+      res.keyLine,
+      res.plain,
+      res.math,
+      res.copyText,
+      res.shareText.replace('數日子唔好數錯：幾多日、幾多晚？', ''),
+      res.diagram?.intervalName ?? '',
+      res.diagram?.unitLabel ?? '',
+    ].join('\n');
+    expect(allOut).not.toContain('晚');
   });
 
   it('between-only: 1/12 to 3/12 has 1 day between (2/12); adjacent dates have 0 days', () => {

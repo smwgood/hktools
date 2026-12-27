@@ -192,7 +192,8 @@ function buildDiagram(
   intervals: number,
   startDate?: { y: number; m: number; d: number },
   cuts?: number,
-  emptyText?: string
+  emptyText?: string,
+  daysSubMode?: DaysSubMode
 ): DiagramModel {
   const isLoop = rule === 'loop';
   const isDays = mode === 'days';
@@ -247,7 +248,7 @@ function buildDiagram(
     fence: '支柱',
   };
   const intervalMap: Record<IntervalMode, string> = {
-    days: '晚數',
+    days: daysSubMode === 'days-only' ? '間隔' : '晚數',
     clothes: '衫位',
     queue: '間距',
     cut: '段數',
@@ -261,7 +262,7 @@ function buildDiagram(
     segments: intervals,
     truncated,
     hiddenDots: Math.max(0, totalDots - maxShow),
-    unitLabel: isDays ? '日/晚' : '',
+    unitLabel: isDays ? (daysSubMode === 'days-only' ? '日' : '日/晚') : '',
     endpointName: endpointMap[mode],
     intervalName: intervalMap[mode],
     emptyText,
@@ -341,7 +342,7 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
   if (subMode === 'days-only') {
     heroValue = `${days}日`;
     heroLabel = '數日子(只有日・連頭連尾)';
-    subline = `${sText}至${eText}｜連頭連尾共${days}日(只計日數，唔顯示晚數)`;
+    subline = `${sText}至${eText}｜連頭連尾共${days}日`;
     keyLine = `由${sText}到${eText}，連頭連尾一共${days}日。`;
     plain =
       `由${sText}到${eText}，中間相隔${nights}日步距。\n` +
@@ -426,7 +427,7 @@ export function calcDaysInterval(input: DaysInput): IntervalCalcResult {
     subline,
     intervals: nights,
     endpoints: days,
-    diagram: buildDiagram('days', effectiveRule, days, nights, start, undefined, emptyText),
+    diagram: buildDiagram('days', effectiveRule, days, nights, start, undefined, emptyText, subMode),
     keyLine,
     plain,
     math,
