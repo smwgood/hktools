@@ -5,6 +5,7 @@ import {
   calcRoomSplit,
   calcMultiRoomSplit,
   calcNightsFromDates,
+  buildCalcStepsContent,
   buildRoomSplitSummary,
   buildPersonWhatsAppMessage,
   formatUkDate,
@@ -154,6 +155,61 @@ describe('calcRoomSplit', () => {
     expect(formatUkDate('2026-12-27')).toBe('27/12/2026');
     expect(calcNightsFromDates('2026-12-27', '2026-12-30')).toBe(3);
     expect(calcNightsFromDates('2026-12-30', '2026-12-27')).toBe(0);
+  });
+
+  it('多房逐房分攤等式成立(唔用單房全團公式套多房)', () => {
+    const res = calcMultiRoomSplit({
+      rooms: [
+        { id: 'r1', name: '海景大床房', totalAmount: 2000, nights: 2 },
+        { id: 'r2', name: '雙床房', totalAmount: 1600, nights: 2 },
+      ],
+      members: [
+        { id: 'm1', name: '成員A', nights: 3, weight: 1, roomId: 'r1', paidAmount: 3000 },
+        { id: 'm2', name: '成員B', nights: 2, weight: 1, roomId: 'r1' },
+        { id: 'm3', name: '小童/加床', nights: 2, weight: 0.5, roomId: 'r2' },
+      ],
+      roundingMode: 'exact',
+    });
+    expect(res.roomBreakdowns).toHaveLength(2);
+    expect(res.roomBreakdowns[0].subtotalCheck).toBe(2000);
+    expect(res.roomBreakdowns[1].subtotalCheck).toBe(1600);
+    const steps = buildCalcStepsContent(res);
+    expect(steps.math).toContain('【海景大床房】房費=2000，該房總人晚=5');
+    expect(steps.math).toContain('【雙床房】房費=1600，該房總人晚=1');
+    expect(steps.math).toContain('小計核對：1200+800=2000');
+    expect(steps.math).toContain('總核對：1200+800+1600=3600');
+    // 成員A晚數(3)同海景大床房(2)唔一致必須警告
+    expect(res.nightMismatchWarnings.length).toBe(1);
+    expect(res.nightMismatchWarnings[0]).toContain('成員A');
+    expect(res.nightMismatchWarnings[0]).toContain('海景大床房');
+  });
+
+  it('墊付不足尚欠提示與墊付多過提示', () => {
+    const under = calcRoomSplit(
+      3600,
+      [
+        { id: '1', name: '阿明', nights: 2, weight: 1, paidAmount: 3000 },
+        { id: '2', name: '阿強', nights: 2, weight: 1, paidAmount: 0 },
+      ],
+      { roundingMode: 'exact' },
+    );
+    expect(under.paidStatus).toBe('underpaid');
+    expect(under.paidDiff).toBe(-600);
+    expect(buildRoomSplitSummary(under)).toContain('尚欠墊付$600.00');
+    expect(buildPersonWhatsAppMessage(under.shares[1], under, {}, under.transfers)).toContain('尚欠墊付$600.00');
+
+    const over = calcRoomSplit(
+      2000,
+      [
+        { id: '1', name: '阿明', nights: 2, weight: 1, paidAmount: 2500 },
+        { id: '2', name: '阿強', nights: 2, weight: 1, paidAmount: 0 },
+      ],
+      { roundingMode: 'exact' },
+    );
+    expect(over.paidStatus).toBe('overpaid');
+    expect(over.paidDiff).toBe(500);
+    expect(buildRoomSplitSummary(over)).toContain('多過總額$500.00');
+    expect(buildPersonWhatsAppMessage(over.shares[1], over, {}, over.transfers)).toContain('多過總額$500.00');
   });
 
   it('room-split-calc頁面檢查:私隱提示與互連連結', () => {

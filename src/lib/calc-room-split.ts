@@ -60,6 +60,27 @@ export interface SettlementTransfer {
   hkdAmount: number | null; // 折合港幣
 }
 
+export type PaidStatus = 'none' | 'matched' | 'underpaid' | 'overpaid';
+
+export interface RoomAllocationDetail {
+  memberId: string;
+  memberName: string;
+  nights: number;
+  weight: number;
+  units: number;
+  amount: number;
+}
+
+export interface RoomBreakdown {
+  roomId: string;
+  roomName: string;
+  roomTotal: number;
+  roomNights: number;
+  roomUnits: number;
+  allocations: RoomAllocationDetail[];
+  subtotalCheck: number;
+}
+
 export interface RoomSplitResult {
   valid: boolean;
   totalAmount: number; // 應分攤總額(房費+加床+共用早餐+共用稅費)
@@ -72,9 +93,14 @@ export interface RoomSplitResult {
   roundingMode: RoundingMode;
   roundingDiff: number; // 進位總額減實際總額(例:+1表示進位多收$1)
   roundingAbsorberName: string; // 差額承擔/歸屬者(墊付最多人或第一位成員)
+  totalPaidAmount: number; // 全員已填墊付總和
+  paidDiff: number; // totalPaidAmount - totalAmount(<0尚欠, >0多咗)
+  paidStatus: PaidStatus;
+  roomBreakdowns: RoomBreakdown[]; // 逐房分攤明細(供計算步驟核對)
+  nightMismatchWarnings: string[]; // 成員晚數同所屬房間晚數不一致警告
   shares: RoomMemberShare[];
   transfers: SettlementTransfer[];
-  sumCheck: number; // 各人最終應付總和(=totalAmount+roundingDiff)
+  sumCheck: number; // 各人最終應付總和(=exactSumCheck)
   exactSumCheck: number; // 精確至仙總核對(=totalAmount)
   fxEnabled: boolean;
   currencyCode: string;
@@ -296,6 +322,11 @@ export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
       roundingMode,
       roundingDiff: 0,
       roundingAbsorberName: '',
+      totalPaidAmount: 0,
+      paidDiff: 0,
+      paidStatus: 'none',
+      roomBreakdowns: [],
+      nightMismatchWarnings: [],
       shares: normalized.map((m) => ({
         id: m.id,
         name: m.name,
@@ -322,7 +353,11 @@ export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
     };
   }
 
-  // 1) Allocate each room's cost among members assigned to that room (or all members if unassigned)
+  // 1) Allocate each room's cost among members assigned to that room (or all members if single room)
+  const roomBreakdowns: RoomBreakdown[] = [];
+  const nightMismatchWarnings: string[] = [];
+  const isMultiRoom = rooms.length > 1 || (rooms[0] && rooms[0].id !== '__single__');
+
   rooms.forEach((room) => {
     const rCents = Math.round(nonNeg(room.totalAmount) * 100);
     if (rCents <= 0) return;
@@ -330,19 +365,43 @@ export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
       .map((m, idx) => (m.roomId === room.id ? idx : -1))
       .filter((idx) => idx >= 0);
     if (groupIdx.length === 0) {
-      // Fallback: if single room or unmatched, split across everyone
       if (rooms.length === 1) {
         groupIdx = normalized.map((_, idx) => idx);
       } else {
         return;
       }
     }
+    const roomUnits = round2(groupIdx.reduce((s, idx) => s + normalized[idx].units, 0));
     const alloc = allocateCents(
       rCents,
       groupIdx.map((idx) => normalized[idx].units),
     );
+    const allocations: RoomAllocationDetail[] = [];
     groupIdx.forEach((idx, k) => {
-      normalized[idx].roomBaseCents += alloc[k];
+      const m = normalized[idx];
+      m.roomBaseCents += alloc[k];
+      allocations.push({
+        memberId: m.id,
+        memberName: m.name,
+        nights: m.nights,
+        weight: m.weight,
+        units: round2(m.units),
+        amount: round2(alloc[k] / 100),
+      });
+      if (isMultiRoom && nonNeg(room.nights) > 0 && m.nights !== room.nights) {
+        nightMismatchWarnings.push(
+          `${m.name}填咗${m.nights}晚，同「${room.name}」設定${room.nights}晚唔一致，請確認是否提早走或遲到。`,
+        );
+      }
+    });
+    roomBreakdowns.push({
+      roomId: room.id,
+      roomName: room.name,
+      roomTotal: round2(rCents / 100),
+      roomNights: nonNeg(room.nights),
+      roomUnits,
+      allocations,
+      subtotalCheck: round2(alloc.reduce((a, b) => a + b, 0) / 100),
     });
   });
 
@@ -418,6 +477,14 @@ export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
 
   // Compute minimum transfers only when someone actually paid
   const totalPaidCents = normalized.reduce((s, m) => s + m.paidCents, 0);
+  const paidDiffCents = totalPaidCents - exactSumCents;
+  let paidStatus: PaidStatus = 'none';
+  if (totalPaidCents > 0) {
+    if (paidDiffCents < -1) paidStatus = 'underpaid';
+    else if (paidDiffCents > 1) paidStatus = 'overpaid';
+    else paidStatus = 'matched';
+  }
+
   const transfers =
     totalPaidCents > 0
       ? calcMinTransfers(
@@ -442,6 +509,11 @@ export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
     roundingMode,
     roundingDiff: round2(roundingDiffCents / 100),
     roundingAbsorberName: normalized[absorberIdx]?.name || '',
+    totalPaidAmount: round2(totalPaidCents / 100),
+    paidDiff: round2(paidDiffCents / 100),
+    paidStatus,
+    roomBreakdowns,
+    nightMismatchWarnings,
     shares,
     transfers,
     sumCheck: round2(finalCentsArr.reduce((a, b) => a + b, 0) / 100),
@@ -480,10 +552,84 @@ export function buildRoomSplitSummary(res: RoomSplitResult): string {
       lines.push(`•${t.fromName} → ${t.toName}：${fmt(t.amount)}${hkdT}`);
     });
   }
+  if (res.paidStatus === 'underpaid') {
+    lines.push(`⚠️未結清：尚欠墊付${fmt(Math.abs(res.paidDiff))}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`);
+  } else if (res.paidStatus === 'overpaid') {
+    lines.push(`⚠️請核對：已填墊付多過總額${fmt(res.paidDiff)}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`);
+  }
   if (res.depositTotal > 0) {
     lines.push(`註：押金預授權${fmt(res.depositTotal)}獨立記錄，未計入上述總額。`);
   }
   return lines.join('\n');
+}
+
+/**
+ * 產生「點計出嚟？」同「數學步驟」(多房必須逐房分開計算，等式左右嚴格相等)
+ */
+export function buildCalcStepsContent(res: RoomSplitResult): {
+  keyLine: string;
+  plain: string;
+  math: string;
+} {
+  const fixed2 = res.roundingMode === 'exact';
+  const fmt = (n: number) => formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
+  const isMulti = res.roomBreakdowns.length > 1 || (res.roomBreakdowns[0] && res.roomBreakdowns[0].roomId !== '__single__');
+
+  if (!isMulti) {
+    const sharePlainLines = res.shares.map(
+      (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number(s.units.toFixed(2))}人晚 → ${fmt(s.shareAmount)}`,
+    );
+    const shareMathLines = res.shares.map(
+      (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.exactShareAmount}`,
+    );
+    return {
+      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
+      plain:
+        `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
+        sharePlainLines.join('\n') +
+        `\n總核對：${fmt(res.sumCheck)}。`,
+      math:
+        `總人晚=Σ(晚數×權重)=${Number(res.totalUnits.toFixed(2))}\n` +
+        shareMathLines.join('\n') +
+        `\nΣ精確應付=${res.exactSumCheck}；總核對=${res.sumCheck}`,
+    };
+  }
+
+  const plainParts: string[] = ['多房模式按每間房獨立分攤(每房成員只分攤該房房費)：'];
+  const mathParts: string[] = [];
+
+  res.roomBreakdowns.forEach((rb) => {
+    plainParts.push(`•${rb.roomName}(${fmt(rb.roomTotal)}，${rb.roomUnits}人晚)：`);
+    mathParts.push(`【${rb.roomName}】房費=${rb.roomTotal}，該房總人晚=${rb.roomUnits}`);
+    rb.allocations.forEach((a) => {
+      plainParts.push(`  - ${a.memberName}：${a.nights}晚×${a.weight}=${a.units}人晚 → ${fmt(a.amount)}`);
+      mathParts.push(`  ${a.memberName}=${rb.roomTotal}×(${a.units}÷${rb.roomUnits})=${a.amount}`);
+    });
+    const sumExpr = rb.allocations.map((a) => a.amount).join('+');
+    mathParts.push(`  小計核對：${sumExpr}=${rb.subtotalCheck}`);
+  });
+
+  if (res.extraBedTotal > 0 || res.sharedBreakfastTotal > 0 || res.sharedTaxTotal > 0) {
+    const extras: string[] = [];
+    if (res.extraBedTotal > 0) extras.push(`加床固定費${fmt(res.extraBedTotal)}`);
+    if (res.sharedBreakfastTotal > 0) extras.push(`共用早餐${fmt(res.sharedBreakfastTotal)}(按晚數分)`);
+    if (res.sharedTaxTotal > 0) extras.push(`共用稅費${fmt(res.sharedTaxTotal)}(按房費比例分)`);
+    plainParts.push(`•另加：${extras.join('、')}`);
+    mathParts.push(`另加：加床=${res.extraBedTotal}+早餐=${res.sharedBreakfastTotal}+稅費=${res.sharedTaxTotal}`);
+  }
+
+  const memberSum = res.shares.map((s) => s.exactShareAmount).join('+');
+  plainParts.push(`總核對：${fmt(res.sumCheck)}。`);
+  mathParts.push(`總核對：${memberSum}=${res.exactSumCheck}`);
+  if (res.roundingMode === 'round1' && res.roundingDiff > 0) {
+    mathParts.push(`進位至$1差額${res.roundingDiff}由${res.roundingAbsorberName}吸收，Σ最終應付=${res.sumCheck}`);
+  }
+
+  return {
+    keyLine: `逐房獨立分攤(共${res.roomBreakdowns.length}間房)，總額核對${fmt(res.sumCheck)}。`,
+    plain: plainParts.join('\n'),
+    math: mathParts.join('\n'),
+  };
 }
 
 /**
@@ -527,6 +673,12 @@ export function buildPersonWhatsAppMessage(
     });
   } else if (share.netAmount > 0) {
     lines.push(`•淨額：應收${fmt(share.netAmount)}`);
+  }
+
+  if (res.paidStatus === 'underpaid') {
+    lines.push(`⚠️未結清：尚欠墊付${fmt(Math.abs(res.paidDiff))}，總額仍未完全對數。`);
+  } else if (res.paidStatus === 'overpaid') {
+    lines.push(`⚠️請核對：已填墊付多過總額${fmt(res.paidDiff)}。`);
   }
 
   const payLines: string[] = [];

@@ -17,6 +17,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="result-panel" id="rsPanel" aria-live="polite">
     <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000)</div>
     <p class="rs-round-note" id="rsRoundNote"></p>
+    <div id="rsPaidAlert" class="rs-warn-banner" hidden></div>
+    <div id="rsMismatchAlert" class="rs-warn-banner is-info" hidden></div>
     <ul id="rsShareList" class="rs-share-list"></ul>
 
     <div id="rsTransferWrap" class="rs-transfer-wrap" hidden>
@@ -195,6 +197,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     import { formatHkdCents } from '../../lib/currency';
     import {
       PAYEE_STORAGE_KEY,
+      buildCalcStepsContent,
       buildPersonWhatsAppMessage,
       buildRoomSplitSummary,
       calcMultiRoomSplit,
@@ -214,6 +217,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     const labelEl = document.getElementById('rsLabel')!;
     const roundNoteEl = document.getElementById('rsRoundNote')!;
+    const paidAlertEl = document.getElementById('rsPaidAlert')!;
+    const mismatchAlertEl = document.getElementById('rsMismatchAlert')!;
     const shareListEl = document.getElementById('rsShareList')!;
     const transferWrap = document.getElementById('rsTransferWrap')!;
     const transferListEl = document.getElementById('rsTransferList')!;
@@ -555,6 +560,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       if (!res.valid) {
         labelEl.textContent = '請輸入有效總額、晚數同權重';
         roundNoteEl.textContent = '';
+        paidAlertEl.hidden = true;
+        mismatchAlertEl.hidden = true;
         transferWrap.hidden = true;
         depositNoteEl.hidden = true;
         copyBtn.disabled = true;
@@ -571,6 +578,27 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       const fmt = (n: number) =>
         formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
       const fmtHkd = (n: number) => formatHkdCents(Math.round(n * 100), { fixed2: true });
+
+      // Paid total vs grand total alert
+      if (res.paidStatus === 'underpaid') {
+        const shortHkd = res.fxEnabled ? `(約${fmtHkd(Math.abs(res.paidDiff) * res.fxMultiplier)})` : '';
+        paidAlertEl.textContent = `⚠️墊付不足，未結清：尚欠${fmt(Math.abs(res.paidDiff))}${shortHkd}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`;
+        paidAlertEl.hidden = false;
+      } else if (res.paidStatus === 'overpaid') {
+        const overHkd = res.fxEnabled ? `(約${fmtHkd(res.paidDiff * res.fxMultiplier)})` : '';
+        paidAlertEl.textContent = `⚠️墊付多過總額：多咗${fmt(res.paidDiff)}${overHkd}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})，請核對。`;
+        paidAlertEl.hidden = false;
+      } else {
+        paidAlertEl.hidden = true;
+      }
+
+      // Member nights vs room nights mismatch alert
+      if (res.nightMismatchWarnings.length > 0) {
+        mismatchAlertEl.textContent = `⚠️晚數不一致：${res.nightMismatchWarnings.join(' ')}`;
+        mismatchAlertEl.hidden = false;
+      } else {
+        mismatchAlertEl.hidden = true;
+      }
 
       labelEl.textContent = `分攤結果(總核對${fmt(res.sumCheck)})`;
       if (res.roundingMode === 'round1' && !res.fxEnabled) {
@@ -704,23 +732,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       lastSummary = buildRoomSplitSummary(res);
 
-      const sharePlainLines = res.shares.map(
-        (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number(s.units.toFixed(2))}人晚 → ${fmt(s.shareAmount)}`,
-      );
-      const shareMathLines = res.shares.map(
-        (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.shareAmount}`,
-      );
-      (window as any).kitCalcSteps?.update('room-split-calc', {
-        keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
-        plain:
-          `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
-          sharePlainLines.join('\n') +
-          `\n總核對：${fmt(res.sumCheck)}。`,
-        math:
-          `總人晚=Σ(晚數×權重)=${Number(res.totalUnits.toFixed(2))}\n` +
-          shareMathLines.join('\n') +
-          `\nΣ應付=${res.sumCheck}`,
-      });
+      const steps = buildCalcStepsContent(res);
+      (window as any).kitCalcSteps?.update('room-split-calc', steps);
     }
 
     modeBtns.forEach((btn) => {
@@ -873,6 +886,24 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     font-size: 0.8rem;
     color: var(--text-muted);
     line-height: 1.45;
+  }
+
+  .rs-warn-banner {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .rs-warn-banner.is-info {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
   }
 
   .rs-total-head {
