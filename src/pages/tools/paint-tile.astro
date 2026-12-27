@@ -1,217 +1,663 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { ROOM_PRESETS, TILE_PRESETS } from '../../lib/calc-paint-tile';
 ---
 
-<ToolLayout toolId="paint-tile">
-  <div class="segmented" role="radiogroup" aria-label="裝修物料模式" style="margin-bottom: 12px;">
-    <button type="button" class="seg-btn active" data-pt-mode="paint" aria-pressed="true">
-      油漆
-    </button>
-    <button type="button" class="seg-btn" data-pt-mode="wallpaper" aria-pressed="false">
-      牆紙
-    </button>
-    <button type="button" class="seg-btn" data-pt-mode="tile" aria-pressed="false">
-      地磚
-    </button>
+<ToolLayout
+  toolId="paint-tile"
+  relatedToolIds={['area-converter', 'furniture-lift-check', 'moving-box-calc', 'ac-btu']}
+  extraNote="估算結果只供買料參考，唔代替師傅現場度尺；落單與收貨時請核對同一批次色號。"
+>
+  <!-- 1. Mode toggle (above result card) -->
+  <div class="segmented" role="tablist" aria-label="裝修物料模式" style="margin-bottom: 10px;">
+    <button type="button" class="seg-btn active" data-pt-mode="paint" role="tab" aria-selected="true">油漆</button>
+    <button type="button" class="seg-btn" data-pt-mode="wallpaper" role="tab" aria-selected="false">牆紙</button>
+    <button type="button" class="seg-btn" data-pt-mode="tile" role="tab" aria-selected="false">地磚</button>
   </div>
 
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="ptPanel" aria-live="polite">
+  <!-- 2. Result card pinned ABOVE inputs (CalcSteps auto-moves directly beneath) -->
+  <section class="result-panel is-ok" id="ptPanel" aria-live="polite">
     <div class="result-hero-label" id="ptLabel">預計油漆用量</div>
     <div class="result-hero-value" id="ptHero">10 L</div>
-    <p class="result-hero-sub" id="ptSub">建議預備約 2 桶 5L 油漆</p>
+    <p class="result-hero-sub" id="ptSub">建議組合：2×5L(合共10L，剩0L)</p>
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">淨面積</span>
-        <span class="metric-value" id="ptNet">50 m²</span>
+        <span class="metric-value" id="ptNet">50m²(538.2平方呎)</span>
       </div>
       <div class="metric">
-        <span class="metric-label">計埋損耗面積</span>
-        <span class="metric-value" id="ptWasteArea">55 m²</span>
+        <span class="metric-label">計埋損耗</span>
+        <span class="metric-value" id="ptWasteArea">55m²(592平方呎)</span>
       </div>
     </div>
-    <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="paint-tile" data-quick-share-title="油漆/牆紙/地磚估算" data-quick-share-selectors="#ptLabel,#ptHero,#ptSub">↗ 分享結果</button>
+    <p class="pt-extra-line" id="ptExtraLine" hidden></p>
+    <p class="pt-budget-line" id="ptBudgetLine" hidden></p>
+    <div class="pt-actions">
+      <button type="button" class="btn btn-primary" id="ptCopyBtn">📋 複製購物清單</button>
+      <button type="button" class="btn" id="ptShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- 3. Inputs -->
   <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="ptGross">總面積 (m²)</label>
-        <input id="ptGross" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+    <!-- Area input method & unit -->
+    <div class="pt-row-split">
+      <div class="segmented" role="radiogroup" aria-label="輸入方法">
+        <button type="button" class="seg-btn active" data-pt-input-mode="area" aria-pressed="true">直接入面積</button>
+        <button type="button" class="seg-btn" data-pt-input-mode="room" aria-pressed="false">房間尺寸</button>
       </div>
-      <div class="field">
-        <label for="ptDeduct">扣除門窗面積 (m²)</label>
-        <input id="ptDeduct" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+      <div class="segmented" role="radiogroup" aria-label="面積單位">
+        <button type="button" class="seg-btn active" data-pt-unit="sqm" aria-pressed="true">平方米</button>
+        <button type="button" class="seg-btn" data-pt-unit="sqft" aria-pressed="false">平方呎</button>
       </div>
     </div>
 
     <div class="field">
-      <label for="ptWaste">損耗率 (%)</label>
-      <input id="ptWaste" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      <label for="ptSurface">施工表面</label>
+      <select id="ptSurface">
+        <option value="wall" selected>牆身</option>
+        <option value="ceiling">天花</option>
+        <option value="floor">地面</option>
+      </select>
+    </div>
+
+    <!-- Direct area inputs -->
+    <div id="ptDirectWrap" class="field-row-2">
+      <div class="field">
+        <label for="ptGross" id="ptGrossLabel">總面積(m²)</label>
+        <input id="ptGross" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="50" />
+      </div>
+      <div class="field">
+        <label for="ptDeduct" id="ptDeductLabel">扣除門窗面積(m²)</label>
+        <input id="ptDeduct" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+      </div>
+    </div>
+
+    <!-- Room dimension inputs -->
+    <div id="ptRoomWrap" class="form-stack" hidden>
+      <div class="pt-preset-row" aria-label="房間尺寸起點假設">
+        {ROOM_PRESETS.map((r) => (
+          <button type="button" class="chip" data-room-preset={r.id}>{r.label}</button>
+        ))}
+      </div>
+      <p class="field-hint">只係起點假設，請自行度尺(並非公屋/居屋標準)。</p>
+      <div class="field-row-3">
+        <div class="field">
+          <label for="ptRoomL" id="ptRoomLLabel">長(m)</label>
+          <input id="ptRoomL" type="number" inputmode="decimal" min="0" step="any" value="4.5" />
+        </div>
+        <div class="field">
+          <label for="ptRoomW" id="ptRoomWLabel">闊(m)</label>
+          <input id="ptRoomW" type="number" inputmode="decimal" min="0" step="any" value="3.0" />
+        </div>
+        <div class="field">
+          <label for="ptRoomH" id="ptRoomHLabel">樓底高(m)</label>
+          <input id="ptRoomH" type="number" inputmode="decimal" min="0" step="any" value="2.6" />
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="ptDoors">門數量(每扇約1.6m²)</label>
+          <input id="ptDoors" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="ptWindows">窗數量(每扇約1.4m²)</label>
+          <input id="ptWindows" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" />
+        </div>
+      </div>
+    </div>
+
+    <p class="pt-error" id="ptError" role="alert" hidden></p>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="ptWaste">損耗率(%)</label>
+        <input id="ptWaste" type="number" inputmode="decimal" min="0" max="50" step="any" value="10" placeholder="10" />
+      </div>
+      <div class="field">
+        <label for="ptUnitPrice" id="ptPriceLabel">每桶價錢($，可選)</label>
+        <input id="ptUnitPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="留空不計預算" />
+      </div>
     </div>
 
     <!-- Paint options -->
-    <div id="paintOpts" class="field-row-2">
-      <div class="field">
-        <label for="ptCoats">塗刷層數</label>
-        <select id="ptCoats">
-          <option value="1">單層 (1 層)</option>
-          <option value="2" selected>雙層 (2 層)</option>
-          <option value="3">三層 (3 層)</option>
-        </select>
+    <div id="paintOpts" class="form-stack">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="ptCoats">塗刷層數</label>
+          <select id="ptCoats">
+            <option value="1">單層(1層)</option>
+            <option value="2" selected>雙層(2層)</option>
+            <option value="3">三層(3層，轉深色建議)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ptPaintType">油漆類型</label>
+          <select id="ptPaintType">
+            <option value="topcoat" selected>面漆</option>
+            <option value="primer">底漆</option>
+          </select>
+        </div>
       </div>
-      <div class="field">
-        <label for="ptCov">每公升可塗 (m²/L)</label>
-        <input id="ptCov" type="number" inputmode="decimal" min="0" step="any" value="11" placeholder="11" />
+      <div class="field-row-2">
+        <div class="field">
+          <label for="ptCov">每公升可塗(m²/L)</label>
+          <input id="ptCov" type="number" inputmode="decimal" min="0" step="any" value="11" placeholder="11" />
+        </div>
+        <div class="field">
+          <label for="ptCanSize">罐裝規格</label>
+          <select id="ptCanSize">
+            <option value="0" selected>最少浪費組合</option>
+            <option value="1">1L裝</option>
+            <option value="2.5">2.5L裝</option>
+            <option value="5">5L裝</option>
+            <option value="15">大桶15L裝</option>
+            <option value="custom">自訂公升</option>
+          </select>
+        </div>
       </div>
+      <div class="field" id="ptCustomCanWrap" hidden>
+        <label for="ptCustomCan">自訂每桶公升(L)</label>
+        <input id="ptCustomCan" type="number" inputmode="decimal" min="0.5" step="any" value="4" />
+      </div>
+      <label class="toggle-row" for="ptColorChange">
+        <span><strong>轉深色/蓋舊深色</strong>(提示加層)</span>
+        <input id="ptColorChange" type="checkbox" />
+      </label>
     </div>
 
     <!-- Wallpaper options -->
-    <div id="wallpaperOpts" class="field-row-2" hidden>
-      <div class="field">
-        <label for="wpWidth">每卷闊度 (m)</label>
-        <input id="wpWidth" type="number" inputmode="decimal" min="0" step="any" value="0.53" placeholder="0.53" />
+    <div id="wallpaperOpts" class="form-stack" hidden>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="wpWidth">每卷闊度(m)</label>
+          <input id="wpWidth" type="number" inputmode="decimal" min="0" step="any" value="0.53" placeholder="0.53" />
+        </div>
+        <div class="field">
+          <label for="wpLength">每卷長度(m)</label>
+          <input id="wpLength" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+        </div>
       </div>
-      <div class="field">
-        <label for="wpLength">每卷長度 (m)</label>
-        <input id="wpLength" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      <div class="field-row-2">
+        <div class="field">
+          <label for="wpWallH">牆高(m)</label>
+          <input id="wpWallH" type="number" inputmode="decimal" min="0" step="any" value="2.6" placeholder="2.6" />
+        </div>
+        <div class="field">
+          <label for="wpRepeat">花距(cm)</label>
+          <input id="wpRepeat" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+        </div>
       </div>
+      <label class="toggle-row" for="wpMatch">
+        <span><strong>需要對花</strong>(每幅預留花距)</span>
+        <input id="wpMatch" type="checkbox" />
+      </label>
     </div>
 
     <!-- Tile options -->
-    <div id="tileOpts" class="field-row-3" hidden>
-      <div class="field">
-        <label for="tileL">磚長 (cm)</label>
-        <input id="tileL" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+    <div id="tileOpts" class="form-stack" hidden>
+      <div class="pt-preset-row" aria-label="常用地磚尺寸">
+        {TILE_PRESETS.map((t) => (
+          <button type="button" class="chip" data-tile-preset={t.id}>{t.label}</button>
+        ))}
       </div>
-      <div class="field">
-        <label for="tileW">磚闊 (cm)</label>
-        <input id="tileW" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+      <div class="field-row-3">
+        <div class="field">
+          <label for="tileL">磚長(cm)</label>
+          <input id="tileL" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+        </div>
+        <div class="field">
+          <label for="tileW">磚闊(cm)</label>
+          <input id="tileW" type="number" inputmode="decimal" min="0" step="any" value="60" placeholder="60" />
+        </div>
+        <div class="field">
+          <label for="tileBox">每盒塊數</label>
+          <input id="tileBox" data-stepper="1" type="number" inputmode="numeric" min="1" max="100" step="1" value="4" placeholder="4" />
+        </div>
       </div>
-      <div class="field">
-        <label for="tileBox">每盒塊數</label>
-        <input id="tileBox" data-stepper="1" type="number" inputmode="numeric" min="1" max="100" step="1" value="4" placeholder="4" />
+      <div class="field-row-2">
+        <div class="field">
+          <label for="tilePattern">鋪法(建議損耗)</label>
+          <select id="tilePattern">
+            <option value="straight" selected>直鋪(建議10%)</option>
+            <option value="diagonal">斜鋪45°(建議15%)</option>
+            <option value="herringbone">人字鋪(建議18%)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tileGrout">磚縫闊度(mm)</label>
+          <input id="tileGrout" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="2" placeholder="2" />
+        </div>
       </div>
     </div>
   </section>
 
+  <!-- 4. FAQ -->
+  <section class="card form-stack pt-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>損耗率幾時用5%/10%/15%？</summary>
+      <p>方正牆身/直鋪大空間一般用5%–10%；轉角多、窗台多、斜鋪地磚用15%；人字鋪或木紋磚對紋切割較多可預15%–20%。</p>
+    </details>
+    <details>
+      <summary>牆紙對花點計？</summary>
+      <p>開啟「需要對花」並填入包裝標示嘅花距(cm)，幅數計法會將每幅裁剪長度加上花距，再用每卷可剪幅數推算卷數，並同時顯示面積法作對照。</p>
+    </details>
+    <details>
+      <summary>斜鋪/人字鋪點解多損耗？</summary>
+      <p>45°斜鋪同人字鋪喺牆邊要斜切，切出嚟嘅三角或短邊未必能再重用，所以通常比直鋪多預5%–10%損耗。</p>
+    </details>
+    <details>
+      <summary>轉深色要唔要多油一層？</summary>
+      <p>由深色轉淺色或改塗深色時，建議先油1層底漆，再視乎遮蓋力將面漆加至3層，並留意同一批號色差。</p>
+    </details>
+    <details>
+      <summary>香港回南天油漆點乾透同保存？</summary>
+      <p>濕度高時建議抽濕並延長兩層之間嘅乾透時間。剩餘油漆要密封蓋實放喺陰涼處，唔好直接暴曬。</p>
+    </details>
+    <details>
+      <summary>呢度估算可唔可以代替師傅度尺？</summary>
+      <p>唔可以。工具只作買料預算起點參考，實際用量受牆身吸漆度、空心位、批盪平整度及師傅施工習慣影響，落單前記得由師傅核實並預留同批次備用磚。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="面積換算基準1m²≈10.7639平方呎；房間預設只係起點假設並非公屋/居屋標準；油漆罐裝、牆紙幅數及地磚損耗按常見裝修經驗計算(核查日期：2026年12月)。所有輸入純本地運算。"
+  />
+
   <script>
     import {
+      ROOM_PRESETS,
+      TILE_PATTERN_WASTE,
+      TILE_PRESETS,
+      buildShoppingList,
       calcPaint,
-      calcWallpaper,
+      calcRoomDimensions,
       calcTile,
+      calcWallpaper,
+      convertArea,
+      convertLength,
+      formatDualArea,
+      type AreaUnit,
       type MaterialMode,
+      type SurfaceType,
+      type TilePattern,
     } from '../../lib/calc-paint-tile';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
+    const panel = document.getElementById('ptPanel')!;
     const labelEl = document.getElementById('ptLabel')!;
     const heroEl = document.getElementById('ptHero')!;
     const subEl = document.getElementById('ptSub')!;
     const netEl = document.getElementById('ptNet')!;
     const wasteAreaEl = document.getElementById('ptWasteArea')!;
+    const extraLineEl = document.getElementById('ptExtraLine')!;
+    const budgetLineEl = document.getElementById('ptBudgetLine')!;
+    const copyBtn = document.getElementById('ptCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('ptShareBtn') as HTMLButtonElement;
+    const errEl = document.getElementById('ptError')!;
+    const toast = document.getElementById('toast')!;
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pt-mode]');
-    const paintOpts = document.getElementById('paintOpts')!;
-    const wallpaperOpts = document.getElementById('wallpaperOpts')!;
-    const tileOpts = document.getElementById('tileOpts')!;
+    const inputModeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pt-input-mode]');
+    const unitBtns = document.querySelectorAll<HTMLButtonElement>('[data-pt-unit]');
 
+    const surfaceEl = document.getElementById('ptSurface') as HTMLSelectElement;
+    const directWrap = document.getElementById('ptDirectWrap')!;
+    const roomWrap = document.getElementById('ptRoomWrap')!;
     const grossEl = document.getElementById('ptGross') as HTMLInputElement;
     const deductEl = document.getElementById('ptDeduct') as HTMLInputElement;
+    const grossLabel = document.getElementById('ptGrossLabel')!;
+    const deductLabel = document.getElementById('ptDeductLabel')!;
+
+    const roomLEl = document.getElementById('ptRoomL') as HTMLInputElement;
+    const roomWEl = document.getElementById('ptRoomW') as HTMLInputElement;
+    const roomHEl = document.getElementById('ptRoomH') as HTMLInputElement;
+    const roomLLabel = document.getElementById('ptRoomLLabel')!;
+    const roomWLabel = document.getElementById('ptRoomWLabel')!;
+    const roomHLabel = document.getElementById('ptRoomHLabel')!;
+    const doorsEl = document.getElementById('ptDoors') as HTMLInputElement;
+    const windowsEl = document.getElementById('ptWindows') as HTMLInputElement;
+
     const wasteEl = document.getElementById('ptWaste') as HTMLInputElement;
+    const priceEl = document.getElementById('ptUnitPrice') as HTMLInputElement;
+    const priceLabel = document.getElementById('ptPriceLabel')!;
+
+    const paintOpts = document.getElementById('paintOpts')!;
     const coatsEl = document.getElementById('ptCoats') as HTMLSelectElement;
+    const paintTypeEl = document.getElementById('ptPaintType') as HTMLSelectElement;
     const covEl = document.getElementById('ptCov') as HTMLInputElement;
+    const canSizeEl = document.getElementById('ptCanSize') as HTMLSelectElement;
+    const customCanWrap = document.getElementById('ptCustomCanWrap')!;
+    const customCanEl = document.getElementById('ptCustomCan') as HTMLInputElement;
+    const colorChangeEl = document.getElementById('ptColorChange') as HTMLInputElement;
+
+    const wallpaperOpts = document.getElementById('wallpaperOpts')!;
     const wpWEl = document.getElementById('wpWidth') as HTMLInputElement;
     const wpLEl = document.getElementById('wpLength') as HTMLInputElement;
+    const wpWallHEl = document.getElementById('wpWallH') as HTMLInputElement;
+    const wpRepeatEl = document.getElementById('wpRepeat') as HTMLInputElement;
+    const wpMatchEl = document.getElementById('wpMatch') as HTMLInputElement;
+
+    const tileOpts = document.getElementById('tileOpts')!;
     const tileLEl = document.getElementById('tileL') as HTMLInputElement;
     const tileWEl = document.getElementById('tileW') as HTMLInputElement;
     const tileBoxEl = document.getElementById('tileBox') as HTMLInputElement;
+    const tilePatternEl = document.getElementById('tilePattern') as HTMLSelectElement;
+    const tileGroutEl = document.getElementById('tileGrout') as HTMLInputElement;
 
     let mode: MaterialMode = 'paint';
+    let inputMode: 'area' | 'room' = 'area';
+    let unit: AreaUnit = 'sqm';
 
-    function update() {
-      const base = {
-        grossAreaSqm: parseFloat(grossEl.value),
-        deductAreaSqm: parseFloat(deductEl.value),
-        wastePercent: parseFloat(wasteEl.value),
-      };
+    // Canonical internal metric values — ZERO drift when switching sqm <-> sqft or m <-> ft
+    let canonicalGrossSqm = 50;
+    let canonicalDeductSqm = 0;
+    let canonicalRoomLM = 4.5;
+    let canonicalRoomWM = 3.0;
+    let canonicalRoomHM = 2.6;
+
+    let lastCopyText = '';
+    let lastShareText = '';
+
+    function fmtNum(n: number): string {
+      const r = Math.round(n * 100) / 100;
+      if (Math.abs(r - Math.round(r)) < 1e-6) return String(Math.round(r));
+      return String(r);
+    }
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function syncCanonicalFromInputs() {
+      if (inputMode === 'area') {
+        const g = Number(grossEl.value);
+        const d = Number(deductEl.value);
+        canonicalGrossSqm = Number.isFinite(g) && grossEl.value.trim() !== ''
+          ? (unit === 'sqm' ? g : convertArea(g, 'sqft', 'sqm'))
+          : 0;
+        canonicalDeductSqm = Number.isFinite(d) && deductEl.value.trim() !== ''
+          ? (unit === 'sqm' ? d : convertArea(d, 'sqft', 'sqm'))
+          : 0;
+      } else {
+        const lUnit = unit === 'sqm' ? 'm' : 'ft';
+        const l = Number(roomLEl.value);
+        const w = Number(roomWEl.value);
+        const h = Number(roomHEl.value);
+        canonicalRoomLM = Number.isFinite(l) && roomLEl.value.trim() !== '' ? convertLength(l, lUnit, 'm') : 0;
+        canonicalRoomWM = Number.isFinite(w) && roomWEl.value.trim() !== '' ? convertLength(w, lUnit, 'm') : 0;
+        canonicalRoomHM = Number.isFinite(h) && roomHEl.value.trim() !== '' ? convertLength(h, lUnit, 'm') : 0;
+      }
+    }
+
+    function renderInputsFromCanonical() {
+      grossLabel.textContent = unit === 'sqm' ? '總面積(m²)' : '總面積(平方呎)';
+      deductLabel.textContent = unit === 'sqm' ? '扣除門窗面積(m²)' : '扣除門窗面積(平方呎)';
+      grossEl.value = fmtNum(convertArea(canonicalGrossSqm, 'sqm', unit));
+      deductEl.value = fmtNum(convertArea(canonicalDeductSqm, 'sqm', unit));
+
+      const lUnit = unit === 'sqm' ? 'm' : 'ft';
+      const lTxt = lUnit === 'm' ? 'm' : '呎';
+      roomLLabel.textContent = `長(${lTxt})`;
+      roomWLabel.textContent = `闊(${lTxt})`;
+      roomHLabel.textContent = `樓底高(${lTxt})`;
+      roomLEl.value = fmtNum(convertLength(canonicalRoomLM, 'm', lUnit));
+      roomWEl.value = fmtNum(convertLength(canonicalRoomWM, 'm', lUnit));
+      roomHEl.value = fmtNum(convertLength(canonicalRoomHM, 'm', lUnit));
+    }
+
+    function showError(msg: string) {
+      panel.classList.remove('is-ok');
+      panel.classList.add('is-warn');
+      heroEl.textContent = '—';
+      subEl.textContent = msg;
+      netEl.textContent = '—';
+      wasteAreaEl.textContent = '—';
+      extraLineEl.hidden = true;
+      budgetLineEl.hidden = true;
+      errEl.textContent = msg;
+      errEl.hidden = false;
+      lastCopyText = '';
+      lastShareText = '';
+      copyBtn.disabled = true;
+      shareBtn.disabled = true;
+      (window as any).kitCalcSteps?.clear('paint-tile', msg);
+    }
+
+    function update(preserveCanonical = false) {
+      if (!preserveCanonical) syncCanonicalFromInputs();
+
+      const surface = surfaceEl.value as SurfaceType;
+      const surfaceLabel = surface === 'wall' ? '牆身' : surface === 'ceiling' ? '天花' : '地面';
+
+      let grossSqm = canonicalGrossSqm;
+      let deductSqm = canonicalDeductSqm;
+      let baseboardM = 0;
+
+      if (inputMode === 'room') {
+        const room = calcRoomDimensions({
+          lengthM: canonicalRoomLM,
+          widthM: canonicalRoomWM,
+          heightM: canonicalRoomHM,
+          doorCount: Number(doorsEl.value),
+          doorAreaSqm: 1.6,
+          windowCount: Number(windowsEl.value),
+          windowAreaSqm: 1.4,
+        });
+        if (!room.valid) {
+          showError('請輸入大於0嘅房間長、闊同樓底高');
+          return;
+        }
+        grossSqm = surface === 'wall' ? room.wallGrossSqm : surface === 'ceiling' ? room.ceilingSqm : room.floorSqm;
+        deductSqm = surface === 'wall' ? room.deductTotalSqm : 0;
+        baseboardM = room.baseboardM;
+      }
+
+      const wastePercent = Number(wasteEl.value) || 0;
+      const unitPrice = Number(priceEl.value) || 0;
+      const base = { grossAreaSqm: grossSqm, deductAreaSqm: deductSqm, wastePercent };
+
+      priceLabel.textContent =
+        mode === 'paint' ? '每桶價錢($，可選)' : mode === 'wallpaper' ? '每卷價錢($，可選)' : '每盒價錢($，可選)';
+
+      const extraNotes: string[] = [];
 
       if (mode === 'paint') {
+        customCanWrap.hidden = canSizeEl.value !== 'custom';
+        const canSize =
+          canSizeEl.value === 'custom'
+            ? Number(customCanEl.value) || 0
+            : Number(canSizeEl.value) || 0;
+        const paintTypeLabel = paintTypeEl.value === 'primer' ? '底漆' : '面漆';
         const res = calcPaint({
           ...base,
           coats: parseInt(coatsEl.value, 10),
-          coverageSqmPerL: parseFloat(covEl.value),
+          coverageSqmPerL: Number(covEl.value),
+          canSizeL: canSize,
         });
-        labelEl.textContent = '預計油漆用量';
-        heroEl.textContent = `${res.litersRecommended} L`;
-        subEl.textContent =
-          res.buckets5L > 0
-            ? `約需${res.litersExact}L(建議預備約${res.buckets5L}桶5L油漆)`
-            : '請輸入大於 0 嘅施工面積';
-        netEl.textContent = `${res.netSqm} m²`;
-        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
-        const csPt = (window as any).kitCalcSteps;
-        if (csPt) {
-          if (res.netSqm <= 0) {
-            csPt.clear('paint-tile', '—');
-          } else {
-            const coats = parseInt(coatsEl.value, 10) || 1;
-            const cov = parseFloat(covEl.value) || 1;
-            csPt.update('paint-tile', {
-              keyLine: `關鍵一步：淨面積${res.netSqm}m²加${base.wastePercent || 0}%損耗=${res.withWasteSqm}m²，油${coats}層÷${cov}m²/L≈${res.litersExact}L。`,
-              plain: `油漆模式：扣除門窗後淨面積${res.netSqm}m²，加上${base.wastePercent || 0}%損耗得${res.withWasteSqm}m²。油${coats}層、每公升覆蓋${cov}m²，約需${res.litersExact}L，建議預備${res.litersRecommended}L(約${res.buckets5L}桶5L裝)。`,
-              math: `已知條件：淨面積=${res.netSqm}m²、損耗=${base.wastePercent || 0}%、層數=${coats}、覆蓋率=${cov}m²/L\n公式：總需求L=淨面積×(1+損耗率)×層數÷覆蓋率\n代入數字：${res.withWasteSqm}×${coats}÷${cov}\n逐步運算：約${res.litersExact}L→建議${res.litersRecommended}L\n答案：${res.litersRecommended} L`,
-            });
-          }
+        if (!res.valid) {
+          showError(res.error || '請檢查輸入面積');
+          return;
         }
+
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        labelEl.textContent = `預計${paintTypeLabel}用量(${surfaceLabel})`;
+        heroEl.textContent = `${res.litersRecommended} L`;
+        subEl.textContent = `建議組合：${res.canCombo.label}`;
+        netEl.textContent = formatDualArea(res.netSqm);
+        wasteAreaEl.textContent = formatDualArea(res.withWasteSqm);
+
+        if (colorChangeEl.checked) {
+          extraLineEl.textContent = '轉深色提示：建議先油1層底漆，並考慮將面漆加至3層。';
+          extraLineEl.hidden = false;
+          extraNotes.push('轉深色/蓋舊深色提示：建議加1層底漆或加至3層。');
+        } else {
+          extraLineEl.hidden = true;
+        }
+
+        const totalBudget = unitPrice > 0 ? Math.round(unitPrice * res.canCombo.totalCans) : 0;
+        if (totalBudget > 0) {
+          budgetLineEl.textContent = `預算參考：${formatHkdAmount(unitPrice)}/桶×${res.canCombo.totalCans}≈${formatHkdAmount(totalBudget)}`;
+          budgetLineEl.hidden = false;
+        } else {
+          budgetLineEl.hidden = true;
+        }
+
+        lastCopyText = buildShoppingList({
+          mode: 'paint',
+          surfaceLabel: `${surfaceLabel}(${paintTypeLabel}・${res.coats}層)`,
+          netSqm: res.netSqm,
+          withWasteSqm: res.withWasteSqm,
+          summaryLine: `${res.canCombo.label}｜約需${res.litersExact}L`,
+          unitPrice,
+          qty: res.canCombo.totalCans,
+          unitLabel: '桶',
+          extraNotes,
+        });
+        lastShareText = buildResultShareText({
+          title: '油漆/牆紙/地磚用量計數機',
+          resultText: `油漆(${surfaceLabel}${paintTypeLabel})淨${res.netSqm}m²→建議${res.canCombo.label}`,
+          slug: 'paint-tile',
+          url: '/tools/paint-tile/',
+        });
+
+        (window as any).kitCalcSteps?.update('paint-tile', {
+          keyLine: `淨面積${res.netSqm}m²加${wastePercent}%損耗=${res.withWasteSqm}m²，油${res.coats}層÷${res.coverage}m²/L≈${res.litersExact}L。`,
+          plain: `油漆(${surfaceLabel}/${paintTypeLabel})：淨面積${formatDualArea(res.netSqm)}，加${wastePercent}%損耗得${res.withWasteSqm}m²，油${res.coats}層約需${res.litersExact}L。\n最少浪費組合：${res.canCombo.label}。`,
+          math: `已知條件：淨面積=${res.netSqm}m²、損耗=${wastePercent}%、層數=${res.coats}、覆蓋率=${res.coverage}m²/L\n公式：總需求L=淨面積×(1+損耗率)×層數÷覆蓋率\n代入數字：${res.withWasteSqm}×${res.coats}÷${res.coverage}\n逐步運算：約${res.litersExact}L→組合${res.canCombo.label}\n答案：${res.litersRecommended}L`,
+        });
       } else if (mode === 'wallpaper') {
         const res = calcWallpaper({
           ...base,
-          rollWidthM: parseFloat(wpWEl.value),
-          rollLengthM: parseFloat(wpLEl.value),
+          rollWidthM: Number(wpWEl.value),
+          rollLengthM: Number(wpLEl.value),
+          wallHeightM: inputMode === 'room' ? canonicalRoomHM : Number(wpWallHEl.value),
+          repeatCm: Number(wpRepeatEl.value),
+          matchPattern: wpMatchEl.checked,
         });
-        labelEl.textContent = '預計牆紙卷數';
-        heroEl.textContent = `${res.rollsNeeded} 卷`;
-        subEl.textContent = `每卷面積約${res.rollAreaSqm}m²(已無條件進位)`;
-        netEl.textContent = `${res.netSqm} m²`;
-        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
-        const csPt = (window as any).kitCalcSteps;
-        if (csPt) {
-          if (res.netSqm <= 0) {
-            csPt.clear('paint-tile', '—');
-          } else {
-            csPt.update('paint-tile', {
-              keyLine: `關鍵一步：含損耗面積${res.withWasteSqm}m²÷每卷${res.rollAreaSqm}m²→向上取整${res.rollsNeeded}卷。`,
-              plain: `牆紙模式：扣除門窗淨面積${res.netSqm}m²，加損耗得${res.withWasteSqm}m²，每卷約${res.rollAreaSqm}m²，向上進位需要買${res.rollsNeeded}卷。`,
-              math: `已知條件：淨面積=${res.netSqm}m²、含損耗面積=${res.withWasteSqm}m²、每卷=${res.rollAreaSqm}m²\n公式：卷數=向上取整(含損耗面積÷每卷面積)\n代入數字：${res.withWasteSqm}÷${res.rollAreaSqm}\n逐步運算：向上取整=${res.rollsNeeded}\n答案：${res.rollsNeeded} 卷`,
-            });
-          }
+        if (!res.valid) {
+          showError(res.error || '請檢查輸入面積');
+          return;
         }
+
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        labelEl.textContent = `預計牆紙卷數(幅數計法)`;
+        heroEl.textContent = `${res.rollsNeeded} 卷`;
+        subEl.textContent = `共${res.stripsNeeded}幅(每卷剪${res.stripsPerRoll}幅)｜面積法對照：${res.areaMethodRolls}卷`;
+        netEl.textContent = formatDualArea(res.netSqm);
+        wasteAreaEl.textContent = formatDualArea(res.withWasteSqm);
+        extraLineEl.textContent = wpMatchEl.checked
+          ? `已開啟對花：每幅剪長${res.stripHeightM}m(已連花距)。`
+          : `未開啟對花：每幅剪長${res.stripHeightM}m。`;
+        extraLineEl.hidden = false;
+
+        const totalBudget = unitPrice > 0 ? Math.round(unitPrice * res.rollsNeeded) : 0;
+        if (totalBudget > 0) {
+          budgetLineEl.textContent = `預算參考：${formatHkdAmount(unitPrice)}/卷×${res.rollsNeeded}≈${formatHkdAmount(totalBudget)}`;
+          budgetLineEl.hidden = false;
+        } else {
+          budgetLineEl.hidden = true;
+        }
+
+        lastCopyText = buildShoppingList({
+          mode: 'wallpaper',
+          surfaceLabel,
+          netSqm: res.netSqm,
+          withWasteSqm: res.withWasteSqm,
+          summaryLine: `${res.rollsNeeded}卷(幅數計法：${res.stripsNeeded}幅｜面積法對照：${res.areaMethodRolls}卷)`,
+          unitPrice,
+          qty: res.rollsNeeded,
+          unitLabel: '卷',
+          extraNotes: [wpMatchEl.checked ? `已開啟對花：每幅預留${res.stripHeightM}m。` : '未開啟對花。'],
+        });
+        lastShareText = buildResultShareText({
+          title: '油漆/牆紙/地磚用量計數機',
+          resultText: `牆紙淨${res.netSqm}m²→幅數計法需${res.rollsNeeded}卷(面積法對照${res.areaMethodRolls}卷)`,
+          slug: 'paint-tile',
+          url: '/tools/paint-tile/',
+        });
+
+        (window as any).kitCalcSteps?.update('paint-tile', {
+          keyLine: `幅數計法：${res.stripsNeeded}幅÷每卷${res.stripsPerRoll}幅→向上取整${res.rollsNeeded}卷(面積法對照${res.areaMethodRolls}卷)。`,
+          plain: `牆紙：每幅剪長${res.stripHeightM}m，每卷可剪${res.stripsPerRoll}幅，合共需要${res.stripsNeeded}幅，所以最少買${res.rollsNeeded}卷。\n面積法對照：${res.withWasteSqm}m²÷${res.rollAreaSqm}m²≈${res.areaMethodRolls}卷。`,
+          math: `已知條件：每幅高=${res.stripHeightM}m、需幅數=${res.stripsNeeded}、每卷幅數=${res.stripsPerRoll}\n公式：卷數=向上取整(需幅數÷每卷幅數)\n代入數字：${res.stripsNeeded}÷${res.stripsPerRoll}\n逐步運算：向上取整=${res.rollsNeeded}\n答案：${res.rollsNeeded}卷`,
+        });
       } else {
+        const pattern = tilePatternEl.value as TilePattern;
         const res = calcTile({
           ...base,
-          tileLengthCm: parseFloat(tileLEl.value),
-          tileWidthCm: parseFloat(tileWEl.value),
+          tileLengthCm: Number(tileLEl.value),
+          tileWidthCm: Number(tileWEl.value),
           tilesPerBox: parseInt(tileBoxEl.value, 10),
+          groutMm: Number(tileGroutEl.value),
+          pattern,
         });
-        labelEl.textContent = '預計地磚用量';
-        heroEl.textContent = `${res.tilesNeeded} 塊`;
-        subEl.textContent = `約需${res.boxesNeeded}盒(每塊面積${res.singleTileSqm}m²)`;
-        netEl.textContent = `${res.netSqm} m²`;
-        wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
-        const csPt = (window as any).kitCalcSteps;
-        if (csPt) {
-          if (res.netSqm <= 0) {
-            csPt.clear('paint-tile', '—');
-          } else {
-            csPt.update('paint-tile', {
-              keyLine: `關鍵一步：含損耗面積${res.withWasteSqm}m²÷每塊${res.singleTileSqm}m²→${res.tilesNeeded}塊(約${res.boxesNeeded}盒)。`,
-              plain: `地磚模式：淨面積${res.netSqm}m²加損耗得${res.withWasteSqm}m²，每塊地磚面積${res.singleTileSqm}m²，向上進位需要${res.tilesNeeded}塊，約買${res.boxesNeeded}盒。`,
-              math: `已知條件：含損耗面積=${res.withWasteSqm}m²、每塊面積=${res.singleTileSqm}m²\n公式：塊數=向上取整(含損耗面積÷每塊面積)\n代入數字：${res.withWasteSqm}÷${res.singleTileSqm}\n逐步運算：${res.tilesNeeded}塊(約${res.boxesNeeded}盒)\n答案：${res.tilesNeeded} 塊`,
-            });
-          }
+        if (!res.valid) {
+          showError(res.error || '請檢查輸入面積');
+          return;
         }
+
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        labelEl.textContent = `預計地磚用量(${TILE_PATTERN_WASTE[pattern].label})`;
+        heroEl.textContent = `${res.tilesNeeded} 塊`;
+        subEl.textContent = `約買${res.boxesNeeded}盒(每盒${res.perBox}塊｜每塊${res.singleTileSqm}m²)`;
+        netEl.textContent = formatDualArea(res.netSqm);
+        wasteAreaEl.textContent = formatDualArea(res.withWasteSqm);
+
+        const baseboardNote = baseboardM > 0 ? `預計腳線約${baseboardM}m；` : '';
+        extraLineEl.textContent = `${baseboardNote}建議額外留2–4塊同批次備用磚作日後維修。`;
+        extraLineEl.hidden = false;
+
+        const totalBudget = unitPrice > 0 ? Math.round(unitPrice * res.boxesNeeded) : 0;
+        if (totalBudget > 0) {
+          budgetLineEl.textContent = `預算參考：${formatHkdAmount(unitPrice)}/盒×${res.boxesNeeded}≈${formatHkdAmount(totalBudget)}`;
+          budgetLineEl.hidden = false;
+        } else {
+          budgetLineEl.hidden = true;
+        }
+
+        extraNotes.push(`${TILE_PATTERN_WASTE[pattern].label}：${TILE_PATTERN_WASTE[pattern].tip}。`);
+        if (baseboardM > 0) extraNotes.push(`預計腳線長度：約${baseboardM}m(已扣門位)。`);
+        extraNotes.push('建議額外留2–4塊同批次備用磚。');
+
+        lastCopyText = buildShoppingList({
+          mode: 'tile',
+          surfaceLabel: `${surfaceLabel}(${TILE_PATTERN_WASTE[pattern].label})`,
+          netSqm: res.netSqm,
+          withWasteSqm: res.withWasteSqm,
+          summaryLine: `${res.tilesNeeded}塊(約${res.boxesNeeded}盒，每盒${res.perBox}塊)`,
+          unitPrice,
+          qty: res.boxesNeeded,
+          unitLabel: '盒',
+          extraNotes,
+        });
+        lastShareText = buildResultShareText({
+          title: '油漆/牆紙/地磚用量計數機',
+          resultText: `地磚(${TILE_PATTERN_WASTE[pattern].label})淨${res.netSqm}m²→需${res.tilesNeeded}塊(約${res.boxesNeeded}盒)`,
+          slug: 'paint-tile',
+          url: '/tools/paint-tile/',
+        });
+
+        (window as any).kitCalcSteps?.update('paint-tile', {
+          keyLine: `含損耗${res.withWasteSqm}m²÷單塊(連磚縫)→${res.tilesNeeded}塊(約${res.boxesNeeded}盒)。`,
+          plain: `地磚(${TILE_PATTERN_WASTE[pattern].label})：淨面積${formatDualArea(res.netSqm)}，加${wastePercent}%損耗得${res.withWasteSqm}m²，連磚縫${tileGroutEl.value || 0}mm計約需${res.tilesNeeded}塊，建議買${res.boxesNeeded}盒。`,
+          math: `已知條件：含損耗面積=${res.withWasteSqm}m²、單磚=${tileLEl.value}×${tileWEl.value}cm、磚縫=${tileGroutEl.value || 0}mm\n公式：塊數=向上取整(含損耗面積÷連縫磚面積)\n代入數字：${res.tilesNeeded}塊÷${res.perBox}塊/盒\n逐步運算：約${res.boxesNeeded}盒\n答案：${res.tilesNeeded}塊(${res.boxesNeeded}盒)`,
+        });
       }
+
+      copyBtn.disabled = !lastCopyText;
+      shareBtn.disabled = !lastShareText;
     }
 
     modeBtns.forEach((btn) => {
@@ -220,22 +666,185 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         paintOpts.hidden = mode !== 'paint';
         wallpaperOpts.hidden = mode !== 'wallpaper';
         tileOpts.hidden = mode !== 'tile';
+        if (mode === 'tile' && surfaceEl.value === 'ceiling') surfaceEl.value = 'floor';
         modeBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.setAttribute('aria-selected', String(active));
         });
-        update();
+        update(true);
       });
     });
 
-    [grossEl, deductEl, wasteEl, coatsEl, covEl, wpWEl, wpLEl, tileLEl, tileWEl, tileBoxEl].forEach(
-      (el) => {
-        el.addEventListener('input', update);
-        el.addEventListener('change', update);
-      }
-    );
+    inputModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.ptInputMode as 'area' | 'room') || 'area';
+        if (next === inputMode) return;
+        inputMode = next;
+        directWrap.hidden = inputMode !== 'area';
+        roomWrap.hidden = inputMode !== 'room';
+        inputModeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        renderInputsFromCanonical();
+        update(true);
+      });
+    });
 
-    update();
+    unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = (btn.dataset.ptUnit as AreaUnit) || 'sqm';
+        if (next === unit) return;
+        unit = next;
+        unitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        renderInputsFromCanonical();
+        update(true);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-room-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = ROOM_PRESETS.find((p) => p.id === btn.dataset.roomPreset);
+        if (!preset) return;
+        canonicalRoomLM = preset.lengthM;
+        canonicalRoomWM = preset.widthM;
+        canonicalRoomHM = preset.heightM;
+        doorsEl.value = String(preset.doorCount);
+        windowsEl.value = String(preset.windowCount);
+        wpWallHEl.value = String(preset.heightM);
+        renderInputsFromCanonical();
+        update(true);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-tile-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = TILE_PRESETS.find((p) => p.id === btn.dataset.tilePreset);
+        if (!preset) return;
+        tileLEl.value = String(preset.lengthCm);
+        tileWEl.value = String(preset.widthCm);
+        tileBoxEl.value = String(preset.defaultPerBox);
+        update(true);
+      });
+    });
+
+    tilePatternEl.addEventListener('change', () => {
+      const p = tilePatternEl.value as TilePattern;
+      wasteEl.value = String(TILE_PATTERN_WASTE[p].waste);
+      update(true);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        showToast('已複製購物清單');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [
+      surfaceEl, grossEl, deductEl, roomLEl, roomWEl, roomHEl, doorsEl, windowsEl,
+      wasteEl, priceEl, coatsEl, paintTypeEl, covEl, canSizeEl, customCanEl, colorChangeEl,
+      wpWEl, wpLEl, wpWallHEl, wpRepeatEl, wpMatchEl,
+      tileLEl, tileWEl, tileBoxEl, tileGroutEl,
+    ].forEach((el) => {
+      el.addEventListener('input', () => update(false));
+      el.addEventListener('change', () => update(false));
+    });
+
+    renderInputsFromCanonical();
+    update(true);
   </script>
 </ToolLayout>
+
+<style is:global>
+  .pt-row-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .pt-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pt-extra-line,
+  .pt-budget-line {
+    margin: 6px 0 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  .pt-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .pt-actions .btn {
+    min-height: 44px;
+    font-size: 0.86rem;
+  }
+
+  .pt-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .pt-faq-card {
+    margin-top: 12px;
+  }
+
+  .pt-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .pt-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .pt-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .pt-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .pt-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
