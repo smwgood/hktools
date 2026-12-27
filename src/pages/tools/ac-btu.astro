@@ -306,12 +306,13 @@ import {
       }
     }
 
-    function update() {
+    function update(preserveCanonical = false) {
       const sqft = computeCurrentAreaInSqft();
-      if (Number.isFinite(sqft) && sqft > 0) canonicalSqft = sqft;
+      if (!preserveCanonical && Number.isFinite(sqft) && sqft > 0) canonicalSqft = sqft;
+      const calcSqft = preserveCanonical && Number.isFinite(canonicalSqft) && canonicalSqft > 0 ? canonicalSqft : sqft;
 
       const res = calcAcBtu({
-        area: sqft,
+        area: calcSqft,
         areaUnit: 'sqft',
         ceiling: ceilingEl.value as CeilingHeight,
         westFacing: westEl.checked,
@@ -390,7 +391,7 @@ import {
           b.classList.toggle('active', active);
           b.setAttribute('aria-selected', String(active));
         });
-        update();
+        update(true);
       });
     });
 
@@ -417,7 +418,7 @@ import {
           b.classList.toggle('active', active);
           b.setAttribute('aria-pressed', String(active));
         });
-        update();
+        update(true);
       });
     });
 
@@ -459,8 +460,8 @@ import {
     });
 
     [areaEl, lenEl, widEl, roomTypeEl, peopleEl, ceilingEl, westEl, topEl, bigWinEl, shadeEl, applianceEl].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+      el.addEventListener('input', () => update(false));
+      el.addEventListener('change', () => update(false));
     });
 
     update();
