@@ -152,6 +152,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
       formatHongKongInputValue,
       getCitiesByIds,
       getWorldClockRows,
+      groupWorldClockRows,
       normalizeSavedCityIds,
       parseHongKongDateTime,
     } from '../../lib/calc-world-clock';
@@ -329,6 +330,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 
     function renderCityRows(refDate: Date, cities: ReturnType<typeof getCitiesByIds>) {
       const rows = getWorldClockRows(refDate, cities, use12h);
+      const groups = groupWorldClockRows(rows);
       const hk = rows[0];
 
       panel.classList.remove('is-warn');
@@ -339,15 +341,15 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 
       listHeadingEl.textContent =
         activeTab === 'call'
-          ? '打畀親友狀態(08:00–22:00綠/清晨深夜黃/凌晨紅)'
-          : `各地對應時間(共${rows.length}地，含夏令時間)`;
+          ? `打畀親友狀態(共${groups.length}組｜08:00–22:00綠/清晨深夜黃/凌晨紅)`
+          : `各地對應時間(共${groups.length}組/${rows.length}地，含夏令時間)`;
 
       listEl.innerHTML = '';
-      rows.forEach((row) => {
+      groups.forEach((grp) => {
         const item = document.createElement('div');
-        item.className = 'wc-row';
-        if (activeTab === 'call' && !row.city.pinned) {
-          item.classList.add(`is-call-${row.callStatus.level}`);
+        item.className = 'wc-row wc-group-card';
+        if (activeTab === 'call' && !grp.hasPinned) {
+          item.classList.add(`is-call-${grp.callStatus.level}`);
         }
 
         const topRow = document.createElement('div');
@@ -356,50 +358,47 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
         const left = document.createElement('div');
         left.className = 'wc-city';
 
-        const title = document.createElement('div');
-        title.className = 'wc-city-name';
-        const nick = (nicknames[row.city.id] || '').trim();
-        title.textContent =
-          activeTab === 'call' && nick && !row.city.pinned
-            ? `${row.city.flag}${nick}—${row.city.name}`
-            : `${row.city.flag}${row.city.name}`;
+        const titleLine = document.createElement('div');
+        titleLine.className = 'wc-city-name';
+        titleLine.textContent = grp.diffFromHkLabel;
 
-        if (row.city.pinned) {
+        if (grp.hasPinned) {
           const pinBadge = document.createElement('span');
           pinBadge.className = 'wc-tag is-pin';
-          pinBadge.textContent = '基準';
-          title.appendChild(pinBadge);
-        } else if (row.dst.isDst) {
+          pinBadge.textContent = '基準組';
+          titleLine.appendChild(pinBadge);
+        }
+        if (grp.dst.isDst) {
           const dstBadge = document.createElement('span');
           dstBadge.className = 'wc-tag is-dst';
           dstBadge.textContent = '夏令中';
-          title.appendChild(dstBadge);
+          titleLine.appendChild(dstBadge);
         }
 
         const meta = document.createElement('div');
         meta.className = 'wc-city-meta';
-        meta.textContent = `${row.dateText} ${row.weekdayText}·${row.diffFromHkLabel}·${row.offsetLabel}`;
+        meta.textContent = `${grp.dateText} ${grp.weekdayText}·${grp.offsetLabel}`;
 
-        left.append(title, meta);
+        left.append(titleLine, meta);
 
-        if (row.dst.nextTransitionLabel) {
+        if (grp.dst.nextTransitionLabel) {
           const dstMeta = document.createElement('div');
           dstMeta.className = 'wc-dst-meta';
-          dstMeta.textContent = row.dst.nextTransitionLabel;
+          dstMeta.textContent = grp.dst.nextTransitionLabel;
           left.appendChild(dstMeta);
         }
 
-        if (row.dst.transitionWarning) {
+        if (grp.dst.transitionWarning) {
           const warn = document.createElement('div');
           warn.className = 'wc-dst-warn';
-          warn.textContent = `⚠ ${row.dst.transitionWarning}`;
+          warn.textContent = `⚠ ${grp.dst.transitionWarning}`;
           left.appendChild(warn);
         }
 
-        if (activeTab === 'call' && !row.city.pinned) {
+        if (activeTab === 'call' && !grp.hasPinned) {
           const callBadge = document.createElement('span');
-          callBadge.className = `wc-call-badge is-${row.callStatus.level}`;
-          callBadge.textContent = row.callStatus.label;
+          callBadge.className = `wc-call-badge is-${grp.callStatus.level}`;
+          callBadge.textContent = grp.callStatus.label;
           left.appendChild(callBadge);
         }
 
@@ -408,55 +407,78 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 
         const time = document.createElement('div');
         time.className = 'wc-time';
-        time.textContent = row.timeText;
-
-        const badgeRow = document.createElement('div');
-        badgeRow.className = 'wc-badge-row';
+        time.textContent = grp.timeText;
 
         const dayBadge = document.createElement('span');
         dayBadge.className =
-          row.dayShift === -1
+          grp.dayShift === -1
             ? 'wc-badge is-prev'
-            : row.dayShift === 1
+            : grp.dayShift === 1
               ? 'wc-badge is-next'
               : 'wc-badge';
-        dayBadge.textContent = row.dayShiftLabel;
-        badgeRow.appendChild(dayBadge);
+        dayBadge.textContent = grp.dayShiftLabel;
 
-        if (!row.city.pinned) {
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'wc-remove-btn';
-          delBtn.textContent = '×';
-          delBtn.setAttribute('aria-label', `移除${row.city.name}`);
-          delBtn.addEventListener('click', () => {
-            savedCityIds = savedCityIds.filter((id) => id !== row.city.id);
-            saveCities();
-            render();
-          });
-          badgeRow.appendChild(delBtn);
-        }
-
-        right.append(time, badgeRow);
+        right.append(time, dayBadge);
         topRow.append(left, right);
         item.appendChild(topRow);
 
-        if (activeTab === 'call' && !row.city.pinned) {
-          const nickRow = document.createElement('div');
-          nickRow.className = 'wc-nick-row';
-          const nickInput = document.createElement('input');
-          nickInput.type = 'text';
-          nickInput.maxLength = 16;
-          nickInput.value = nicknames[row.city.id] || '';
-          nickInput.placeholder = `本機暱稱(例：阿媽—${row.city.name})`;
-          nickInput.setAttribute('aria-label', `${row.city.name}本機暱稱`);
-          nickInput.addEventListener('change', () => {
-            nicknames[row.city.id] = nickInput.value.trim();
-            saveNicknames();
-            render();
+        // City tags inside this time-difference group
+        const tagList = document.createElement('div');
+        tagList.className = 'wc-tag-list';
+
+        grp.rows.forEach((row) => {
+          const tag = document.createElement('span');
+          tag.className = row.city.pinned ? 'wc-city-tag is-pinned' : 'wc-city-tag';
+
+          const nick = (nicknames[row.city.id] || '').trim();
+          const labelSpan = document.createElement('span');
+          if (row.city.pinned) {
+            labelSpan.textContent = `${row.city.flag}${row.city.name}(基準)`;
+          } else if (activeTab === 'call' && nick) {
+            labelSpan.textContent = `${row.city.flag}${nick}—${row.city.name}`;
+          } else {
+            labelSpan.textContent = `${row.city.flag}${row.city.name}`;
+          }
+          tag.appendChild(labelSpan);
+
+          if (!row.city.pinned) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'wc-tag-remove';
+            delBtn.textContent = '×';
+            delBtn.setAttribute('aria-label', `移除${row.city.name}`);
+            delBtn.addEventListener('click', () => {
+              savedCityIds = savedCityIds.filter((id) => id !== row.city.id);
+              saveCities();
+              render();
+            });
+            tag.appendChild(delBtn);
+          }
+
+          tagList.appendChild(tag);
+        });
+
+        item.appendChild(tagList);
+
+        if (activeTab === 'call') {
+          const nonPinned = grp.rows.filter((r) => !r.city.pinned);
+          nonPinned.forEach((row) => {
+            const nickRow = document.createElement('div');
+            nickRow.className = 'wc-nick-row';
+            const nickInput = document.createElement('input');
+            nickInput.type = 'text';
+            nickInput.maxLength = 16;
+            nickInput.value = nicknames[row.city.id] || '';
+            nickInput.placeholder = `${row.city.name}本機暱稱(例：阿媽—${row.city.name})`;
+            nickInput.setAttribute('aria-label', `${row.city.name}本機暱稱`);
+            nickInput.addEventListener('change', () => {
+              nicknames[row.city.id] = nickInput.value.trim();
+              saveNicknames();
+              render();
+            });
+            nickRow.appendChild(nickInput);
+            item.appendChild(nickRow);
           });
-          nickRow.appendChild(nickInput);
-          item.appendChild(nickRow);
         }
 
         listEl.appendChild(item);
@@ -479,7 +501,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
           `• ${r.city.name}：${r.dateText} ${r.timeText}(${r.dayShiftLabel}｜${r.diffFromHkLabel}｜${r.offsetLabel}${r.dst.isDst ? '｜夏令中' : ''})`
       );
       (window as any).kitCalcSteps?.update('world-clock', {
-        keyLine: `${modeText}｜基準香港${hk.dateText} ${hk.timeText}(${hk.offsetLabel})｜共${rows.length}地`,
+        keyLine: `${modeText}｜基準香港${hk.dateText} ${hk.timeText}(${hk.offsetLabel})｜共${groups.length}組/${rows.length}地`,
         plain:
           `目前模式：${modeText}。\n` +
           `基準香港時間：${hk.dateText}(${hk.weekdayText})${hk.timeText} ${hk.offsetLabel}。\n` +
@@ -860,6 +882,57 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
     color: #fcd34d;
     border-color: rgba(252, 211, 77, 0.45);
     background: rgba(245, 158, 11, 0.16);
+  }
+
+  .wc-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .wc-city-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .wc-city-tag.is-pinned {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .wc-tag-remove {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: -3px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .wc-tag-remove:hover {
+    background: var(--surface-muted);
+    color: var(--text);
   }
 
   .wc-remove-btn {

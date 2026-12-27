@@ -42,6 +42,23 @@ export interface CityTimeRow {
   callStatus: CallStatus;
 }
 
+export interface CityTimeGroup {
+  key: string;
+  hasPinned: boolean;
+  diffFromHkMinutes: number;
+  diffFromHkLabel: string;
+  timeText: string;
+  time24Text: string;
+  dateText: string;
+  weekdayText: string;
+  dayShift: -1 | 0 | 1;
+  dayShiftLabel: '前一日' | '當日' | '翌日';
+  offsetLabel: string;
+  dst: DstInfo;
+  callStatus: CallStatus;
+  rows: CityTimeRow[];
+}
+
 export interface MeetingSlot {
   hkHour: number; // 0..23
   hkDateText: string;
@@ -378,6 +395,53 @@ export function getWorldClockRows(
       dst: getDstInfo(referenceDate, city.timeZone),
       callStatus: getCallStatus(cityParts.hour),
     };
+  });
+}
+
+/**
+ * 按相對香港時差、夏令狀態及下次轉鐘日期動態分組：
+ * - 組內若有不同夏令狀態或不同轉鐘日期，自動分開兩組
+ * - 香港所在組置頂，其餘按時差由快到慢排序
+ */
+export function groupWorldClockRows(rows: CityTimeRow[]): CityTimeGroup[] {
+  const map = new Map<string, CityTimeGroup>();
+
+  for (const row of rows) {
+    const key = `${row.diffFromHkMinutes}|${row.dst.isDst ? '1' : '0'}|${row.dst.nextTransitionDate ?? ''}`;
+    let grp = map.get(key);
+    if (!grp) {
+      grp = {
+        key,
+        hasPinned: Boolean(row.city.pinned),
+        diffFromHkMinutes: row.diffFromHkMinutes,
+        diffFromHkLabel: row.diffFromHkLabel,
+        timeText: row.timeText,
+        time24Text: row.time24Text,
+        dateText: row.dateText,
+        weekdayText: row.weekdayText,
+        dayShift: row.dayShift,
+        dayShiftLabel: row.dayShiftLabel,
+        offsetLabel: row.offsetLabel,
+        dst: row.dst,
+        callStatus: row.callStatus,
+        rows: [],
+      };
+      map.set(key, grp);
+    } else if (row.city.pinned) {
+      grp.hasPinned = true;
+    }
+    grp.rows.push(row);
+  }
+
+  // Keep pinned HK first inside its group
+  for (const grp of map.values()) {
+    grp.rows.sort((a, b) => (a.city.pinned ? -1 : b.city.pinned ? 1 : 0));
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.hasPinned !== b.hasPinned) return a.hasPinned ? -1 : 1;
+    if (b.diffFromHkMinutes !== a.diffFromHkMinutes) return b.diffFromHkMinutes - a.diffFromHkMinutes;
+    return (a.dst.isDst ? 1 : 0) - (b.dst.isDst ? 1 : 0);
   });
 }
 

@@ -11,6 +11,7 @@ import {
   getCallStatus,
   getDstInfo,
   getWorldClockRows,
+  groupWorldClockRows,
   normalizeSavedCityIds,
   parseHongKongDateTime,
 } from './calc-world-clock';
@@ -132,6 +133,32 @@ describe('calcWorldClock', () => {
     expect(page).toContain('hotel-cost-calc');
     expect(page).toContain('基準');
     expect(page).not.toContain('公眾假期');
+  });
+
+  it('城市分組：同組城市合併、香港置頂、按快到慢排序、夏令動態分組', () => {
+    // 大灣區預設全部同香港一樣 => 1組
+    const gbaIds = CITY_PRESETS.find((p) => p.id === 'gba')!.cityIds;
+    const winter = parseHongKongDateTime('2026-12-24T12:00')!;
+    const gbaGroups = groupWorldClockRows(getWorldClockRows(winter, gbaIds.map((id) => CITY_BY_ID[id])));
+    expect(gbaGroups.length).toBe(1);
+    expect(gbaGroups[0].hasPinned).toBe(true);
+    expect(gbaGroups[0].rows[0].city.id).toBe('hk');
+    expect(gbaGroups[0].rows.map((r) => r.city.id)).toEqual(['hk', 'shenzhen', 'guangzhou', 'macau']);
+
+    // 預設8地：冬季(悉尼+3、東京/首爾+1、香港/台北0、曼谷-1、倫敦-8、紐約-13) => 6組
+    const winterGroups = groupWorldClockRows(getWorldClockRows(winter, DEFAULT_CITIES));
+    expect(winterGroups.length).toBe(6);
+    expect(winterGroups[0].hasPinned).toBe(true);
+    // Remaining groups sorted fastest to slowest: +3, +1, -1, -8, -13
+    expect(winterGroups.slice(1).map((g) => g.diffFromHkMinutes)).toEqual([180, 60, -60, -480, -780]);
+    expect(winterGroups.find((g) => g.diffFromHkMinutes === 60)!.rows.map((r) => r.city.id)).toEqual(['tokyo', 'seoul']);
+
+    // 夏季：悉尼轉冬令(+2)、倫敦轉夏令(-7)、紐約轉夏令(-12)
+    const summer = parseHongKongDateTime('2026-07-01T12:00')!;
+    const summerGroups = groupWorldClockRows(getWorldClockRows(summer, DEFAULT_CITIES));
+    expect(summerGroups.length).toBe(6);
+    expect(summerGroups[0].hasPinned).toBe(true);
+    expect(summerGroups.slice(1).map((g) => g.diffFromHkMinutes)).toEqual([120, 60, -60, -420, -720]);
   });
 
   it('無效日期字串回傳 null', () => {
