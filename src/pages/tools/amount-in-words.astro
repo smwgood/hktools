@@ -339,13 +339,31 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       copyBothBtn.disabled = false;
       shareSingleBtn.disabled = false;
 
+      const cur = res.currency;
+      const numericOnly = (res.displayNumeric ?? '').replace(cur.symbol, '').replace(/,/g, '');
+      const [intPart = '0', decPart = ''] = numericOnly.split('.');
+      const decRuleText =
+        cur.decimals === 0
+          ? `${cur.label}(${cur.code})無小數單位，只取整數讀出`
+          : `${cur.label}(${cur.code})固定保留${cur.decimals}位小數`;
+      const breakdownMath =
+        cur.decimals === 0
+          ? `整數部分：${Number(intPart).toLocaleString('en-HK')}(無小數部分)`
+          : `整數部分：${Number(intPart).toLocaleString('en-HK')}；小數部分：.${decPart}`;
       (window as any).kitCalcSteps?.update('amount-in-words', {
-        keyLine: `單筆｜${res.currency.label}：${res.displayNumeric} → ${res.zhWords}`,
+        keyLine: `單筆｜${cur.label}：${res.displayNumeric} → ${res.zhWords}`,
         plain:
-          `1. 讀取貨幣「${res.currency.label}」同金額「${res.displayNumeric}」。\n` +
+          `1. 讀取貨幣「${cur.label}」同金額「${res.displayNumeric}」。\n` +
           `2. 中文大寫：${res.zhWords}\n` +
           `3. 英文大寫：${res.enWords}\n` +
           `寫支票或合約前，請再核對數字與中英文大寫完全一致。`,
+        math:
+          `已知條件：${cur.label}(${cur.code}) ${res.displayNumeric}\n` +
+          `規則：${decRuleText}\n` +
+          `拆解：${breakdownMath}\n` +
+          `中文大寫：${res.zhWords}\n` +
+          `英文大寫：${res.enWords}\n` +
+          `答案：${res.displayNumeric}`,
       });
     }
 
@@ -426,6 +444,22 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         if (batch.validCount === 0 || hasInvalid) {
           (window as any).kitCalcSteps?.clear('amount-in-words', '多筆模式：輸入有效金額後會顯示總額轉換說明。');
         } else {
+          const curMeta = batch.rows.find((r) => r.result.status === 'ok')?.result.currency;
+          const decRuleText =
+            curMeta && curMeta.decimals === 0
+              ? `${curMeta.label}(${curMeta.code})無小數單位，只取整數`
+              : `${curMeta?.label ?? ''}(${curMeta?.code ?? ''})固定保留2位小數`;
+          const totalNumOnly = batch.totalDisplayNumeric
+            .replace(curMeta?.symbol ?? '', '')
+            .replace(/,/g, '');
+          const [tInt = '0', tDec = ''] = totalNumOnly.split('.');
+          const totalBreakdown =
+            curMeta && curMeta.decimals === 0
+              ? `整數部分：${Number(tInt).toLocaleString('en-HK')}(無小數部分)`
+              : `整數部分：${Number(tInt).toLocaleString('en-HK')}；小數部分：.${tDec}`;
+          const rowMathLines = batch.rows
+            .filter((r) => r.result.status === 'ok')
+            .map((r, i) => `• ${r.memo.trim() || `第${i + 1}筆`}：${r.result.displayNumeric} → ${r.result.zhWords}`);
           (window as any).kitCalcSteps?.update('amount-in-words', {
             keyLine: `多筆(${batch.validCount}筆)｜支票總額：${batch.totalDisplayNumeric} → ${batch.totalZhWords}`,
             plain:
@@ -433,6 +467,13 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
               `2. 總額中文大寫：${batch.totalZhWords}\n` +
               `3. 總額英文大寫：${batch.totalEnWords}\n` +
               `所有運算均喺瀏覽器本地完成。`,
+            math:
+              `已知條件：多筆共${batch.validCount}筆｜${decRuleText}\n` +
+              rowMathLines.join('\n') +
+              `\n合計拆解：${batch.totalDisplayNumeric}(${totalBreakdown})\n` +
+              `合計中文大寫：${batch.totalZhWords}\n` +
+              `合計英文大寫：${batch.totalEnWords}\n` +
+              `答案：${batch.totalDisplayNumeric}`,
           });
         }
       }

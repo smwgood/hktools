@@ -435,12 +435,41 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       const marginPlain = items.map(([label, val]) => `• ${label}：${formatSignedMargin(val, unit)}`).join('\n');
       const verdictText = res.status === 'easy' ? '輕鬆入到' : res.status === 'tight' ? '僅僅入到' : '入唔到';
+      const doorWStr = formatRawNum(cmState.doorW!, unit);
+      const doorHStr = formatRawNum(cmState.doorH!, unit);
+      const liftWStr = formatRawNum(cmState.liftW!, unit);
+      const liftDStr = formatRawNum(cmState.liftD!, unit);
+      const liftHStr = formatRawNum(cmState.liftH!, unit);
+      const fWStr = formatRawNum(best.orientW, unit);
+      const fDStr = formatRawNum(best.orientD, unit);
+      const fHStr = formatRawNum(best.orientH, unit);
+      const doorDiagCm = Math.hypot(cmState.doorW!, cmState.doorH!);
+      const liftDiagCm = Math.hypot(cmState.liftW!, cmState.liftD!);
+      const furnFrontDiagCm = Math.hypot(best.orientW, best.orientH);
+      const homeMathLines =
+        best.homeDoorWidthMargin !== null && best.homeDoorHeightMargin !== null && cmState.homeW !== null && cmState.homeH !== null
+          ? `\n大門闊餘裕 = ${formatRawNum(cmState.homeW, unit)} − ${fWStr} = ${formatSignedMargin(best.homeDoorWidthMargin, unit)}` +
+            `\n大門高餘裕 = ${formatRawNum(cmState.homeH, unit)} − ${fHStr} = ${formatSignedMargin(best.homeDoorHeightMargin, unit)}`
+          : '';
+      const mathSteps =
+        `已知條件：擺放後傢俬 ${fWStr}×${fDStr}×${fHStr}${uSuffix}；𨋢門 ${doorWStr}×${doorHStr}${uSuffix}；內籠 ${liftWStr}×${liftDStr}×${liftHStr}${uSuffix}` +
+        (pkgOnEl.checked && cmState.pkg ? `(已計每邊包裝+${formatRawNum(cmState.pkg, unit)}${uSuffix})` : '') +
+        `\n規則：各面餘裕 = 𨋢/門尺寸 − 傢俬對應邊長；全部餘裕 ≥ 0 先算入到\n` +
+        `𨋢門闊餘裕 = ${doorWStr} − ${fWStr} = ${formatSignedMargin(best.doorWidthMargin, unit)}\n` +
+        `𨋢門高餘裕 = ${doorHStr} − ${fHStr} = ${formatSignedMargin(best.doorHeightMargin, unit)}\n` +
+        `內籠闊餘裕 = ${liftWStr} − ${fWStr} = ${formatSignedMargin(best.liftWidthMargin, unit)}\n` +
+        `內籠深餘裕 = ${liftDStr} − ${fDStr} = ${formatSignedMargin(best.liftDepthMargin, unit)}\n` +
+        `內籠高餘裕 = ${liftHStr} − ${fHStr} = ${formatSignedMargin(best.liftHeightMargin, unit)}` +
+        homeMathLines +
+        `\n對角線參考(不作最終判定)：𨋢門√(${doorWStr}²+${doorHStr}²)≈${formatRawNum(doorDiagCm, unit)}${uSuffix}；內籠底面√(${liftWStr}²+${liftDStr}²)≈${formatRawNum(liftDiagCm, unit)}${uSuffix}；傢俬正面√(${fWStr}²+${fHStr}²)≈${formatRawNum(furnFrontDiagCm, unit)}${uSuffix}` +
+        `\n答案：${verdictText}，最窄餘裕 ${formatSignedMargin(best.minMargin, unit)}`;
       (window as any).kitCalcSteps?.update('furniture-lift-check', {
         keyLine: `${verdictText}｜最窄餘裕：${formatSignedMargin(best.minMargin, unit)}`,
         plain:
           `已逐一測試傢俬長闊高嘅6種正放/側放擺法，揀出「最窄餘裕最大」嘅擺法：${best.orientationText}。\n` +
           marginPlain +
           `\n所有餘裕≥0先算入到；唔使用對角線長度判斷。`,
+        math: mathSteps,
       });
     }
 

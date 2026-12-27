@@ -11,7 +11,7 @@ import {
 
 const FORBIDDEN_AUDIENCE_WORDS = ['教學', '家長', '老師', '學生', '功課', '溫習', '考試'];
 const FORBIDDEN_SITE_TERMS = ['淘寶', '淘宝', '公斤', '內地', '計算機'];
-const FORBIDDEN_STEP_LABELS = ['貼地版', '數學版', '列式'];
+const FORBIDDEN_STEP_LABELS = ['貼地版', '數學版', '列式', '複製數學步驟'];
 
 function walkSourceFiles(dir: string, out: string[] = []): string[] {
   for (const ent of readdirSync(dir)) {
@@ -85,7 +85,7 @@ describe('CalcSteps.astro structure, placement & share', () => {
     expect(comp).toContain('<summary>數學步驟</summary>');
     expect(comp).toContain('<summary>點運作</summary>');
     expect(comp).toContain('📋 複製');
-    expect(comp).toContain('📋 複製數學步驟');
+    expect(comp).not.toContain('複製數學步驟');
     expect(comp).toContain('↗ 分享');
     expect(comp).toContain('data-share-role="plain"');
     expect(comp).toContain('data-share-role="math"');
@@ -184,6 +184,13 @@ describe('CalcSteps.astro structure, placement & share', () => {
     const awSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/amount-in-words.astro'), 'utf8');
     expect(awSrc).toContain('placeAfter');
     expect(awSrc).toContain('batchPanel');
+    expect(awSrc).toContain('整數部分：');
+    expect(awSrc).toContain('無小數單位');
+    expect(awSrc).toContain('合計拆解：');
+
+    const flcSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/furniture-lift-check.astro'), 'utf8');
+    expect(flcSrc).toContain('對角線參考');
+    expect(flcSrc).toContain('math: mathSteps');
 
     const tapSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/tap-counter.astro'), 'utf8');
     expect(tapSrc).toContain('countsByTitle');
