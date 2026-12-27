@@ -1,66 +1,136 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
-<ToolLayout toolId="recipe-scaler">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="rsPanel" aria-live="polite">
+<ToolLayout
+  toolId="recipe-scaler"
+  relatedToolIds={['festival-banquet', 'hotpot-planner', 'weight-converter', 'cake-size']}
+  extraNote="所有材料文字只會喺你部裝置嘅瀏覽器內本地運算，唔會上傳、唔會放入網址、亦唔會傳送至 GA4。"
+>
+  <!-- 1. Result pinned ABOVE inputs (CalcSteps folds auto-placed directly beneath) -->
+  <section class="result-panel is-ok" id="rsPanel" aria-live="polite">
     <div class="result-hero-label" id="rsLabel">縮放後材料清單（× 2 倍）</div>
+    <p class="rs-stats" id="rsStats"></p>
     <pre class="rs-output" id="rsOutput"></pre>
-    <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block">
-      📋 一鍵複製縮放後食譜
-    </button>
-    <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="recipe-scaler" data-quick-share-title="食譜份量縮放" data-quick-share-selectors="#rsLabel,#rsOutput">↗ 分享結果</button>
+    <p class="rs-cup-note" id="rsCupNote" hidden>
+      註：1量杯=240–250 mL(美式量杯240 mL、英/澳量杯250 mL)；屋企飯杯約180–200 mL，烘焙建議用量杯為準。
+    </p>
+    <div class="rs-actions">
+      <button id="rsCopyBtn" type="button" class="btn btn-primary">📋 複製縮放後材料</button>
+      <button id="rsShareBtn" type="button" class="btn">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- 2. Inputs -->
   <section class="card form-stack">
     <div class="field-row-2">
       <div class="field">
-        <label for="rsOrig">原本份量（人份）</label>
-        <input id="rsOrig" type="number" inputmode="decimal" min="0.5" step="any" value="2" placeholder="2" />
+        <label for="rsOrig">原本份量(人份)</label>
+        <input id="rsOrig" data-stepper="1" type="number" inputmode="decimal" min="1" max="50" step="1" value="2" placeholder="2" />
       </div>
       <div class="field">
-        <label for="rsTarget">目標份量（人份）</label>
-        <input id="rsTarget" type="number" inputmode="decimal" min="0.5" step="any" value="4" placeholder="4" />
+        <label for="rsTarget">目標份量(人份)</label>
+        <input id="rsTarget" data-stepper="1" type="number" inputmode="decimal" min="1" max="50" step="1" value="4" placeholder="4" />
       </div>
     </div>
 
-    <div class="chip-row" aria-label="常用倍數快捷鍵">
-      <button type="button" class="chip" data-ratio="0.5">×0.5 減半</button>
-      <button type="button" class="chip" data-ratio="1.5">×1.5</button>
-      <button type="button" class="chip" data-ratio="2">×2 雙倍</button>
-      <button type="button" class="chip" data-ratio="3">×3</button>
+    <div class="rs-ratio-wrap">
+      <span class="rs-ratio-label">相對原份量：</span>
+      <div class="chip-row" aria-label="相對原份量常用倍數快捷鍵">
+        <button type="button" class="chip" data-ratio="0.5">×0.5 減半</button>
+        <button type="button" class="chip" data-ratio="1.5">×1.5</button>
+        <button type="button" class="chip" data-ratio="2">×2 雙倍</button>
+        <button type="button" class="chip" data-ratio="3">×3</button>
+      </div>
     </div>
 
+    <p class="rs-error" id="rsError" role="alert" hidden></p>
+
     <div class="field">
-      <label for="rsInput">原本材料清單（支援整數、小數、簡單分數如 1/2）</label>
+      <div class="rs-input-head">
+        <label for="rsInput">原本材料清單</label>
+        <div class="rs-input-btns">
+          <button type="button" class="chip" id="rsExampleBtn">載入例子</button>
+          <button type="button" class="chip" id="rsClearBtn">清空</button>
+        </div>
+      </div>
+      <p class="field-hint rs-warn-hint">只貼材料清單，唔好貼步驟(溫度、時間、長度會標示未換算)。</p>
       <textarea
         id="rsInput"
-        rows="6"
-        placeholder="每行一項材料，例如：&#10;低筋麵粉 200 g&#10;牛奶 1/2 杯"
-      >低筋麵粉 200 g
-無鹽牛油 1.5 湯匙
-牛奶 1/2 杯
-雞蛋 2 隻
+        rows="7"
+        placeholder="每行一項材料，例如：&#10;豬腩肉 半斤&#10;生抽 1 湯匙半&#10;上湯 1 1/2 杯&#10;雞蛋 兩隻&#10;鹽 少許"
+      >低筋麵粉 ２００ g
+豬腩肉 半斤
+生抽 1 湯匙半
+上湯 1 1/2 杯
+牛油 ½ 湯匙
+雞蛋 兩隻
 鹽 少許</textarea>
     </div>
   </section>
 
+  <!-- 3. FAQ -->
+  <section class="card form-stack rs-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>支援邊啲寫法？</summary>
+      <p>支援整數、小數、全形數字(如２００)、簡單分數(1/2)、帶分數(1 1/2 杯)、分數符號(½、¼、¾、⅓、⅔)、中文數字(半、一至十，如半斤、兩湯匙)、1湯匙半、以及範圍(2-3杯、2至3杯、6-8隻)。縮放後統一以阿拉伯數字加單位顯示。</p>
+    </details>
+    <details>
+      <summary>少許/適量點處理？</summary>
+      <p>少許、適量、若干等唔會硬乘，會原文保留並標示「少許/適量未換算，請試味」。調味料通常唔係線性比例，建議先落少啲再按味道微調。</p>
+    </details>
+    <details>
+      <summary>4.5隻蛋/半隻點煮？</summary>
+      <p>隻、片、瓣、條、粒等整件單位出現小數時，結果會同時顯示實務取整提示，例如「4.5 隻(約 5 隻)」。實際煮餸可以將蛋打散量大約一半，或者按個人習慣揀多一隻/少一隻。</p>
+    </details>
+    <details>
+      <summary>斤、兩、杯點換算？</summary>
+      <p>香港1斤=16兩(約604.8g)。出現「12兩」會順手提示「0.75斤」，出現「1.5斤」會提示「1斤8兩」。至於「杯」，1個標準量杯約240–250 mL(美式240 mL、英/澳250 mL)；屋企飯杯約180–200 mL，烘焙建議用量杯。</p>
+    </details>
+    <details>
+      <summary>可唔可以貼整份食譜？</summary>
+      <p>建議只貼材料清單，唔好貼步驟。若唔小心貼埋溫度(°C、度)、時間(分鐘、小時)或長度(厘米、吋)，呢啲行唔會被縮放，並會逐行標示「未換算」。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="單位換算按香港常用標準(1斤=16兩≈604.79g)及廚房常見量杯約數(美式240 mL/英澳250 mL)計算。所有輸入純本地運算，唔會上傳、唔入URL、唔傳送至GA4。"
+  />
+
   <script>
     import { scaleRecipe } from '../../lib/calc-recipe-scaler';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
+
+    const EXAMPLE_RECIPE = [
+      '豬腩肉 半斤',
+      '上湯 1 1/2 杯',
+      '生抽 1 湯匙半',
+      '麻油 ½ 湯匙',
+      '雞蛋 兩隻',
+      '蒜頭 2-3 瓣',
+      '焗爐 180 度 30 分鐘',
+      '鹽 少許',
+    ].join('\n');
 
     const panel = document.getElementById('rsPanel')!;
     const labelEl = document.getElementById('rsLabel')!;
+    const statsEl = document.getElementById('rsStats')!;
     const outputEl = document.getElementById('rsOutput')!;
+    const cupNoteEl = document.getElementById('rsCupNote')!;
+    const errEl = document.getElementById('rsError')!;
     const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('rsShareBtn') as HTMLButtonElement;
     const origEl = document.getElementById('rsOrig') as HTMLInputElement;
     const targetEl = document.getElementById('rsTarget') as HTMLInputElement;
     const inputEl = document.getElementById('rsInput') as HTMLTextAreaElement;
+    const exampleBtn = document.getElementById('rsExampleBtn') as HTMLButtonElement;
+    const clearBtn = document.getElementById('rsClearBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast')!;
 
     let lastOutput = '';
+    let lastShare = '';
 
     function showToast(msg: string) {
       toast.textContent = msg;
@@ -69,45 +139,79 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     function update() {
-      const orig = parseFloat(origEl.value);
-      const target = parseFloat(targetEl.value);
+      const origRaw = origEl.value.trim();
+      const targetRaw = targetEl.value.trim();
+      const orig = origRaw === '' ? NaN : Number(origRaw);
+      const target = targetRaw === '' ? NaN : Number(targetRaw);
       const res = scaleRecipe(inputEl.value, orig, target);
 
-      panel.classList.remove('is-warn');
+      panel.classList.remove('is-ok', 'is-warn');
       if (!res.valid) {
         panel.classList.add('is-warn');
-        labelEl.textContent = '請輸入大於 0 嘅份量';
-        outputEl.textContent = inputEl.value;
+        labelEl.textContent = '請輸入有效人份';
+        statsEl.textContent = '';
+        outputEl.textContent = '—';
+        cupNoteEl.hidden = true;
+        errEl.textContent = res.error || '請輸入大於0嘅原本人份同目標人份';
+        errEl.hidden = false;
         lastOutput = '';
+        lastShare = '';
         copyBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('recipe-scaler', '—');
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('recipe-scaler', res.error || '請輸入有效人份');
         return;
       }
 
-      labelEl.textContent = `縮放後材料清單（× ${res.factor} 倍）`;
-      outputEl.textContent = res.outputText;
+      errEl.hidden = true;
+      panel.classList.add('is-ok');
+      labelEl.textContent = `縮放後材料清單(×${res.factor}倍)`;
+      statsEl.textContent = `已換算 ${res.scaledCount} 行` + (res.unscaledCount > 0 ? `｜未換算 ${res.unscaledCount} 行` : '');
+      outputEl.textContent = res.outputText || '—';
+      cupNoteEl.hidden = !res.hasCupUnit;
+
       lastOutput = res.outputText;
-      copyBtn.disabled = !lastOutput.trim();
-      const csRs = (window as any).kitCalcSteps;
-      if (csRs) {
-        csRs.update('recipe-scaler', {
-          keyLine: `關鍵一步：目標${target}人份÷原食譜${orig}人份=縮放倍率${res.factor}倍。`,
-          plain: `原本食譜係${orig}人份，你想煮${target}人份，所以每項材料份量統一乘${res.factor}倍。分數同小數都會按同一比例縮放，調味料建議試味後再微調。`,
-          math: `已知條件：原人份=${orig}、目標人份=${target}\n公式：倍率=目標人份÷原人份；新份量=原份量×倍率\n代入數字：倍率=${target}÷${orig}\n逐步運算：倍率=${res.factor}倍\n答案：所有材料×${res.factor}`,
+      const hasContent = Boolean(lastOutput.trim());
+      copyBtn.disabled = !hasContent;
+      shareBtn.disabled = !hasContent;
+
+      if (hasContent) {
+        lastShare = buildResultShareText({
+          title: '食譜份量縮放機',
+          resultText: `縮放倍率 ×${res.factor}(${orig}人→${target}人)｜已換算${res.scaledCount}行` + (res.unscaledCount > 0 ? `、未換算${res.unscaledCount}行` : ''),
+          slug: 'recipe-scaler',
+          url: '/tools/recipe-scaler/',
         });
+      } else {
+        lastShare = '';
       }
+
+      (window as any).kitCalcSteps?.update('recipe-scaler', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
     }
 
     document.querySelectorAll<HTMLButtonElement>('[data-ratio]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const orig = parseFloat(origEl.value);
-        const ratio = parseFloat(btn.dataset.ratio || '1');
+        const orig = Number(origEl.value);
+        const ratio = Number(btn.dataset.ratio || '1');
         if (Number.isFinite(orig) && orig > 0) {
           const next = Math.round(orig * ratio * 100) / 100;
           targetEl.value = String(next);
           update();
         }
       });
+    });
+
+    exampleBtn.addEventListener('click', () => {
+      inputEl.value = EXAMPLE_RECIPE;
+      update();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      update();
     });
 
     [origEl, targetEl, inputEl].forEach((el) => {
@@ -119,39 +223,133 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       if (!lastOutput) return;
       try {
         await navigator.clipboard.writeText(lastOutput);
-        showToast('已複製縮放後食譜');
+        showToast('已複製縮放後材料');
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastOutput;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製縮放後食譜');
+        showToast('複製失敗，請手動選取');
       }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const outcome = await shareOrCopy(lastShare);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
     update();
   </script>
 </ToolLayout>
 
-<style>
+<style is:global>
+  .rs-stats {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
   .rs-output {
     font-family: inherit;
-    font-size: 0.96rem;
-    line-height: 1.6;
+    font-size: 0.94rem;
+    line-height: 1.65;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 12px;
-    margin: 8px 0 12px;
+    margin: 8px 0 10px;
     white-space: pre-wrap;
     word-break: break-word;
     min-height: 80px;
   }
 
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+  .rs-cup-note {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+  }
+
+  .rs-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .rs-actions .btn {
+    min-height: 44px;
+    font-size: 0.88rem;
+  }
+
+  .rs-ratio-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rs-ratio-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .rs-input-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .rs-input-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .rs-warn-hint {
+    margin: 2px 0 6px;
+    font-size: 0.8rem;
+    color: var(--warn-text);
+  }
+
+  .rs-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .rs-faq-card {
+    margin-top: 12px;
+  }
+
+  .rs-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .rs-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .rs-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .rs-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .rs-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
   }
 </style>
