@@ -20,7 +20,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   <section class="result-panel" id="pePanel" aria-live="polite">
     <div class="result-hero-label" id="peLabel">預計每月電費</div>
     <div class="result-hero-value" id="peHero">$225.00</div>
-    <p class="result-hero-sub" id="peSub">每月用電 150 度（kWh）</p>
+    <p class="result-hero-sub" id="peSub">每月用電150度(kWh)</p>
     <div class="result-metrics" id="peMetrics">
       <div class="metric">
         <span class="metric-label">每日用電</span>
@@ -130,7 +130,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         }
         labelEl.textContent = '預計每月電費';
         heroEl.textContent = formatHkdAmount(res.monthlyCost);
-        subEl.textContent = `每月用電 ${res.monthlyKwh} 度（kWh）`;
+        subEl.textContent = `每月用電${res.monthlyKwh}度(kWh)`;
         dailyKwhEl.textContent = `${res.dailyKwh} kWh`;
         dailyCostEl.textContent = formatHkdAmount(res.dailyCost);
         const csPe = (window as any).kitCalcSteps;
@@ -161,7 +161,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         }
         labelEl.textContent = '估算期內電費';
         heroEl.textContent = formatHkdAmount(res.estimatedCost);
-        subEl.textContent = `實際用電 ${res.usedKwh} 度（kWh）`;
+        subEl.textContent = `實際用電${res.usedKwh}度(kWh)`;
         const csPe = (window as any).kitCalcSteps;
         if (csPe) {
           const prev = parseFloat(prevEl.value) || 0;

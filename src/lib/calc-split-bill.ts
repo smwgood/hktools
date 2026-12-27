@@ -100,9 +100,9 @@ export function buildSplitBillSummary(
   if (rounding !== 'none' && result.diff !== 0) {
     const roundingLabel = rounding === 'ceil-1' ? '進位至 $1' : '進位至 $5';
     lines.push(
-      `尾數處理：${roundingLabel}（共收 ${formatMoney(result.collectedTotal)}，差額 ${
+      `尾數處理：${roundingLabel}(共收${formatMoney(result.collectedTotal)}，差額${
         result.diff > 0 ? '+' : ''
-      }${formatMoney(result.diff)}）`
+      }${formatMoney(result.diff)})`
     );
   }
   return lines.join('\n');

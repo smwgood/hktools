@@ -10,7 +10,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="result-panel" id="mbPanel" aria-live="polite">
     <div class="result-hero-label">建議準備紙箱總數</div>
     <div class="result-hero-value" id="mbTotal">20 個</div>
-    <p class="result-hero-sub" id="mbStorage">建議迷你倉：約 28 – 40 平方呎（大倉）</p>
+    <p class="result-hero-sub" id="mbStorage">建議迷你倉：約28–40平方呎(大倉)</p>
     <div class="result-metrics">
       <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">5 個</span></div>
       <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">9 個</span></div>
@@ -25,22 +25,22 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="card form-stack">
     <div class="field-row-2">
       <div class="field">
-        <label for="mbArea">單位面積 (平方呎)</label>
+        <label for="mbArea">單位面積(平方呎)</label>
         <input id="mbArea" type="number" inputmode="decimal" min="0" step="any" value="420" placeholder="420" />
       </div>
       <div class="field">
-        <label for="mbRooms">房間數（開放式填 0）</label>
+        <label for="mbRooms">房間數(開放式填0)</label>
         <input id="mbRooms" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" placeholder="2" />
       </div>
     </div>
 
     <div class="field">
-      <label for="mbBig">大件傢俬／電器件數（例：床、雪櫃、洗衣機）</label>
+      <label for="mbBig">大件傢俬/電器件數(例：床、雪櫃、洗衣機)</label>
       <input id="mbBig" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="5" placeholder="5" />
     </div>
 
     <label class="toggle-row" for="mbNeedStorage">
-      <span><strong>需要暫存／租迷你倉</strong></span>
+      <span><strong>需要暫存/租迷你倉</strong></span>
       <input id="mbNeedStorage" type="checkbox" checked />
     </label>
   </section>

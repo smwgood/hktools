@@ -424,7 +424,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       const avail = getBasePool().filter((n) => !excludedNums.has(n) && !fixed.includes(n));
       const err = validateColorTarget(colorTarget, targetSize, fixed, avail);
       colorTotalStatus.textContent = err
-        ? `目前總數：${sum}/${targetSize}（${err}）`
+        ? `目前總數：${sum}/${targetSize}(${err})`
         : `目前總數：${sum}/${targetSize} ✓`;
       colorTotalStatus.classList.toggle('is-bad', Boolean(err));
     }

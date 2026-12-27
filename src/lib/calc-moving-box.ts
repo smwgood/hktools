@@ -18,11 +18,11 @@ export interface MovingBoxResult {
 export function pickStorageSize(totalBoxes: number, bigItems: number): string {
   // 粗略體積估算：每箱 + 大件傢俬對迷你倉實用呎數
   const score = totalBoxes + bigItems * 3;
-  if (score <= 15) return '約 8 – 12 平方呎（超細／細倉）';
-  if (score <= 26) return '約 12 – 18 平方呎（細倉）';
-  if (score <= 40) return '約 18 – 28 平方呎（中倉）';
-  if (score <= 58) return '約 28 – 40 平方呎（大倉）';
-  return '約 40 平方呎以上（建議分倉或實地報價）';
+  if (score <= 15) return '約8–12平方呎(超細/細倉)';
+  if (score <= 26) return '約12–18平方呎(細倉)';
+  if (score <= 40) return '約18–28平方呎(中倉)';
+  if (score <= 58) return '約28–40平方呎(大倉)';
+  return '約40平方呎以上(建議分倉或實地報價)';
 }
 
 export function calcMovingBoxes(input: MovingBoxInput): MovingBoxResult {
@@ -63,6 +63,6 @@ export function calcMovingBoxes(input: MovingBoxInput): MovingBoxResult {
     tapeRolls,
     suggestedStorageLabel: input.needStorage
       ? pickStorageSize(actualTotal, bigItems)
-      : '暫無需要（只估算搬屋紙箱）',
+      : '暫無需要(只估算搬屋紙箱)',
   };
 }

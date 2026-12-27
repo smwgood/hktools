@@ -28,7 +28,7 @@ import {
   <section class="result-panel is-ok" id="acPanel" aria-live="polite">
     <div class="result-hero-label">建議冷氣匹數</div>
     <div class="result-hero-value" id="acHp">1 匹</div>
-    <p class="result-hero-sub" id="acBtuRange">預計需約 8,300 – 9,900 BTU/h（買機建議先睇參考值，西斜或常多人可睇上限）</p>
+    <p class="result-hero-sub" id="acBtuRange">預計需約8,300–9,900 BTU/h(買機建議先睇參考值，西斜或常多人可睇上限)</p>
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">參考值 (約kW)</span>
@@ -50,7 +50,7 @@ import {
   <!-- 3. Simple inputs -->
   <section class="card form-stack" id="acInputCard">
     <div class="field">
-      <span class="ac-field-label">面積單位（請填<strong>房間實用面積</strong>，唔係單位建築面積）</span>
+      <span class="ac-field-label">面積單位(請填<strong>房間實用面積</strong>，唔係單位建築面積)</span>
       <div class="segmented" role="radiogroup" aria-label="面積單位">
         <button type="button" class="seg-btn active" data-area-unit="sqft" aria-pressed="true">
           平方呎 (sq ft)
@@ -94,7 +94,7 @@ import {
         <select id="acRoomType">
           {(['bedroom', 'living', 'open-kitchen', 'study'] as RoomType[]).map((rt) => (
             <option value={rt} selected={rt === 'bedroom'}>
-              {ROOM_TYPE_LABELS[rt]}（{ROOM_TYPE_MULT[rt]}倍）
+              {ROOM_TYPE_LABELS[rt]}({ROOM_TYPE_MULT[rt]}倍)
             </option>
           ))}
         </select>
@@ -110,57 +110,57 @@ import {
     <div class="field">
       <label for="acCeiling">樓底高度</label>
       <select id="acCeiling">
-        <option value="standard" selected>標準（9 呎或以下）</option>
-        <option value="high">偏高（9 – 11 呎）</option>
-        <option value="extra-high">特高（11 呎以上）</option>
+        <option value="standard" selected>標準(9呎或以下)</option>
+        <option value="high">偏高(9–11呎)</option>
+        <option value="extra-high">特高(11呎以上)</option>
       </select>
     </div>
 
     <label class="toggle-row" for="acWest">
-      <span><strong>西斜／太陽直曬</strong>（+15%）</span>
+      <span><strong>西斜/太陽直曬</strong>(+15%)</span>
       <input id="acWest" type="checkbox" />
     </label>
 
     <label class="toggle-row" for="acTop">
-      <span><strong>頂樓／天台對落</strong>（+15%）</span>
+      <span><strong>頂樓/天台對落</strong>(+15%)</span>
       <input id="acTop" type="checkbox" />
     </label>
 
     <label class="toggle-row" for="acBigWin">
-      <span><strong>大窗／落地玻璃</strong>（+10%）</span>
+      <span><strong>大窗/落地玻璃</strong>(+10%)</span>
       <input id="acBigWin" type="checkbox" />
     </label>
   </section>
 
   <!-- 4. Advanced settings (collapsed by default) -->
   <details class="card ac-adv-details" id="acAdvDetails">
-    <summary>⚙ 進階設定（朝向/遮擋/電器熱源）</summary>
+    <summary>⚙ 進階設定(朝向/遮擋/電器熱源)</summary>
     <div class="ac-adv-body form-stack">
       <div class="field">
         <label for="acShade">樓宇遮擋情況</label>
         <select id="acShade">
-          <option value="open">完全開揚／無遮擋（+5%）</option>
-          <option value="normal" selected>一般（0%）</option>
-          <option value="shaded">有對面樓宇遮擋（-5%）</option>
+          <option value="open">完全開揚/無遮擋(+5%)</option>
+          <option value="normal" selected>一般(0%)</option>
+          <option value="shaded">有對面樓宇遮擋(-5%)</option>
         </select>
       </div>
 
       <div class="field">
         <label for="acAppliance">額外電器熱源</label>
         <select id="acAppliance">
-          <option value="none" selected>無特別熱源（0 BTU/h）</option>
-          <option value="medium">多部電腦／大電視（+400 BTU/h）</option>
-          <option value="high">煮食／焗爐／高熱電器（+1,200 BTU/h）</option>
+          <option value="none" selected>無特別熱源(0 BTU/h)</option>
+          <option value="medium">多部電腦/大電視(+400 BTU/h)</option>
+          <option value="high">煮食/焗爐/高熱電器(+1,200 BTU/h)</option>
         </select>
       </div>
-      <p class="field-hint">西斜／太陽直曬已包含常見朝西及西南下午暴曬負荷；若房間主要向東且早晨有日曬，亦可酌情勾選或於此微調遮擋。</p>
+      <p class="field-hint">西斜/太陽直曬已包含常見朝西及西南下午暴曬負荷；若房間主要向東且早晨有日曬，亦可酌情勾選或於此微調遮擋。</p>
     </div>
   </details>
 
   <!-- 5. Public HP tier reference table -->
   <section class="card form-stack ac-table-card">
-    <h2>常見匹數與 BTU/h / kW 對照表（門檻公開）</h2>
-    <p class="field-hint">以下為本工具採用之估算門檻（1 kW ≈ 3,412 BTU/h）。各品牌實際標示製冷量略有差異。</p>
+    <h2>常見匹數與BTU/h / kW對照表(門檻公開)</h2>
+    <p class="field-hint">以下為本工具採用之估算門檻(1 kW ≈ 3,412 BTU/h)。各品牌實際標示製冷量略有差異。</p>
     <div class="ac-table-wrap">
       <table class="ac-table">
         <thead>
@@ -181,7 +181,7 @@ import {
         </tbody>
       </table>
     </div>
-    <p class="field-hint">超過 30,000 BTU/h（&gt; 3 匹）時，大單位唔建議一部硬食，宜分區裝兩部或多部機。</p>
+    <p class="field-hint">超過30,000 BTU/h(&gt;3匹)時，大單位唔建議一部硬食，宜分區裝兩部或多部機。</p>
   </section>
 
   <!-- 6. Expanded FAQ (6 items) -->
@@ -201,11 +201,11 @@ import {
     </details>
     <details>
       <summary>窗機同分體機點揀？</summary>
-      <p>本工具只估算所需製冷量（BTU/h / 匹數），窗機同分體機嘅製冷量對應標準相近；實際揀邊款要視乎窗口位、室外機平台、噪音接受程度及安裝費用。</p>
+      <p>本工具只估算所需製冷量(BTU/h / 匹數)，窗機同分體機嘅製冷量對應標準相近；實際揀邊款要視乎窗口位、室外機平台、噪音接受程度及安裝費用。</p>
     </details>
     <details>
-      <summary>結果範圍（min – max）點睇？</summary>
-      <p>中間參考值適合一般晴天及正常使用；上限（+10%）預留畀最熱日子、大聚會或較高熱負荷。接近門檻時可按西斜／睡房情境取捨。</p>
+      <summary>結果範圍(min–max)點睇？</summary>
+      <p>中間參考值適合一般晴天及正常使用；上限(+10%)預留畀最熱日子、大聚會或較高熱負荷。接近門檻時可按西斜/睡房情境取捨。</p>
     </details>
     <details>
       <summary>超過 3 匹點處理？</summary>
@@ -214,7 +214,7 @@ import {
   </section>
 
   <DataSourceNote
-    text="估算按香港住宅常見經驗公式約數計算（非官方認證標準，核查日期：2026年12月）：基準每平方呎75 BTU/h，配合房間類型倍率、樓底倍率(標準9呎或以下1.0/偏高9–11呎1.12/特高11呎以上1.25)、西斜(+15%)、頂樓(+15%)、大窗(+10%)、遮擋(±5%)、超過2人每人+600 BTU/h 及電器熱源調整。1 kW≈3,412.14 BTU/h。所有輸入純本地運算，唔會上傳。"
+    text="估算按香港住宅常見經驗公式約數計算(非官方認證標準，核查日期：2026年12月)：基準每平方呎75 BTU/h，配合房間類型倍率、樓底倍率(標準9呎或以下1.0/偏高9–11呎1.12/特高11呎以上1.25)、西斜(+15%)、頂樓(+15%)、大窗(+10%)、遮擋(±5%)、超過2人每人+600 BTU/h及電器熱源調整。1 kW≈3,412.14 BTU/h。所有輸入純本地運算，唔會上傳。"
   />
 
   <script>
@@ -365,7 +365,7 @@ import {
       hpOut.textContent = res.suggestedHpLabel;
       btuOut.textContent = `${res.recommendedBtu.toLocaleString('en-HK')} BTU/h`;
       kwOut.textContent = `約 ${res.kwRef} kW`;
-      rangeOut.textContent = `估算範圍 ${res.minBtu.toLocaleString('en-HK')} – ${res.maxBtu.toLocaleString('en-HK')} BTU/h（參考值為一般情況，上限預留最熱日子）`;
+      rangeOut.textContent = `估算範圍${res.minBtu.toLocaleString('en-HK')}–${res.maxBtu.toLocaleString('en-HK')} BTU/h(參考值為一般情況，上限預留最熱日子)`;
       sqftOut.textContent = `${res.areaSqft.toLocaleString('en-HK')} 平方呎`;
 
       if (res.nearThresholdNote) {

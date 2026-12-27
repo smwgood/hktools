@@ -223,8 +223,8 @@ function getJinTaelHint(value: number, unit: string): string {
     const totalTael = Math.round(value * 16 * 10) / 10;
     const wholeJin = Math.floor(totalTael / 16);
     const remTael = Math.round((totalTael - wholeJin * 16) * 10) / 10;
-    if (wholeJin > 0 && remTael > 0) return `（${wholeJin} 斤 ${remTael} 兩）`;
-    if (wholeJin === 0 && remTael > 0) return `（${remTael} 兩）`;
+    if (wholeJin > 0 && remTael > 0) return `(${wholeJin}斤${remTael}兩)`;
+    if (wholeJin === 0 && remTael > 0) return `(${remTael}兩)`;
     return '';
   }
 
@@ -232,11 +232,11 @@ function getJinTaelHint(value: number, unit: string): string {
     if (value >= 16) {
       const wholeJin = Math.floor(value / 16);
       const remTael = Math.round((value - wholeJin * 16) * 10) / 10;
-      if (remTael === 0) return `（${wholeJin} 斤）`;
-      return `（${wholeJin} 斤 ${remTael} 兩）`;
+      if (remTael === 0) return `(${wholeJin}斤)`;
+      return `(${wholeJin}斤${remTael}兩)`;
     }
     const jin = Math.round((value / 16) * 100) / 100;
-    return `（${jin} 斤）`;
+    return `(${jin}斤)`;
   }
 
   return '';
@@ -245,8 +245,8 @@ function getJinTaelHint(value: number, unit: string): string {
 function getWholePieceHint(value: number, unit: string): string {
   if (!WHOLE_PIECE_UNITS.has(unit)) return '';
   if (Math.abs(value - Math.round(value)) < 1e-4) return '';
-  if (value < 0.5) return `（約半${unit}）`;
-  return `（約 ${Math.round(value)} ${unit}）`;
+  if (value < 0.5) return `(約半${unit})`;
+  return `(約${Math.round(value)}${unit})`;
 }
 
 function formatQtyForUnit(value: number, unit: string): string {
@@ -372,9 +372,9 @@ function classifyAndScaleLine(rawLine: string, factor: number): { detail: Scaled
     return {
       detail: {
         original: trimmed,
-        output: `${trimmed} 【少許／適量未換算，請試味】`,
+        output: `${trimmed} 【少許/適量未換算，請試味】`,
         status: 'seasoning',
-        reason: '少許／適量未換算，請試味',
+        reason: '少許/適量未換算，請試味',
       },
       hasCup: false,
     };
@@ -457,7 +457,7 @@ export function scaleRecipe(
   const nonEmptyLines = lines.filter((l) => l.status !== 'empty');
   const plainLines = nonEmptyLines.map((l) => {
     if (l.status === 'scaled') return `• ${l.original} → ${l.output}`;
-    return `• ${l.original} → 未換算（${l.reason || '無法識別'}）`;
+    return `• ${l.original} → 未換算(${l.reason || '無法識別'})`;
   });
   const plain = plainLines.length > 0
     ? plainLines.join('\n')

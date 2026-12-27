@@ -21,7 +21,7 @@ describe('calcRecipeScaler', () => {
       '低筋麵粉 400 g',
       '牛油 3 湯匙',
       '牛奶 1 杯',
-      '鹽 少許 【少許／適量未換算，請試味】',
+      '鹽 少許 【少許/適量未換算，請試味】',
     ].join('\n'));
     expect(res.hasCupUnit).toBe(true);
   });
@@ -97,7 +97,7 @@ describe('calcRecipeScaler', () => {
     expect(res.lines[2].status).toBe('non-ingredient');
     expect(res.lines[2].output).toContain('5 厘米');
     expect(res.lines[3].status).toBe('seasoning');
-    expect(res.lines[3].output).toContain('少許／適量未換算，請試味');
+    expect(res.lines[3].output).toContain('少許/適量未換算，請試味');
     expect(res.lines[4].status).toBe('seasoning');
     expect(res.lines[5].status).toBe('unrecognized');
     expect(res.lines[5].output).toContain('未換算');
@@ -111,15 +111,15 @@ describe('calcRecipeScaler', () => {
 
     const res = scaleRecipe('雞蛋 3 隻\n糖 1/4 茶匙', 2, 3);
     expect(res.valid).toBe(true);
-    expect(res.lines[0].output).toBe('雞蛋 4.5 隻（約 5 隻）');
+    expect(res.lines[0].output).toBe('雞蛋 4.5 隻(約5隻)');
     expect(res.lines[1].output).toBe('糖 約 1/3 茶匙');
   });
 
   it('斤兩互換提示（12 兩 → 0.75 斤、1.5 斤 → 1 斤 8 兩）', () => {
     const res = scaleRecipe('瘦肉 12 兩\n豬腩肉 1.5 斤', 2, 2);
     expect(res.valid).toBe(true);
-    expect(res.lines[0].output).toBe('瘦肉 12 兩（0.75 斤）');
-    expect(res.lines[1].output).toBe('豬腩肉 1.5 斤（1 斤 8 兩）');
+    expect(res.lines[0].output).toBe('瘦肉 12 兩(0.75斤)');
+    expect(res.lines[1].output).toBe('豬腩肉 1.5 斤(1斤8兩)');
   });
 
   it('兩個摺疊內容唔重複（點計出嚟逐行對照、數學步驟公式代入）且無禁用字眼', () => {

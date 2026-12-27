@@ -12,7 +12,7 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
   <section class="result-panel is-ok" id="bcPanel" aria-live="polite">
     <div class="result-hero-label" id="bcStatus">檢查結果</div>
     <div class="result-hero-value" id="bcHero">✅ 符合限制</div>
-    <p class="result-hero-sub" id="bcSub">三邊總和 111 cm（上限 115 cm）</p>
+    <p class="result-hero-sub" id="bcSub">三邊總和111cm(上限115cm)</p>
     <ul id="bcIssues" class="bc-issues" hidden></ul>
     <div class="res-share-row">
       <button type="button" class="res-share-btn" data-quick-share="baggage-check" data-quick-share-title="行李尺寸重量檢查" data-quick-share-selectors="#bcHero,#bcSub">↗ 分享結果</button>
@@ -115,7 +115,7 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
         panel.classList.add('is-ok');
         statusEl.textContent = '檢查結果';
         heroEl.textContent = '✅ 符合限制';
-        subEl.textContent = `三邊總和 ${res.sumCm} cm（上限 ${maxSumEl.value || '不限'} cm）`;
+        subEl.textContent = `三邊總和${res.sumCm}cm(上限${maxSumEl.value || '不限'}cm)`;
         issuesEl.hidden = true;
       } else {
         panel.classList.add('is-warn');

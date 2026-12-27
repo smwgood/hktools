@@ -56,10 +56,10 @@ export function balanceTeams(
 }
 
 export function buildTeamSummary(result: TeamBalanceResult): string {
-  const lines = [`【隨機分隊名單（共 ${result.totalPlayers} 人）】`];
+  const lines = [`【隨機分隊名單(共${result.totalPlayers}人)】`];
   result.teams.forEach((team) => {
-    const memberText = team.members.length > 0 ? team.members.join('、') : '（未有隊員）';
-    lines.push(`${team.name}（${team.members.length} 人）：${memberText}`);
+    const memberText = team.members.length > 0 ? team.members.join('、') : '(未有隊員)';
+    lines.push(`${team.name}(${team.members.length}人)：${memberText}`);
   });
   return lines.join('\n');
 }

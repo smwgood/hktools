@@ -14,7 +14,7 @@ export interface BaggagePreset {
 export const BAGGAGE_PRESETS: BaggagePreset[] = [
   {
     id: 'carry-on-7kg',
-    label: '常見手提（7 kg / 56×36×23）',
+    label: '常見手提(7kg/56×36×23)',
     type: 'carry-on',
     maxL: 56,
     maxW: 36,
@@ -24,7 +24,7 @@ export const BAGGAGE_PRESETS: BaggagePreset[] = [
   },
   {
     id: 'carry-on-10kg',
-    label: '手提寬鬆（10 kg / 56×36×23）',
+    label: '手提寬鬆(10kg/56×36×23)',
     type: 'carry-on',
     maxL: 56,
     maxW: 36,
@@ -34,7 +34,7 @@ export const BAGGAGE_PRESETS: BaggagePreset[] = [
   },
   {
     id: 'checked-20kg',
-    label: '常見寄艙（20 kg / 三邊和 158）',
+    label: '常見寄艙(20kg/三邊和158)',
     type: 'checked',
     maxL: 0,
     maxW: 0,
@@ -44,7 +44,7 @@ export const BAGGAGE_PRESETS: BaggagePreset[] = [
   },
   {
     id: 'checked-23kg',
-    label: '常見寄艙（23 kg / 三邊和 158）',
+    label: '常見寄艙(23kg/三邊和158)',
     type: 'checked',
     maxL: 0,
     maxW: 0,
@@ -54,7 +54,7 @@ export const BAGGAGE_PRESETS: BaggagePreset[] = [
   },
   {
     id: 'checked-30kg',
-    label: '常見寄艙（30 kg / 三邊和 158）',
+    label: '常見寄艙(30kg/三邊和158)',
     type: 'checked',
     maxL: 0,
     maxW: 0,
@@ -134,13 +134,13 @@ export function checkBaggage(input: BaggageCheckInput): BaggageCheckResult {
   let overSumCm = 0;
   if (input.maxSumCm > 0 && sumCm > input.maxSumCm) {
     overSumCm = round1(sumCm - input.maxSumCm);
-    issues.push(`三邊總和超出 ${overSumCm} cm（${sumCm} > ${input.maxSumCm} cm）`);
+    issues.push(`三邊總和超出${overSumCm}cm(${sumCm}>${input.maxSumCm}cm)`);
   }
 
   let overWeightKg = 0;
   if (input.maxWeightKg > 0 && wt > input.maxWeightKg) {
     overWeightKg = round1(wt - input.maxWeightKg);
-    issues.push(`重量超重 ${overWeightKg} kg（${wt} > ${input.maxWeightKg} kg）`);
+    issues.push(`重量超重${overWeightKg}kg(${wt}>${input.maxWeightKg}kg)`);
   }
 
   return {

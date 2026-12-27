@@ -8,7 +8,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   <section class="result-panel" id="tbPanel" aria-live="polite">
     <div class="result-hero-label" id="tbLabel">每日平均可用預算</div>
     <div class="result-hero-value" id="tbDaily">$1,000</div>
-    <p class="result-hero-sub" id="tbSub">約 19,000 外幣／日</p>
+    <p class="result-hero-sub" id="tbSub">約19,000外幣/日</p>
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">可動用總額</span>
@@ -40,7 +40,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <input id="tbTotal" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
       </div>
       <div class="field">
-        <label for="tbFixed">固定開支 (機票／住宿)</label>
+        <label for="tbFixed">固定開支(機票/住宿)</label>
         <input id="tbFixed" type="number" inputmode="decimal" min="0" step="any" value="5000" placeholder="0" />
       </div>
     </div>
@@ -51,15 +51,15 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <input id="tbDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="5" placeholder="5" />
       </div>
       <div class="field">
-        <label for="tbRate">匯率（1 HKD 兌外幣）</label>
-        <input id="tbRate" type="number" inputmode="decimal" min="0" step="any" value="19" placeholder="例：19（可留 0）" />
+        <label for="tbRate">匯率(1 HKD兌外幣)</label>
+        <input id="tbRate" type="number" inputmode="decimal" min="0" step="any" value="19" placeholder="例：19(可留0)" />
       </div>
     </div>
   </section>
 
   <!-- Simple expense log saved in LocalStorage -->
   <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="tb-heading">旅途使費紀錄（自動暫存）</h2>
+    <h2 class="tb-heading">旅途使費紀錄(自動暫存)</h2>
     <div class="field-row-2">
       <div class="field">
         <label for="expTitle">項目</label>
@@ -250,7 +250,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       dailyEl.textContent = fmtHkd(res.dailyBudget);
       subEl.textContent =
         rate > 0
-          ? `約 ${res.dailyBudgetForeign.toLocaleString('en-HK')} 外幣／日`
+          ? `約${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣/日`
           : '可於下方填寫匯率換算外幣';
       availEl.textContent = fmtHkd(res.availableTotal);
       remainEl.textContent = fmtHkd(res.remainingTotal);

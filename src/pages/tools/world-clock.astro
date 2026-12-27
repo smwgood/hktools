@@ -28,13 +28,13 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <section class="card form-stack" id="wcCustomWrap" hidden>
     <div class="field">
-      <label for="wcDateTime">自訂香港日期時間（HKT / GMT+8）</label>
+      <label for="wcDateTime">自訂香港日期時間(HKT/GMT+8)</label>
       <input id="wcDateTime" type="datetime-local" />
     </div>
   </section>
 
   <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="wc-heading">各地對應時間（含夏令時間）</h2>
+    <h2 class="wc-heading">各地對應時間(含夏令時間)</h2>
     <div id="wcList" class="wc-list"></div>
   </section>
 
@@ -74,7 +74,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       const hk = rows[0];
       modeLabel.textContent = mode === 'live' ? '實時香港時間' : '自訂香港時間';
       hkTimeEl.textContent = hk.timeText;
-      hkDateEl.textContent = `${hk.dateText}（${hk.weekdayText}）· ${hk.offsetLabel}`;
+      hkDateEl.textContent = `${hk.dateText}(${hk.weekdayText})·${hk.offsetLabel}`;
 
       listEl.innerHTML = '';
       rows.forEach((row) => {

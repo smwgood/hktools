@@ -103,7 +103,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       </div>
 
       <div class="field">
-        <span class="dg-sub-title">已額外出過嘅牌（唔包兩張門牌，各點 0–4 張）</span>
+        <span class="dg-sub-title">已額外出過嘅牌(唔包兩張門牌，各點0–4張)</span>
         <div class="dg-seen-grid" id="dgSeenGrid">
           {ALL_RANKS.map((r) => (
             <label class="dg-seen-cell">
@@ -255,7 +255,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       missCnt.textContent = `${res.missCards}隻`;
 
       if (advDetails.open) {
-        evOut.textContent = `理論長期期望值(例子倍數)：${res.evText}（只屬長期平均，唔保證今鋪）`;
+        evOut.textContent = `理論長期期望值(例子倍數)：${res.evText}(只屬長期平均，唔保證今鋪)`;
         evOut.hidden = false;
       } else {
         evOut.hidden = true;

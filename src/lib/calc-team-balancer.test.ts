@@ -36,8 +36,8 @@ describe('calcTeamBalancer', () => {
   it('產生 WhatsApp 友好嘅分隊名單文字', () => {
     const res = balanceTeams(['阿明', '阿強', '小美', '大文'], 2, () => 0.1);
     const text = buildTeamSummary(res);
-    expect(text).toContain('隨機分隊名單（共 4 人）');
-    expect(text).toContain('A 隊（2 人）');
-    expect(text).toContain('B 隊（2 人）');
+    expect(text).toContain('隨機分隊名單(共4人)');
+    expect(text).toContain('A 隊(2人)');
+    expect(text).toContain('B 隊(2人)');
   });
 });
