@@ -371,8 +371,8 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'trip-budget',
-    title: '外遊每日使費計數機',
-    shortDesc: '扣除機票酒店計每日可用預算，支援記帳與匯率換算',
+    title: '外遊每日洗費計數機',
+    shortDesc: '扣機票酒店保險交通，按每人或全團計每日可用洗費與超支提醒',
     category: 'travel',
     tags: ['旅遊', '慳錢格價'],
     keywords: ['旅行預算', '每日使費', '記帳', '匯率', '旅費', '外遊', '行程使費'],

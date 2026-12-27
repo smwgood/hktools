@@ -3,83 +3,198 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
-<ToolLayout toolId="trip-budget">
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="tbPanel" aria-live="polite">
-    <div class="result-hero-label" id="tbLabel">每日平均可用預算</div>
-    <div class="result-hero-value" id="tbDaily">$1,000</div>
-    <p class="result-hero-sub" id="tbSub">約19,000外幣/日</p>
-    <div class="result-metrics">
+<ToolLayout
+  toolId="trip-budget"
+  relatedToolIds={['world-clock', 'baggage-check', 'room-split-calc', 'fx-calc']}
+  extraNote="所有預算、匯率與信用卡費率均由你自行輸入，按你輸入計，非即時報價，唔會上傳。"
+>
+  <!-- 1. Scope toggle above result card -->
+  <div class="segmented" role="tablist" aria-label="計算範圍" style="margin-bottom: 10px;">
+    <button type="button" class="seg-btn active" data-tb-scope="group" role="tab" aria-selected="true">全團計算</button>
+    <button type="button" class="seg-btn" data-tb-scope="per-person" role="tab" aria-selected="false">每人計算</button>
+  </div>
+
+  <!-- 2. Result card pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="tbPanel" aria-live="polite">
+    <div class="result-hero-label" id="tbLabel">請先填入總預算</div>
+    <div class="result-hero-value" id="tbDaily">—</div>
+    <p class="result-hero-sub" id="tbSub">按你輸入計，非即時報價｜未填齊唔會預設金額</p>
+    <div class="result-metrics" id="tbMetrics">
       <div class="metric">
         <span class="metric-label">可動用總額</span>
-        <span class="metric-value" id="tbAvail">$5,000</span>
+        <span class="metric-value" id="tbAvail">—</span>
       </div>
       <div class="metric">
         <span class="metric-label">剩餘預算</span>
-        <span class="metric-value" id="tbRemain">$5,000</span>
+        <span class="metric-value" id="tbRemain">—</span>
       </div>
       <div class="metric">
-        <span class="metric-label">已紀錄使費</span>
+        <span class="metric-label">已紀錄洗費</span>
         <span class="metric-value" id="tbSpent">$0</span>
       </div>
       <div class="metric">
-        <span class="metric-label">剩餘外幣</span>
-        <span class="metric-value" id="tbRemainForeign">95,000</span>
+        <span class="metric-label" id="tbRemDailyLabel">剩餘每日可用</span>
+        <span class="metric-value" id="tbRemDaily">—</span>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-      <button id="tbCopyBtn" type="button" class="btn btn-primary btn-block">📋 複製結果</button>
-      <button id="tbShareBtn" type="button" class="btn btn-block">↗ 分享結果</button>
+    <p class="tb-note-line" id="tbReserveNote" hidden></p>
+    <div class="tb-actions">
+      <button id="tbCopyBtn" type="button" class="btn btn-primary" disabled>📋 複製結果</button>
+      <button id="tbShareBtn" type="button" class="btn" disabled>↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- 3. Core inputs (blank defaults to avoid anchoring) -->
   <section class="card form-stack">
-    <div class="field-row-2">
-      <div class="field">
-        <label for="tbTotal">旅程總預算 (HK$)</label>
-        <input id="tbTotal" type="number" inputmode="decimal" min="0" step="any" value="10000" placeholder="0" />
-      </div>
-      <div class="field">
-        <label for="tbFixed">固定開支(機票/住宿)</label>
-        <input id="tbFixed" type="number" inputmode="decimal" min="0" step="any" value="5000" placeholder="0" />
-      </div>
+    <div class="field">
+      <label for="tbTotal">旅程總預算($，港幣)</label>
+      <input id="tbTotal" type="number" inputmode="decimal" min="0" step="any" placeholder="例：10000" />
     </div>
 
-    <div class="field-row-2">
+    <div class="field-row-3">
       <div class="field">
         <label for="tbDays">旅程日數</label>
-        <input id="tbDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="5" placeholder="5" />
+        <input id="tbDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="5" />
       </div>
       <div class="field">
-        <label for="tbRate">匯率(1 HKD兌外幣)</label>
-        <input id="tbRate" type="number" inputmode="decimal" min="0" step="any" value="19" placeholder="例：19(可留0)" />
+        <label for="tbRemDays">剩餘日數</label>
+        <input id="tbRemDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="5" />
+      </div>
+      <div class="field">
+        <label for="tbPeople">人數</label>
+        <input id="tbPeople" data-stepper="1" type="number" inputmode="numeric" min="1" max="30" step="1" value="2" />
       </div>
     </div>
+
+    <!-- Broken-down HK departure fixed costs -->
+    <fieldset class="tb-fieldset">
+      <legend>固定開支明細($，全部自填可留空)</legend>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="tbFlight">機票</label>
+          <input id="tbFlight" type="number" inputmode="decimal" min="0" step="any" placeholder="例：3000" />
+        </div>
+        <div class="field">
+          <label for="tbHotel">酒店</label>
+          <input id="tbHotel" type="number" inputmode="decimal" min="0" step="any" placeholder="例：2000" />
+        </div>
+        <div class="field">
+          <label for="tbInsurance">旅遊保險</label>
+          <input id="tbInsurance" type="number" inputmode="decimal" min="0" step="any" placeholder="例：200" />
+        </div>
+        <div class="field">
+          <label for="tbAirport">機場交通</label>
+          <input id="tbAirport" type="number" inputmode="decimal" min="0" step="any" placeholder="例：150" />
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- FX & reserves (collapsible optional) -->
+    <details class="tb-sub-details">
+      <summary>💱 匯率、唱錢預留與海外簽賬費率(可選)</summary>
+      <div class="tb-sub-body form-stack">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tbCurrency">目的地幣別(自填)</label>
+            <input id="tbCurrency" type="text" maxlength="8" placeholder="例：JPY/TWD/THB" />
+          </div>
+          <div class="field">
+            <label for="tbRate">匯率(1 HKD兌外幣)</label>
+            <input id="tbRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例：19(空白不換算)" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tbRateDate">匯率填寫日期(日/月/年)</label>
+            <input id="tbRateDate" type="text" placeholder="例：27/12/2026" />
+          </div>
+          <div class="field">
+            <label for="tbCardFee">海外簽賬費率(%)</label>
+            <input id="tbCardFee" type="number" inputmode="decimal" min="0" max="10" step="0.05" placeholder="例：1.95(空白0%)" />
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tbSouvenir">預留手信($)</label>
+            <input id="tbSouvenir" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1000" />
+          </div>
+          <div class="field">
+            <label for="tbEmergency">緊急錢($)</label>
+            <input id="tbEmergency" type="number" inputmode="decimal" min="0" step="any" placeholder="例：500" />
+          </div>
+        </div>
+        <p class="field-hint">提示：回港前留意剩餘外幣現金，避免唱太多蝕兌換差價。</p>
+      </div>
+    </details>
   </section>
 
-  <!-- Simple expense log saved in LocalStorage -->
+  <!-- 4. Expense log (localStorage, HKD or foreign currency) -->
   <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="tb-heading">旅途使費紀錄(自動暫存)</h2>
+    <div class="tb-exp-head">
+      <h2 class="tb-heading">旅途洗費紀錄(本機暫存)</h2>
+      <button id="expClearBtn" type="button" class="tb-clear-btn">清除紀錄</button>
+    </div>
+    <p class="field-hint">紀錄只存於呢部裝置瀏覽器，共用裝置用完請記得清除紀錄。</p>
     <div class="field-row-2">
       <div class="field">
         <label for="expTitle">項目</label>
         <input id="expTitle" type="text" placeholder="例：拉麵、交通" />
       </div>
       <div class="field">
-        <label for="expAmt">金額 (HK$)</label>
-        <input id="expAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+        <label for="expCur">輸入貨幣</label>
+        <select id="expCur">
+          <option value="HKD" selected>港幣($)</option>
+          <option value="FOREIGN">外幣(按自填匯率換港幣)</option>
+        </select>
       </div>
     </div>
-    <button id="expAddBtn" type="button" class="btn btn-primary btn-block">＋ 新增使費</button>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="expAmt">金額</label>
+        <input id="expAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field" style="justify-content:flex-end;">
+        <button id="expAddBtn" type="button" class="btn btn-primary btn-block" style="min-height:44px;">＋新增洗費</button>
+      </div>
+    </div>
+    <p class="tb-err" id="expErr" role="alert" hidden></p>
     <ul id="expList" class="exp-list"></ul>
   </section>
+
+  <!-- 5. FAQ -->
+  <section class="card form-stack tb-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>匯率點填？</summary>
+      <p>工具唔設預設匯率。請自行填入「1港元兌幾多外幣」(例如1 HKD兌19 JPY就填19)，並可記低幣別及填寫日期；實際兌換以銀行、找換店或發卡機構結算為準。</p>
+    </details>
+    <details>
+      <summary>每人同全團有咩分別？</summary>
+      <p>切換「全團計算」顯示整團預算與洗費；切換「每人計算」會按你填寫嘅人數平均攤分顯示每日可用與剩餘金額，結果卡及分享文字會清楚列明。</p>
+    </details>
+    <details>
+      <summary>超支點處理？</summary>
+      <p>當固定開支大過總預算，或已紀錄洗費超過可動用預算，結果卡會即刻轉為警告狀態並列出差額。你可以更新「剩餘日數」重新評估餘下每日可用金額。</p>
+    </details>
+    <details>
+      <summary>洗費紀錄儲存喺邊？點清除？</summary>
+      <p>所有資料只會暫存喺你部裝置瀏覽器(localStorage)，唔會上傳伺服器。若使用共用電腦或借用手機，用完請撳「清除紀錄」。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="預算、固定開支、洗費紀錄、匯率及信用卡海外簽賬費率均由用戶自行輸入，純瀏覽器本地運算，唔會上載伺服器(核查日期：2026年12月)。外幣換算非即時報價。"
+  />
 
   <script>
     import { shareOrCopy } from '../../lib/share';
     import {
       calcTripBudget,
+      convertForeignExpenseToHkd,
       buildTripBudgetSummary,
       buildTripBudgetShareText,
+      formatTripHkd,
+      type BudgetScope,
       type ExpenseItem,
     } from '../../lib/calc-trip-budget';
 
@@ -91,21 +206,41 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     const availEl = document.getElementById('tbAvail')!;
     const remainEl = document.getElementById('tbRemain')!;
     const spentEl = document.getElementById('tbSpent')!;
-    const remainForeignEl = document.getElementById('tbRemainForeign')!;
+    const remDailyLabelEl = document.getElementById('tbRemDailyLabel')!;
+    const remDailyEl = document.getElementById('tbRemDaily')!;
+    const reserveNoteEl = document.getElementById('tbReserveNote')!;
 
+    const scopeBtns = document.querySelectorAll<HTMLButtonElement>('[data-tb-scope]');
     const totalEl = document.getElementById('tbTotal') as HTMLInputElement;
-    const fixedEl = document.getElementById('tbFixed') as HTMLInputElement;
     const daysEl = document.getElementById('tbDays') as HTMLInputElement;
+    const remDaysEl = document.getElementById('tbRemDays') as HTMLInputElement;
+    const peopleEl = document.getElementById('tbPeople') as HTMLInputElement;
+
+    const flightEl = document.getElementById('tbFlight') as HTMLInputElement;
+    const hotelEl = document.getElementById('tbHotel') as HTMLInputElement;
+    const insEl = document.getElementById('tbInsurance') as HTMLInputElement;
+    const airportEl = document.getElementById('tbAirport') as HTMLInputElement;
+
+    const currencyEl = document.getElementById('tbCurrency') as HTMLInputElement;
     const rateEl = document.getElementById('tbRate') as HTMLInputElement;
+    const rateDateEl = document.getElementById('tbRateDate') as HTMLInputElement;
+    const cardFeeEl = document.getElementById('tbCardFee') as HTMLInputElement;
+    const souvenirEl = document.getElementById('tbSouvenir') as HTMLInputElement;
+    const emergencyEl = document.getElementById('tbEmergency') as HTMLInputElement;
 
     const expTitleEl = document.getElementById('expTitle') as HTMLInputElement;
+    const expCurEl = document.getElementById('expCur') as HTMLSelectElement;
     const expAmtEl = document.getElementById('expAmt') as HTMLInputElement;
     const expAddBtn = document.getElementById('expAddBtn')!;
+    const expClearBtn = document.getElementById('expClearBtn')!;
+    const expErrEl = document.getElementById('expErr')!;
     const expListEl = document.getElementById('expList')!;
+
     const copyBtn = document.getElementById('tbCopyBtn') as HTMLButtonElement;
     const shareBtn = document.getElementById('tbShareBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast');
 
+    let scope: BudgetScope = 'group';
     let expenses: ExpenseItem[] = [];
     let lastCopyText = '';
     let lastShareText = '';
@@ -117,27 +252,44 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       setTimeout(() => toast.classList.remove('show'), 2000);
     }
 
+    function numVal(el: HTMLInputElement): number {
+      const s = el.value.trim();
+      if (s === '') return NaN;
+      return Number(s);
+    }
+
     function loadSaved() {
       try {
         const raw = localStorage.getItem(STORE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
-        if (data.total !== undefined) totalEl.value = String(data.total);
-        if (data.fixed !== undefined) fixedEl.value = String(data.fixed);
-        if (data.days !== undefined) daysEl.value = String(data.days);
-        if (data.rate !== undefined) rateEl.value = String(data.rate);
+        if (data.v === 2) {
+          if (typeof data.total === 'string') totalEl.value = data.total;
+          if (typeof data.days === 'string') daysEl.value = data.days;
+          if (typeof data.remDays === 'string') remDaysEl.value = data.remDays;
+          if (typeof data.people === 'string') peopleEl.value = data.people;
+          if (typeof data.flight === 'string') flightEl.value = data.flight;
+          if (typeof data.hotel === 'string') hotelEl.value = data.hotel;
+          if (typeof data.insurance === 'string') insEl.value = data.insurance;
+          if (typeof data.airport === 'string') airportEl.value = data.airport;
+          if (typeof data.currency === 'string') currencyEl.value = data.currency;
+          if (typeof data.rate === 'string') rateEl.value = data.rate;
+          if (typeof data.rateDate === 'string') rateDateEl.value = data.rateDate;
+          if (typeof data.cardFee === 'string') cardFeeEl.value = data.cardFee;
+          if (typeof data.souvenir === 'string') souvenirEl.value = data.souvenir;
+          if (typeof data.emergency === 'string') emergencyEl.value = data.emergency;
+          if (data.scope === 'per-person') scope = 'per-person';
+        }
         if (Array.isArray(data.expenses)) {
-          expenses = data.expenses.filter(
-            (x: any) =>
-              x &&
-              typeof x.title === 'string' &&
-              Number.isFinite(Number(x.amount)) &&
-              Number(x.amount) > 0
-          ).map((x: any) => ({
-            id: String(x.id || Date.now()),
-            title: x.title,
-            amount: Number(x.amount),
-          }));
+          expenses = data.expenses
+            .filter((x: any) => x && typeof x.title === 'string' && Number.isFinite(Number(x.amount)) && Number(x.amount) > 0)
+            .map((x: any) => ({
+              id: String(x.id || Date.now()),
+              title: x.title,
+              amount: Number(x.amount),
+              currency: x.currency === 'FOREIGN' ? 'FOREIGN' : 'HKD',
+              originalAmount: Number.isFinite(Number(x.originalAmount)) ? Number(x.originalAmount) : undefined,
+            }));
         }
       } catch {}
     }
@@ -147,42 +299,53 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         localStorage.setItem(
           STORE_KEY,
           JSON.stringify({
+            v: 2,
+            scope,
             total: totalEl.value,
-            fixed: fixedEl.value,
             days: daysEl.value,
+            remDays: remDaysEl.value,
+            people: peopleEl.value,
+            flight: flightEl.value,
+            hotel: hotelEl.value,
+            insurance: insEl.value,
+            airport: airportEl.value,
+            currency: currencyEl.value,
             rate: rateEl.value,
+            rateDate: rateDateEl.value,
+            cardFee: cardFeeEl.value,
+            souvenir: souvenirEl.value,
+            emergency: emergencyEl.value,
             expenses,
           })
         );
       } catch {}
     }
 
-    const fmtHkd = (n: number) =>
-      `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-HK', {
-        maximumFractionDigits: 2,
-      })}`;
-
     function renderExpenses() {
       expListEl.innerHTML = '';
       if (expenses.length === 0) {
         const li = document.createElement('li');
         li.className = 'exp-empty';
-        li.textContent = '暫未有紀錄使費';
+        li.textContent = '暫未有紀錄洗費';
         expListEl.appendChild(li);
         return;
       }
+      const curLabel = currencyEl.value.trim() || '外幣';
       expenses.forEach((item) => {
         const li = document.createElement('li');
         li.className = 'exp-item';
 
         const name = document.createElement('span');
-        name.textContent = item.title;
+        name.textContent =
+          item.currency === 'FOREIGN' && item.originalAmount
+            ? `${item.title}(${item.originalAmount.toLocaleString('en-HK')} ${curLabel})`
+            : item.title;
 
         const right = document.createElement('div');
         right.className = 'exp-right';
 
         const amt = document.createElement('strong');
-        amt.textContent = fmtHkd(item.amount);
+        amt.textContent = formatTripHkd(item.amount);
 
         const del = document.createElement('button');
         del.type = 'button';
@@ -193,100 +356,126 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           update();
         });
 
-        right.appendChild(amt);
-        right.appendChild(del);
-        li.appendChild(name);
-        li.appendChild(right);
+        right.append(amt, del);
+        li.append(name, right);
         expListEl.appendChild(li);
       });
     }
 
     function update() {
-      const rate = parseFloat(rateEl.value) || 0;
+      scopeBtns.forEach((b) => {
+        const active = b.dataset.tbScope === scope;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+
+      const fixedParts = [flightEl, hotelEl, insEl, airportEl].map((el) => {
+        const v = numVal(el);
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      });
+      const fixedCost = fixedParts.reduce((a, b) => a + b, 0);
+      const rate = Number.isFinite(numVal(rateEl)) && numVal(rateEl) > 0 ? numVal(rateEl) : 0;
+      const curLabel = currencyEl.value.trim() || '外幣';
+
       const inputData = {
-        totalBudget: parseFloat(totalEl.value),
-        fixedCost: parseFloat(fixedEl.value),
+        totalBudget: numVal(totalEl),
+        fixedCost,
         days: parseInt(daysEl.value, 10),
+        remainingDays: parseInt(remDaysEl.value, 10),
+        people: parseInt(peopleEl.value, 10) || 1,
+        scope,
         hkdToForeignRate: rate,
+        currencyCode: curLabel,
+        souvenirReserve: Number.isFinite(numVal(souvenirEl)) ? numVal(souvenirEl) : 0,
+        emergencyReserve: Number.isFinite(numVal(emergencyEl)) ? numVal(emergencyEl) : 0,
+        cardFeePct: Number.isFinite(numVal(cardFeeEl)) ? numVal(cardFeeEl) : 0,
         expenses,
       };
       const res = calcTripBudget(inputData);
 
       panel.classList.remove('is-ok', 'is-warn');
-      const invalidNumbers =
-        !Number.isFinite(inputData.totalBudget) ||
-        inputData.totalBudget < 0 ||
-        !Number.isFinite(inputData.fixedCost) ||
-        inputData.fixedCost < 0;
+      renderExpenses();
 
-      if (!res.valid || invalidNumbers) {
-        panel.classList.add('is-warn');
-        labelEl.textContent = '輸入有誤';
+      if (!res.valid) {
+        panel.classList.add('is-ok');
+        labelEl.textContent = res.error || '請先填入總預算';
         dailyEl.textContent = '—';
-        subEl.textContent = res.error || '請輸入大於或等於0嘅有效金額';
+        subEl.textContent = '按你輸入計，非即時報價｜未填齊唔會預設金額';
         availEl.textContent = '—';
         remainEl.textContent = '—';
-        spentEl.textContent = '—';
-        remainForeignEl.textContent = '—';
+        spentEl.textContent = formatTripHkd(
+          expenses.reduce((s, x) => s + x.amount, 0)
+        );
+        remDailyEl.textContent = '—';
+        reserveNoteEl.hidden = true;
         lastCopyText = '';
         lastShareText = '';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('trip-budget', '輸入有效預算、固定開支同日數後會顯示計算步驟。');
+        (window as any).kitCalcSteps?.clear('trip-budget', '填入總預算及日數後會顯示計算步驟。');
+        save();
         return;
       }
 
+      const scopeTag = res.scope === 'per-person' ? `每人(${res.people}人攤分)` : `全團(${res.people}人)`;
+
       if (res.isFixedOverBudget) {
         panel.classList.add('is-warn');
-        labelEl.textContent = '⚠️ 固定開支超出總預算';
+        labelEl.textContent = `⚠️ 固定開支大過總預算(${scopeTag})`;
       } else if (res.isOverSpent) {
         panel.classList.add('is-warn');
-        labelEl.textContent = '⚠️ 已超出可動用預算';
+        labelEl.textContent = `⚠️ 已超支(${scopeTag})`;
       } else {
         panel.classList.add('is-ok');
-        labelEl.textContent = '每日平均可用預算';
+        labelEl.textContent = `每日平均可用(${scopeTag})`;
       }
 
-      dailyEl.textContent = fmtHkd(res.dailyBudget);
-      subEl.textContent =
+      dailyEl.textContent = formatTripHkd(res.dailyBudget);
+      const foreignNote =
         rate > 0
-          ? `約${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣/日`
-          : '可於下方填寫匯率換算外幣';
-      availEl.textContent = fmtHkd(res.availableTotal);
-      remainEl.textContent = fmtHkd(res.remainingTotal);
-      spentEl.textContent = fmtHkd(res.spentTotal);
-      remainForeignEl.textContent =
-        rate > 0 ? res.remainingForeign.toLocaleString('en-HK') : '—';
+          ? `約${res.dailyBudgetForeign.toLocaleString('en-HK')} ${curLabel}/日｜`
+          : '';
+      subEl.textContent = `${foreignNote}按你輸入計，非即時報價`;
+      availEl.textContent = formatTripHkd(res.availableTotal);
+      remainEl.textContent = formatTripHkd(res.remainingTotal);
+      spentEl.textContent = formatTripHkd(res.spentTotal);
+      remDailyLabelEl.textContent = `餘${parseInt(remDaysEl.value, 10) || inputData.days}日每日可用`;
+      remDailyEl.textContent = formatTripHkd(res.remainingDailyBudget);
+
+      const hasReserves = (inputData.souvenirReserve ?? 0) > 0 || (inputData.emergencyReserve ?? 0) > 0;
+      if (hasReserves) {
+        reserveNoteEl.textContent = `扣埋手信/緊急錢預留後可動用：${formatTripHkd(res.spendableAfterReserve)}`;
+        reserveNoteEl.hidden = false;
+      } else {
+        reserveNoteEl.hidden = true;
+      }
 
       lastCopyText = buildTripBudgetSummary(inputData, res);
       lastShareText = buildTripBudgetShareText(inputData, res);
-      const canShare = Boolean(lastCopyText && lastShareText);
-      copyBtn.disabled = !canShare;
-      shareBtn.disabled = !canShare;
+      copyBtn.disabled = !lastCopyText;
+      shareBtn.disabled = !lastShareText;
 
-      const dailyFormula =
-        rate > 0
-          ? `\n外幣換算=${res.dailyBudget}×${rate}≈${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣/日`
-          : '';
-      const stepsPlain =
-        `總預算${fmtHkd(inputData.totalBudget)}減去固定開支${fmtHkd(inputData.fixedCost)}，可動用預算為${fmtHkd(res.availableTotal)}。\n` +
-        `除以${inputData.days}日，每日平均可用${fmtHkd(res.dailyBudget)}。` +
-        (res.spentTotal > 0 ? `\n已記錄使費${fmtHkd(res.spentTotal)}，剩餘${fmtHkd(res.remainingTotal)}。` : '') +
-        (rate > 0 ? `\n按匯率${rate}計，每日約${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣。` : '');
-      const stepsMath =
-        `可動用=${inputData.totalBudget}-${inputData.fixedCost}=${res.availableTotal}\n` +
-        `每日可用=${res.availableTotal}÷${inputData.days}=${res.dailyBudget}\n` +
-        `剩餘=${res.availableTotal}-${res.spentTotal}=${res.remainingTotal}` +
-        dailyFormula;
       (window as any).kitCalcSteps?.update('trip-budget', {
-        keyLine: `每日可用=(${fmtHkd(inputData.totalBudget)}-${fmtHkd(inputData.fixedCost)})÷${inputData.days}=${fmtHkd(res.dailyBudget)}`,
-        plain: stepsPlain,
-        math: stepsMath,
+        keyLine: `每日可用(${scopeTag})=(${formatTripHkd(inputData.totalBudget)}-${formatTripHkd(fixedCost)})÷${inputData.days}=${formatTripHkd(res.dailyBudget)}`,
+        plain:
+          `總預算${formatTripHkd(inputData.totalBudget)}減固定開支${formatTripHkd(fixedCost)}=可動用${formatTripHkd(res.availableTotal)}。\n` +
+          `按${scopeTag}除${inputData.days}日=每日${formatTripHkd(res.dailyBudget)}。\n` +
+          `已紀錄洗費${formatTripHkd(res.spentTotal)}，剩餘${formatTripHkd(res.remainingTotal)}。`,
+        math:
+          `可動用=${inputData.totalBudget}-${fixedCost}=${res.availableTotal}\n` +
+          `每日可用=${res.availableTotal}÷${inputData.days}÷${res.divisor}=${res.dailyBudget}\n` +
+          `剩餘每日=${res.remainingTotal}÷${parseInt(remDaysEl.value, 10) || inputData.days}÷${res.divisor}=${res.remainingDailyBudget}`,
       });
 
-      renderExpenses();
       save();
     }
+
+    scopeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        scope = btn.dataset.tbScope === 'per-person' ? 'per-person' : 'group';
+        update();
+      });
+    });
 
     copyBtn.addEventListener('click', async () => {
       if (!lastCopyText) return;
@@ -306,20 +495,52 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     });
 
     expAddBtn.addEventListener('click', () => {
-      const amt = parseFloat(expAmtEl.value);
-      if (!Number.isFinite(amt) || amt <= 0) return;
-      const title = expTitleEl.value.trim() || '旅途使費';
+      expErrEl.hidden = true;
+      const rawAmt = parseFloat(expAmtEl.value);
+      if (!Number.isFinite(rawAmt) || rawAmt <= 0) {
+        expErrEl.textContent = '請輸入大於0嘅洗費金額';
+        expErrEl.hidden = false;
+        return;
+      }
+      const isForeign = expCurEl.value === 'FOREIGN';
+      let hkdAmt = rawAmt;
+      if (isForeign) {
+        const rate = numVal(rateEl);
+        const fee = Number.isFinite(numVal(cardFeeEl)) ? numVal(cardFeeEl) : 0;
+        const conv = convertForeignExpenseToHkd(rawAmt, rate, fee);
+        if (conv === null) {
+          expErrEl.textContent = '請先喺上面填寫匯率(1 HKD兌外幣)，先可自動換算外幣洗費';
+          expErrEl.hidden = false;
+          return;
+        }
+        hkdAmt = conv;
+      }
       expenses.unshift({
         id: String(Date.now()),
-        title,
-        amount: amt,
+        title: expTitleEl.value.trim() || '旅途洗費',
+        amount: hkdAmt,
+        currency: isForeign ? 'FOREIGN' : 'HKD',
+        originalAmount: isForeign ? rawAmt : undefined,
       });
       expTitleEl.value = '';
       expAmtEl.value = '';
       update();
     });
 
-    [totalEl, fixedEl, daysEl, rateEl].forEach((el) => {
+    expClearBtn.addEventListener('click', () => {
+      expenses = [];
+      try {
+        localStorage.removeItem(STORE_KEY);
+      } catch {}
+      showToast('已清除洗費紀錄');
+      update();
+    });
+
+    [
+      totalEl, daysEl, remDaysEl, peopleEl,
+      flightEl, hotelEl, insEl, airportEl,
+      currencyEl, rateEl, rateDateEl, cardFeeEl, souvenirEl, emergencyEl,
+    ].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
@@ -327,10 +548,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     loadSaved();
     update();
   </script>
-
-  <DataSourceNote
-    text="預算、固定開支、使費紀錄及可選匯率均由用戶自行輸入，純瀏覽器本地運算，唔會上載伺服器(核查日期：2026年12月)。外幣換算非即時報價，實際兌換以銀行、找換店或發卡機構結算為準。"
-  />
 </ToolLayout>
 
 <style is:global>
@@ -338,6 +555,86 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
+  }
+
+  .tb-note-line {
+    margin: 6px 0 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .tb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .tb-actions .btn {
+    min-height: 44px;
+    font-size: 0.88rem;
+  }
+
+  .tb-fieldset {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin: 0;
+  }
+
+  .tb-fieldset legend {
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+
+  .tb-sub-details {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: var(--surface-muted);
+  }
+
+  .tb-sub-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .tb-sub-body {
+    margin-top: 10px;
+  }
+
+  .tb-exp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tb-clear-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    border-radius: 8px;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tb-err {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
   }
 
   .exp-list {
@@ -385,5 +682,36 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
+  }
+
+  .tb-faq-card {
+    margin-top: 12px;
+  }
+
+  .tb-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .tb-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .tb-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .tb-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .tb-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
   }
 </style>
