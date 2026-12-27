@@ -597,6 +597,18 @@ export const TOOLS: ToolItem[] = [
     featured: false,
     ready: true,
   },
+  {
+    id: 'shoot-the-dragon-gate',
+    title: '射龍門機會點計？',
+    shortDesc: '兩張門牌有幾闊，入、撞柱、門外機會一次過計',
+    category: 'relax',
+    tags: ['唞吓啦'],
+    keywords: ['射龍門', '機會', '概率', '撞柱', '門牌', '撲克', '啤牌', '唞吓啦'],
+    url: '/tools/shoot-the-dragon-gate/',
+    icon: '🃏',
+    featured: false,
+    ready: true,
+  },
 ];
 
 export function getRelatedTools(currentTool: ToolItem, limit = 3): ToolItem[] {

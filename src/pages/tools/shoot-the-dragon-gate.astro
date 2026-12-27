@@ -1,0 +1,493 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
+---
+
+<ToolLayout
+  toolId="shoot-the-dragon-gate"
+  pageTitle="射龍門機會點計？｜兩張門牌有幾闊，入、撞柱、門外機會一次過計 | 852Kit"
+  pageDescription="揀選兩張門牌點數(A至K)，即時計算龍門闊度，以及入球、撞柱同門外三個概率百分比，純屬趣味概率分析，唔提供落注建議。"
+  relatedToolIds={['tree-planting-intervals', 'decision-wheel', 'mark-six-random']}
+  disclaimer="純屬趣味概率計算，唔係賭博工具，唔提供任何落注建議。"
+>
+  <!-- 1. Result card (pinned above fold; CalcSteps dual folds auto-move directly beneath this!) -->
+  <section class="result-panel is-ok" id="dgPanel" aria-live="polite">
+    <div class="result-hero-label" id="dgHeroLabel">門牌 3 同 10｜門闊 6 個點數</div>
+    <div class="result-hero-value" id="dgHeroValue">入球機會 48.0%</div>
+    <p class="result-hero-sub" id="dgHeroSub">門算闊，中間選擇幾多</p>
+
+    <div class="dg-bar" id="dgBar" aria-hidden="true">
+      <span class="dg-seg-win" id="dgBarWin" style="width: 48%"></span>
+      <span class="dg-seg-post" id="dgBarPost" style="width: 12%"></span>
+      <span class="dg-seg-miss" id="dgBarMiss" style="width: 40%"></span>
+    </div>
+
+    <div class="result-metrics dg-metrics">
+      <div class="metric">
+        <span class="metric-label">入球</span>
+        <span class="metric-value dg-txt-win" id="dgWinVal">48.0%</span>
+        <span class="dg-sub-cnt" id="dgWinCnt">24張</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">撞柱</span>
+        <span class="metric-value dg-txt-post" id="dgPostVal">12.0%</span>
+        <span class="dg-sub-cnt" id="dgPostCnt">6張</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">門外</span>
+        <span class="metric-value dg-txt-miss" id="dgMissVal">40.0%</span>
+        <span class="dg-sub-cnt" id="dgMissCnt">20張</span>
+      </div>
+    </div>
+
+    <p class="dg-ev-line" id="dgEvOut" hidden></p>
+
+    <div class="dg-actions">
+      <button type="button" class="btn btn-primary" id="dgCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="dgShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 2. Simple inputs (A-K pickers, zero typing) -->
+  <section class="card form-stack" id="dgInputCard">
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dgCardA">第一張門牌</label>
+        <select id="dgCardA">
+          {ALL_RANKS.map((r) => (
+            <option value={r} selected={r === 3}>{RANK_LABELS[r]}</option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="dgCardB">第二張門牌</label>
+        <select id="dgCardB">
+          {ALL_RANKS.map((r) => (
+            <option value={r} selected={r === 10}>{RANK_LABELS[r]}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div class="dg-preset-row" aria-label="常見例子快選">
+      <button type="button" class="chip" data-dg-preset="1-13">A 同 K (最闊)</button>
+      <button type="button" class="chip" data-dg-preset="3-10">3 同 10</button>
+      <button type="button" class="chip" data-dg-preset="7-8">7 同 8 (相鄰0%)</button>
+      <button type="button" class="chip" data-dg-preset="5-5">5 同 5 (撞柱)</button>
+    </div>
+
+    <p class="dg-error" id="dgError" role="alert" hidden></p>
+  </section>
+
+  <!-- 3. Advanced settings (collapsed by default) -->
+  <details class="card dg-adv-details" id="dgAdvDetails">
+    <summary>⚙ 進階設定(已出牌數量/自訂倍數與期望值)</summary>
+    <div class="dg-adv-body form-stack">
+      <p class="field-hint">預設撞柱罰2倍、入贏1倍只屬常見例子，唔係標準玩法；期望值屬長期平均，唔保證今鋪結果。</p>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="dgWinMult">入球贏倍數(例子)</label>
+          <input id="dgWinMult" type="number" inputmode="decimal" min="0.1" step="0.5" value="1" />
+        </div>
+        <div class="field">
+          <label for="dgPostPenalty">撞柱罰倍數(例子)</label>
+          <input id="dgPostPenalty" type="number" inputmode="decimal" min="0" step="0.5" value="2" />
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="dg-sub-title">已額外出過嘅牌(唔包兩張門牌，各點0–4張)</span>
+        <div class="dg-seen-grid" id="dgSeenGrid">
+          {ALL_RANKS.map((r) => (
+            <label class="dg-seen-cell">
+              <span>{RANK_LABELS[r]}</span>
+              <input type="number" inputmode="numeric" min="0" max="4" step="1" value="0" data-dg-seen={r} />
+            </label>
+          ))}
+        </div>
+      </div>
+      <button type="button" class="btn" id="dgResetSeenBtn">歸零已出牌</button>
+    </div>
+  </details>
+
+  <!-- 4. Static HTML examples for search indexing -->
+  <section class="card form-stack dg-guide-card">
+    <h2>常見門牌組合例子(一副52張未出其他牌)</h2>
+    <ul class="dg-guide-list">
+      <li><strong>A 同 K：</strong>中間有 11 個點數(2 至 Q)，剩餘 50 張入面有 44 張可入(<strong>88.0%</strong>)、6 張撞柱(<strong>12.0%</strong>)、0 張門外(<strong>0.0%</strong>)。</li>
+      <li><strong>3 同 10：</strong>中間有 6 個點數(4 至 9)，剩餘 50 張入面有 24 張可入(<strong>48.0%</strong>)、6 張撞柱(<strong>12.0%</strong>)、20 張門外(<strong>40.0%</strong>)。</li>
+      <li><strong>7 同 8(相鄰)：</strong>中間無點數，入球機會 <strong>0.0%</strong>、撞柱 <strong>12.0%</strong>、門外 <strong>88.0%</strong>。</li>
+    </ul>
+  </section>
+
+  <!-- 5. FAQ -->
+  <section class="card form-stack dg-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>玩法假設係點？</summary>
+      <p>以一副 52 張啤牌計，A 最細(1)、K 最大(13)；兩張門牌做門柱，第三張嚴格落喺兩張中間先算入，同門牌一樣(撞柱)或落喺門外都當輸。</p>
+    </details>
+    <details>
+      <summary>點解撞柱機會唔係零？</summary>
+      <p>每一個點數一副牌有 4 張，開咗兩張門牌後，每邊門柱仲各剩 3 張同點數嘅牌，合共 6 張；喺未出其他牌時，撞柱機會固定係 6/50＝12.0%。</p>
+    </details>
+    <details>
+      <summary>期望值點睇？</summary>
+      <p>期望值係用你自填嘅贏輸倍數計出嘅長期數學平均，正數只代表理論上重複無數次嘅平均，完全唔代表或者保證今鋪結果。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="純粹組合概率計算(一副52張牌、13個點數每點4張)，所有設定於瀏覽器本地運算，唔會上傳、唔會寫入分享連結，亦唔涉及任何落注建議。"
+  />
+
+  <script>
+    import { calcDragonGate } from '../../lib/calc-dragon-gate';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('dgPanel')!;
+    const heroLabel = document.getElementById('dgHeroLabel')!;
+    const heroValue = document.getElementById('dgHeroValue')!;
+    const heroSub = document.getElementById('dgHeroSub')!;
+    const barEl = document.getElementById('dgBar')!;
+    const barWin = document.getElementById('dgBarWin')!;
+    const barPost = document.getElementById('dgBarPost')!;
+    const barMiss = document.getElementById('dgBarMiss')!;
+    const winVal = document.getElementById('dgWinVal')!;
+    const winCnt = document.getElementById('dgWinCnt')!;
+    const postVal = document.getElementById('dgPostVal')!;
+    const postCnt = document.getElementById('dgPostCnt')!;
+    const missVal = document.getElementById('dgMissVal')!;
+    const missCnt = document.getElementById('dgMissCnt')!;
+    const evOut = document.getElementById('dgEvOut')!;
+    const copyBtn = document.getElementById('dgCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('dgShareBtn') as HTMLButtonElement;
+
+    const cardAEl = document.getElementById('dgCardA') as HTMLSelectElement;
+    const cardBEl = document.getElementById('dgCardB') as HTMLSelectElement;
+    const errEl = document.getElementById('dgError')!;
+    const advDetails = document.getElementById('dgAdvDetails') as HTMLDetailsElement;
+    const winMultEl = document.getElementById('dgWinMult') as HTMLInputElement;
+    const postPenaltyEl = document.getElementById('dgPostPenalty') as HTMLInputElement;
+    const seenInputs = document.querySelectorAll<HTMLInputElement>('[data-dg-seen]');
+    const resetSeenBtn = document.getElementById('dgResetSeenBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let lastCopy = '';
+    let lastShare = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function getSeenMap(): Record<number, number> {
+      const out: Record<number, number> = {};
+      seenInputs.forEach((inp) => {
+        const r = Number(inp.dataset.dgSeen);
+        const v = inp.value.trim() === '' ? 0 : Number(inp.value);
+        out[r] = v;
+      });
+      return out;
+    }
+
+    function update() {
+      const res = calcDragonGate({
+        cardA: Number(cardAEl.value),
+        cardB: Number(cardBEl.value),
+        seenByRank: getSeenMap(),
+        winMult: Number(winMultEl.value) || 1,
+        postPenalty: postPenaltyEl.value.trim() === '' ? 2 : Number(postPenaltyEl.value),
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        heroLabel.textContent = '無法計算';
+        heroValue.textContent = '—';
+        heroSub.textContent = res.error || '請檢查門牌設定';
+        barEl.hidden = true;
+        winVal.textContent = '—';
+        winCnt.textContent = '—';
+        postVal.textContent = '—';
+        postCnt.textContent = '—';
+        missVal.textContent = '—';
+        missCnt.textContent = '—';
+        evOut.hidden = true;
+        errEl.textContent = res.error || '請檢查門牌設定';
+        errEl.hidden = false;
+        lastCopy = '';
+        lastShare = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('shoot-the-dragon-gate', res.error || '請揀選兩張唔同嘅門牌');
+        return;
+      }
+
+      errEl.hidden = true;
+      panel.classList.add('is-ok');
+      barEl.hidden = false;
+      heroLabel.textContent = `門牌 ${res.lowLabel} 同 ${res.highLabel}｜門闊 ${res.gapRanks} 個點數`;
+      heroValue.textContent = `入球機會 ${res.winPctText}`;
+      heroSub.textContent = `${res.comment}｜剩餘 ${res.remainingTotal} 張牌`;
+
+      barWin.style.width = `${res.winPct}%`;
+      barPost.style.width = `${res.postPct}%`;
+      barMiss.style.width = `${res.missPct}%`;
+
+      winVal.textContent = res.winPctText;
+      winCnt.textContent = `${res.winCards}張`;
+      postVal.textContent = res.postPctText;
+      postCnt.textContent = `${res.postCards}張`;
+      missVal.textContent = res.missPctText;
+      missCnt.textContent = `${res.missCards}張`;
+
+      if (advDetails.open) {
+        evOut.textContent = `理論長期期望值(例子倍數)：${res.evText}（只屬長期平均，唔保證今鋪）`;
+        evOut.hidden = false;
+      } else {
+        evOut.hidden = true;
+      }
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = !lastCopy;
+      shareBtn.disabled = !lastShare;
+
+      (window as any).kitCalcSteps?.update('shoot-the-dragon-gate', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-dg-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [a, b] = (btn.dataset.dgPreset ?? '3-10').split('-');
+        cardAEl.value = a;
+        cardBEl.value = b;
+        update();
+      });
+    });
+
+    resetSeenBtn.addEventListener('click', () => {
+      seenInputs.forEach((inp) => (inp.value = '0'));
+      update();
+    });
+
+    advDetails.addEventListener('toggle', update);
+    [cardAEl, cardBEl, winMultEl, postPenaltyEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+    seenInputs.forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const outcome = await shareOrCopy(lastShare);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .dg-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 10px 0 8px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+
+  .dg-seg-win {
+    background: #16a34a;
+  }
+
+  .dg-seg-post {
+    background: #d97706;
+  }
+
+  .dg-seg-miss {
+    background: #64748b;
+  }
+
+  .dg-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dg-txt-win {
+    color: #15803d;
+  }
+
+  .dg-txt-post {
+    color: #b45309;
+  }
+
+  .dg-txt-miss {
+    color: var(--text-muted);
+  }
+
+  [data-theme='dark'] .dg-txt-win {
+    color: #4ade80;
+  }
+
+  [data-theme='dark'] .dg-txt-post {
+    color: #fbbf24;
+  }
+
+  .dg-sub-cnt {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .dg-ev-line {
+    margin: 8px 0 0;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .dg-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .dg-actions .btn {
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+
+  .dg-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dg-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .dg-adv-details {
+    margin-top: 12px;
+  }
+
+  .dg-adv-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .dg-adv-body {
+    margin-top: 10px;
+  }
+
+  .dg-sub-title {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .dg-seen-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .dg-seen-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .dg-seen-cell input {
+    width: 100%;
+    min-height: 36px;
+    text-align: center;
+    padding: 4px;
+    font-size: 16px;
+  }
+
+  .dg-guide-card,
+  .dg-faq-card {
+    margin-top: 14px;
+  }
+
+  .dg-guide-card h2,
+  .dg-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .dg-guide-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dg-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .dg-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .dg-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .dg-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
