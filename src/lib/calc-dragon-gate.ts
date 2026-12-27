@@ -90,14 +90,22 @@ export function splitPercentagesExact100(a: number, b: number, c: number): [numb
   return [floors[0] / 10, floors[1] / 10, floors[2] / 10];
 }
 
-function getFunComment(gapRanks: number, winPct: number): string {
-  if (gapRanks === 0) return '完全無縫，兩張相鄰無得射';
-  if (gapRanks === 1) return '門窄到得一線，幾乎要靠運氣';
-  if (gapRanks <= 3) return '門偏窄，中柱同出界機會佔多數';
-  if (gapRanks <= 6) return '中等闊度，射入同唔入差不多一半半睇運';
-  if (gapRanks <= 9) return '門算闊，中間選擇幾多';
-  if (winPct >= 80) return '門好闊，幾乎成個龍門打開哂';
-  return '門非常闊，但仍然有中柱同出界可能';
+export function nextSeenCount(current: number, max = 4): number {
+  const safeMax = Number.isInteger(max) && max >= 0 ? max : 4;
+  if (!Number.isFinite(current) || current < 0) return 0;
+  const cur = Math.floor(current);
+  return cur >= safeMax ? 0 : cur + 1;
+}
+
+export function getDragonGateComment(gapRanks: number, winPct: number): string {
+  if (gapRanks <= 0) return '完全無縫，兩隻牌相鄰無得射';
+  if (winPct <= 0) return '射入牌已經出哂，射入機會係0%';
+  if (winPct < 20) return '門非常窄，中柱同出界佔絕大多數';
+  if (winPct < 45) return '門偏窄，中柱同出界機會高過射入';
+  if (winPct <= 55) return '射入同唔入差不多一半半睇運';
+  if (winPct < 75) return '門算闊，射入機會佔上風';
+  if (winPct < 85) return '門好闊，射入機會相當高';
+  return '門非常闊，幾乎成個龍門打開哂，但仍有中柱同出界可能';
 }
 
 export function calcDragonGate(input: DragonGateInput): DragonGateResult {
@@ -178,7 +186,7 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
   const winPctText = formatPctClean(winPct);
   const postPctText = formatPctClean(postPct);
   const missPctText = formatPctClean(missPct);
-  const comment = getFunComment(gapRanks, winPct);
+  const comment = getDragonGateComment(gapRanks, winPct);
 
   const ev = (winCards * winMult - postCards * postPenalty - missCards * 1) / remainingTotal;
   const evSign = ev > 0 ? '+' : '';
@@ -201,7 +209,7 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
 
   const copyText =
     `【${TOOL_TITLE}】\n` +
-    `門牌：${lowLabel} 同 ${highLabel}(門闊${gapRanks}點｜剩${remainingTotal}隻牌)\n` +
+    `門牌：${lowLabel}同${highLabel}(門入面有${gapRanks}個點｜剩${remainingTotal}隻牌)\n` +
     `射入：${winPctText}(${winCards}隻)\n` +
     `中柱：${postPctText}(${postCards}隻)\n` +
     `出界：${missPctText}(${missCards}隻)\n` +
@@ -209,7 +217,7 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
 
   const shareText = buildResultShareText({
     title: TOOL_TITLE,
-    resultText: `門牌${lowLabel}同${highLabel}(闊${gapRanks}點｜剩${remainingTotal}隻)｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)(純屬計機會)`,
+    resultText: `門牌${lowLabel}同${highLabel}(門入面有${gapRanks}個點｜剩${remainingTotal}隻)｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)(純屬計機會)`,
     slug: SLUG,
     url: `/tools/${SLUG}/`,
   });

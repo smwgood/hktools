@@ -31,6 +31,25 @@ describe('shared stepper helper', () => {
     expect(layout).toContain('data-stepper');
     expect(layout).toContain('kit-stepper');
     expect(layout).toContain('kit-stepper-btn');
+    expect(layout).toContain('kitEnhanceSteppers');
+
+    const up = readFileSync(resolve(process.cwd(), 'src/pages/tools/unit-price.astro'), 'utf8');
+    expect(up).toContain('id="packMultA" data-stepper="1"');
+    expect(up).toContain('id="packMultB" data-stepper="1"');
+    expect(up).toContain('id="packMultC" data-stepper="1"');
+
+    const pt = readFileSync(resolve(process.cwd(), 'src/pages/tools/paint-tile.astro'), 'utf8');
+    expect(pt).toContain('id="tileBox" data-stepper="1"');
+
+    const rsc = readFileSync(resolve(process.cwd(), 'src/pages/tools/room-split-calc.astro'), 'utf8');
+    expect(rsc).toContain("nInput.dataset.stepper = '1'");
+    expect(rsc).toContain('kitEnhanceSteppers');
+
+    const ls = readFileSync(resolve(process.cwd(), 'src/pages/tools/lai-see-budget.astro'), 'utf8');
+    expect(ls).toContain('id="lsReserveCount" data-stepper="1"');
+    expect(ls).toContain("pInput.dataset.stepper = '1'");
+    expect(ls).toContain("input.dataset.stepper = '1'");
+    expect(ls).toContain('kitEnhanceSteppers');
 
     const fb = readFileSync(resolve(process.cwd(), 'src/pages/tools/festival-banquet.astro'), 'utf8');
     expect(fb).toContain('id="fbAdults" data-stepper="1"');

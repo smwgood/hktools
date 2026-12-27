@@ -246,7 +246,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         input.type = 'number';
         input.inputMode = 'numeric';
         input.min = '0';
+        input.max = '50';
         input.step = '1';
+        input.dataset.stepper = '1';
         input.placeholder = '0';
         input.value = existingStrs[d];
         const err = document.createElement('span');
@@ -263,6 +265,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         wrap.append(label, input, err);
         existingGrid.appendChild(wrap);
       });
+      (window as any).kitEnhanceSteppers?.(existingGrid);
     }
 
     function renderGroupRows() {
@@ -329,7 +332,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         pInput.type = 'number';
         pInput.inputMode = 'numeric';
         pInput.min = '0';
+        pInput.max = '50';
         pInput.step = '1';
+        pInput.dataset.stepper = '1';
         pInput.value = g.peopleStr;
         pInput.placeholder = '0';
         const pErr = document.createElement('span');
@@ -423,6 +428,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         groupsList.appendChild(row);
       });
 
+      (window as any).kitEnhanceSteppers?.(groupsList);
       addGroupBtn.disabled = groups.length >= MAX_GROUPS;
     }
 

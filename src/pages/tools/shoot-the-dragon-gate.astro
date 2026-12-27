@@ -6,8 +6,8 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
 
 <ToolLayout
   toolId="shoot-the-dragon-gate"
-  pageTitle="啤牌射龍門機會點計？｜兩張門牌有幾闊，射入、中柱、出界機會一次過計 | 852Kit"
-  pageDescription="揀選兩張門牌點數(A至K)，即時計算龍門闊度、剩餘牌數，以及射入、中柱同出界三個機會百分比，純屬趣味機會估算，唔提供落注建議。"
+  pageTitle="啤牌射龍門機會點計？｜兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你 | 852Kit"
+  pageDescription="兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你；支援已出牌扣減與自訂期望值，純屬趣味機會估算，唔提供落注建議。"
   relatedToolIds={['tree-planting-intervals', 'decision-wheel', 'mark-six-random']}
   disclaimer="純屬趣味機會估算，唔係賭博工具，唔提供任何落注建議。"
 >
@@ -21,7 +21,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     </div>
 
     <div class="result-hero-value dg-hero-remain" id="dgHeroValue">剩 50 隻牌未出</div>
-    <p class="result-hero-sub" id="dgHeroSub">門闊 6 個點數｜中等闊度，射入同唔入差不多一半半睇運</p>
+    <p class="result-hero-sub" id="dgHeroSub">門入面有6個點｜射入同唔入差不多一半半睇運</p>
 
     <div class="dg-bar" id="dgBar" aria-hidden="true">
       <span class="dg-seg-win" id="dgBarWin" style="width: 48%"></span>
@@ -59,7 +59,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
   <section class="card form-stack" id="dgInputCard">
     <div class="field-row-2">
       <div class="field">
-        <label for="dgCardA">第一張門牌</label>
+        <label for="dgCardA">第一隻牌</label>
         <select id="dgCardA">
           {ALL_RANKS.map((r) => (
             <option value={r} selected={r === 3}>{RANK_LABELS[r]}</option>
@@ -67,7 +67,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
         </select>
       </div>
       <div class="field">
-        <label for="dgCardB">第二張門牌</label>
+        <label for="dgCardB">第二隻牌</label>
         <select id="dgCardB">
           {ALL_RANKS.map((r) => (
             <option value={r} selected={r === 10}>{RANK_LABELS[r]}</option>
@@ -103,13 +103,19 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       </div>
 
       <div class="field">
-        <span class="dg-sub-title">已額外出過嘅牌(唔包兩張門牌，各點0–4張)</span>
+        <span class="dg-sub-title">已額外出過嘅牌(唔計兩隻門牌，各撳0–4隻)</span>
         <div class="dg-seen-grid" id="dgSeenGrid">
           {ALL_RANKS.map((r) => (
-            <label class="dg-seen-cell">
+            <button
+              type="button"
+              class="dg-seen-cell dg-seen-btn"
+              data-dg-seen-btn={r}
+              data-count="0"
+              aria-label={`點數${RANK_LABELS[r]}已出0隻，撳一下加1隻`}
+            >
               <span class="dg-seen-face">{RANK_LABELS[r]}</span>
-              <input type="number" inputmode="numeric" min="0" max="4" step="1" value="0" data-dg-seen={r} aria-label={`點數 ${RANK_LABELS[r]} 已出數量`} />
-            </label>
+              <span class="dg-seen-count" data-dg-seen-count={r}>0</span>
+            </button>
           ))}
         </div>
       </div>
@@ -149,7 +155,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
   />
 
   <script>
-    import { calcDragonGate, RANK_LABELS } from '../../lib/calc-dragon-gate';
+    import { calcDragonGate, nextSeenCount, RANK_LABELS } from '../../lib/calc-dragon-gate';
     import { shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('dgPanel')!;
@@ -177,9 +183,13 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     const advDetails = document.getElementById('dgAdvDetails') as HTMLDetailsElement;
     const winMultEl = document.getElementById('dgWinMult') as HTMLInputElement;
     const postPenaltyEl = document.getElementById('dgPostPenalty') as HTMLInputElement;
-    const seenInputs = document.querySelectorAll<HTMLInputElement>('[data-dg-seen]');
+    const seenBtns = document.querySelectorAll<HTMLButtonElement>('[data-dg-seen-btn]');
     const resetSeenBtn = document.getElementById('dgResetSeenBtn') as HTMLButtonElement;
     const toast = document.getElementById('toast')!;
+    const seenState: Record<number, number> = {};
+    seenBtns.forEach((b) => {
+      seenState[Number(b.dataset.dgSeenBtn)] = 0;
+    });
 
     let lastCopy = '';
     let lastShare = '';
@@ -191,13 +201,17 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     }
 
     function getSeenMap(): Record<number, number> {
-      const out: Record<number, number> = {};
-      seenInputs.forEach((inp) => {
-        const r = Number(inp.dataset.dgSeen);
-        const v = inp.value.trim() === '' ? 0 : Number(inp.value);
-        out[r] = v;
-      });
-      return out;
+      return { ...seenState };
+    }
+
+    function syncSeenBtn(btn: HTMLButtonElement) {
+      const r = Number(btn.dataset.dgSeenBtn);
+      const count = seenState[r] ?? 0;
+      btn.dataset.count = String(count);
+      btn.classList.toggle('is-active', count > 0);
+      btn.setAttribute('aria-label', `點數${RANK_LABELS[r]}已出${count}隻，撳一下加1隻`);
+      const badge = btn.querySelector<HTMLElement>('[data-dg-seen-count]');
+      if (badge) badge.textContent = String(count);
     }
 
     function update() {
@@ -241,7 +255,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       panel.classList.add('is-ok');
       barEl.hidden = false;
       heroValue.textContent = `剩 ${res.remainingTotal} 隻牌未出`;
-      heroSub.textContent = `門闊 ${res.gapRanks} 個點數｜${res.comment}`;
+      heroSub.textContent = `門入面有${res.gapRanks}個點｜${res.comment}`;
 
       barWin.style.width = `${res.winPct}%`;
       barPost.style.width = `${res.postPct}%`;
@@ -283,16 +297,24 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     });
 
     resetSeenBtn.addEventListener('click', () => {
-      seenInputs.forEach((inp) => (inp.value = '0'));
+      seenBtns.forEach((btn) => {
+        seenState[Number(btn.dataset.dgSeenBtn)] = 0;
+        syncSeenBtn(btn);
+      });
       update();
+    });
+
+    seenBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = Number(btn.dataset.dgSeenBtn);
+        seenState[r] = nextSeenCount(seenState[r] ?? 0, 4);
+        syncSeenBtn(btn);
+        update();
+      });
     });
 
     advDetails.addEventListener('toggle', update);
     [cardAEl, cardBEl, winMultEl, postPenaltyEl].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
-    });
-    seenInputs.forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
@@ -517,14 +539,48 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     color: var(--text);
   }
 
-  .dg-seen-cell input {
+  .dg-seen-btn {
+    appearance: none;
     width: 100%;
-    min-height: 40px;
-    text-align: center;
-    padding: 4px;
-    font-size: 16px;
-    font-weight: 700;
-    border-radius: 8px;
+    min-height: 76px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.08s ease;
+    touch-action: manipulation;
+  }
+
+  .dg-seen-btn:active {
+    transform: scale(0.96);
+  }
+
+  .dg-seen-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .dg-seen-btn.is-active .dg-seen-face {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .dg-seen-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 28px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+
+  .dg-seen-btn.is-active .dg-seen-count {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
   }
 
   .dg-guide-card,

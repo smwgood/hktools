@@ -103,7 +103,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2">
             <div class="field" id="packMultWrapA">
               <label for="packMultA">包裝乘數(×包/樽/罐)</label>
-              <input id="packMultA" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <input id="packMultA" data-stepper="1" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" placeholder="1" />
               <span class="up-field-err" id="errPackA" hidden></span>
             </div>
             <div class="field">
@@ -204,7 +204,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2">
             <div class="field" id="packMultWrapB">
               <label for="packMultB">包裝乘數(×包/樽/罐)</label>
-              <input id="packMultB" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <input id="packMultB" data-stepper="1" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" placeholder="1" />
               <span class="up-field-err" id="errPackB" hidden></span>
             </div>
             <div class="field">
@@ -308,7 +308,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2">
             <div class="field" id="packMultWrapC">
               <label for="packMultC">包裝乘數(×包/樽/罐)</label>
-              <input id="packMultC" type="number" inputmode="decimal" min="1" step="any" value="1" placeholder="1" />
+              <input id="packMultC" data-stepper="1" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" placeholder="1" />
               <span class="up-field-err" id="errPackC" hidden></span>
             </div>
             <div class="field">

@@ -102,9 +102,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         nLbl.innerHTML = '<span>入住晚數</span>';
         const nInput = document.createElement('input');
         nInput.type = 'number';
-        nInput.inputMode = 'decimal';
+        nInput.inputMode = 'numeric';
         nInput.min = '0';
-        nInput.step = 'any';
+        nInput.max = '30';
+        nInput.step = '1';
+        nInput.dataset.stepper = '1';
         nInput.value = String(m.nights);
         nInput.addEventListener('input', () => {
           m.nights = parseFloat(nInput.value) || 0;
@@ -134,6 +136,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         li.appendChild(ctrls);
         memberListEl.appendChild(li);
       });
+      (window as any).kitEnhanceSteppers?.(memberListEl);
     }
 
     function update() {

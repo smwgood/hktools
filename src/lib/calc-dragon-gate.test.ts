@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { calcDragonGate, formatPctClean, splitPercentagesExact100 } from './calc-dragon-gate';
+import {
+  calcDragonGate,
+  formatPctClean,
+  getDragonGateComment,
+  nextSeenCount,
+  splitPercentagesExact100,
+} from './calc-dragon-gate';
 
 const FORBIDDEN_WORDS = ['教學', '家長', '老師', '學生', '值得博', '保證贏錢', '必贏', '撞柱', '門外', '入球'];
 
@@ -74,9 +80,38 @@ describe('calcDragonGate', () => {
     expect(Number((p1 + p2 + p3).toFixed(1))).toBe(100);
   });
 
+  it('seen card tap cycles 0 → 1 → 2 → 3 → 4 → 0', () => {
+    expect(nextSeenCount(0, 4)).toBe(1);
+    expect(nextSeenCount(1, 4)).toBe(2);
+    expect(nextSeenCount(2, 4)).toBe(3);
+    expect(nextSeenCount(3, 4)).toBe(4);
+    expect(nextSeenCount(4, 4)).toBe(0);
+    expect(nextSeenCount(-1, 4)).toBe(0);
+  });
+
+  it('comment thresholds strictly follow winPct (only 45–55% mentions 一半半)', () => {
+    expect(getDragonGateComment(0, 0)).toContain('相鄰');
+    expect(getDragonGateComment(4, 0)).toContain('0%');
+    expect(getDragonGateComment(2, 16)).not.toContain('一半半');
+    expect(getDragonGateComment(4, 33.3)).not.toContain('一半半');
+    expect(getDragonGateComment(4, 44.9)).not.toContain('一半半');
+    expect(getDragonGateComment(6, 45)).toContain('一半半');
+    expect(getDragonGateComment(6, 48)).toContain('一半半');
+    expect(getDragonGateComment(6, 55)).toContain('一半半');
+    expect(getDragonGateComment(7, 55.1)).not.toContain('一半半');
+    expect(getDragonGateComment(9, 75)).toContain('相當高');
+    expect(getDragonGateComment(11, 88)).toContain('非常闊');
+
+    const fiveTen = calcDragonGate({ cardA: 5, cardB: 10 });
+    expect(fiveTen.gapRanks).toBe(4);
+    expect(fiveTen.copyText).toContain('門入面有4個點');
+    expect(fiveTen.comment).not.toContain('一半半');
+  });
+
   it('output includes both cards and card counts, zero old wording across page and meta', () => {
     const res = calcDragonGate({ cardA: 3, cardB: 10 });
-    expect(res.copyText).toContain('3 同 10');
+    expect(res.copyText).toContain('3同10');
+    expect(res.copyText).toContain('門入面有6個點');
     expect(res.copyText).toContain('24隻');
     expect(res.copyText).toContain('6隻');
     expect(res.copyText).toContain('20隻');
@@ -86,6 +121,10 @@ describe('calcDragonGate', () => {
     expect(res.shareText).not.toContain('cardB');
 
     const pageSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/shoot-the-dragon-gate.astro'), 'utf8');
+    expect(pageSrc).toContain('第一隻牌');
+    expect(pageSrc).toContain('第二隻牌');
+    expect(pageSrc).toContain('已額外出過嘅牌(唔計兩隻門牌，各撳0–4隻)');
+    expect(pageSrc).toContain('兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你');
     const allText = [res.comment, res.keyLine, res.plain, res.math, res.copyText, res.shareText, pageSrc].join('\n');
     for (const w of FORBIDDEN_WORDS) {
       expect(allText, `forbidden word "${w}"`).not.toContain(w);

@@ -181,56 +181,60 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     });
 
     // Shared numeric stepper enhancement for small-integer inputs (data-stepper="1")
-    document.querySelectorAll<HTMLInputElement>('input[data-stepper="1"]').forEach((input) => {
-      if (input.dataset.stepperInit === '1') return;
-      input.dataset.stepperInit = '1';
-      const parent = input.parentNode;
-      if (!parent) return;
+    function enhanceSteppers(root: ParentNode = document) {
+      root.querySelectorAll<HTMLInputElement>('input[data-stepper="1"]').forEach((input) => {
+        if (input.dataset.stepperInit === '1') return;
+        input.dataset.stepperInit = '1';
+        const parent = input.parentNode;
+        if (!parent) return;
 
-      const minAttr = input.getAttribute('min');
-      const maxAttr = input.getAttribute('max');
-      const stepAttr = input.getAttribute('step');
-      const minVal = minAttr !== null && minAttr !== '' ? Number(minAttr) : null;
-      const maxVal = maxAttr !== null && maxAttr !== '' ? Number(maxAttr) : null;
-      const stepVal = stepAttr !== null && stepAttr !== '' && stepAttr !== 'any' ? Number(stepAttr) : 1;
+        const minAttr = input.getAttribute('min');
+        const maxAttr = input.getAttribute('max');
+        const stepAttr = input.getAttribute('step');
+        const minVal = minAttr !== null && minAttr !== '' ? Number(minAttr) : null;
+        const maxVal = maxAttr !== null && maxAttr !== '' ? Number(maxAttr) : null;
+        const stepVal = stepAttr !== null && stepAttr !== '' && stepAttr !== 'any' ? Number(stepAttr) : 1;
 
-      const wrap = document.createElement('div');
-      wrap.className = 'kit-stepper';
+        const wrap = document.createElement('div');
+        wrap.className = 'kit-stepper';
 
-      const decBtn = document.createElement('button');
-      decBtn.type = 'button';
-      decBtn.className = 'kit-stepper-btn';
-      decBtn.setAttribute('aria-label', '減少');
-      decBtn.textContent = '−';
+        const decBtn = document.createElement('button');
+        decBtn.type = 'button';
+        decBtn.className = 'kit-stepper-btn';
+        decBtn.setAttribute('aria-label', '減少');
+        decBtn.textContent = '−';
 
-      const incBtn = document.createElement('button');
-      incBtn.type = 'button';
-      incBtn.className = 'kit-stepper-btn';
-      incBtn.setAttribute('aria-label', '增加');
-      incBtn.textContent = '＋';
+        const incBtn = document.createElement('button');
+        incBtn.type = 'button';
+        incBtn.className = 'kit-stepper-btn';
+        incBtn.setAttribute('aria-label', '增加');
+        incBtn.textContent = '＋';
 
-      parent.insertBefore(wrap, input);
-      wrap.append(decBtn, input, incBtn);
+        parent.insertBefore(wrap, input);
+        wrap.append(decBtn, input, incBtn);
 
-      const syncBounds = () => {
-        decBtn.disabled = isAtStepperBound(input.value, minVal, 'min');
-        incBtn.disabled = isAtStepperBound(input.value, maxVal, 'max');
-      };
+        const syncBounds = () => {
+          decBtn.disabled = isAtStepperBound(input.value, minVal, 'min');
+          incBtn.disabled = isAtStepperBound(input.value, maxVal, 'max');
+        };
 
-      const bump = (delta: number) => {
-        const next = clampStepperValue(input.value, delta, minVal, maxVal, stepVal);
-        input.value = String(next);
+        const bump = (delta: number) => {
+          const next = clampStepperValue(input.value, delta, minVal, maxVal, stepVal);
+          input.value = String(next);
+          syncBounds();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        decBtn.addEventListener('click', () => bump(-1));
+        incBtn.addEventListener('click', () => bump(1));
+        input.addEventListener('input', syncBounds);
+        input.addEventListener('change', syncBounds);
         syncBounds();
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-      };
-
-      decBtn.addEventListener('click', () => bump(-1));
-      incBtn.addEventListener('click', () => bump(1));
-      input.addEventListener('input', syncBounds);
-      input.addEventListener('change', syncBounds);
-      syncBounds();
-    });
+      });
+    }
+    (window as any).kitEnhanceSteppers = enhanceSteppers;
+    enhanceSteppers(document);
   </script>
 
   <script is:inline define:vars={{ currentToolId: tool.id }}>

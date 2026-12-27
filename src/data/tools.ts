@@ -600,7 +600,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'shoot-the-dragon-gate',
     title: '啤牌射龍門機會點計？',
-    shortDesc: '兩張門牌有幾闊，射入、中柱、出界機會一次過計',
+    shortDesc: '兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你',
     category: 'relax',
     tags: ['唞吓啦'],
     keywords: ['射龍門', '啤牌射龍門', '機會', '概率', '中柱', '出界', '射入', '門牌', '撲克', '啤牌', '唞吓啦'],
