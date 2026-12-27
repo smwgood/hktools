@@ -427,6 +427,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         spdMph.textContent = '—';
         spdKmh.textContent = '—';
         splitTableBody.innerHTML = '';
+        (window as any).kitCalcSteps?.clear('run-pace', '—');
         return;
       }
 
@@ -455,6 +456,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       spdKmh.textContent = `${res.speedKmh.toFixed(2)} km/h`;
 
       renderSplitTable(res);
+
+      const cs = (window as any).kitCalcSteps;
+      if (cs) {
+        const dStr = `${Math.round(res.distanceKm * 10000) / 10000}km`;
+        cs.update('run-pace', {
+          keyLine: `關鍵一步：${res.formattedTime}(${res.totalSeconds}秒)÷${dStr}=${res.formattedPace}/km(${res.speedKmh.toFixed(2)}km/h)。`,
+          plain: `距離${dStr}、總時間${res.formattedTime}(即${res.totalSeconds}秒)。將總秒數除返距離得出每公里配速${res.formattedPace}/km，換算平均時速係${res.speedKmh.toFixed(2)}km/h。`,
+          math: `已知條件：距離=${dStr}、總時間=${res.formattedTime}(${res.totalSeconds}秒)\n公式：配速(秒/km)=總秒數÷距離；時速(km/h)=3,600÷配速秒數\n代入數字：配速=${res.totalSeconds}÷${Math.round(res.distanceKm * 10000) / 10000}\n逐步運算：配速≈${Math.round(res.paceSecondsPerKm)}秒/km(${res.formattedPace}/km)；時速=${res.speedKmh.toFixed(2)}km/h\n答案：${res.formattedPace} /km (${res.speedKmh.toFixed(2)} km/h)`,
+        });
+      }
     }
 
     // Mode switching WITH seamless bi-directional sync

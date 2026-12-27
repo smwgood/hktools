@@ -515,6 +515,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
         setFieldErr(feeErrEl, null, undefined);
+        (window as any).kitCalcSteps?.clear('volumetric-weight', '—');
         return;
       }
 
@@ -584,6 +585,28 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           feeSub.textContent = `${res.fee.summary}(按你自填單價計)`;
           feeOutEl.append(feeMain, feeSub);
           feeOutEl.hidden = false;
+        }
+      }
+
+      // Live dual-version calculation steps
+      const cs = (window as any).kitCalcSteps;
+      if (cs) {
+        if (res.parcels.length === 1) {
+          const p = res.parcels[0];
+          const roundNote = res.rounding !== 'none'
+            ? `，再向上進位至${res.rounding}kg得${p.chargeableKg}kg`
+            : '';
+          cs.update('volumetric-weight', {
+            keyLine: `關鍵一步：${roundTo(p.lengthCm, 2)}×${roundTo(p.widthCm, 2)}×${roundTo(p.heightCm, 2)}÷${res.divisor}=${p.volumetricKg}kg，同實重${p.actualKg}kg取高者${roundNote}。`,
+            plain: `先將長(${roundTo(p.lengthCm, 2)}cm)、闊(${roundTo(p.widthCm, 2)}cm)、高(${roundTo(p.heightCm, 2)}cm)相乘得${p.volumeCm3.toLocaleString('en-HK')}cm³，除${res.divisor}得體積重${p.volumetricKg}kg。同實重${p.actualKg}kg比較，較高嗰個係${p.chargeableBeforeRoundKg}kg${roundNote}。`,
+            math: `已知條件：長${roundTo(p.lengthCm, 2)}cm、闊${roundTo(p.widthCm, 2)}cm、高${roundTo(p.heightCm, 2)}cm、實重${p.actualKg}kg、除數${res.divisor}\n公式：體積重=(長×闊×高)÷除數；計費重=max(體積重,實重)\n代入數字：體積重=(${roundTo(p.lengthCm, 2)}×${roundTo(p.widthCm, 2)}×${roundTo(p.heightCm, 2)})÷${res.divisor}\n逐步運算：${p.volumeCm3.toLocaleString('en-HK')}÷${res.divisor}=${p.volumetricKg}kg；max(${p.volumetricKg},${p.actualKg})=${p.chargeableBeforeRoundKg}kg${res.rounding !== 'none' ? `→進位${p.chargeableKg}kg` : ''}\n答案：${p.chargeableKg} kg`,
+          });
+        } else {
+          cs.update('volumetric-weight', {
+            keyLine: `關鍵一步：${res.parcels.length}件包裹逐件取體積重與實重較高者再加總=${res.totalChargeableKg}kg。`,
+            plain: `共${res.parcels.length}件包裹，除數/${res.divisor}。逐件計出計費重後相加：進位前合計${res.totalChargeableBeforeRoundKg}kg，進位後合計${res.totalChargeableKg}kg(合併定逐件計費以集運公司為準)。`,
+            math: `已知條件：包裹數量=${res.parcels.length}件、除數=${res.divisor}\n公式：總計費重=∑max(單件體積重,單件實重)\n逐步運算：總實重=${res.totalActualKg}kg；總體積重=${res.totalVolumetricKg}kg；逐件合計=${res.totalChargeableBeforeRoundKg}kg\n答案：${res.totalChargeableKg} kg`,
+          });
         }
       }
     }

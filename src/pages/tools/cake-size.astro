@@ -309,6 +309,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
         priceErr.hidden = true;
+        (window as any).kitCalcSteps?.clear('cake-size', '—');
         return;
       }
 
@@ -356,6 +357,21 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         if (res.totalPrice !== null) {
           budgetOut.textContent = `估算預算：約${formatHkdAmount(res.totalPrice)}(按你自填每磅${formatHkdAmount(res.pricePerLb ?? 0)})`;
           budgetOut.hidden = false;
+        }
+      }
+
+      const cs = (window as any).kitCalcSteps;
+      if (cs) {
+        if (res.mode === 'by-people') {
+          cs.update('cake-size', {
+            keyLine: `估算參考：折合${res.effectivePeople}人份×每人約${res.gramsPerAdult}g→向上取常見規格${res.totalLbs}磅。`,
+            plain: `${res.adults}位成人+${res.children}位小童(按${res.childWeight}份計)折合${res.effectivePeople}人份。按「${res.occasionLabel}」每人約${res.gramsPerAdult}g，計出約需${res.rawRequiredLbs}磅，向上取買得到嘅餅店規格為${res.recommendedCakes.map((c) => `${c}磅`).join('+')}(${res.roundInchText})。各店蛋糕高度同密度唔同，結果屬範圍參考。`,
+          });
+        } else {
+          cs.update('cake-size', {
+            keyLine: `估算參考：${res.totalLbs}磅(約${res.totalGrams}g)按「${res.occasionLabel}」約夠${res.servingMin}–${res.servingMax}人。`,
+            plain: `${res.totalLbs}磅蛋糕大約${res.totalGrams}g，按「${res.occasionLabel}」(每人約${res.gramsPerAdult}g)估算約夠${res.servingMin}–${res.servingMax}人食，可切約${res.suggestedSlices}件(每件約${res.gramsPerSlice}g)。`,
+          });
         }
       }
     }

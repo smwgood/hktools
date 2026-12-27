@@ -355,6 +355,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           previewWrap.hidden = true;
           copyBtn.disabled = true;
           shareBtn.disabled = true;
+          (window as any).kitCalcSteps?.clear('court-split', '—');
           return;
         }
 
@@ -378,6 +379,17 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         lastSummary = buildCourtSplitSummary(res);
         previewEl.textContent = lastSummary;
+        const cs = (window as any).kitCalcSteps;
+        if (cs) {
+          const t = formatCourtMoney(res.totalCents, rounding);
+          const pp = formatCourtMoney(res.perPlayerCents, rounding);
+          const df = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
+          cs.update('court-split', {
+            keyLine: `關鍵一步：總開支${t}÷${res.players}位=${pp}/位(差額${df})。`,
+            plain: `場租${formatCourtMoney(res.courtFeeCents, rounding)}+波錢${formatCourtMoney(res.ballFeeCents, rounding)}+雜費${formatCourtMoney(res.extraFeeCents, rounding)}=總開支${t}，除${res.players}位得每人${pp}。${res.diffNote}。`,
+            math: `已知條件：場租=${formatCourtMoney(res.courtFeeCents, rounding)}、波錢=${formatCourtMoney(res.ballFeeCents, rounding)}、雜費=${formatCourtMoney(res.extraFeeCents, rounding)}、人數=${res.players}\n公式：總開支=場租+波錢+雜費；每人=進位(總開支÷人數)\n代入數字：總開支=${res.totalCents / 100}；每人=${res.totalCents / 100}÷${res.players}\n逐步運算：收回=${formatCourtMoney(res.collectedTotalCents, rounding)}；差額=${df}\n答案：${pp}/位`,
+          });
+        }
       } else {
         const totalHours = parseStrictNumber(totalHoursEl.value);
         const res = calcProratedCourtSplit({
@@ -411,6 +423,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           previewWrap.hidden = true;
           copyBtn.disabled = true;
           shareBtn.disabled = true;
+          (window as any).kitCalcSteps?.clear('court-split', '—');
           return;
         }
 
@@ -447,6 +460,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         lastSummary = buildProratedCourtSummary(res);
         previewEl.textContent = lastSummary;
+        const cs = (window as any).kitCalcSteps;
+        if (cs) {
+          const t = formatCourtMoney(res.totalCents, rounding);
+          const df = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
+          cs.update('court-split', {
+            keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例分攤(差額${df})。`,
+            plain: `總開支${t}除以總參與時數${res.sumPlayerHours}小時，再乘每人實際打波時數。總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
+            math: `已知條件：總開支=${t}、參與人數=${res.players.length}、總參與時數=${res.sumPlayerHours}小時\n公式：個人應夾=進位(總開支×個人時數÷總參與時數)\n逐步運算：收回總額=${formatCourtMoney(res.collectedTotalCents, rounding)}；差額=${df}\n答案：見上方逐人明細`,
+          });
+        }
       }
     }
 

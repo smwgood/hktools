@@ -319,6 +319,7 @@ import { WOMENS_CLOTHING_TABLE, WOMENS_SHOES_TABLE } from '../../lib/calc-womens
         metricsEl.hidden = true;
         copyBtn.disabled = true;
         shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('womens-size', '—');
         return;
       }
 
@@ -345,6 +346,13 @@ import { WOMENS_CLOTHING_TABLE, WOMENS_SHOES_TABLE } from '../../lib/calc-womens
         div.append(l, v);
         metricsEl.appendChild(div);
       });
+      const csWs = (window as any).kitCalcSteps;
+      if (csWs) {
+        csWs.update('womens-size', {
+          keyLine: `對照參考：${res.heroLabel} → ${res.heroValue}(${res.subText})。`,
+          plain: `${res.heroLabel}：建議「${res.heroValue}」。${res.subText}。${res.advice}`,
+        });
+      }
     }
 
     modeBtns.forEach((btn) => {

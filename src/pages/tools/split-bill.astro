@@ -441,6 +441,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       lastShareText = '';
       copyBtn.disabled = true;
       shareBtn.disabled = true;
+      (window as any).kitCalcSteps?.clear('split-bill', '—');
     }
 
     function setValidOutput(copyText: string) {
@@ -826,6 +827,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
 
         setValidOutput(buildEqualPreview(res, meta));
+        const csEq = (window as any).kitCalcSteps;
+        if (csEq) {
+          const billTot = formatHkd(res.billTotalCents, eqF2);
+          const per = formatHkd(res.perPersonCents, eqF2);
+          const svc = formatHkd(res.serviceChargeCents, eqF2);
+          const df = res.diffCents === 0 ? '無尾數差額' : `${res.diffCents > 0 ? '多收' : '少收'}${formatHkd(Math.abs(res.diffCents), eqF2)}`;
+          csEq.update('split-bill', {
+            keyLine: `關鍵一步：帳單總額${billTot}÷${res.people}人=${per}/人(${df})。`,
+            plain: `帳單小計${formatHkd(subP.value!, eqF2)}套用折扣及服務費(${svc})後總額${billTot}，除返${res.people}人，每人份額${per}(${df})。`,
+            math: `已知條件：小計=${formatHkd(subP.value!, eqF2)}、服務費=${svc}、人數=${res.people}人\n公式：總額=小計−折扣+服務費；每人=進位(總額÷人數)\n逐步運算：總額=${billTot}；${billTot}÷${res.people}=${per}(${df})\n答案：${per}/人`,
+          });
+        }
       } else if (mode === 'itemized') {
         const adj = getAdjustments();
         if ('error' in adj) {

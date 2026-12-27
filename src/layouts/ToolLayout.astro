@@ -6,6 +6,7 @@ import { TOOLS, getRelatedTools } from '../data/tools';
 import { buildToolShareText } from '../lib/share';
 import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
+import CalcSteps from '../components/CalcSteps.astro';
 
 interface Props {
   toolId: string;
@@ -87,6 +88,8 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
   </header>
 
   <slot />
+
+  <CalcSteps toolId={tool.id} />
 
   {(extraNote || disclaimer) && (
     <div class="disclaimer-box">

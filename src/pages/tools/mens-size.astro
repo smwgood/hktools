@@ -345,6 +345,7 @@ import { TOPS_TABLE, PANTS_TABLE, SHIRT_TABLE, SHOES_TABLE } from '../../lib/cal
         metricsEl.hidden = true;
         copyBtn.disabled = true;
         shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('mens-size', '—');
         return;
       }
 
@@ -371,6 +372,14 @@ import { TOPS_TABLE, PANTS_TABLE, SHIRT_TABLE, SHOES_TABLE } from '../../lib/cal
         div.append(l, v);
         metricsEl.appendChild(div);
       });
+
+      const cs = (window as any).kitCalcSteps;
+      if (cs) {
+        cs.update('mens-size', {
+          keyLine: `對照參考：${res.heroLabel} → ${res.heroValue}(${res.subText})。`,
+          plain: `${res.heroLabel}：建議「${res.heroValue}」。${res.subText}。${res.advice}`,
+        });
+      }
     }
 
     // Keep chest measurement synced between daily and jersey modes

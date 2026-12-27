@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CalcSteps from '../../components/CalcSteps.astro';
 import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
 ---
 
@@ -40,6 +41,8 @@ import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
     </div>
     <p class="thl-note">純前端運作，預設靜音、無廣告、唔記錄你嘅情緒或選擇。</p>
   </section>
+
+  <CalcSteps toolId="tau-ha-la" />
 
   <script>
     import { pickRandomRelaxUrl } from '../../lib/calc-tau-ha-la';

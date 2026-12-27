@@ -382,6 +382,20 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       wHeroSub.textContent = `${formatSmartWeight(w.catty)}斤 · ${formatSmartWeight(w.tael)}兩 · ${formatSmartWeight(w.g)}克 · ${formatSmartWeight(w.lb)}磅`;
       wMetricKg.textContent = `${formatSmartWeight(w.kg)}千克 / ${formatSmartWeight(w.g)}克`;
       wMetricLb.textContent = `${formatSmartWeight(w.lb)}磅 / ${formatSmartWeight(w.oz)}安士`;
+      const csW = (window as any).kitCalcSteps;
+      if (csW) {
+        const g = formatSmartWeight(w.g);
+        const cat = formatSmartWeight(w.catty);
+        const tl = formatSmartWeight(w.tael);
+        const kg = formatSmartWeight(w.kg);
+        const lb = formatSmartWeight(w.lb);
+        const oz = formatSmartWeight(w.oz);
+        csW.update('weight-converter', {
+          keyLine: `關鍵一步：${cat}斤=${tl}兩=${g}克=${kg}千克=${lb}磅(按香港法定1斤=604.78982克)。`,
+          plain: `先將輸入轉成克(${g}g)，再用香港法定1斤=16兩=604.78982克同1磅=453.59237克換算：等於${cat}斤(${tl}兩)、${kg}千克、${lb}磅(${oz}安士)。`,
+          math: `已知條件：重量=${g}克(基準)\n公式：斤=克÷604.78982；兩=斤×16；千克=克÷1,000；磅=克÷453.59237\n代入數字：斤=${g}÷604.78982；磅=${g}÷453.59237\n逐步運算：${cat}斤=${tl}兩=${kg}千克=${lb}磅=${oz}安士\n答案：${cat}斤 / ${kg}千克 / ${lb}磅`,
+        });
+      }
     }
 
     function updateWeight(from: WeightUnit) {
@@ -402,6 +416,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         wMetricKg.textContent = '—';
         wMetricLb.textContent = '—';
         syncExportState();
+        (window as any).kitCalcSteps?.clear('weight-converter', '—');
         return;
       }
 
@@ -420,6 +435,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         wMetricKg.textContent = '—';
         wMetricLb.textContent = '—';
         syncExportState();
+        (window as any).kitCalcSteps?.clear('weight-converter', '—');
         return;
       }
 
@@ -458,6 +474,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         wMetricKg.textContent = '—';
         wMetricLb.textContent = '—';
         syncExportState();
+        (window as any).kitCalcSteps?.clear('weight-converter', '—');
         return;
       }
 

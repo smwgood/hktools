@@ -263,6 +263,7 @@ import { RING_SIZE_TABLE } from '../../lib/calc-ring-size';
           diamErr.hidden = false;
           diamEl.setAttribute('aria-invalid', 'true');
         }
+        (window as any).kitCalcSteps?.clear('ring-size', '—');
         return;
       }
 
@@ -286,6 +287,13 @@ import { RING_SIZE_TABLE } from '../../lib/calc-ring-size';
       outEu.textContent = String(m.eu);
       outJp.textContent = String(m.jp);
       outDiam.textContent = `${m.diamMm} mm`;
+      const csRs = (window as any).kitCalcSteps;
+      if (csRs) {
+        csRs.update('ring-size', {
+          keyLine: `對照參考：圍長約${m.circMm}mm / 內徑約${m.diamMm}mm → HK ${m.hk}(US ${m.us} / EU ${m.eu} / JP ${m.jp})。`,
+          plain: `按輸入換算得香港HK ${m.hk}、美國US ${m.us}、歐洲EU ${m.eu}、日本JP ${m.jp}(圍長約${m.circMm}mm、內徑約${m.diamMm}mm)。${res.advice}`,
+        });
+      }
     }
 
     modeBtns.forEach((btn) => {
