@@ -1,5 +1,7 @@
 export type CurrencyCode =
   | 'HKD'
+  | 'CNY'
+  | 'MOP'
   | 'JPY'
   | 'TWD'
   | 'THB'
@@ -19,6 +21,8 @@ export interface CurrencyMeta {
 
 export const CURRENCIES: CurrencyMeta[] = [
   { code: 'HKD', name: '港元', flag: '🇭🇰', defaultRateToHkd: 1 },
+  { code: 'CNY', name: '人民幣', flag: '🇨🇳', defaultRateToHkd: 1.08 },
+  { code: 'MOP', name: '澳門幣', flag: '🇲🇴', defaultRateToHkd: 0.97 },
   { code: 'JPY', name: '日圓', flag: '🇯🇵', defaultRateToHkd: 0.052 },
   { code: 'TWD', name: '新台幣', flag: '🇹🇼', defaultRateToHkd: 0.24 },
   { code: 'THB', name: '泰銖', flag: '🇹🇭', defaultRateToHkd: 0.22 },

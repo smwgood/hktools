@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  CURRENCIES,
+  DEFAULT_RATES_TO_HKD,
   evaluateExpression,
   convertCurrency,
   formatCurrencyValue,
@@ -37,5 +39,17 @@ describe('calcFx', () => {
     expect(convertCurrency(-100, 0.052, 1)).toBe(-5.2);
     expect(formatCurrencyValue(1234.5)).toBe('1,234.50');
     expect(formatCurrencyValue(520)).toBe('520');
+  });
+
+  it('支援人民幣CNY與澳門幣MOP例子匯率換算', () => {
+    const codes = CURRENCIES.map((c) => c.code);
+    expect(codes).toContain('CNY');
+    expect(codes).toContain('MOP');
+    // 100 CNY * 1.08 = 108 HKD
+    expect(convertCurrency(100, DEFAULT_RATES_TO_HKD.CNY, DEFAULT_RATES_TO_HKD.HKD)).toBe(108);
+    // 100 MOP * 0.97 = 97 HKD
+    expect(convertCurrency(100, DEFAULT_RATES_TO_HKD.MOP, DEFAULT_RATES_TO_HKD.HKD)).toBe(97);
+    // 100 CNY -> MOP
+    expect(convertCurrency(100, DEFAULT_RATES_TO_HKD.CNY, DEFAULT_RATES_TO_HKD.MOP)).toBe(111.34);
   });
 });
