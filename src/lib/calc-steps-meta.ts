@@ -441,4 +441,14 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '電子木魚/自訂計次器點運作？',
     faqAnswer: '點擊按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重設。',
   },
+  'tree-planting-intervals': {
+    id: 'tree-planting-intervals',
+    title: '數日子唔好數錯：幾多日、幾多晚？',
+    kind: 'dual',
+    keyLine: '相隔2晚(間隔)，連頭連尾即3日(端點)。',
+    plainStatic: '由2026-12-01到2026-12-03，中間相隔2晚。\n記住口訣：「日子係端點，晚數係間隔」。\n今次揀「連頭連尾」，所以日子=3日。',
+    mathStatic: '已知條件：開始日期=2026-12-01、結束日期=2026-12-03、規則=連頭連尾\n公式：間隔(晚數)=結束−開始；端點數=間隔數+1\n代入：晚數=2\n運算：日數=2+1=3\n答案：3日、2晚',
+    faqQuestion: '點解酒店1號入住3號退房係3日2晚？',
+    faqAnswer: '中間只隔咗1號晚同2號晚(2個間隔)，連頭連尾計埋1號同3號就係3日(3個端點)。',
+  },
 };

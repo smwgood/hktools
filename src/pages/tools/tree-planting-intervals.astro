@@ -1,0 +1,674 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import {
+  MODE_LABELS,
+  MODE_ORDER,
+  UNIT_LABELS,
+  type LengthUnit,
+} from '../../lib/calc-tree-planting';
+---
+
+<ToolLayout
+  toolId="tree-planting-intervals"
+  pageTitle="數日子唔好數錯：幾多日、幾多晚？｜晾衫、排隊、剪段間隔計數機 | 852Kit"
+  pageDescription="晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩端計唔計一次過搞清楚。即時計算酒店幾多日幾多晚、請假連頭連尾及圍圈間隔。"
+  relatedToolIds={['lunar-calendar', 'world-clock', 'mark-six-random']}
+  disclaimer="工具結果僅供日常參考，日期按本地日曆計算，唔會上傳你嘅輸入。"
+>
+  <!-- 1. Mode selector (simple default, 數日子 first, 圍欄 last) -->
+  <div class="tp-mode-row" role="tablist" aria-label="計算情境">
+    {MODE_ORDER.map((m, idx) => (
+      <button
+        type="button"
+        class={`tp-mode-btn${idx === 0 ? ' active' : ''}`}
+        role="tab"
+        aria-selected={idx === 0 ? 'true' : 'false'}
+        data-tp-mode={m}
+      >
+        {MODE_LABELS[m]}
+      </button>
+    ))}
+  </div>
+
+  <!-- 2. Result card (pinned above fold; CalcSteps auto-moves right beneath this!) -->
+  <section class="result-panel is-ok" id="tpPanel" aria-live="polite">
+    <div class="result-hero-label" id="tpHeroLabel">數日子(連頭連尾)</div>
+    <div class="result-hero-value" id="tpHeroValue">3日・2晚</div>
+    <p class="result-hero-sub" id="tpHeroSub">2026-12-01至2026-12-03｜連頭連尾計法：日子係端點，晚數係間隔</p>
+
+    <!-- Visual dot/interval diagram (pure HTML/CSS, zero chart libraries) -->
+    <div class="tp-diagram-wrap" id="tpDiagramWrap" aria-label="端點同間隔圖示">
+      <div class="tp-diagram-track" id="tpDiagramTrack"></div>
+      <div class="tp-diagram-legend" id="tpDiagramLegend"></div>
+    </div>
+
+    <div class="tp-actions">
+      <button type="button" class="btn btn-primary" id="tpCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="tpShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 3. Inputs card (endpoint rules directly visible in simple mode) -->
+  <section class="card form-stack" id="tpInputCard">
+    <!-- Days mode inputs -->
+    <div id="tpDaysWrap" class="form-stack">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="tpStartDate">開始日期</label>
+          <input id="tpStartDate" type="date" value="2026-12-01" />
+        </div>
+        <div class="field">
+          <label for="tpEndDate">結束日期</label>
+          <input id="tpEndDate" type="date" value="2026-12-03" />
+        </div>
+      </div>
+      <div class="tp-preset-row" aria-label="常見日子例子">
+        <button type="button" class="chip" data-days-preset="hotel">酒店1號至3號</button>
+        <button type="button" class="chip" data-days-preset="leave">請假星期一至五</button>
+        <button type="button" class="chip" data-days-preset="leap">閏年2月測試</button>
+      </div>
+    </div>
+
+    <!-- Length mode inputs -->
+    <div id="tpLengthWrap" class="form-stack" hidden>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="tpTotal" id="tpTotalLabel">總長度</label>
+          <input id="tpTotal" type="number" inputmode="decimal" min="0" step="any" value="4" placeholder="4" />
+        </div>
+        <div class="field">
+          <label for="tpStep" id="tpStepLabel">每格間距</label>
+          <input id="tpStep" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Endpoint rule selector (directly visible in simple mode!) -->
+    <div class="field">
+      <span class="tp-field-label" id="tpRuleLabel">點計兩端？</span>
+      <div class="tp-rule-row" role="radiogroup" aria-label="兩端規則">
+        <button type="button" class="tp-rule-btn active" data-tp-rule="both" aria-pressed="true" id="tpRuleBoth">連頭連尾</button>
+        <button type="button" class="tp-rule-btn" data-tp-rule="one" aria-pressed="false" id="tpRuleOne">只計一端</button>
+        <button type="button" class="tp-rule-btn" data-tp-rule="none" aria-pressed="false" id="tpRuleNone">唔連頭尾</button>
+      </div>
+    </div>
+
+    <p class="tp-error" id="tpError" role="alert" hidden></p>
+  </section>
+
+  <!-- 4. Advanced settings (collapsed by default) -->
+  <details class="card tp-adv-details" id="tpAdvDetails">
+    <summary>⚙ 進階設定(單位切換/圍圈)</summary>
+    <div class="tp-adv-body form-stack">
+      <div class="field" id="tpUnitField">
+        <label for="tpUnit">長度單位(切換自動換算)</label>
+        <select id="tpUnit">
+          {(['m', 'cm', 'ft'] as LengthUnit[]).map((u) => (
+            <option value={u} selected={u === 'm'}>
+              {UNIT_LABELS[u]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <label class="toggle-row" for="tpLoopToggle" id="tpLoopField">
+        <span><strong>圍圈計法</strong>(首尾相接，端點數=間隔數)</span>
+        <input id="tpLoopToggle" type="checkbox" />
+      </label>
+      <p class="field-hint" id="tpLoopHint">適用於晾衫圈、圍圈排隊、切圓形蛋糕或環形圍欄；數日子模式不適用。</p>
+    </div>
+  </details>
+
+  <!-- 5. Static HTML guide for search indexing -->
+  <section class="card form-stack tp-guide-card">
+    <h2>通用公式與香港日常例子</h2>
+    <ul class="tp-guide-list">
+      <li><strong>兩端都計(連頭連尾)：</strong>先數間隔，再<strong>加一</strong>。例子：酒店 1 號入住、3 號退房，相隔 2 晚，連頭連尾共 <strong>3 日 2 晚</strong>；請假星期一到星期五，連頭連尾共 <strong>5 日</strong>；租約、試用期、坐月、紀念日倒數都係同一計法。</li>
+      <li><strong>只計一端：</strong>端點數等於間隔數。例子：樓梯其中一邊靠牆、或計算「滿幾多日之後第幾日」。</li>
+      <li><strong>兩端都唔計(唔連頭尾)：</strong>端點數等於間隔數減一。例子：直線切腸粉或剪繩，切出 4 段只需要剪 <strong>3 刀</strong>。</li>
+      <li><strong>圍圈(首尾相接)：</strong>端點數等於間隔數。例子：圓形晾衫架晾 4 件衫，頭尾共用一個位。</li>
+    </ul>
+  </section>
+
+  <!-- 6. FAQ (mentioning 植樹問題 ONCE for search indexing) -->
+  <section class="card form-stack tp-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>酒店幾晚點計？</summary>
+      <p>入住日到退房日之間嘅相隔數就係晚數(間隔)，例如 1 號入住 3 號退房係 2 晚，但計行程日子連頭連尾通常會講成 3 日 2 晚。</p>
+    </details>
+    <details>
+      <summary>請假連頭連尾點數？</summary>
+      <p>星期一請到星期五，頭尾兩日都唔返工，中間相隔 4 晚，連頭連尾就係 4 + 1 = 5 日假。</p>
+    </details>
+    <details>
+      <summary>點解有時要加一、有時要減一？</summary>
+      <p>只要先數「中間有幾多格(間隔)」，再睇頭尾兩個端點算唔算數：兩端都計加一、只計一端唔加減、兩端都唔計減一。</p>
+    </details>
+    <details>
+      <summary>即係植樹問題？</summary>
+      <p>係，呢套「先數間隔再決定兩端加唔加一」嘅規則，即係數學入面講嘅植樹問題，套落數日子、晾衫、排隊、切嘢剪段同圍欄都完全相通。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="所有日期差值按本地年月日計算(正確處理閏年2月29日，唔受時區誤差影響)；長度單位按國際標準 1米=100厘米、1呎=30.48厘米換算。計算純瀏覽器本地進行，唔會上傳你嘅輸入。"
+  />
+
+  <script>
+    import {
+      calcDaysInterval,
+      calcLengthInterval,
+      convertLengthUnit,
+      roundClean,
+      type EndpointRule,
+      type IntervalMode,
+      type LengthUnit,
+    } from '../../lib/calc-tree-planting';
+    import { shareOrCopy } from '../../lib/share';
+
+    let mode: IntervalMode = 'days';
+    let rule: Exclude<EndpointRule, 'loop'> = 'both';
+    let isLoop = false;
+    let unit: LengthUnit = 'm';
+    let lastCopy = '';
+    let lastShare = '';
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-tp-mode]');
+    const ruleBtns = document.querySelectorAll<HTMLButtonElement>('[data-tp-rule]');
+    const ruleBothEl = document.getElementById('tpRuleBoth')!;
+    const ruleOneEl = document.getElementById('tpRuleOne')!;
+    const ruleNoneEl = document.getElementById('tpRuleNone')!;
+    const ruleLabelEl = document.getElementById('tpRuleLabel')!;
+
+    const panel = document.getElementById('tpPanel')!;
+    const heroLabel = document.getElementById('tpHeroLabel')!;
+    const heroValue = document.getElementById('tpHeroValue')!;
+    const heroSub = document.getElementById('tpHeroSub')!;
+    const diagramWrap = document.getElementById('tpDiagramWrap')!;
+    const diagramTrack = document.getElementById('tpDiagramTrack')!;
+    const diagramLegend = document.getElementById('tpDiagramLegend')!;
+    const copyBtn = document.getElementById('tpCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('tpShareBtn') as HTMLButtonElement;
+
+    const daysWrap = document.getElementById('tpDaysWrap')!;
+    const lengthWrap = document.getElementById('tpLengthWrap')!;
+    const startDateEl = document.getElementById('tpStartDate') as HTMLInputElement;
+    const endDateEl = document.getElementById('tpEndDate') as HTMLInputElement;
+    const totalLabel = document.getElementById('tpTotalLabel')!;
+    const stepLabel = document.getElementById('tpStepLabel')!;
+    const totalEl = document.getElementById('tpTotal') as HTMLInputElement;
+    const stepEl = document.getElementById('tpStep') as HTMLInputElement;
+    const errEl = document.getElementById('tpError')!;
+
+    const unitField = document.getElementById('tpUnitField')!;
+    const unitEl = document.getElementById('tpUnit') as HTMLSelectElement;
+    const loopField = document.getElementById('tpLoopField')!;
+    const loopToggle = document.getElementById('tpLoopToggle') as HTMLInputElement;
+    const loopHint = document.getElementById('tpLoopHint')!;
+    const toast = document.getElementById('toast')!;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function syncLabelsForMode() {
+      const isDays = mode === 'days';
+      daysWrap.hidden = !isDays;
+      lengthWrap.hidden = isDays;
+      unitField.hidden = isDays;
+      loopField.hidden = isDays;
+      loopHint.hidden = isDays;
+
+      if (isDays) {
+        ruleLabelEl.textContent = '數日子規則';
+        ruleBothEl.textContent = '連頭連尾';
+        ruleOneEl.textContent = '只計一端';
+        ruleNoneEl.textContent = '唔連頭尾';
+      } else {
+        ruleLabelEl.textContent = '兩端規則';
+        ruleBothEl.textContent = '兩端都計';
+        ruleOneEl.textContent = '只計一端';
+        ruleNoneEl.textContent = '兩端都唔計';
+      }
+
+      if (mode === 'clothes') {
+        totalLabel.textContent = '晾衫繩總長';
+        stepLabel.textContent = '每件衫闊度';
+      } else if (mode === 'queue') {
+        totalLabel.textContent = '隊伍總長';
+        stepLabel.textContent = '每人距離';
+      } else if (mode === 'cut') {
+        totalLabel.textContent = '物件總長';
+        stepLabel.textContent = '每段長度';
+      } else if (mode === 'fence') {
+        totalLabel.textContent = '圍欄總長';
+        stepLabel.textContent = '柱距';
+      }
+    }
+
+    function renderDiagram(res: ReturnType<typeof calcDaysInterval>) {
+      if (!res.valid || !res.diagram) {
+        diagramWrap.hidden = true;
+        return;
+      }
+      const d = res.diagram;
+      diagramWrap.hidden = false;
+      diagramTrack.innerHTML = '';
+
+      if (d.dots.length === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'tp-dot-empty';
+        empty.textContent = '目前規則下無完整端點';
+        diagramTrack.appendChild(empty);
+      } else {
+        d.dots.forEach((lbl, idx) => {
+          const dot = document.createElement('span');
+          dot.className = d.isDays ? 'tp-dot is-date' : 'tp-dot';
+          dot.textContent = lbl;
+          diagramTrack.appendChild(dot);
+
+          if (idx < d.dots.length - 1) {
+            const line = document.createElement('span');
+            line.className = 'tp-seg';
+            line.setAttribute('aria-hidden', 'true');
+            if (d.truncated && idx === d.dots.length - 2) {
+              line.textContent = '···';
+              line.className = 'tp-seg is-dots';
+            }
+            diagramTrack.appendChild(line);
+          }
+        });
+
+        if (d.isLoop) {
+          const loopLine = document.createElement('span');
+          loopLine.className = 'tp-loop-tag';
+          loopLine.textContent = '↺ 頭尾相接';
+          diagramTrack.appendChild(loopLine);
+        }
+      }
+
+      diagramLegend.textContent = `圓點=${d.endpointName}(${res.endpoints})｜連線=${d.intervalName}(${d.segments})${d.truncated ? `｜中間略去${d.hiddenDots}點` : ''}`;
+    }
+
+    function update() {
+      syncLabelsForMode();
+      const effectiveRule: EndpointRule = mode !== 'days' && isLoop ? 'loop' : rule;
+      const res =
+        mode === 'days'
+          ? calcDaysInterval({
+              startDate: startDateEl.value,
+              endDate: endDateEl.value,
+              rule,
+            })
+          : calcLengthInterval({
+              mode,
+              total: Number(totalEl.value),
+              step: Number(stepEl.value),
+              unit,
+              rule: effectiveRule,
+            });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        heroLabel.textContent = res.heroLabel;
+        heroValue.textContent = '—';
+        heroSub.textContent = res.error || '請檢查輸入數值';
+        errEl.textContent = res.error || '請檢查輸入數值';
+        errEl.hidden = false;
+        diagramWrap.hidden = true;
+        lastCopy = '';
+        lastShare = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('tree-planting-intervals', res.error || '請檢查輸入數值');
+        return;
+      }
+
+      errEl.hidden = true;
+      panel.classList.add('is-ok');
+      heroLabel.textContent = res.heroLabel;
+      heroValue.textContent = res.heroValue;
+      heroSub.textContent = res.subline;
+      renderDiagram(res);
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = !lastCopy;
+      shareBtn.disabled = !lastShare;
+
+      (window as any).kitCalcSteps?.update('tree-planting-intervals', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.tpMode as IntervalMode;
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        if (mode === 'days') {
+          isLoop = false;
+          loopToggle.checked = false;
+        }
+        update();
+      });
+    });
+
+    ruleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rule = btn.dataset.tpRule as Exclude<EndpointRule, 'loop'>;
+        isLoop = false;
+        loopToggle.checked = false;
+        ruleBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        update();
+      });
+    });
+
+    loopToggle.addEventListener('change', () => {
+      isLoop = loopToggle.checked;
+      update();
+    });
+
+    unitEl.addEventListener('change', () => {
+      const nextUnit = unitEl.value as LengthUnit;
+      const curTotal = Number(totalEl.value);
+      const curStep = Number(stepEl.value);
+      if (Number.isFinite(curTotal) && curTotal > 0) {
+        totalEl.value = String(roundClean(convertLengthUnit(curTotal, unit, nextUnit), 2));
+      }
+      if (Number.isFinite(curStep) && curStep > 0) {
+        stepEl.value = String(roundClean(convertLengthUnit(curStep, unit, nextUnit), 2));
+      }
+      unit = nextUnit;
+      update();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-days-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.daysPreset;
+        if (key === 'hotel') {
+          startDateEl.value = '2026-12-01';
+          endDateEl.value = '2026-12-03';
+        } else if (key === 'leave') {
+          startDateEl.value = '2026-12-07';
+          endDateEl.value = '2026-12-11';
+        } else if (key === 'leap') {
+          startDateEl.value = '2024-02-28';
+          endDateEl.value = '2024-03-01';
+        }
+        rule = 'both';
+        ruleBtns.forEach((b) => {
+          const active = b.dataset.tpRule === 'both';
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        update();
+      });
+    });
+
+    [startDateEl, endDateEl, totalEl, stepEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const outcome = await shareOrCopy(lastShare);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .tp-mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tp-mode-btn {
+    appearance: none;
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tp-mode-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .tp-diagram-wrap {
+    margin: 10px 0 6px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .tp-diagram-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 28px;
+  }
+
+  .tp-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .tp-dot.is-date {
+    padding: 0 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tp-seg {
+    display: inline-block;
+    width: 18px;
+    height: 2px;
+    background: var(--text-muted);
+    opacity: 0.6;
+  }
+
+  .tp-seg.is-dots {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 0 3px;
+  }
+
+  .tp-loop-tag {
+    margin-left: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .tp-dot-empty {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .tp-diagram-legend {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .tp-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .tp-actions .btn {
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+
+  .tp-field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .tp-rule-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .tp-rule-btn {
+    appearance: none;
+    min-height: 42px;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tp-rule-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .tp-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tp-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .tp-adv-details {
+    margin-top: 12px;
+  }
+
+  .tp-adv-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .tp-adv-body {
+    margin-top: 10px;
+  }
+
+  .tp-guide-card,
+  .tp-faq-card {
+    margin-top: 14px;
+  }
+
+  .tp-guide-card h2,
+  .tp-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .tp-guide-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tp-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .tp-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .tp-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .tp-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
