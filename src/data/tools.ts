@@ -442,6 +442,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'skincare-calc',
+    title: '護膚品開封到期與每ml成本',
+    shortDesc: '計PAO開封到期日、比較兩款每ml成本同預計補貨日',
+    category: 'shopping',
+    tags: ['慳錢格價', '日常'],
+    keywords: ['護膚品', '開封', '到期日', 'PAO', '6M', '12M', '每ml成本', '藥妝', '補貨'],
+    url: '/tools/skincare-calc/',
+    icon: '🧴',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'fx-calc',
     title: '匯率換算計數機',
     shortDesc: '以預設或自訂匯率計數(非即時外匯報價)，內置按鍵計數機',

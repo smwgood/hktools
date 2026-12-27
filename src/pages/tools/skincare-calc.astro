@@ -1,0 +1,462 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="skincare-calc"
+  relatedToolIds={['unit-price', 'discount-stack', 'womens-size', 'ring-size']}
+  extraNote="到期日同用量只供日常參考；如產品變色、變味、水油分離或質地異常，請立即停用。本頁唔做皮膚診斷，亦唔推薦任何品牌或產品。"
+>
+  <!-- Mode bar ABOVE result card -->
+  <div class="sk-tabs" role="tablist" aria-label="護膚品計算模式">
+    <button type="button" class="sk-tab is-active" data-mode="pao" role="tab" aria-selected="true">開封到期(PAO)</button>
+    <button type="button" class="sk-tab" data-mode="cost" role="tab" aria-selected="false">每ml成本比較</button>
+    <button type="button" class="sk-tab" data-mode="usage" role="tab" aria-selected="false">用量/補貨</button>
+  </div>
+
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="skPanel" aria-live="polite">
+    <div class="result-hero-label" id="skLabel">預計開封後到期日</div>
+    <div class="result-hero-value" id="skHero">—</div>
+    <p class="result-hero-sub" id="skSub">—</p>
+    <div class="result-metrics" id="skMetrics" hidden>
+      <div class="metric">
+        <span class="metric-label" id="skM1Label">—</span>
+        <span class="metric-value" id="skM1Val">—</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label" id="skM2Label">—</span>
+        <span class="metric-value" id="skM2Val">—</span>
+      </div>
+    </div>
+    <p class="sk-warn-note">提醒：到期只供參考，變色、變味或水油分離請勿使用。</p>
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary btn-sm" id="skCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="skShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- Mode 1: PAO -->
+  <section class="card form-stack" id="skPanePao">
+    <div class="field">
+      <label for="skOpenDate">開封日期</label>
+      <input id="skOpenDate" type="date" />
+    </div>
+    <div class="field">
+      <label for="skPaoMonths">PAO開封後建議使用月數</label>
+      <input id="skPaoMonths" data-stepper="1" type="number" inputmode="numeric" min="1" max="36" step="1" value="12" />
+      <div class="sk-chip-row">
+        <button type="button" class="sk-chip" data-pao="3">3M</button>
+        <button type="button" class="sk-chip" data-pao="6">6M</button>
+        <button type="button" class="sk-chip" data-pao="12">12M</button>
+        <button type="button" class="sk-chip" data-pao="24">24M</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mode 2: Cost per ml compare -->
+  <section class="card form-stack" id="skPaneCost" hidden>
+    <div class="field">
+      <label for="skNameA">產品A名稱(可自改，唔寫死品牌)</label>
+      <input id="skNameA" type="text" value="產品A" maxlength="30" />
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="skPriceA">產品A價錢($)</label>
+        <input id="skPriceA" type="number" inputmode="decimal" min="0" step="any" value="240" />
+      </div>
+      <div class="field">
+        <label for="skMlA">產品A容量(ml)</label>
+        <input id="skMlA" type="number" inputmode="decimal" min="0" step="any" value="30" />
+      </div>
+    </div>
+    <hr class="sk-divider" />
+    <div class="field">
+      <label for="skNameB">產品B名稱</label>
+      <input id="skNameB" type="text" value="產品B" maxlength="30" />
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="skPriceB">產品B價錢($)</label>
+        <input id="skPriceB" type="number" inputmode="decimal" min="0" step="any" value="350" />
+      </div>
+      <div class="field">
+        <label for="skMlB">產品B容量(ml)</label>
+        <input id="skMlB" type="number" inputmode="decimal" min="0" step="any" value="50" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Mode 3: Usage & restock -->
+  <section class="card form-stack" id="skPaneUsage" hidden>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="skVolMl">總容量(ml)</label>
+        <input id="skVolMl" type="number" inputmode="decimal" min="0" step="any" value="30" />
+      </div>
+      <div class="field">
+        <label for="skDailyMl">每日用量(ml/日)</label>
+        <input id="skDailyMl" type="number" inputmode="decimal" min="0" step="any" value="0.5" />
+      </div>
+    </div>
+    <div class="sk-chip-row">
+      <button type="button" class="sk-chip" data-daily="0.5">精華0.5ml/日</button>
+      <button type="button" class="sk-chip" data-daily="1">面霜1ml/日</button>
+      <button type="button" class="sk-chip" data-daily="2">爽膚水2ml/日</button>
+    </div>
+    <div class="field">
+      <label for="skUsageStart">開始使用日期(可選，計補貨日)</label>
+      <input id="skUsageStart" type="date" />
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="card sk-faq">
+    <h2 class="sk-faq-title">常見問題</h2>
+    <details class="sk-faq-item">
+      <summary>包裝上「6M/12M」PAO標誌點睇？</summary>
+      <p>PAO(Period After Opening)即係「開封後建議使用月數」，通常畫成一個開咗蓋嘅圓罐入面寫「6M」「12M」或「24M」。呢個同「未開封保質期」唔同，開封後要以較早嘅日子為準。</p>
+    </details>
+    <details class="sk-faq-item">
+      <summary>點解藥妝買護膚品要用「每ml成本」比較？</summary>
+      <p>大容量裝未必一定最抵，有時兩支細裝加折扣反而平啲。換算成每ml或每30ml單價，可以一眼睇清邊支抵買。</p>
+    </details>
+    <details class="sk-faq-item">
+      <summary>未過期但變色變味仲用唔用得？</summary>
+      <p>唔建議。受潮濕、高溫或日曬影響，產品可能提早變質。如果出現變色、異味、水油分離或結塊，應即時停用。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      calcCostPerMlCompare,
+      calcPaoExpiry,
+      calcUsageDays,
+    } from '../../lib/calc-skincare';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
+
+    type Mode = 'pao' | 'cost' | 'usage';
+    let mode: Mode = 'pao';
+    let lastSummary = '';
+
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+    const panes: Record<Mode, HTMLElement> = {
+      pao: document.getElementById('skPanePao')!,
+      cost: document.getElementById('skPaneCost')!,
+      usage: document.getElementById('skPaneUsage')!,
+    };
+
+    const panel = document.getElementById('skPanel')!;
+    const labelEl = document.getElementById('skLabel')!;
+    const heroEl = document.getElementById('skHero')!;
+    const subEl = document.getElementById('skSub')!;
+    const metricsEl = document.getElementById('skMetrics')!;
+    const m1Label = document.getElementById('skM1Label')!;
+    const m1Val = document.getElementById('skM1Val')!;
+    const m2Label = document.getElementById('skM2Label')!;
+    const m2Val = document.getElementById('skM2Val')!;
+    const copyBtn = document.getElementById('skCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('skShareBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    const openDateEl = document.getElementById('skOpenDate') as HTMLInputElement;
+    const paoMonthsEl = document.getElementById('skPaoMonths') as HTMLInputElement;
+    const nameAEl = document.getElementById('skNameA') as HTMLInputElement;
+    const priceAEl = document.getElementById('skPriceA') as HTMLInputElement;
+    const mlAEl = document.getElementById('skMlA') as HTMLInputElement;
+    const nameBEl = document.getElementById('skNameB') as HTMLInputElement;
+    const priceBEl = document.getElementById('skPriceB') as HTMLInputElement;
+    const mlBEl = document.getElementById('skMlB') as HTMLInputElement;
+    const volMlEl = document.getElementById('skVolMl') as HTMLInputElement;
+    const dailyMlEl = document.getElementById('skDailyMl') as HTMLInputElement;
+    const usageStartEl = document.getElementById('skUsageStart') as HTMLInputElement;
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    openDateEl.value = todayIso;
+    usageStartEl.value = todayIso;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function update() {
+      panel.classList.remove('is-ok', 'is-warn');
+
+      if (mode === 'pao') {
+        metricsEl.hidden = true;
+        const res = calcPaoExpiry(openDateEl.value, parseInt(paoMonthsEl.value, 10), todayIso);
+        if (!res.valid) {
+          panel.classList.add('is-warn');
+          labelEl.textContent = '預計開封後到期日';
+          heroEl.textContent = '—';
+          subEl.textContent = '請揀選開封日期同輸入有效月數';
+          copyBtn.disabled = true;
+          shareBtn.disabled = true;
+          lastSummary = '';
+          (window as any).kitCalcSteps?.clear('skincare-calc', '—');
+          return;
+        }
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
+        if (res.isExpired) panel.classList.add('is-warn');
+        else panel.classList.add('is-ok');
+        labelEl.textContent = `預計到期日(開封${res.openDateUk}+${res.paoMonths}個月)`;
+        heroEl.textContent = res.expiryDateUk;
+        subEl.textContent =
+          res.daysRemaining === null
+            ? ''
+            : res.isExpired
+              ? `已過期約${Math.abs(res.daysRemaining)}日`
+              : `距今日仲有約${res.daysRemaining}日`;
+        lastSummary = `護膚品開封到期日：${res.expiryDateUk}(${res.openDateUk}開封，PAO ${res.paoMonths}個月)。${subEl.textContent}`;
+        (window as any).kitCalcSteps?.update('skincare-calc', {
+          keyLine: `${res.openDateUk}加${res.paoMonths}個月=${res.expiryDateUk}。`,
+          plain: `開封日期${res.openDateUk}向後數${res.paoMonths}個月(月底自動夾齊)，預計到期日係${res.expiryDateUk}；${subEl.textContent}。`,
+          math: `已知條件：開封=${res.openDateUk}、PAO=${res.paoMonths}個月\n規則：到期日=開封日+PAO月數(月底夾齊)\n答案：${res.expiryDateUk}`,
+        });
+      } else if (mode === 'cost') {
+        const res = calcCostPerMlCompare(
+          parseFloat(priceAEl.value),
+          parseFloat(mlAEl.value),
+          parseFloat(priceBEl.value),
+          parseFloat(mlBEl.value),
+        );
+        if (!res.valid) {
+          panel.classList.add('is-warn');
+          metricsEl.hidden = true;
+          labelEl.textContent = '每ml成本比較';
+          heroEl.textContent = '—';
+          subEl.textContent = '請輸入大於0嘅價錢同容量(ml)';
+          copyBtn.disabled = true;
+          shareBtn.disabled = true;
+          lastSummary = '';
+          (window as any).kitCalcSteps?.clear('skincare-calc', '—');
+          return;
+        }
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
+        panel.classList.add('is-ok');
+        metricsEl.hidden = false;
+        const nA = nameAEl.value.trim() || '產品A';
+        const nB = nameBEl.value.trim() || '產品B';
+        labelEl.textContent = '每ml成本比較';
+        if (res.cheaper === 'same') {
+          heroEl.textContent = '兩款單價相同';
+          subEl.textContent = `每ml約$${res.aPerMl}`;
+        } else {
+          const winner = res.cheaper === 'A' ? nA : nB;
+          heroEl.textContent = `${winner}較抵`;
+          subEl.textContent = `每ml平約${res.diffPercent}%`;
+        }
+        m1Label.textContent = `${nA}(每ml/每30ml)`;
+        m1Val.textContent = `$${res.aPerMl}/${formatHkdAmount(res.aPer30Ml)}`;
+        m2Label.textContent = `${nB}(每ml/每30ml)`;
+        m2Val.textContent = `$${res.bPerMl}/${formatHkdAmount(res.bPer30Ml)}`;
+        lastSummary = `${nA}每ml$${res.aPerMl} vs ${nB}每ml$${res.bPerMl}｜${heroEl.textContent}(${subEl.textContent})`;
+        (window as any).kitCalcSteps?.update('skincare-calc', {
+          keyLine: `${nA}$${res.aPerMl}/ml vs ${nB}$${res.bPerMl}/ml(${heroEl.textContent})。`,
+          plain: `${nA}：$${priceAEl.value}÷${mlAEl.value}ml=$${res.aPerMl}/ml(每30ml${formatHkdAmount(res.aPer30Ml)})。\n${nB}：$${priceBEl.value}÷${mlBEl.value}ml=$${res.bPerMl}/ml(每30ml${formatHkdAmount(res.bPer30Ml)})。`,
+          math: `單價=價錢÷容量\n${nA}=${priceAEl.value}÷${mlAEl.value}=${res.aPerMl}\n${nB}=${priceBEl.value}÷${mlBEl.value}=${res.bPerMl}\n相差=${res.diffPercent}%`,
+        });
+      } else {
+        metricsEl.hidden = true;
+        const res = calcUsageDays(
+          parseFloat(volMlEl.value),
+          parseFloat(dailyMlEl.value),
+          usageStartEl.value,
+        );
+        if (!res.valid) {
+          panel.classList.add('is-warn');
+          labelEl.textContent = '預計可用日數';
+          heroEl.textContent = '—';
+          subEl.textContent = '請輸入大於0嘅總容量同每日用量';
+          copyBtn.disabled = true;
+          shareBtn.disabled = true;
+          lastSummary = '';
+          (window as any).kitCalcSteps?.clear('skincare-calc', '—');
+          return;
+        }
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
+        panel.classList.add('is-ok');
+        labelEl.textContent = '預計可用日數';
+        heroEl.textContent = `約${res.daysLast}日`;
+        subEl.textContent = `約${res.approxMonths}個月${res.restockDateUk ? `｜預計補貨日：${res.restockDateUk}` : ''}`;
+        lastSummary = `護膚品用量(${volMlEl.value}ml，每日${dailyMlEl.value}ml)：約用${res.daysLast}日(${subEl.textContent})`;
+        (window as any).kitCalcSteps?.update('skincare-calc', {
+          keyLine: `${volMlEl.value}ml÷${dailyMlEl.value}ml/日=約${res.daysLast}日。`,
+          plain: `總容量${volMlEl.value}ml除以每日用量${dailyMlEl.value}ml，大約可用${res.daysLast}日(約${res.approxMonths}個月)${res.restockDateUk ? `，補貨參考日${res.restockDateUk}` : ''}。`,
+          math: `可用日數=floor(${volMlEl.value}÷${dailyMlEl.value})=${res.daysLast}日`,
+        });
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        mode = (tab.dataset.mode ?? 'pao') as Mode;
+        tabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        (Object.keys(panes) as Mode[]).forEach((k) => {
+          panes[k].hidden = k !== mode;
+        });
+        update();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-pao]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        paoMonthsEl.value = btn.dataset.pao || '12';
+        update();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-daily]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dailyMlEl.value = btn.dataset.daily || '0.5';
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製結果');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製結果');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🧴',
+        title: '護膚品開封到期與每ml成本',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'skincare-calc',
+        url: '/tools/skincare-calc/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [
+      openDateEl,
+      paoMonthsEl,
+      nameAEl,
+      priceAEl,
+      mlAEl,
+      nameBEl,
+      priceBEl,
+      mlBEl,
+      volMlEl,
+      dailyMlEl,
+      usageStartEl,
+    ].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .sk-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .sk-tab {
+    appearance: none;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .sk-tab.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .sk-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .sk-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .sk-warn-note {
+    margin: 8px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .sk-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+  .sk-faq {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sk-faq-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .sk-faq-item {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .sk-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .sk-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+  .btn-sm {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 0.84rem;
+  }
+</style>

@@ -460,6 +460,16 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '點計放題/自助餐有無回本？',
     faqAnswer: '以自訂食物估值總和對比連加一總帳單；純屬趣味參考，切勿為回本暴食。',
   },
+  'skincare-calc': {
+    id: 'skincare-calc',
+    title: '護膚品開封到期與每ml成本',
+    kind: 'dual',
+    keyLine: '開封日期加PAO月數得出到期日；價錢÷容量(ml)=每ml成本。',
+    plainStatic: '揀開封日期加PAO月數(月底自動夾齊)計到期日，亦可用價錢÷容量比較兩款每ml成本，或按每日用量計可用幾多日同補貨日。',
+    mathStatic: '已知條件：價格=$240、容量=30ml、PAO=12個月\n公式：每ml成本=價格÷容量；可用日數=floor(容量÷每日用量)\n代入數字：240÷30=8\n答案：每ml$8(每30ml$240)',
+    faqQuestion: 'PAO標誌6M/12M點睇？',
+    faqAnswer: '代表開封後建議使用6個月或12個月；如產品變色、變味或水油分離應即時停用。',
+  },
   'shoot-the-dragon-gate': {
     id: 'shoot-the-dragon-gate',
     title: '啤牌射龍門機會點計？',
