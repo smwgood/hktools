@@ -49,22 +49,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <input id="rsTotal" type="number" inputmode="decimal" min="0" step="any" value="3000" placeholder="3000" />
     </div>
 
-    <div class="field-row-2">
-      <div class="field">
-        <label for="rsRoundMode">尾數進位</label>
-        <select id="rsRoundMode">
-          <option value="round1" selected>進位至$1(預設)</option>
-          <option value="exact">精確至仙</option>
-        </select>
+    <div class="field">
+      <label for="rsRoundMode">尾數進位</label>
+      <select id="rsRoundMode">
+        <option value="round1" selected>進位至$1(預設)</option>
+        <option value="exact">精確至仙</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rsCheckIn">入住/退房(可選，自動計晚數)</label>
+      <div class="rs-date-pair">
+        <input id="rsCheckIn" type="date" aria-label="入住日期" />
+        <input id="rsCheckOut" type="date" aria-label="退房日期" />
       </div>
-      <div class="field">
-        <label for="rsCheckIn">入住/退房(可選，自動計晚數)</label>
-        <div class="rs-date-pair">
-          <input id="rsCheckIn" type="date" aria-label="入住日期" />
-          <input id="rsCheckOut" type="date" aria-label="退房日期" />
-        </div>
-        <p class="field-hint" id="rsDateHint">英式日期顯示(日/月/年)</p>
-      </div>
+      <p class="field-hint" id="rsDateHint">英式日期顯示(日/月/年)</p>
     </div>
   </section>
 
@@ -1064,7 +1062,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   .rs-date-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 8px;
+  }
+
+  .rs-date-pair input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  @media (max-width: 420px) {
+    .rs-date-pair {
+      grid-template-columns: 1fr;
+    }
   }
 
   .rs-m-row {
