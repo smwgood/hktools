@@ -492,10 +492,10 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'decision-wheel',
     title: '抽獎/決定轉盤',
-    shortDesc: '支援自訂權重與即時機率表，抽出結果並可移除中獎者再抽',
+    shortDesc: '支援自訂權重與即時機會表，抽出結果並可移除中獎者再抽',
     category: 'utils',
     tags: ['聚會', '快捷工具'],
-    keywords: ['轉盤', '抽獎', '決定', '食咩好', '洗碗', '買外賣', '隨機', '權重', '機率'],
+    keywords: ['轉盤', '抽獎', '決定', '食咩好', '洗碗', '買外賣', '隨機', '權重', '機會', '概率'],
     url: '/tools/decision-wheel/',
     icon: '🎡',
     featured: false,

@@ -190,7 +190,7 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
     `兩張門牌係 ${lowLabel} 同 ${highLabel}，中間有 ${gapRanks} 個點數可以射入。\n` +
     `一副 52 張牌扣走兩張門牌${extraDealt > 0 ? `同已出嘅 ${extraDealt} 張牌` : ''}，仲剩 ${remainingTotal} 隻牌未出。\n` +
     `當中可以射入嘅有 ${winCards} 隻(${winPctText})、中柱(同門牌一樣，各門柱唔計射入)有 ${postCards} 隻(${postPctText})、出界有 ${missCards} 隻(${missPctText})。\n` +
-    `三個百分比加埋啱啱好 100%。純屬趣味概率，唔係落注建議。`;
+    `三個百分比加埋啱啱好 100%。純屬計機會，唔係落注建議。`;
 
   const math =
     `已知條件：門牌=${lowLabel}(${low})、${highLabel}(${high})；剩餘牌數=${remainingTotal}隻${extraDealt > 0 ? `(已額外出${extraDealt}隻)` : ''}\n` +
@@ -209,7 +209,7 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
 
   const shareText = buildResultShareText({
     title: TOOL_TITLE,
-    resultText: `門牌${lowLabel}同${highLabel}(闊${gapRanks}點｜剩${remainingTotal}隻)｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)(純屬趣味概率)`,
+    resultText: `門牌${lowLabel}同${highLabel}(闊${gapRanks}點｜剩${remainingTotal}隻)｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)(純屬計機會)`,
     slug: SLUG,
     url: `/tools/${SLUG}/`,
   });

@@ -385,7 +385,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     keyLine: '運作方式：按各選項權重比例畫出扇形區域，由瀏覽器隨機決定最終停止角度。',
     plainStatic: '每個選項佔轉盤嘅面積比例等於「該選項權重÷總權重」。按下開始後由瀏覽器本地隨機抽出目標結果再配搭旋轉動畫停喺對應區域，純屬隨機娛樂，唔會偏向任何項目。',
     faqQuestion: '抽獎/決定轉盤點確保公平？',
-    faqAnswer: '每個選項嘅中獎機率嚴格對應其權重佔總權重嘅比例，由瀏覽器本地隨機決定結果，與動畫轉幾圈無關。',
+    faqAnswer: '每個選項嘅中獎機會嚴格對應其權重佔總權重嘅比例，由瀏覽器本地隨機決定結果，與動畫轉幾圈無關。',
   },
   'lunar-calendar': {
     id: 'lunar-calendar',
@@ -436,10 +436,10 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'tap-counter',
     title: '電子木魚/自訂計次器',
     kind: 'how',
-    keyLine: '運作方式：每次點擊加1並保存喺本機localStorage，可隨時歸零或複製純文字摘要。',
+    keyLine: '運作方式：每次撳掣加1並保存喺本機localStorage，可隨時歸零或複製純文字摘要。',
     plainStatic: '只係一個輕量嘅本地計數按鈕，紀錄只放喺你自己嘅瀏覽器入面，無連網同步或上傳。',
     faqQuestion: '電子木魚/自訂計次器點運作？',
-    faqAnswer: '點擊按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重設。',
+    faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重設。',
   },
   'tree-planting-intervals': {
     id: 'tree-planting-intervals',
