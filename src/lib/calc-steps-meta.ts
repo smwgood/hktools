@@ -132,7 +132,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
   },
   'baggage-check': {
     id: 'baggage-check',
-    title: '航空公司行李尺寸/重量檢查器',
+    title: '行李三邊和及重量檢查',
     kind: 'dual',
     keyLine: '關鍵一步：三邊和=長+闊+高(cm)，逐項比對你設定嘅尺寸與重量上限。',
     plainStatic: '將行李箱長、闊、高三個數字相加得出「三邊和」，再分別同上限嘅長、闊、高、三邊和以及重量(kg)對比，邊一項超出會即刻標示相差幾多。',

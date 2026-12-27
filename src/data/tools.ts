@@ -347,8 +347,8 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'baggage-check',
-    title: '航空公司行李尺寸/重量檢查器',
-    shortDesc: '預設上限只供參考，可自訂長闊高三邊和及重量kg限制',
+    title: '行李三邊和及重量檢查',
+    shortDesc: '通用參考預設，唔代表任何航空公司規定，請以機票額度為準',
     category: 'travel',
     tags: ['旅遊'],
     keywords: ['行李', '手提行李', '寄艙', '尺寸', '三邊和', '超重', 'hk express', '國泰', '航空'],
