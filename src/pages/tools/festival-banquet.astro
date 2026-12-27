@@ -1,0 +1,636 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import {
+  ALL_DISH_KEYS,
+  DISH_LABELS,
+  DRINK_RATIO_LABELS,
+  SCENE_LABELS,
+  type BanquetScene,
+  type DrinkRatio,
+} from '../../lib/calc-festival-banquet';
+---
+
+<ToolLayout
+  toolId="festival-banquet"
+  pageTitle="做節圍數餸菜份量｜團年冬至幾多圍，雞魚燒味酒水買幾多 | 852Kit"
+  pageDescription="按人數或圍數估算團年、冬至及家常聚餐圍數、餸菜碟數與採購份量範圍，附香港街市斤兩與千克對照及酒水預算。"
+  relatedToolIds={['hotpot-planner', 'lai-see-budget', 'lunar-calendar', 'cake-size']}
+  disclaimer="估算範圍只供日常採購參考，各家庭食量、菜式同款式有差異，唔係官方標準。"
+>
+  <!-- 1. Mode selector -->
+  <div class="segmented" role="tablist" aria-label="計算模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-fb-mode="by-people" role="tab" aria-selected="true">
+      幾多人食
+    </button>
+    <button type="button" class="seg-btn" data-fb-mode="by-tables" role="tab" aria-selected="false">
+      幾多圍
+    </button>
+  </div>
+
+  <!-- 2. Result card (pinned above fold; CalcSteps plain fold auto-moves right beneath this!) -->
+  <section class="result-panel is-ok" id="fbPanel" aria-live="polite">
+    <div class="result-hero-label" id="fbHeroLabel">團年做節｜共12人(折合11.1人份)</div>
+    <div class="result-hero-value" id="fbHeroValue">建議1圍</div>
+    <p class="result-hero-sub" id="fbHeroSub">每圍約12人｜常見約八餸一湯＋甜品(常見約數，非官方標準)</p>
+
+    <div class="fb-budget-box" id="fbBudgetOut" hidden></div>
+
+    <div class="fb-list-section" id="fbDishWrap">
+      <div class="fb-list-title">餸菜採購範圍</div>
+      <div class="fb-item-list" id="fbDishList"></div>
+    </div>
+
+    <div class="fb-list-section" id="fbDrinkWrap">
+      <div class="fb-list-title">酒水估算</div>
+      <div class="fb-item-list" id="fbDrinkList"></div>
+    </div>
+
+    <div class="fb-actions">
+      <button type="button" class="btn btn-primary" id="fbCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="fbShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 3. Simple default inputs -->
+  <section class="card form-stack" id="fbInputCard">
+    <div class="field">
+      <span class="fb-field-label">做節場景</span>
+      <div class="fb-seg-3" role="radiogroup" aria-label="做節場景">
+        {(['reunion', 'dongzhi', 'casual'] as BanquetScene[]).map((sc, idx) => (
+          <button
+            type="button"
+            class={`fb-chip-btn${idx === 0 ? ' active' : ''}`}
+            data-fb-scene={sc}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {SCENE_LABELS[sc]}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- By people inputs -->
+    <div id="fbPeopleWrap" class="field-row-3">
+      <div class="field">
+        <label for="fbAdults">成人</label>
+        <input id="fbAdults" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="fbChildren">小童(半份)</label>
+        <input id="fbChildren" type="number" inputmode="numeric" min="0" step="1" value="1" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="fbSeniors">長者(八成)</label>
+        <input id="fbSeniors" type="number" inputmode="numeric" min="0" step="1" value="1" placeholder="0" />
+      </div>
+    </div>
+
+    <!-- By tables input -->
+    <div id="fbTablesWrap" class="field" hidden>
+      <label for="fbTables">圍數(一圍10–12人基準)</label>
+      <input id="fbTables" type="number" inputmode="numeric" min="1" step="1" value="1" placeholder="1" />
+    </div>
+
+    <p class="fb-error" id="fbError" role="alert" hidden></p>
+
+    <!-- Dish checklist (all checked by default) -->
+    <div class="field">
+      <span class="fb-field-label">要計嘅餸菜(唔勾唔會出現)</span>
+      <div class="fb-dish-grid">
+        {ALL_DISH_KEYS.map((k) => (
+          <label class="fb-check-pill">
+            <input type="checkbox" data-fb-dish={k} checked />
+            <span>{DISH_LABELS[k]}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <!-- Drinking ratio -->
+    <div class="field">
+      <span class="fb-field-label">飲酒人數比例</span>
+      <div class="fb-seg-3" role="radiogroup" aria-label="飲酒人數比例">
+        {(['low', 'mid', 'high'] as DrinkRatio[]).map((r) => (
+          <button
+            type="button"
+            class={`fb-chip-btn${r === 'mid' ? ' active' : ''}`}
+            data-fb-drink={r}
+            aria-pressed={r === 'mid' ? 'true' : 'false'}
+          >
+            {DRINK_RATIO_LABELS[r]}
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Advanced settings (collapsed by default) -->
+  <details class="card fb-adv-details" id="fbAdvDetails">
+    <summary>⚙ 進階設定(自訂份量比例/每圍上限/自填預算/切件提示)</summary>
+    <div class="fb-adv-body form-stack">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="fbPortionMult">每人份量倍數</label>
+          <input id="fbPortionMult" type="number" inputmode="decimal" min="0.5" max="2" step="0.1" value="1" />
+        </div>
+        <div class="field">
+          <label for="fbMaxPerTable">每圍人數上限</label>
+          <input id="fbMaxPerTable" type="number" inputmode="numeric" min="6" max="16" step="1" value="12" />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="fbChildW">小童份量比例</label>
+          <input id="fbChildW" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.5" />
+        </div>
+        <div class="field">
+          <label for="fbSeniorW">長者份量比例</label>
+          <input id="fbSeniorW" type="number" inputmode="decimal" min="0" max="1.5" step="0.1" value="0.8" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fbBudget">每圍自填預算(港幣$，可選)</label>
+        <input id="fbBudget" type="number" inputmode="decimal" min="0" step="any" placeholder="例：3000" />
+        <p class="field-hint">本站唔內置酒樓、餅店或超市價格，只按你填寫嘅數字計總預算同每人平均。</p>
+      </div>
+
+      <label class="toggle-row" for="fbShowTips">
+        <span><strong>顯示切件分碟提示</strong></span>
+        <input id="fbShowTips" type="checkbox" checked />
+      </label>
+    </div>
+  </details>
+
+  <!-- 5. FAQ -->
+  <section class="card form-stack fb-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>一圍通常幾多人？</summary>
+      <p>香港酒樓同做節聚餐常見以一圍 10 至 12 人做基準；如果屋企枱面細啲，可於進階設定調低每圍人數上限。</p>
+    </details>
+    <details>
+      <summary>團年飯點預份量？</summary>
+      <p>團年飯多數係八餸一湯加甜品，重點係款式齊全而每碟唔好過量。一般按「每圍 1 隻雞、1 條蒸魚、約 1 斤燒味」再配海鮮、主菜肉類同蔬菜最穩陣。</p>
+    </details>
+    <details>
+      <summary>小童同長者點計？</summary>
+      <p>預設小童按成人半份(0.5)、長者按八成(0.8)折算總食量；圍數方面仍按實際座位人數建議，方便大家坐得舒服。</p>
+    </details>
+    <details>
+      <summary>酒水點預？</summary>
+      <p>唔會假設人人飲酒，你可以先揀飲酒人數比例(少/中/多)，系統會同時估算紅白酒、啤酒、汽水同茶水數量，照顧埋唔飲酒親友同小朋友。</p>
+    </details>
+    <details>
+      <summary>買多咗點處理？</summary>
+      <p>如果預計買多咗，可以提前準備密實盒，將燒味、炆肉同湯品分開雪藏保存，翌日翻熱或煮成粉麵粥品，避免浪費。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="估算按香港常見酒樓圍數(10–12人/圍)及街市採購約數整理(核查日期：2026年12月)，並非官方標準；單位換算採用 1斤=16兩≈0.6048千克。所有運算均於瀏覽器本地完成，人數與預算唔會上傳、唔會寫入分享連結。"
+  />
+
+  <script>
+    import {
+      calcFestivalBanquet,
+      type BanquetMode,
+      type BanquetScene,
+      type DishKey,
+      type DrinkRatio,
+    } from '../../lib/calc-festival-banquet';
+    import { shareOrCopy } from '../../lib/share';
+
+    let mode: BanquetMode = 'by-people';
+    let scene: BanquetScene = 'reunion';
+    let drinkRatio: DrinkRatio = 'mid';
+    let lastCopy = '';
+    let lastShare = '';
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-fb-mode]');
+    const sceneBtns = document.querySelectorAll<HTMLButtonElement>('[data-fb-scene]');
+    const drinkBtns = document.querySelectorAll<HTMLButtonElement>('[data-fb-drink]');
+    const dishChecks = document.querySelectorAll<HTMLInputElement>('[data-fb-dish]');
+
+    const panel = document.getElementById('fbPanel')!;
+    const heroLabel = document.getElementById('fbHeroLabel')!;
+    const heroValue = document.getElementById('fbHeroValue')!;
+    const heroSub = document.getElementById('fbHeroSub')!;
+    const budgetOut = document.getElementById('fbBudgetOut')!;
+    const dishWrap = document.getElementById('fbDishWrap')!;
+    const dishList = document.getElementById('fbDishList')!;
+    const drinkWrap = document.getElementById('fbDrinkWrap')!;
+    const drinkList = document.getElementById('fbDrinkList')!;
+    const copyBtn = document.getElementById('fbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('fbShareBtn') as HTMLButtonElement;
+
+    const peopleWrap = document.getElementById('fbPeopleWrap')!;
+    const tablesWrap = document.getElementById('fbTablesWrap')!;
+    const adultsEl = document.getElementById('fbAdults') as HTMLInputElement;
+    const childrenEl = document.getElementById('fbChildren') as HTMLInputElement;
+    const seniorsEl = document.getElementById('fbSeniors') as HTMLInputElement;
+    const tablesEl = document.getElementById('fbTables') as HTMLInputElement;
+    const errEl = document.getElementById('fbError')!;
+
+    const portionMultEl = document.getElementById('fbPortionMult') as HTMLInputElement;
+    const maxPerTableEl = document.getElementById('fbMaxPerTable') as HTMLInputElement;
+    const childWEl = document.getElementById('fbChildW') as HTMLInputElement;
+    const seniorWEl = document.getElementById('fbSeniorW') as HTMLInputElement;
+    const budgetEl = document.getElementById('fbBudget') as HTMLInputElement;
+    const showTipsEl = document.getElementById('fbShowTips') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function parseStrictInt(raw: string): number {
+      const s = raw.trim();
+      if (s === '') return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function getSelectedDishes(): DishKey[] {
+      const out: DishKey[] = [];
+      dishChecks.forEach((chk) => {
+        if (chk.checked) out.push(chk.dataset.fbDish as DishKey);
+      });
+      return out;
+    }
+
+    function renderList(container: HTMLElement, items: ReturnType<typeof calcFestivalBanquet>['dishItems'], showTips: boolean) {
+      container.innerHTML = '';
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'fb-item-row';
+
+        const left = document.createElement('div');
+        left.className = 'fb-item-left';
+        const lbl = document.createElement('strong');
+        lbl.textContent = item.label;
+        left.appendChild(lbl);
+
+        const metaParts: string[] = [];
+        if (item.kgRef) metaParts.push(item.kgRef);
+        if (item.perTableNote) metaParts.push(item.perTableNote);
+        if (showTips && item.prepTip) metaParts.push(item.prepTip);
+        if (metaParts.length > 0) {
+          const hint = document.createElement('span');
+          hint.className = 'fb-item-hint';
+          hint.textContent = metaParts.join(' · ');
+          left.appendChild(hint);
+        }
+
+        const right = document.createElement('strong');
+        right.className = 'fb-item-val';
+        right.textContent = item.amountText;
+
+        row.append(left, right);
+        container.appendChild(row);
+      }
+    }
+
+    function update() {
+      peopleWrap.hidden = mode !== 'by-people';
+      tablesWrap.hidden = mode !== 'by-tables';
+
+      const res = calcFestivalBanquet({
+        mode,
+        scene,
+        adults: parseStrictInt(adultsEl.value),
+        children: parseStrictInt(childrenEl.value),
+        seniors: parseStrictInt(seniorsEl.value),
+        tables: parseStrictInt(tablesEl.value),
+        selectedDishes: getSelectedDishes(),
+        drinkRatio,
+        portionMult: Number(portionMultEl.value) || 1,
+        childWeight: childWEl.value.trim() === '' ? 0.5 : Number(childWEl.value),
+        seniorWeight: seniorWEl.value.trim() === '' ? 0.8 : Number(seniorWEl.value),
+        maxPerTable: Number(maxPerTableEl.value) || 12,
+        budgetPerTable: budgetEl.value.trim() ? Number(budgetEl.value) : undefined,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        heroLabel.textContent = res.heroLabel;
+        heroValue.textContent = '—';
+        heroSub.textContent = res.error || '請檢查輸入';
+        errEl.textContent = res.error || '請檢查輸入';
+        errEl.hidden = false;
+        budgetOut.hidden = true;
+        dishWrap.hidden = true;
+        drinkWrap.hidden = true;
+        lastCopy = '';
+        lastShare = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('festival-banquet', res.error || '請輸入有效人數或圍數');
+        return;
+      }
+
+      errEl.hidden = true;
+      panel.classList.add('is-ok');
+      heroLabel.textContent = res.heroLabel;
+      heroValue.textContent = res.heroValue;
+      heroSub.textContent = res.subline;
+
+      if (res.budgetSummary) {
+        budgetOut.textContent = res.budgetSummary.text;
+        budgetOut.hidden = false;
+      } else {
+        budgetOut.hidden = true;
+      }
+
+      const showTips = showTipsEl.checked;
+      dishWrap.hidden = res.dishItems.length === 0;
+      if (res.dishItems.length > 0) renderList(dishList, res.dishItems, showTips);
+
+      drinkWrap.hidden = false;
+      renderList(drinkList, res.drinkItems, showTips);
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = !lastCopy;
+      shareBtn.disabled = !lastShare;
+
+      (window as any).kitCalcSteps?.update('festival-banquet', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.fbMode as BanquetMode;
+        if (nextMode === mode) return;
+        // Sync between modes without clearing user values
+        if (nextMode === 'by-tables') {
+          const a = parseStrictInt(adultsEl.value);
+          const c = parseStrictInt(childrenEl.value);
+          const s = parseStrictInt(seniorsEl.value);
+          const maxT = Number(maxPerTableEl.value) || 12;
+          if (Number.isFinite(a) && Number.isFinite(c) && Number.isFinite(s) && a + c + s > 0) {
+            tablesEl.value = String(Math.max(1, Math.ceil((a + c + s) / maxT)));
+          }
+        }
+        mode = nextMode;
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        update();
+      });
+    });
+
+    sceneBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        scene = btn.dataset.fbScene as BanquetScene;
+        sceneBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        update();
+      });
+    });
+
+    drinkBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        drinkRatio = btn.dataset.fbDrink as DrinkRatio;
+        drinkBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        update();
+      });
+    });
+
+    dishChecks.forEach((chk) => chk.addEventListener('change', update));
+    [
+      adultsEl, childrenEl, seniorsEl, tablesEl,
+      portionMultEl, maxPerTableEl, childWEl, seniorWEl, budgetEl, showTipsEl,
+    ].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製採購清單');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const outcome = await shareOrCopy(lastShare);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .fb-list-section {
+    margin-top: 10px;
+  }
+
+  .fb-list-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .fb-item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fb-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .fb-item-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 0.88rem;
+  }
+
+  .fb-item-hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .fb-item-val {
+    white-space: nowrap;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-text);
+  }
+
+  .fb-budget-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .fb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .fb-actions .btn {
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+
+  .fb-field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .fb-seg-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .fb-chip-btn {
+    appearance: none;
+    min-height: 42px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .fb-chip-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .fb-dish-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .fb-check-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .fb-check-pill input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+
+  .fb-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .fb-adv-details {
+    margin-top: 12px;
+  }
+
+  .fb-adv-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .fb-adv-body {
+    margin-top: 10px;
+  }
+
+  .fb-faq-card {
+    margin-top: 14px;
+  }
+
+  .fb-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .fb-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .fb-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .fb-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .fb-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>

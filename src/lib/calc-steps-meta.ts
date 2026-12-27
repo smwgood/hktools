@@ -451,4 +451,13 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '點解酒店1號入住3號退房係3日2晚？',
     faqAnswer: '中間只隔咗1號晚同2號晚(2個間隔)，連頭連尾計埋1號同3號就係3日(3個端點)。',
   },
+  'festival-banquet': {
+    id: 'festival-banquet',
+    title: '做節圍數餸菜份量',
+    kind: 'plain',
+    keyLine: '按一圍10–12人基準，折算小童半份、長者八成後估算每圍餸菜同酒水範圍。',
+    plainStatic: '先按人數除以每圍人數上限(預設12人)得出建議圍數。\n每類餸菜按街市常見單位(斤/兩/隻/條/碟)估算份量範圍並附千克對照；酒水按飲酒人數比例(少/中/多)分開計。',
+    faqQuestion: '一圍通常點計份量？',
+    faqAnswer: '一般以10–12人為一圍基準，常見八餸一湯加甜品；實際可因應屋企人食量同菜式自由調整。',
+  },
 };

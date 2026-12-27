@@ -178,6 +178,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'festival-banquet',
+    title: '做節圍數餸菜份量',
+    shortDesc: '團年冬至幾多圍，雞魚燒味酒水買幾多',
+    category: 'food',
+    tags: ['聚會'],
+    keywords: ['團年飯', '冬至', '做節', '圍數', '餸菜', '份量', '雞', '魚', '燒味', '酒水', '八餸一湯', '街市買餸'],
+    url: '/tools/festival-banquet/',
+    icon: '🦞',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'cake-size',
     title: '蛋糕磅數人數換算',
     shortDesc: '按成人小童人數同聚會場景，即時換算蛋糕磅數與吋數',
