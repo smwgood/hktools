@@ -41,11 +41,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div class="field-row-2">
         <div class="field">
           <label for="ppAdults">成人人數</label>
-          <input id="ppAdults" type="number" inputmode="numeric" min="0" step="1" value="4" placeholder="0" />
+          <input id="ppAdults" data-stepper="1" type="number" inputmode="numeric" min="0" max="40" step="1" value="4" placeholder="0" />
         </div>
         <div class="field">
           <label for="ppChildren">小童人數</label>
-          <input id="ppChildren" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="0" />
+          <input id="ppChildren" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="2" placeholder="0" />
         </div>
       </div>
 
@@ -61,11 +61,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div class="field-row-2" id="ppDietRow">
         <div class="field">
           <label for="ppVeg">素食人數</label>
-          <input id="ppVeg" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+          <input id="ppVeg" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="0" placeholder="0" />
         </div>
         <div class="field" id="ppNoBeefWrap">
           <label for="ppNoBeef">唔食牛人數</label>
-          <input id="ppNoBeef" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+          <input id="ppNoBeef" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="0" placeholder="0" />
         </div>
       </div>
 

@@ -75,22 +75,22 @@ import {
     <div id="fbPeopleWrap" class="field-row-3">
       <div class="field">
         <label for="fbAdults">成人</label>
-        <input id="fbAdults" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="0" />
+        <input id="fbAdults" data-stepper="1" type="number" inputmode="numeric" min="0" max="50" step="1" value="10" placeholder="0" />
       </div>
       <div class="field">
         <label for="fbChildren">小童(半份)</label>
-        <input id="fbChildren" type="number" inputmode="numeric" min="0" step="1" value="1" placeholder="0" />
+        <input id="fbChildren" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="1" placeholder="0" />
       </div>
       <div class="field">
         <label for="fbSeniors">長者(八成)</label>
-        <input id="fbSeniors" type="number" inputmode="numeric" min="0" step="1" value="1" placeholder="0" />
+        <input id="fbSeniors" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="1" placeholder="0" />
       </div>
     </div>
 
     <!-- By tables input -->
     <div id="fbTablesWrap" class="field" hidden>
       <label for="fbTables">圍數(一圍10–12人基準)</label>
-      <input id="fbTables" type="number" inputmode="numeric" min="1" step="1" value="1" placeholder="1" />
+      <input id="fbTables" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" placeholder="1" />
     </div>
 
     <p class="fb-error" id="fbError" role="alert" hidden></p>
@@ -137,7 +137,7 @@ import {
         </div>
         <div class="field">
           <label for="fbMaxPerTable">每圍人數上限</label>
-          <input id="fbMaxPerTable" type="number" inputmode="numeric" min="6" max="16" step="1" value="12" />
+          <input id="fbMaxPerTable" data-stepper="1" type="number" inputmode="numeric" min="6" max="16" step="1" value="12" />
         </div>
       </div>
 

@@ -87,7 +87,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         <div class="field" id="csEqualPlayersWrap">
           <label for="players">參與人數(正整數)</label>
-          <input id="players" type="number" inputmode="numeric" min="1" step="1" value="6" placeholder="6" />
+          <input id="players" data-stepper="1" type="number" inputmode="numeric" min="1" max="30" step="1" value="6" placeholder="6" />
           <span class="cs-field-err" id="playersErr" hidden></span>
         </div>
 

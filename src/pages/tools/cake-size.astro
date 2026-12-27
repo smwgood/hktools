@@ -55,11 +55,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div id="ckPeopleWrap" class="field-row-2">
         <div class="field">
           <label for="ckAdults">成人人數</label>
-          <input id="ckAdults" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="0" />
+          <input id="ckAdults" data-stepper="1" type="number" inputmode="numeric" min="0" max="40" step="1" value="10" placeholder="0" />
         </div>
         <div class="field">
           <label for="ckChildren">小童人數(預設半份)</label>
-          <input id="ckChildren" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
+          <input id="ckChildren" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="0" placeholder="0" />
         </div>
       </div>
 

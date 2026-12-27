@@ -48,7 +48,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <div class="field-row-2">
       <div class="field">
         <label for="tbDays">旅程日數</label>
-        <input id="tbDays" type="number" inputmode="numeric" min="1" step="1" value="5" placeholder="5" />
+        <input id="tbDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="5" placeholder="5" />
       </div>
       <div class="field">
         <label for="tbRate">匯率（1 HKD 兌外幣）</label>

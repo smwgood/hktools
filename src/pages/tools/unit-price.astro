@@ -89,7 +89,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2" id="multiRowA" hidden>
             <div class="field">
               <label for="multiCountA">要買件數(X件)</label>
-              <input id="multiCountA" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <input id="multiCountA" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="2" placeholder="2" />
               <span class="up-field-err" id="errMultiA" hidden></span>
             </div>
             <div class="field up-adv-note-box">
@@ -190,7 +190,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2" id="multiRowB" hidden>
             <div class="field">
               <label for="multiCountB">要買件數(X件)</label>
-              <input id="multiCountB" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <input id="multiCountB" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="2" placeholder="2" />
               <span class="up-field-err" id="errMultiB" hidden></span>
             </div>
             <div class="field up-adv-note-box">
@@ -294,7 +294,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <div class="field-row-2" id="multiRowC" hidden>
             <div class="field">
               <label for="multiCountC">要買件數(X件)</label>
-              <input id="multiCountC" type="number" inputmode="numeric" min="1" step="1" value="2" placeholder="2" />
+              <input id="multiCountC" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="2" placeholder="2" />
               <span class="up-field-err" id="errMultiC" hidden></span>
             </div>
             <div class="field up-adv-note-box">

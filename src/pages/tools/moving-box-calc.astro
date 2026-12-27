@@ -30,13 +30,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
       <div class="field">
         <label for="mbRooms">房間數（開放式填 0）</label>
-        <input id="mbRooms" type="number" inputmode="numeric" min="0" step="1" value="2" placeholder="2" />
+        <input id="mbRooms" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" placeholder="2" />
       </div>
     </div>
 
     <div class="field">
       <label for="mbBig">大件傢俬／電器件數（例：床、雪櫃、洗衣機）</label>
-      <input id="mbBig" type="number" inputmode="numeric" min="0" step="1" value="5" placeholder="5" />
+      <input id="mbBig" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="5" placeholder="5" />
     </div>
 
     <label class="toggle-row" for="mbNeedStorage">
