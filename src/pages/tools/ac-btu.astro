@@ -1,35 +1,56 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
+import {
+  HP_TIER_TABLE,
+  ROOM_TYPE_LABELS,
+  ROOM_TYPE_MULT,
+  type RoomType,
+} from '../../lib/calc-ac-btu';
 ---
 
 <ToolLayout
   toolId="ac-btu"
-  extraNote="計算結果僅供日常參考，實際需視乎現場環境及廠商規格"
+  relatedToolIds={['power-estimator', 'area-converter', 'furniture-lift-check']}
+  extraNote="計算結果只供日常選購參考，唔內置任何型號或價格，實際規格以廠商及安裝師傅評估為準。"
 >
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="acPanel" aria-live="polite">
+  <!-- 1. Input Mode Toggle (above result or clean single-col flow) -->
+  <div class="segmented" role="tablist" aria-label="面積輸入模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-ac-mode="area" role="tab" aria-selected="true">
+      直接入面積
+    </button>
+    <button type="button" class="seg-btn" data-ac-mode="lxw" role="tab" aria-selected="false">
+      長 × 闊
+    </button>
+  </div>
+
+  <!-- 2. Result card (pinned above inputs; CalcSteps plain fold auto-moves right beneath this!) -->
+  <section class="result-panel is-ok" id="acPanel" aria-live="polite">
     <div class="result-hero-label">建議冷氣匹數</div>
     <div class="result-hero-value" id="acHp">1 匹</div>
-    <p class="result-hero-sub" id="acBtuRange">預計需約 8,300 – 9,900 BTU/h</p>
+    <p class="result-hero-sub" id="acBtuRange">預計需約 8,300 – 9,900 BTU/h（買機建議先睇參考值，西斜或常多人可睇上限）</p>
     <div class="result-metrics">
       <div class="metric">
-        <span class="metric-label">估算 BTU/h</span>
+        <span class="metric-label">參考值 (約kW)</span>
         <span class="metric-value" id="acBtu">9,000 BTU/h</span>
+        <span class="ac-kw-sub" id="acKw">約 2.6 kW</span>
       </div>
       <div class="metric">
-        <span class="metric-label">換算面積</span>
+        <span class="metric-label">房間實用面積</span>
         <span class="metric-value" id="acSqft">120 平方呎</span>
       </div>
     </div>
-    <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="ac-btu" data-quick-share-title="冷氣匹數估算" data-quick-share-selectors="#acHp,#acBtuRange">↗ 分享結果</button>
+    <p class="ac-threshold-note" id="acThresholdNote" hidden></p>
+    <div class="ac-actions">
+      <button type="button" class="btn btn-primary" id="acCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="acShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
-  <section class="card form-stack">
+  <!-- 3. Simple inputs -->
+  <section class="card form-stack" id="acInputCard">
     <div class="field">
-      <label>面積單位</label>
+      <span class="ac-field-label">面積單位（請填<strong>房間實用面積</strong>，唔係單位建築面積）</span>
       <div class="segmented" role="radiogroup" aria-label="面積單位">
         <button type="button" class="seg-btn active" data-area-unit="sqft" aria-pressed="true">
           平方呎 (sq ft)
@@ -40,128 +61,533 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       </div>
     </div>
 
-    <div class="field-row-2">
+    <!-- Direct area input -->
+    <div id="acAreaWrap" class="field">
+      <label for="acArea" id="acAreaLabel">房間實用面積 (平方呎)</label>
+      <input id="acArea" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="120" />
+    </div>
+
+    <!-- Length x Width input -->
+    <div id="acLxwWrap" class="field-row-2" hidden>
       <div class="field">
-        <label for="acArea" id="acAreaLabel">房間面積 (平方呎)</label>
-        <input id="acArea" type="number" inputmode="decimal" min="0" step="any" value="120" placeholder="120" />
+        <label for="acLen" id="acLenLabel">房間長度 (呎)</label>
+        <input id="acLen" type="number" inputmode="decimal" min="0" step="any" value="12" placeholder="12" />
       </div>
       <div class="field">
-        <label for="acPeople">主要活動人數</label>
+        <label for="acWid" id="acWidLabel">房間闊度 (呎)</label>
+        <input id="acWid" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+      </div>
+    </div>
+
+    <!-- Common HK presets -->
+    <div class="ac-preset-row" aria-label="常見實用面積約數快選">
+      <button type="button" class="chip" data-ac-preset="65|bedroom">公屋睡房 約65呎</button>
+      <button type="button" class="chip" data-ac-preset="90|bedroom">一般睡房 約90呎</button>
+      <button type="button" class="chip" data-ac-preset="120|bedroom">主人房 約120呎</button>
+      <button type="button" class="chip" data-ac-preset="180|living">細客飯廳 約180呎</button>
+      <button type="button" class="chip" data-ac-preset="280|living">大客飯廳 約280呎</button>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="acRoomType">房間類型</label>
+        <select id="acRoomType">
+          {(['bedroom', 'living', 'open-kitchen', 'study'] as RoomType[]).map((rt) => (
+            <option value={rt} selected={rt === 'bedroom'}>
+              {ROOM_TYPE_LABELS[rt]}（{ROOM_TYPE_MULT[rt]}倍）
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="acPeople">常住人數</label>
         <input id="acPeople" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="2" placeholder="2" />
       </div>
     </div>
 
+    <p class="ac-error" id="acError" role="alert" hidden></p>
+
     <div class="field">
       <label for="acCeiling">樓底高度</label>
       <select id="acCeiling">
-        <option value="standard" selected>標準（約 8 – 9 呎）</option>
-        <option value="high">偏高（約 9.5 – 11 呎）</option>
+        <option value="standard" selected>標準（9 呎或以下）</option>
+        <option value="high">偏高（9 – 11 呎）</option>
         <option value="extra-high">特高（11 呎以上）</option>
       </select>
     </div>
 
     <label class="toggle-row" for="acWest">
-      <span><strong>西斜／太陽直曬</strong></span>
+      <span><strong>西斜／太陽直曬</strong>（+15%）</span>
       <input id="acWest" type="checkbox" />
     </label>
 
     <label class="toggle-row" for="acTop">
-      <span><strong>頂樓／天台對落</strong></span>
+      <span><strong>頂樓／天台對落</strong>（+15%）</span>
       <input id="acTop" type="checkbox" />
+    </label>
+
+    <label class="toggle-row" for="acBigWin">
+      <span><strong>大窗／落地玻璃</strong>（+10%）</span>
+      <input id="acBigWin" type="checkbox" />
     </label>
   </section>
 
+  <!-- 4. Advanced settings (collapsed by default) -->
+  <details class="card ac-adv-details" id="acAdvDetails">
+    <summary>⚙ 進階設定（朝向/遮擋/電器熱源）</summary>
+    <div class="ac-adv-body form-stack">
+      <div class="field">
+        <label for="acShade">樓宇遮擋情況</label>
+        <select id="acShade">
+          <option value="open">完全開揚／無遮擋（+5%）</option>
+          <option value="normal" selected>一般（0%）</option>
+          <option value="shaded">有對面樓宇遮擋（-5%）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="acAppliance">額外電器熱源</label>
+        <select id="acAppliance">
+          <option value="none" selected>無特別熱源（0 BTU/h）</option>
+          <option value="medium">多部電腦／大電視（+400 BTU/h）</option>
+          <option value="high">煮食／焗爐／高熱電器（+1,200 BTU/h）</option>
+        </select>
+      </div>
+      <p class="field-hint">西斜／太陽直曬已包含常見朝西及西南下午暴曬負荷；若房間主要向東且早晨有日曬，亦可酌情勾選或於此微調遮擋。</p>
+    </div>
+  </details>
+
+  <!-- 5. Public HP tier reference table -->
+  <section class="card form-stack ac-table-card">
+    <h2>常見匹數與 BTU/h / kW 對照表（門檻公開）</h2>
+    <p class="field-hint">以下為本工具採用之估算門檻（1 kW ≈ 3,412 BTU/h）。各品牌實際標示製冷量略有差異。</p>
+    <div class="ac-table-wrap">
+      <table class="ac-table">
+        <thead>
+          <tr>
+            <th>匹數</th>
+            <th>BTU/h 範圍</th>
+            <th>約 kW 對照</th>
+          </tr>
+        </thead>
+        <tbody>
+          {HP_TIER_TABLE.map((row) => (
+            <tr>
+              <td><strong>{row.hpLabel}</strong></td>
+              <td>{row.minBtu === 0 ? `≤ ${row.maxBtu.toLocaleString('en-HK')}` : `${row.minBtu.toLocaleString('en-HK')} – ${row.maxBtu.toLocaleString('en-HK')}`}</td>
+              <td>{row.kwRange}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-hint">超過 30,000 BTU/h（&gt; 3 匹）時，大單位唔建議一部硬食，宜分區裝兩部或多部機。</p>
+  </section>
+
+  <!-- 6. Expanded FAQ (6 items) -->
+  <section class="card form-stack ac-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>實用面積點填？</summary>
+      <p>請填<strong>打算安裝冷氣嗰間房</strong>嘅內部實用面積，唔係成個單位建築面積；如唔肯定尺寸，可切換「長 × 闊」模式量度牆距自動計算。</p>
+    </details>
+    <details>
+      <summary>開放式廚房點計？</summary>
+      <p>開放式廚房煮食熱負荷較高，加上通常同客飯廳相通，本工具預設套用 1.18 倍係數；如常開爐煮食，建議連同客廳面積一併計，並於進階加入「高熱電器」。</p>
+    </details>
+    <details>
+      <summary>變頻揀大一級得唔得？</summary>
+      <p>如房間有西斜、頂樓或經常多人聚集，變頻機揀大一級一般降溫較快；但睡房夜間低負荷時間長，唔建議盲目揀太大，以免反覆啟停影響舒適度。</p>
+    </details>
+    <details>
+      <summary>窗機同分體機點揀？</summary>
+      <p>本工具只估算所需製冷量（BTU/h / 匹數），窗機同分體機嘅製冷量對應標準相近；實際揀邊款要視乎窗口位、室外機平台、噪音接受程度及安裝費用。</p>
+    </details>
+    <details>
+      <summary>結果範圍（min – max）點睇？</summary>
+      <p>中間參考值適合一般晴天及正常使用；上限（+10%）預留畀最熱日子、大聚會或較高熱負荷。接近門檻時可按西斜／睡房情境取捨。</p>
+    </details>
+    <details>
+      <summary>超過 3 匹點處理？</summary>
+      <p>超過 30,000 BTU/h 嘅大客飯廳或全屋空間，單一部大機容易出現遠近冷熱不均兼耗電高，一般建議分開客廳、飯廳或唔同區域安裝兩部或多部機。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="估算按香港住宅常見經驗公式約數計算（非官方認證標準，核查日期：2026年12月）：基準每平方呎75 BTU/h，配合房間類型倍率、樓底倍率(標準9呎或以下1.0/偏高9–11呎1.12/特高11呎以上1.25)、西斜(+15%)、頂樓(+15%)、大窗(+10%)、遮擋(±5%)、超過2人每人+600 BTU/h 及電器熱源調整。1 kW≈3,412.14 BTU/h。所有輸入純本地運算，唔會上傳。"
+  />
+
   <script>
-    import { calcAcBtu, type AreaInputUnit, type CeilingHeight } from '../../lib/calc-ac-btu';
+    import {
+      calcAcBtu,
+      convertAreaSqftAndSqm,
+      type ApplianceHeat,
+      type AreaInputUnit,
+      type CeilingHeight,
+      type RoomType,
+      type ShadeLevel,
+    } from '../../lib/calc-ac-btu';
+    import { shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('acPanel')!;
     const hpOut = document.getElementById('acHp')!;
     const rangeOut = document.getElementById('acBtuRange')!;
     const btuOut = document.getElementById('acBtu')!;
+    const kwOut = document.getElementById('acKw')!;
     const sqftOut = document.getElementById('acSqft')!;
+    const thresholdNote = document.getElementById('acThresholdNote')!;
+    const copyBtn = document.getElementById('acCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('acShareBtn') as HTMLButtonElement;
 
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-ac-mode]');
     const unitBtns = document.querySelectorAll<HTMLButtonElement>('[data-area-unit]');
+    const areaWrap = document.getElementById('acAreaWrap')!;
+    const lxwWrap = document.getElementById('acLxwWrap')!;
     const areaEl = document.getElementById('acArea') as HTMLInputElement;
+    const lenEl = document.getElementById('acLen') as HTMLInputElement;
+    const widEl = document.getElementById('acWid') as HTMLInputElement;
     const areaLabel = document.getElementById('acAreaLabel')!;
+    const lenLabel = document.getElementById('acLenLabel')!;
+    const widLabel = document.getElementById('acWidLabel')!;
+
+    const roomTypeEl = document.getElementById('acRoomType') as HTMLSelectElement;
     const peopleEl = document.getElementById('acPeople') as HTMLInputElement;
     const ceilingEl = document.getElementById('acCeiling') as HTMLSelectElement;
     const westEl = document.getElementById('acWest') as HTMLInputElement;
     const topEl = document.getElementById('acTop') as HTMLInputElement;
+    const bigWinEl = document.getElementById('acBigWin') as HTMLInputElement;
+    const shadeEl = document.getElementById('acShade') as HTMLSelectElement;
+    const applianceEl = document.getElementById('acAppliance') as HTMLSelectElement;
+    const errEl = document.getElementById('acError')!;
+    const toast = document.getElementById('toast')!;
 
+    let inputMode: 'area' | 'lxw' = 'area';
     let areaUnit: AreaInputUnit = 'sqft';
+    // Canonical internal values to guarantee ZERO unit-switch drift (120 -> 11.15 -> 120)
+    let canonicalSqft = 120;
+    let lastCopy = '';
+    let lastShare = '';
 
-    function update() {
-      const res = calcAcBtu({
-        area: parseFloat(areaEl.value),
-        areaUnit,
-        ceiling: ceilingEl.value as CeilingHeight,
-        westFacing: westEl.checked,
-        topFloor: topEl.checked,
-        people: parseInt(peopleEl.value, 10),
-      });
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
 
-      panel.classList.remove('is-warn');
-      if (!res.valid) {
-        panel.classList.add('is-warn');
-        hpOut.textContent = '—';
-        rangeOut.textContent = '請輸入大於 0 嘅房間面積';
-        btuOut.textContent = '—';
-        sqftOut.textContent = '—';
-        (window as any).kitCalcSteps?.clear('ac-btu', '—');
-        return;
-      }
+    function fmtNum(n: number): string {
+      const r = Math.round(n * 100) / 100;
+      if (Math.abs(r - Math.round(r)) < 1e-6) return String(Math.round(r));
+      return String(r);
+    }
 
-      hpOut.textContent = res.suggestedHpLabel;
-      btuOut.textContent = `${res.recommendedBtu.toLocaleString('en-HK')} BTU/h`;
-      rangeOut.textContent = `預計需約 ${res.minBtu.toLocaleString('en-HK')} – ${res.maxBtu.toLocaleString('en-HK')} BTU/h`;
-      sqftOut.textContent = `${res.areaSqft.toLocaleString('en-HK')} 平方呎`;
-      const csAc = (window as any).kitCalcSteps;
-      if (csAc) {
-        const flags: string[] = [];
-        if (westEl.checked) flags.push('西斜');
-        if (topEl.checked) flags.push('頂樓');
-        if (ceilingEl.value !== 'standard') flags.push('樓底較高');
-        const extra = flags.length ? `，並計入${flags.join('、')}` : '';
-        csAc.update('ac-btu', {
-          keyLine: `估算參考：${res.areaSqft}平方呎${extra}→約需${res.recommendedBtu.toLocaleString('en-HK')} BTU/h(建議${res.suggestedHpLabel})。`,
-          plain: `房間面積約${res.areaSqft}平方呎${extra}，常住人數${parseInt(peopleEl.value, 10) || 1}人。估算冷負荷範圍約${res.minBtu.toLocaleString('en-HK')}–${res.maxBtu.toLocaleString('en-HK')} BTU/h(參考值${res.recommendedBtu.toLocaleString('en-HK')} BTU/h)，對應香港常見規格約${res.suggestedHpLabel}。實際仍須視乎窗戶大小同安裝師傅意見。`,
-        });
+    function parseStrictPeople(): number {
+      const raw = peopleEl.value.trim();
+      if (raw === '') return NaN;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function computeCurrentAreaInSqft(): number {
+      if (inputMode === 'area') {
+        const raw = areaEl.value.trim();
+        if (raw === '') return NaN;
+        const val = Number(raw);
+        if (!Number.isFinite(val)) return NaN;
+        return areaUnit === 'sqft' ? val : convertAreaSqftAndSqm(val, 'sqm', 'sqft');
+      } else {
+        const lRaw = lenEl.value.trim();
+        const wRaw = widEl.value.trim();
+        if (lRaw === '' || wRaw === '') return NaN;
+        const l = Number(lRaw);
+        const w = Number(wRaw);
+        if (!Number.isFinite(l) || !Number.isFinite(w) || l <= 0 || w <= 0) return NaN;
+        const prod = l * w;
+        return areaUnit === 'sqft' ? prod : convertAreaSqftAndSqm(prod, 'sqm', 'sqft');
       }
     }
 
-    unitBtns.forEach((btn) => {
+    function update() {
+      const sqft = computeCurrentAreaInSqft();
+      if (Number.isFinite(sqft) && sqft > 0) canonicalSqft = sqft;
+
+      const res = calcAcBtu({
+        area: sqft,
+        areaUnit: 'sqft',
+        ceiling: ceilingEl.value as CeilingHeight,
+        westFacing: westEl.checked,
+        topFloor: topEl.checked,
+        people: parseStrictPeople(),
+        roomType: roomTypeEl.value as RoomType,
+        largeWindow: bigWinEl.checked,
+        shade: shadeEl.value as ShadeLevel,
+        applianceHeat: applianceEl.value as ApplianceHeat,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        hpOut.textContent = '—';
+        rangeOut.textContent = res.error || '請檢查輸入數值';
+        btuOut.textContent = '—';
+        kwOut.textContent = '—';
+        sqftOut.textContent = '—';
+        thresholdNote.hidden = true;
+        errEl.textContent = res.error || '請檢查輸入數值';
+        errEl.hidden = false;
+        lastCopy = '';
+        lastShare = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('ac-btu', res.error || '請輸入有效實用面積同常住人數');
+        return;
+      }
+
+      errEl.hidden = true;
+      panel.classList.add('is-ok');
+      hpOut.textContent = res.suggestedHpLabel;
+      btuOut.textContent = `${res.recommendedBtu.toLocaleString('en-HK')} BTU/h`;
+      kwOut.textContent = `約 ${res.kwRef} kW`;
+      rangeOut.textContent = `估算範圍 ${res.minBtu.toLocaleString('en-HK')} – ${res.maxBtu.toLocaleString('en-HK')} BTU/h（參考值為一般情況，上限預留最熱日子）`;
+      sqftOut.textContent = `${res.areaSqft.toLocaleString('en-HK')} 平方呎`;
+
+      if (res.nearThresholdNote) {
+        thresholdNote.textContent = res.nearThresholdNote;
+        thresholdNote.hidden = false;
+      } else {
+        thresholdNote.hidden = true;
+      }
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = !lastCopy;
+      shareBtn.disabled = !lastShare;
+
+      (window as any).kitCalcSteps?.update('ac-btu', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+      });
+    }
+
+    modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextUnit = (btn.dataset.areaUnit as AreaInputUnit) || 'sqft';
-        if (nextUnit !== areaUnit) {
-          const curVal = parseFloat(areaEl.value);
-          if (Number.isFinite(curVal) && curVal > 0) {
-            areaEl.value =
-              nextUnit === 'sqm'
-                ? (curVal / 10.7639104).toFixed(1)
-                : Math.round(curVal * 10.7639104).toString();
-          }
-          areaUnit = nextUnit;
-          areaLabel.textContent =
-            areaUnit === 'sqft' ? '房間面積 (平方呎)' : '房間面積 (平方米)';
-          unitBtns.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle('active', active);
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-          });
+        const nextMode = (btn.dataset.acMode as 'area' | 'lxw') || 'area';
+        if (nextMode === inputMode) return;
+        // Sync between area and LxW without losing current canonical area
+        if (nextMode === 'lxw') {
+          const valInUnit = areaUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
+          const side = Math.sqrt(valInUnit);
+          lenEl.value = fmtNum(side);
+          widEl.value = fmtNum(valInUnit / side);
+        } else {
+          const valInUnit = areaUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
+          areaEl.value = fmtNum(valInUnit);
         }
+        inputMode = nextMode;
+        areaWrap.hidden = inputMode !== 'area';
+        lxwWrap.hidden = inputMode !== 'lxw';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
         update();
       });
     });
 
-    [areaEl, peopleEl, ceilingEl, westEl, topEl].forEach((el) => {
+    unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextUnit = (btn.dataset.areaUnit as AreaInputUnit) || 'sqft';
+        if (nextUnit === areaUnit) return;
+        // Use canonicalSqft so 120 sqft -> 11.15 sqm -> 120 sqft with ZERO drift!
+        const nextArea = nextUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
+        areaEl.value = fmtNum(nextArea);
+        if (inputMode === 'lxw') {
+          const curL = Number(lenEl.value);
+          const curW = Number(widEl.value);
+          const linearFactor = nextUnit === 'sqft' ? Math.sqrt(10.7639104) : 1 / Math.sqrt(10.7639104);
+          if (Number.isFinite(curL) && curL > 0) lenEl.value = fmtNum(curL * linearFactor);
+          if (Number.isFinite(curW) && curW > 0) widEl.value = fmtNum(curW * linearFactor);
+        }
+        areaUnit = nextUnit;
+        areaLabel.textContent = areaUnit === 'sqft' ? '房間實用面積 (平方呎)' : '房間實用面積 (平方米)';
+        lenLabel.textContent = areaUnit === 'sqft' ? '房間長度 (呎)' : '房間長度 (米)';
+        widLabel.textContent = areaUnit === 'sqft' ? '房間闊度 (呎)' : '房間闊度 (米)';
+        unitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        update();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ac-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [sqftStr, rt] = (btn.dataset.acPreset ?? '120|bedroom').split('|');
+        const sqft = Number(sqftStr);
+        canonicalSqft = sqft;
+        inputMode = 'area';
+        areaWrap.hidden = false;
+        lxwWrap.hidden = true;
+        modeBtns.forEach((b) => {
+          const active = b.dataset.acMode === 'area';
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        const displayVal = areaUnit === 'sqft' ? sqft : convertAreaSqftAndSqm(sqft, 'sqft', 'sqm');
+        areaEl.value = fmtNum(displayVal);
+        roomTypeEl.value = rt;
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const outcome = await shareOrCopy(lastShare);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [areaEl, lenEl, widEl, roomTypeEl, peopleEl, ceilingEl, westEl, topEl, bigWinEl, shadeEl, applianceEl].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
 
     update();
   </script>
-
-  <DataSourceNote
-    text="估算按香港住宅常見經驗公式計算：基準每平方呎75 BTU/h，按樓底(標準1.0倍/高樓底1.12倍/特高1.25倍)、西斜(+15%)、頂樓(+15%)及超過2人後每人+600 BTU/h調整，只供日常參考(核查日期：2026年12月)。實際所需製冷量視乎現場隔熱、窗戶面積及機電工程師評估。"
-  />
 </ToolLayout>
+
+<style is:global>
+  .ac-kw-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .ac-threshold-note {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .ac-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .ac-actions .btn {
+    min-height: 42px;
+    font-size: 0.88rem;
+  }
+
+  .ac-field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .ac-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ac-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .ac-adv-details,
+  .ac-table-card,
+  .ac-faq-card {
+    margin-top: 12px;
+  }
+
+  .ac-adv-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+  }
+
+  .ac-adv-body {
+    margin-top: 10px;
+  }
+
+  .ac-table-card h2,
+  .ac-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .ac-table-wrap {
+    overflow-x: auto;
+  }
+
+  .ac-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .ac-table th,
+  .ac-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .ac-table th {
+    background: var(--surface-muted);
+    font-weight: 700;
+  }
+
+  .ac-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .ac-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .ac-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .ac-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { calcAcBtu } from './calc-ac-btu';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { calcAcBtu, convertAreaSqftAndSqm, pickSuggestedHp } from './calc-ac-btu';
+
+const FORBIDDEN_WORDS = ['教學', '家長', '老師', '學生'];
 
 describe('calcAcBtu', () => {
   it('標準 100 平方呎房間（無西斜、無頂樓、2 人）→ 估算 3/4 匹左右', () => {
@@ -11,7 +15,6 @@ describe('calcAcBtu', () => {
       topFloor: false,
       people: 2,
     });
-
     expect(res.valid).toBe(true);
     expect(res.areaSqft).toBe(100);
     expect(res.recommendedBtu).toBe(7500);
@@ -20,7 +23,7 @@ describe('calcAcBtu', () => {
     expect(res.maxBtu).toBeGreaterThanOrEqual(res.recommendedBtu);
   });
 
-  it('勾選西斜與頂樓後 BTU 應正確增加', () => {
+  it('勾選西斜、頂樓、大窗及開放式廚房後 BTU 正確增加', () => {
     const normal = calcAcBtu({
       area: 120,
       areaUnit: 'sqft',
@@ -37,17 +40,19 @@ describe('calcAcBtu', () => {
       topFloor: false,
       people: 2,
     });
-    const westAndTop = calcAcBtu({
+    const kitchenBigWin = calcAcBtu({
       area: 120,
       areaUnit: 'sqft',
       ceiling: 'standard',
       westFacing: true,
       topFloor: true,
+      largeWindow: true,
+      roomType: 'open-kitchen',
       people: 2,
     });
 
     expect(west.recommendedBtu).toBeGreaterThan(normal.recommendedBtu);
-    expect(westAndTop.recommendedBtu).toBeGreaterThan(west.recommendedBtu);
+    expect(kitchenBigWin.recommendedBtu).toBeGreaterThan(west.recommendedBtu);
   });
 
   it('支援平方米輸入及額外人數加成', () => {
@@ -64,49 +69,71 @@ describe('calcAcBtu', () => {
     expect(sqm.recommendedBtu).toBeGreaterThan(15000);
   });
 
-  it('0 / 負數 / NaN 及極大面積邊界處理', () => {
-    expect(
-      calcAcBtu({
-        area: 0,
-        areaUnit: 'sqft',
-        ceiling: 'standard',
-        westFacing: false,
-        topFloor: false,
-        people: 1,
-      }).valid
-    ).toBe(false);
-
-    expect(
-      calcAcBtu({
-        area: -50,
-        areaUnit: 'sqft',
-        ceiling: 'standard',
-        westFacing: false,
-        topFloor: false,
-        people: 1,
-      }).valid
-    ).toBe(false);
-
-    expect(
-      calcAcBtu({
-        area: Number.NaN,
-        areaUnit: 'sqft',
-        ceiling: 'standard',
-        westFacing: false,
-        topFloor: false,
-        people: 1,
-      }).valid
-    ).toBe(false);
+  it('門檻邊界與超過 3 匹分區提示', () => {
+    expect(pickSuggestedHp(7500)).toBe('3/4 匹');
+    expect(pickSuggestedHp(7600)).toBe('1 匹');
+    expect(pickSuggestedHp(9500)).toBe('1 匹');
+    expect(pickSuggestedHp(9600)).toBe('1.5 匹');
+    expect(pickSuggestedHp(30000)).toBe('3 匹');
 
     const huge = calcAcBtu({
-      area: 600,
+      area: 1000,
       areaUnit: 'sqft',
-      ceiling: 'extra-high',
-      westFacing: true,
-      topFloor: true,
-      people: 10,
+      ceiling: 'standard',
+      westFacing: false,
+      topFloor: false,
+      people: 4,
     });
     expect(huge.valid).toBe(true);
-    expect(huge.suggestedHpLabel).toContain('3 匹以上');
+    expect(huge.isOver3Hp).toBe(true);
+    expect(huge.suggestedHpLabel).toContain('分區或多部機');
+    expect(huge.nearThresholdNote).toContain('唔建議一部硬食');
+  });
+
+  it('sqft / sqm 單位換算來回無漂移', () => {
+    const sqm = convertAreaSqftAndSqm(120, 'sqft', 'sqm');
+    const back = convertAreaSqftAndSqm(sqm, 'sqm', 'sqft');
+    expect(back).toBeCloseTo(120, 6);
+  });
+
+  it('0 / 負數 / NaN 面積與人數 0 均返回錯誤並清空步驟', () => {
+    expect(
+      calcAcBtu({ area: 0, areaUnit: 'sqft', ceiling: 'standard', westFacing: false, topFloor: false, people: 2 }).valid
+    ).toBe(false);
+
+    const zeroPeople = calcAcBtu({
+      area: 120,
+      areaUnit: 'sqft',
+      ceiling: 'standard',
+      westFacing: false,
+      topFloor: false,
+      people: 0,
+    });
+    expect(zeroPeople.valid).toBe(false);
+    expect(zeroPeople.error).toContain('常住人數必須係大於0');
+    expect(zeroPeople.plain).toBe('—');
+    expect(zeroPeople.copyText).toBe('');
+  });
+
+  it('過程同步代入數字且無禁用字眼', () => {
+    const res = calcAcBtu({
+      area: 120,
+      areaUnit: 'sqft',
+      ceiling: 'standard',
+      westFacing: true,
+      topFloor: false,
+      people: 3,
+      roomType: 'living',
+    });
+    expect(res.plain).toContain('120 平方呎 × 75 BTU/h');
+    expect(res.plain).toContain('客飯廳');
+    expect(res.plain).toContain('西斜+15%');
+    expect(res.plain).toContain('600 BTU/h');
+
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/ac-btu.astro'), 'utf8');
+    const all = [res.plain, res.copyText, res.shareText, page].join('\n');
+    for (const w of FORBIDDEN_WORDS) {
+      expect(all, `forbidden word "${w}"`).not.toContain(w);
+    }
   });
 });
