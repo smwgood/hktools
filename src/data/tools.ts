@@ -382,18 +382,6 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
-    id: 'home-maintenance',
-    title: '家電保養週期提醒清單',
-    shortDesc: '本地紀錄洗冷氣隔塵網、換濾芯等到期日與逾期日數',
-    category: 'home',
-    tags: ['搬屋裝修'],
-    keywords: ['家電保養', '洗冷氣', '隔塵網', '濾芯', '抽油煙機', '提醒', '週期'],
-    url: '/tools/home-maintenance/',
-    icon: '🧽',
-    featured: false,
-    ready: true,
-  },
-  {
     id: 'moving-box-calc',
     title: '搬屋紙箱數與迷你倉呎吋估算機',
     shortDesc: '按單位面積、房數與大件傢俬估算大中細紙箱數及倉存區間',

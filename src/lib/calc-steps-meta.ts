@@ -313,16 +313,6 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '女裝三圍不一致時點計建議尺碼？',
     faqAnswer: '工具會分別找出胸圍、腰圍、臀圍對應嘅區間，若結果唔一致，預設以最大圍為準並講明原因；有彈性衣物可按版型微調。',
   },
-  'home-maintenance': {
-    id: 'home-maintenance',
-    title: '家電保養週期提醒清單',
-    kind: 'plain',
-    keyLine: '估算參考：下次到期日=上次保養日期+自訂週期日數，只作本地紀錄。',
-    plainStatic: '將你填寫嘅「上次清潔/更換日期」加上你設定嘅週期(例如30日洗隔塵網、180日換濾芯)，就會推算出下次到期日同仲有幾多日。紀錄只存喺你部裝置瀏覽器本地。',
-    faqQuestion: '家電保養到期日點計？',
-    faqAnswer: '到期日等於你輸入嘅上次保養日期加上週期日數(例如每30日或90日)，再同今日日期比較計算剩餘或逾期日數。',
-  },
-
   // ===== C. Non-calculation / Random / Lookup Tools (13 tools: single 點運作 fold) =====
   'team-balancer': {
     id: 'team-balancer',

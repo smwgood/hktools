@@ -165,7 +165,6 @@ describe('CalcSteps.astro structure, placement & share', () => {
       'amount-in-words',
       'furniture-lift-check',
       'hk-food-calories',
-      'home-maintenance',
       'unit-price',
       'area-converter',
       'scoreboard',

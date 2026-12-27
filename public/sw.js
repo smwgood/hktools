@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v93';
+const CACHE_NAME = '852kit-v94';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -31,7 +31,6 @@ const CORE_ASSETS = [
   '/tools/baggage-check/',
   '/tools/power-estimator/',
   '/tools/trip-budget/',
-  '/tools/home-maintenance/',
   '/tools/moving-box-calc/',
   '/tools/hotel-cost-calc/',
   '/tools/room-split-calc/',
