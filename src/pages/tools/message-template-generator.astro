@@ -237,6 +237,21 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
         else box.append(head, body, actions);
         cardsEl.appendChild(box);
       }
+
+      const scMeta = getScenarioMeta(state.scenarioId);
+      const toneSummary = cards.map((c) => `${c.toneLabel}講法${c.variantIndex + 1}`).join('、');
+      const filledFields: string[] = [];
+      if (state.amount?.trim()) filledFields.push(`金額${state.amount.trim()}`);
+      if (state.deadline?.trim()) filledFields.push(`期限${state.deadline.trim()}`);
+      if (state.item?.trim()) filledFields.push(`事項已填`);
+      if (state.recipient?.trim()) filledFields.push(`稱呼已填`);
+      (window as any).kitCalcSteps?.update('message-template-generator', {
+        keyLine: `目前情景：${scMeta.label}｜語氣：${toneSummary}`,
+        plain:
+          `目前揀選情景：「${scMeta.label}」，已生成3種語氣(${toneSummary})。\n` +
+          (filledFields.length > 0 ? `已填欄位：${filledFields.join('、')}。\n` : `目前未填寫可選欄位，使用預設自然省略句式。\n`) +
+          `所有內容均由預先寫好嘅範本喺你部裝置本地組合，唔會用AI生成，亦唔會上載或儲存你填寫嘅資料。`,
+      });
     }
 
     scenarioBtns.forEach((btn) => {

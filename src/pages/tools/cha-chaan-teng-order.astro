@@ -355,6 +355,14 @@ import { DRINKS, FOODS, QUICK_PRESETS } from '../../lib/calc-cct-order';
         p.textContent = line;
         explainList.appendChild(p);
       });
+
+      (window as any).kitCalcSteps?.update('cha-chaan-teng-order', {
+        keyLine: `目前選擇：${built.shorthand}｜多人落單清單：${guestItems.length}項`,
+        plain:
+          `目前揀選：${built.shorthand}(${built.spoken})。\n` +
+          `多人落單清單目前有 ${guestItems.length} 項紀錄。\n` +
+          `工具會把你揀嘅冷熱、甜度/奶、冰量同食物要求組合做常見縮寫同廣東話講法，每間茶餐廳寫法略有不同，實際以店員理解為準。`,
+      });
     }
 
     function renderGuestList() {

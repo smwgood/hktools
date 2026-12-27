@@ -21,6 +21,9 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <div class="result-hero-label" id="wcModeLabel">實時香港時間</div>
     <div class="result-hero-value" id="wcHkTime">--:--</div>
     <p class="result-hero-sub" id="wcHkDate">—</p>
+    <div class="res-share-row">
+      <button type="button" class="res-share-btn" data-quick-share="world-clock" data-quick-share-title="多地時差對照" data-quick-share-selectors="#wcModeLabel,#wcHkTime,#wcHkDate">↗ 分享結果</button>
+    </div>
   </section>
 
   <section class="card form-stack" id="wcCustomWrap" hidden>
@@ -114,6 +117,17 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         item.appendChild(left);
         item.appendChild(right);
         listEl.appendChild(item);
+      });
+
+      const modeText = mode === 'live' ? '實時現在時間' : '自訂香港時間';
+      const sampleRows = rows.slice(1, 5).map((r) => `• ${r.city.name}：${r.timeText}(${r.offsetLabel})`);
+      (window as any).kitCalcSteps?.update('world-clock', {
+        keyLine: `${modeText}｜基準香港時間：${hk.dateText} ${hk.timeText}(${hk.offsetLabel})`,
+        plain:
+          `目前模式：${modeText}。\n` +
+          `基準香港時間：${hk.dateText}(${hk.weekdayText})${hk.timeText} ${hk.offsetLabel}。\n` +
+          `用瀏覽器原生 Intl.DateTimeFormat 轉換至各地 IANA 時區，自動處理夏令時間：\n` +
+          sampleRows.join('\n'),
       });
     }
 

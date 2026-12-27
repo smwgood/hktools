@@ -516,6 +516,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       modeSingleBtn.setAttribute('aria-pressed', isSingle ? 'true' : 'false');
       modeBatchBtn.classList.toggle('active', !isSingle);
       modeBatchBtn.setAttribute('aria-pressed', !isSingle ? 'true' : 'false');
+      (window as any).kitCalcSteps?.placeAfter('amount-in-words', isSingle ? singlePanel : batchPanel);
       if (isSingle) updateSingle();
       else updateBatchResults();
     }

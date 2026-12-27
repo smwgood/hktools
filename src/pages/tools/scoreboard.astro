@@ -569,6 +569,25 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       syncNameInputUI(leftNameInput, leftNameCount, leftNameWarn, pair.leftName);
       syncNameInputUI(rightNameInput, rightNameCount, rightNameWarn, pair.rightName);
 
+      const modeNameMap: Record<string, string> = {
+        'badminton-21': '羽毛球21分制',
+        'table-tennis-11': '乒乓波11分制',
+        volleyball: '排球25分制',
+        basketball: '籃球',
+        football: '足球',
+        free: '自由計分',
+      };
+      const curModeName = modeNameMap[state.preset] || state.preset;
+      (window as any).kitCalcSteps?.update('scoreboard', {
+        keyLine: `目前模式：${curModeName}｜${pair.leftName} ${pair.leftScore}：${pair.rightScore} ${pair.rightName}`,
+        plain:
+          `目前賽制：${curModeName}。\n` +
+          `目前比分：${pair.leftName} ${pair.leftScore}：${pair.rightScore} ${pair.rightName}` +
+          (state.setHistory.length > 0 ? `(已完成${state.setHistory.length}局，局數${pair.leftSets}：${pair.rightSets})` : '') +
+          `。\n` +
+          `支援羽毛球(21分、Deuce領先2分、30分封頂)、乒乓波(11分、每2分換發球、Deuce)、排球(25分/決勝局15分、領先2分)、籃球、足球及自由計分。所有比分只喺本機更新，唔會上傳。`,
+      });
+
       updateTimerUI();
       save();
     }

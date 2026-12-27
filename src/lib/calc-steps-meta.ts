@@ -23,19 +23,19 @@ export function escapeHtml(input: string): string {
 export function buildMathCopyText(toolTitle: string, mathBody: string): string {
   const clean = mathBody.trim();
   if (!clean || clean === '—') return '';
-  return `【${toolTitle} · 數學版步驟】\n${clean}`;
+  return `【${toolTitle}・數學步驟】\n${clean}`;
 }
 
 export function buildPlainCopyText(toolTitle: string, plainBody: string): string {
   const clean = plainBody.trim();
   if (!clean || clean === '—') return '';
-  return `【${toolTitle} · 點計出嚟(貼地版)】\n${clean}`;
+  return `【${toolTitle}・點計出嚟】\n${clean}`;
 }
 
 /**
  * Complete audit & metadata for all 42 tools on 852Kit.
- * - dual: Formula tools (both 貼地版 + 數學版 folds + copy buttons)
- * - plain: Estimation/range tools (貼地版 only — never pretend exact math precision)
+ * - dual: Formula tools (both 點計出嚟 + 數學步驟 folds + copy/share buttons)
+ * - plain: Estimation/range tools (點計出嚟 only — never pretend exact math precision)
  * - how: Non-calculation / random / lookup / utility tools (single 點運作 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
@@ -231,7 +231,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqAnswer: '工具以精確字串拆解每位數，按香港支票慣例生成繁體中文大寫及英文大寫，並除無小數貨幣(如日圓)外保留兩位小數方便核對。',
   },
 
-  // ===== B. Estimation / Range Tools (10 tools: 貼地版 only) =====
+  // ===== B. Estimation / Range Tools (10 tools: plain fold only) =====
   'hotpot-planner': {
     id: 'hotpot-planner',
     title: '打邊爐/BBQ燒烤/燒味斬料份量',
