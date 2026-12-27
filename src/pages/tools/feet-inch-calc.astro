@@ -3,28 +3,55 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
 ---
 
-<ToolLayout toolId="feet-inch-calc">
+<ToolLayout
+  toolId="feet-inch-calc"
+  relatedToolIds={['furniture-lift-check', 'area-converter', 'paint-tile', 'moving-box-calc']}
+  extraNote="所有家居尺寸只屬常見例子，訂造傢俬/入櫃前請務必現場覆尺並預留空隙。"
+>
   <!-- Summary pinned ABOVE inputs -->
   <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="fiHeroLabel">換算結果</div>
+    <div class="result-hero-label" id="fiHeroLabel">英呎吋(1/16吋最簡分數)</div>
     <div class="result-hero-value" id="fiHero">5' 10 1/2"</div>
-    <p class="result-hero-sub" id="fiSub">179.07cm・總共70.5吋</p>
+    <p class="result-hero-sub" id="fiSub">179.07cm・1,790.7mm・1.7907m</p>
+    <p class="fi-err-note" id="fiErrNote">約數誤差：0mm(0吋)</p>
     <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="feet-inch-calc" data-quick-share-title="英呎吋分數與公分換算" data-quick-share-selectors="#fiHeroLabel,#fiHero,#fiSub">↗ 分享結果</button>
+      <button type="button" class="res-share-btn" data-quick-share="feet-inch-calc" data-quick-share-title="英呎吋分數與厘米換算" data-quick-share-selectors="#fiHeroLabel,#fiHero,#fiSub,#fiErrNote">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- Simple inputs -->
   <section class="card form-stack">
     <div class="fi-tabs" role="tablist">
       <button type="button" class="fi-tab active" data-mode="convert" role="tab" aria-selected="true">雙向換算</button>
       <button type="button" class="fi-tab" data-mode="arith" role="tab" aria-selected="false">英呎吋加減</button>
     </div>
 
-    <div id="fiPaneConvert" class="fi-pane">
-      <div class="field">
-        <label for="fiCm">公分(cm)</label>
-        <input id="fiCm" type="number" inputmode="decimal" min="0" step="any" value="179.07" />
+    <div class="field">
+      <span class="fi-mini-label">家居例子快速填入(例子尺寸，非統一標準)</span>
+      <div class="fi-preset-row">
+        <button type="button" class="fi-chip" data-cm="152">雙人床152cm</button>
+        <button type="button" class="fi-chip" data-cm="60">衣櫃深60cm</button>
+        <button type="button" class="fi-chip" data-cm="76">房門闊76cm</button>
+        <button type="button" class="fi-chip" data-cm="260">樓底高260cm</button>
       </div>
+    </div>
+
+    <div id="fiPaneConvert" class="fi-pane">
+      <div class="fi-grid3">
+        <div class="field">
+          <label for="fiMm">毫米(mm)</label>
+          <input id="fiMm" type="number" inputmode="decimal" min="0" step="any" value="1790.7" />
+        </div>
+        <div class="field">
+          <label for="fiCm">厘米(cm)</label>
+          <input id="fiCm" type="number" inputmode="decimal" min="0" step="any" value="179.07" />
+        </div>
+        <div class="field">
+          <label for="fiM">米(m)</label>
+          <input id="fiM" type="number" inputmode="decimal" min="0" step="any" value="1.7907" />
+        </div>
+      </div>
+
       <div class="fi-grid2">
         <div class="field">
           <label for="fiFeet">英呎(ft)</label>
@@ -34,6 +61,15 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           <label for="fiInch">吋(支援分數如10 1/2)</label>
           <input id="fiInch" type="text" placeholder="10 1/2" value="10 1/2" />
         </div>
+      </div>
+
+      <div class="field">
+        <label for="fiPrecision">分數吋精度</label>
+        <select id="fiPrecision">
+          <option value="8">1/8吋(粗略參考)</option>
+          <option value="16" selected>1/16吋(預設)</option>
+          <option value="32">1/32吋(較精細)</option>
+        </select>
       </div>
     </div>
 
@@ -65,29 +101,88 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     </div>
   </section>
 
+  <!-- Advanced: WhatsApp 傳師傅格式 -->
+  <details class="card fi-details">
+    <summary class="fi-summary">進階:WhatsApp傳師傅尺寸格式(唔入分享連結)</summary>
+    <div class="form-stack fi-details-body">
+      <div class="field">
+        <label for="fiItemName">傢俬/櫃名稱</label>
+        <input id="fiItemName" type="text" placeholder="例:房門衣櫃" value="衣櫃" />
+      </div>
+      <div class="fi-grid3">
+        <div class="field">
+          <label for="fiLenCm">長(cm)</label>
+          <input id="fiLenCm" type="number" inputmode="decimal" min="0" step="any" value="120" />
+        </div>
+        <div class="field">
+          <label for="fiWidCm">闊/深(cm)</label>
+          <input id="fiWidCm" type="number" inputmode="decimal" min="0" step="any" value="60" />
+        </div>
+        <div class="field">
+          <label for="fiHeiCm">高(cm)</label>
+          <input id="fiHeiCm" type="number" inputmode="decimal" min="0" step="any" value="240" />
+        </div>
+      </div>
+      <textarea id="fiMasterOut" class="fi-wa-ta" readonly rows="3"></textarea>
+      <button type="button" class="btn btn-primary btn-block" id="fiCopyMasterBtn">📋 複製傳師傅</button>
+    </div>
+  </details>
+
+  <!-- FAQ -->
+  <section class="card fi-faq">
+    <h2 class="fi-faq-title">常見問題</h2>
+    <details class="fi-faq-item">
+      <summary>分數吋應該點輸入？</summary>
+      <p>支援小數(例:10.5)、簡單分數(例:3/8)同帶分數(例:10 1/2)。中間留一個空格分開整數同分數即可。</p>
+    </details>
+    <details class="fi-faq-item">
+      <summary>1/8、1/16、1/32吋精度有咩分別同誤差？</summary>
+      <p>1/8吋約3.18mm、1/16吋約1.59mm、1/32吋約0.79mm。四捨五入會產生輕微約數誤差，結果區會直接顯示差幾多mm。</p>
+    </details>
+    <details class="fi-faq-item">
+      <summary>訂造傢俬或入櫃點解要預留空隙？</summary>
+      <p>單位牆身同地板未必完全垂直平整，仲要計埋踢腳線、插座、門柄厚度同搬入𨋢門/轉彎位。落單前請師傅現場覆尺並預留適當收口位。</p>
+    </details>
+    <details class="fi-faq-item">
+      <summary>「呎」同「平方呎」有咩唔同？</summary>
+      <p>「呎」係長度單位(1呎=30.48cm)；「平方呎」係面積單位(長×闊)。要計單位或房間面積請去<a href="/tools/area-converter/">呎/米/坪面積換算</a>。</p>
+    </details>
+  </section>
+
   <script>
     import {
       addSubtractFeetInch,
+      buildMasterMessage,
       cmToFeetInch,
       feetInchToCm,
+      mToFeetInch,
+      mmToFeetInch,
+      type FeetInchConversion,
+      type InchPrecision,
     } from '../../lib/calc-feet-inch';
 
     type Mode = 'convert' | 'arith';
     let mode: Mode = 'convert';
     let op: 'add' | 'sub' = 'add';
+    let lastSource: 'mm' | 'cm' | 'm' | 'fi' = 'cm';
+    let canonicalCm = 179.07;
 
     const heroLabel = document.getElementById('fiHeroLabel')!;
     const heroEl = document.getElementById('fiHero')!;
     const subEl = document.getElementById('fiSub')!;
+    const errNoteEl = document.getElementById('fiErrNote')!;
     const tabs = document.querySelectorAll<HTMLButtonElement>('.fi-tab');
     const panes: Record<Mode, HTMLElement> = {
       convert: document.getElementById('fiPaneConvert')!,
       arith: document.getElementById('fiPaneArith')!,
     };
 
+    const mmEl = document.getElementById('fiMm') as HTMLInputElement;
     const cmEl = document.getElementById('fiCm') as HTMLInputElement;
+    const mEl = document.getElementById('fiM') as HTMLInputElement;
     const ftEl = document.getElementById('fiFeet') as HTMLInputElement;
     const inEl = document.getElementById('fiInch') as HTMLInputElement;
+    const precisionEl = document.getElementById('fiPrecision') as HTMLSelectElement;
 
     const aFtEl = document.getElementById('fiAFt') as HTMLInputElement;
     const aInEl = document.getElementById('fiAIn') as HTMLInputElement;
@@ -95,89 +190,150 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     const bInEl = document.getElementById('fiBIn') as HTMLInputElement;
     const opBtns = document.querySelectorAll<HTMLButtonElement>('.fi-op');
 
-    function showFromCm() {
-      const val = Number(cmEl.value);
-      const res = cmToFeetInch(val);
+    const itemNameEl = document.getElementById('fiItemName') as HTMLInputElement;
+    const lenCmEl = document.getElementById('fiLenCm') as HTMLInputElement;
+    const widCmEl = document.getElementById('fiWidCm') as HTMLInputElement;
+    const heiCmEl = document.getElementById('fiHeiCm') as HTMLInputElement;
+    const masterOutEl = document.getElementById('fiMasterOut') as HTMLTextAreaElement;
+    const copyMasterBtn = document.getElementById('fiCopyMasterBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    function getPrecision(): InchPrecision {
+      const v = Number(precisionEl.value);
+      return v === 8 || v === 32 ? v : 16;
+    }
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function formatErrText(res: FeetInchConversion): string {
+      if (Math.abs(res.errorMm) < 0.01) return '約數誤差：0mm(幾乎精確)';
+      const sign = res.errorMm > 0 ? '+' : '';
+      return `約數誤差：${sign}${res.errorMm}mm(${sign}${res.errorInch}吋)`;
+    }
+
+    function renderConvertResult(res: FeetInchConversion, skipField: 'mm' | 'cm' | 'm' | 'fi' | 'none') {
       if (!res.valid) {
         heroEl.textContent = '--';
-        subEl.textContent = '請輸入0或以上嘅公分數值';
-        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入0或以上嘅公分數值後會顯示換算步驟。');
+        subEl.textContent = '請輸入有效非負數值或分數吋(例:10 1/2)';
+        errNoteEl.textContent = '';
+        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效數值後會顯示換算步驟。');
         return;
       }
-      heroLabel.textContent = '英呎吋(最簡1/16吋分數)';
+      canonicalCm = res.cm;
+      heroLabel.textContent = `英呎吋(1/${res.precisionDenom}吋最簡分數)`;
       heroEl.textContent = res.fractionText;
-      subEl.textContent = `${res.cm}cm・${res.feet}呎${res.inchesDecimal}吋(共${res.totalInches}吋)`;
-      ftEl.value = String(res.feet);
-      inEl.value = String(res.inchesDecimal);
+      subEl.textContent = `${res.cm}cm・${res.mm.toLocaleString('en-HK')}mm・${res.m}m`;
+      errNoteEl.textContent = formatErrText(res);
+
+      if (skipField !== 'mm') mmEl.value = String(res.mm);
+      if (skipField !== 'cm') cmEl.value = String(res.cm);
+      if (skipField !== 'm') mEl.value = String(res.m);
+      if (skipField !== 'fi') {
+        ftEl.value = String(res.feet);
+        inEl.value = String(res.inchesDecimal);
+      }
+
       (window as any).kitCalcSteps?.update('feet-inch-calc', {
-        keyLine: `${res.cm}cm÷2.54=${res.totalInches}吋=${res.fractionText}`,
+        keyLine: `${res.cm}cm=${res.mm}mm=${res.m}m=${res.fractionText}`,
         plain:
-          `先把${res.cm}cm除以2.54，得出總共${res.totalInches}吋。\n` +
-          `每12吋係1呎，所以拆做${res.feet}呎${res.inchesDecimal}吋。\n` +
-          `按最簡1/16吋分數四捨五入，顯示為${res.fractionText}。`,
+          `${res.cm}厘米(${res.mm}毫米/${res.m}米)除以2.54得出總共${res.totalInches}吋。\n` +
+          `每12吋為1呎，即${res.feet}呎${res.inchesDecimal}吋。\n` +
+          `按1/${res.precisionDenom}吋精度顯示為${res.fractionText}(${formatErrText(res)})。`,
         math:
-          `總吋數=${res.cm}÷2.54=${res.totalInches}\n` +
-          `呎=floor(${res.totalInches}÷12)=${res.feet}\n` +
-          `餘吋=${res.inchesDecimal}→最簡分數 ${res.fractionText}`,
+          `總吋=${res.cm}÷2.54=${res.totalInches}\n` +
+          `mm=${res.cm}×10=${res.mm}；m=${res.cm}÷100=${res.m}\n` +
+          `最簡1/${res.precisionDenom}吋分數=${res.fractionText}`,
       });
     }
 
-    function showFromFeetInch() {
-      const ft = Number(ftEl.value) || 0;
-      const res = feetInchToCm(ft, inEl.value);
-      if (!res.valid) {
-        heroEl.textContent = '--';
-        subEl.textContent = '請輸入有效英呎與吋分數(例如10 1/2)';
-        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效英呎與吋分數後會顯示換算步驟。');
-        return;
-      }
-      heroLabel.textContent = '公分(cm)換算結果';
-      heroEl.textContent = `${res.cm}cm`;
-      subEl.textContent = `${res.fractionText}・總共${res.totalInches}吋`;
-      cmEl.value = String(res.cm);
-      (window as any).kitCalcSteps?.update('feet-inch-calc', {
-        keyLine: `${ft}呎${inEl.value || 0}吋=${res.totalInches}吋×2.54=${res.cm}cm`,
-        plain:
-          `先把${ft}呎乘以12再加${inEl.value || 0}吋，得出總共${res.totalInches}吋。\n` +
-          `每1吋=2.54cm，乘以2.54得出${res.cm}cm。\n` +
-          `最簡1/16吋分數表示：${res.fractionText}。`,
-        math:
-          `總吋數=${ft}×12+(${inEl.value || 0})=${res.totalInches}\n` +
-          `cm=${res.totalInches}×2.54=${res.cm}`,
-      });
+    function updateFromLast() {
+      const p = getPrecision();
+      if (lastSource === 'mm') renderConvertResult(mmToFeetInch(Number(mmEl.value), p), 'mm');
+      else if (lastSource === 'm') renderConvertResult(mToFeetInch(Number(mEl.value), p), 'm');
+      else if (lastSource === 'fi') renderConvertResult(feetInchToCm(Number(ftEl.value) || 0, inEl.value, p), 'fi');
+      else renderConvertResult(cmToFeetInch(canonicalCm, p), 'cm');
+      updateMaster();
     }
 
     function showArith() {
+      const p = getPrecision();
       const res = addSubtractFeetInch(
         Number(aFtEl.value) || 0,
         aInEl.value,
         op,
         Number(bFtEl.value) || 0,
-        bInEl.value
+        bInEl.value,
+        p,
       );
       heroLabel.textContent = op === 'add' ? '相加結果' : '相減結果';
       if (!res.valid) {
         heroEl.textContent = '--';
         subEl.textContent = '請輸入有效英呎與吋分數';
+        errNoteEl.textContent = '';
         (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效英呎與吋分數後會顯示加減步驟。');
         return;
       }
       heroEl.textContent = res.fractionText;
-      subEl.textContent = `${res.cm}cm・總共${res.totalInches}吋`;
+      subEl.textContent = `${res.cm}cm・${res.mm.toLocaleString('en-HK')}mm・${res.m}m`;
+      errNoteEl.textContent = formatErrText(res);
       const sym = op === 'add' ? '+' : '−';
       const aLabel = `${Number(aFtEl.value) || 0}呎${aInEl.value || 0}吋`;
       const bLabel = `${Number(bFtEl.value) || 0}呎${bInEl.value || 0}吋`;
       (window as any).kitCalcSteps?.update('feet-inch-calc', {
         keyLine: `${aLabel} ${sym} ${bLabel}=${res.fractionText}(${res.cm}cm)`,
-        plain:
-          `先把「${aLabel}」同「${bLabel}」統一換成總吋數再${op === 'add' ? '相加' : '相減'}。\n` +
-          `得出總共${res.totalInches}吋，換算返呎吋係${res.fractionText}，即${res.cm}cm。`,
-        math:
-          `結果吋數=${aLabel} ${sym} ${bLabel}=${res.totalInches}吋\n` +
-          `結果cm=${res.totalInches}×2.54=${res.cm}cm\n` +
-          `最簡1/16吋分數=${res.fractionText}`,
+        plain: `先把兩段尺寸換成總吋數再${op === 'add' ? '相加' : '相減'}，得出${res.totalInches}吋，即${res.fractionText}(${res.cm}cm/${res.mm}mm)。`,
+        math: `結果吋數=${aLabel} ${sym} ${bLabel}=${res.totalInches}\ncm=${res.totalInches}×2.54=${res.cm}；mm=${res.mm}`,
       });
     }
+
+    function updateMaster() {
+      const msg = buildMasterMessage({
+        itemName: itemNameEl.value,
+        lengthCm: parseFloat(lenCmEl.value) || 0,
+        widthCm: parseFloat(widCmEl.value) || 0,
+        heightCm: parseFloat(heiCmEl.value) || 0,
+        precisionDenom: getPrecision(),
+      });
+      masterOutEl.value = msg;
+      copyMasterBtn.disabled = !msg;
+    }
+
+    mmEl.addEventListener('input', () => {
+      lastSource = 'mm';
+      renderConvertResult(mmToFeetInch(Number(mmEl.value), getPrecision()), 'mm');
+    });
+    cmEl.addEventListener('input', () => {
+      lastSource = 'cm';
+      renderConvertResult(cmToFeetInch(Number(cmEl.value), getPrecision()), 'cm');
+    });
+    mEl.addEventListener('input', () => {
+      lastSource = 'm';
+      renderConvertResult(mToFeetInch(Number(mEl.value), getPrecision()), 'm');
+    });
+    [ftEl, inEl].forEach((el) =>
+      el.addEventListener('input', () => {
+        lastSource = 'fi';
+        renderConvertResult(feetInchToCm(Number(ftEl.value) || 0, inEl.value, getPrecision()), 'fi');
+      }),
+    );
+
+    precisionEl.addEventListener('change', () => {
+      if (mode === 'convert') updateFromLast();
+      else showArith();
+      updateMaster();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cmVal = Number(btn.dataset.cm);
+        lastSource = 'cm';
+        renderConvertResult(cmToFeetInch(cmVal, getPrecision()), 'none');
+      });
+    });
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -190,7 +346,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         (Object.keys(panes) as Mode[]).forEach((k) => {
           panes[k].hidden = k !== mode;
         });
-        if (mode === 'convert') showFromFeetInch();
+        if (mode === 'convert') updateFromLast();
         else showArith();
       });
     });
@@ -203,50 +359,166 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       });
     });
 
-    cmEl.addEventListener('input', showFromCm);
-    [ftEl, inEl].forEach((el) => el.addEventListener('input', showFromFeetInch));
     [aFtEl, aInEl, bFtEl, bInEl].forEach((el) => el.addEventListener('input', showArith));
+    [itemNameEl, lenCmEl, widCmEl, heiCmEl].forEach((el) => el.addEventListener('input', updateMaster));
 
-    showFromFeetInch();
+    copyMasterBtn.addEventListener('click', async () => {
+      const msg = masterOutEl.value;
+      if (!msg) return;
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('已複製傳師傅訊息');
+      } catch {
+        masterOutEl.select();
+        document.execCommand('copy');
+        showToast('已複製傳師傅訊息');
+      }
+    });
+
+    renderConvertResult(cmToFeetInch(179.07, 16), 'none');
+    updateMaster();
   </script>
 
-  <style>
-    .fi-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-    .fi-tab,
-    .fi-op {
-      min-height: 44px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .fi-tab.active,
-    .fi-op.active {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .fi-pane {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .fi-grid2,
-    .fi-op-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-  </style>
-
   <DataSourceNote
-    text="換算採用國際標準定義(核查日期：2026年12月)：1吋=2.54cm，1呎=12吋=30.48cm。分數吋顯示按最簡分數(預設1/16吋精度)四捨五入。"
+    text="換算採用國際標準定義(核查日期：2026年12月)：1吋=2.54cm(25.4mm)，1呎=12吋=30.48cm。分數吋顯示按你所選1/8、1/16或1/32吋精度四捨五入。"
   />
 </ToolLayout>
+
+<style is:global>
+  .fi-err-note {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .fi-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .fi-tab,
+  .fi-op {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fi-tab.active,
+  .fi-op.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .fi-mini-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .fi-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fi-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-height: 36px;
+    cursor: pointer;
+  }
+  .fi-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fi-grid2,
+  .fi-op-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .fi-grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fi-grid2 input,
+  .fi-grid3 input {
+    min-width: 0;
+    width: 100%;
+  }
+  .fi-details {
+    margin-top: 12px;
+    padding: 12px 14px;
+  }
+  .fi-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fi-summary::-webkit-details-marker {
+    display: none;
+  }
+  .fi-summary::after {
+    content: '▾';
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .fi-details[open] .fi-summary::after {
+    content: '▴';
+  }
+  .fi-details-body {
+    margin-top: 12px;
+  }
+  .fi-wa-ta {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+  }
+  .fi-faq {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fi-faq-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .fi-faq-item {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .fi-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .fi-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+</style>

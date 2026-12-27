@@ -443,7 +443,7 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'feet-inch-calc',
-    title: '英呎吋分數與公分換算機',
+    title: '英呎吋分數與厘米換算機',
     shortDesc: '支援cm與英呎+吋(含分數如12 3/4)雙向換算及加減速算',
     category: 'home',
     tags: ['搬屋裝修'],
