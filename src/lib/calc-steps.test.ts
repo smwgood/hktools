@@ -177,6 +177,10 @@ describe('CalcSteps.astro structure, placement & share', () => {
       expect(src, `${id}.astro should call kitCalcSteps`).toContain('kitCalcSteps');
     }
 
+    const comp = readFileSync(resolve(process.cwd(), 'src/components/CalcSteps.astro'), 'utf8');
+    expect(comp).toContain('awSinglePanel');
+    expect(comp).toContain('awBatchPanel');
+
     const awSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/amount-in-words.astro'), 'utf8');
     expect(awSrc).toContain('placeAfter');
     expect(awSrc).toContain('batchPanel');

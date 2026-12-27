@@ -110,8 +110,8 @@ const allowFoldShare = toolId !== 'whatsapp-link' && toolId !== 'message-templat
         return document.querySelector('.mtg-results-wrap');
       }
       if (toolId === 'amount-in-words') {
-        var single = document.getElementById('singlePanel');
-        var batch = document.getElementById('batchPanel');
+        var single = document.getElementById('awSinglePanel');
+        var batch = document.getElementById('awBatchPanel');
         if (batch && !batch.hidden) return batch;
         return single || batch;
       }
