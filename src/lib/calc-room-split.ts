@@ -1,9 +1,37 @@
+import { formatHkdCents } from './currency';
+
 export interface RoomMember {
   id: string;
   name: string;
   nights: number; // 入住晚數
   weight: number; // 房型/床位權重(預設1，加床/小童可設0.5)
+  paidAmount?: number; // 已墊付金額(原幣或港幣)
+  extraBedFee?: number; // 加床固定費(直接加落該成員)
+  roomId?: string; // 多房模式所屬房間id
 }
+
+export interface RoomDefinition {
+  id: string;
+  name: string;
+  totalAmount: number;
+  nights: number;
+}
+
+export interface SharedExtras {
+  breakfast: number; // 共用早餐(按成員總晚數分攤)
+  taxes: number; // 共用稅費(按房費比例分攤)
+  deposit: number; // 共用押金預授權(獨立記錄，可選是否計入墊付)
+}
+
+export interface FxConfig {
+  enabled: boolean;
+  currencyCode: string; // 例:JPY/TWD/USD
+  fxRate: number; // 1原幣=?HK$(用戶自填，無內置匯率)
+  fxDate?: string; // 參考日期(YYYY-MM-DD)
+  cardFeePercent: number; // 信用卡外幣手續費(%)
+}
+
+export type RoundingMode = 'round1' | 'exact';
 
 export interface RoomMemberShare {
   id: string;
@@ -11,47 +39,263 @@ export interface RoomMemberShare {
   nights: number;
   weight: number;
   units: number; // nights * weight
-  shareAmount: number;
+  shareAmount: number; // 原幣/基準幣應付總額(已含進位規則)
+  exactShareAmount: number; // 精確至仙應付總額
+  roomBaseAmount: number; // 房費份額
+  extraBedFee: number; // 加床固定費
+  sharedBreakfastAmount: number; // 共用早餐份額
+  sharedTaxAmount: number; // 共用稅費份額
+  paidAmount: number; // 已墊付金額
+  netAmount: number; // 應收(>0)/應付(<0)淨額
+  hkdShareAmount: number | null; // 折合港幣(外幣模式啟用且fxRate>0)
+  hkdNetAmount: number | null; // 淨額折合港幣
+}
+
+export interface SettlementTransfer {
+  fromId: string;
+  fromName: string;
+  toId: string;
+  toName: string;
+  amount: number; // 轉帳金額(基準幣)
+  hkdAmount: number | null; // 折合港幣
 }
 
 export interface RoomSplitResult {
   valid: boolean;
-  totalAmount: number;
+  totalAmount: number; // 應分攤總額(房費+加床+共用早餐+共用稅費)
+  roomOnlyTotal: number;
+  extraBedTotal: number;
+  sharedBreakfastTotal: number;
+  sharedTaxTotal: number;
+  depositTotal: number; // 押金預授權(獨立顯示，不計入總額)
   totalUnits: number;
+  roundingMode: RoundingMode;
+  roundingDiff: number; // 進位總額減實際總額(例:+1表示進位多收$1)
+  roundingAbsorberName: string; // 差額承擔/歸屬者(墊付最多人或第一位成員)
   shares: RoomMemberShare[];
-  sumCheck: number;
+  transfers: SettlementTransfer[];
+  sumCheck: number; // 各人最終應付總和(=totalAmount+roundingDiff)
+  exactSumCheck: number; // 精確至仙總核對(=totalAmount)
+  fxEnabled: boolean;
+  currencyCode: string;
+  fxMultiplier: number; // fxRate * (1 + cardFeePercent/100)
 }
 
-function nonNeg(v: number): number {
-  return Number.isFinite(v) && v > 0 ? v : 0;
+export interface PayeeInfo {
+  payeeName: string;
+  fpsInfo: string;
+  paymeInfo: string;
+  hotelName: string;
+  checkIn: string;
+  checkOut: string;
+}
+
+export interface MultiRoomInput {
+  rooms: RoomDefinition[];
+  members: RoomMember[];
+  extras?: Partial<SharedExtras>;
+  roundingMode?: RoundingMode;
+  fx?: Partial<FxConfig>;
+}
+
+export const PAYEE_STORAGE_KEY = '852kit_room_split_payee_v1';
+
+function nonNeg(v: number | undefined): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
 }
 
 function round2(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
-export function calcRoomSplit(totalAmount: number, members: RoomMember[]): RoomSplitResult {
-  const safeTotal = nonNeg(totalAmount);
-  const totalCents = Math.round(safeTotal * 100);
+/**
+ * 將 YYYY-MM-DD 轉為香港英式日期 D/M/YYYY
+ */
+export function formatUkDate(iso: string): string {
+  const m = iso.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return iso.trim();
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return iso.trim();
+  return `${d}/${mo}/${y}`;
+}
 
-  const normalized = (members || []).map((m) => {
+/**
+ * 由入住/退房日期(YYYY-MM-DD)自動計算晚數
+ */
+export function calcNightsFromDates(checkIn: string, checkOut: string): number {
+  const a = checkIn.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const b = checkOut.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!a || !b) return 0;
+  const t1 = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const t2 = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  const diffDays = Math.round((t2 - t1) / 86400000);
+  return diffDays > 0 ? diffDays : 0;
+}
+
+/**
+ * 按毫子精確比例分配(總和精確等於 totalCents)
+ */
+function allocateCents(totalCents: number, weights: number[]): number[] {
+  const n = weights.length;
+  if (n === 0 || totalCents <= 0) return new Array(n).fill(0);
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  if (totalW <= 0) return new Array(n).fill(0);
+
+  const raw = weights.map((w) => Math.floor((totalCents * w) / totalW));
+  let rem = totalCents - raw.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < n && rem > 0; i++) {
+    if (weights[i] > 0) {
+      raw[i] += 1;
+      rem -= 1;
+    }
+  }
+  return raw;
+}
+
+/**
+ * 貪心演算法計算最少轉帳「邊個畀邊個」清單
+ */
+export function calcMinTransfers(
+  balances: Array<{ id: string; name: string; netCents: number }>,
+  fxMultiplier: number | null,
+): SettlementTransfer[] {
+  const debtors = balances
+    .filter((b) => b.netCents < -1)
+    .map((b) => ({ ...b, rem: -b.netCents }))
+    .sort((a, b) => b.rem - a.rem);
+  const creditors = balances
+    .filter((b) => b.netCents > 1)
+    .map((b) => ({ ...b, rem: b.netCents }))
+    .sort((a, b) => b.rem - a.rem);
+
+  const out: SettlementTransfer[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const d = debtors[i];
+    const c = creditors[j];
+    const send = Math.min(d.rem, c.rem);
+    if (send > 0) {
+      const amount = round2(send / 100);
+      out.push({
+        fromId: d.id,
+        fromName: d.name,
+        toId: c.id,
+        toName: c.name,
+        amount,
+        hkdAmount: fxMultiplier !== null ? round2(amount * fxMultiplier) : null,
+      });
+    }
+    d.rem -= send;
+    c.rem -= send;
+    if (d.rem <= 1) i++;
+    if (c.rem <= 1) j++;
+  }
+  return out;
+}
+
+export function formatOrigAmount(amount: number, code: string, fixed2 = false): string {
+  const clean = (code || '').trim().toUpperCase();
+  if (!clean || clean === 'HKD' || clean === 'HK$') {
+    return formatHkdCents(Math.round(amount * 100), { fixed2 });
+  }
+  const decimals = clean === 'JPY' || clean === 'KRW' || clean === 'TWD' ? 0 : 2;
+  const sign = amount < 0 ? '-' : '';
+  const abs = Math.abs(amount).toLocaleString('en-HK', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return `${sign}${clean} ${abs}`;
+}
+
+function resolveFx(fx?: Partial<FxConfig>): {
+  enabled: boolean;
+  code: string;
+  multiplier: number | null;
+} {
+  if (!fx?.enabled) return { enabled: false, code: 'HKD', multiplier: null };
+  const code = (fx.currencyCode || '').trim().toUpperCase();
+  const rate = nonNeg(fx.fxRate);
+  const feePct = nonNeg(fx.cardFeePercent);
+  if (!code || code === 'HKD' || rate <= 0) {
+    return { enabled: false, code: code || 'HKD', multiplier: null };
+  }
+  return { enabled: true, code, multiplier: rate * (1 + feePct / 100) };
+}
+
+/**
+ * 單房分攤(向下相容原有簽名)
+ */
+export function calcRoomSplit(
+  totalAmount: number,
+  members: RoomMember[],
+  opts?: {
+    roundingMode?: RoundingMode;
+    extras?: Partial<SharedExtras>;
+    fx?: Partial<FxConfig>;
+  },
+): RoomSplitResult {
+  const safeTotal = nonNeg(totalAmount);
+  return calcMultiRoomSplit({
+    rooms: [{ id: '__single__', name: '住宿總額', totalAmount: safeTotal, nights: 1 }],
+    members: (members || []).map((m) => ({ ...m, roomId: '__single__' })),
+    extras: opts?.extras,
+    roundingMode: opts?.roundingMode ?? 'exact',
+    fx: opts?.fx,
+  });
+}
+
+/**
+ * 多房 + 共用早餐/稅費/押金 + 加床固定費 + 墊付結算 + 進位差額 + 外幣換算
+ */
+export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
+  const roundingMode: RoundingMode = input.roundingMode === 'round1' ? 'round1' : 'exact';
+  const fxInfo = resolveFx(input.fx);
+  const members = input.members || [];
+  const rooms = input.rooms || [];
+
+  const breakfastCents = Math.round(nonNeg(input.extras?.breakfast) * 100);
+  const taxCents = Math.round(nonNeg(input.extras?.taxes) * 100);
+  const depositCents = Math.round(nonNeg(input.extras?.deposit) * 100);
+
+  const normalized = members.map((m) => {
     const nights = nonNeg(m.nights);
     const weight = nonNeg(m.weight);
+    const extraBedCents = Math.round(nonNeg(m.extraBedFee) * 100);
+    const paidCents = Math.round(nonNeg(m.paidAmount) * 100);
     return {
       ...m,
       nights,
       weight,
       units: nights * weight,
+      extraBedCents,
+      paidCents,
+      roomBaseCents: 0,
+      breakfastCents: 0,
+      taxCents: 0,
     };
   });
 
-  const totalUnits = normalized.reduce((sum, m) => sum + m.units, 0);
+  const totalUnits = normalized.reduce((s, m) => s + m.units, 0);
+  const roomOnlyCents = rooms.reduce((s, r) => s + Math.round(nonNeg(r.totalAmount) * 100), 0);
+  const extraBedTotalCents = normalized.reduce((s, m) => s + m.extraBedCents, 0);
+  const grandTotalCents = roomOnlyCents + extraBedTotalCents + breakfastCents + taxCents;
 
-  if (totalCents <= 0 || totalUnits <= 0 || normalized.length === 0) {
+  if (normalized.length === 0 || totalUnits <= 0 || roomOnlyCents <= 0) {
     return {
       valid: false,
-      totalAmount: round2(safeTotal),
+      totalAmount: round2(grandTotalCents / 100),
+      roomOnlyTotal: round2(roomOnlyCents / 100),
+      extraBedTotal: round2(extraBedTotalCents / 100),
+      sharedBreakfastTotal: round2(breakfastCents / 100),
+      sharedTaxTotal: round2(taxCents / 100),
+      depositTotal: round2(depositCents / 100),
       totalUnits: 0,
+      roundingMode,
+      roundingDiff: 0,
+      roundingAbsorberName: '',
       shares: normalized.map((m) => ({
         id: m.id,
         name: m.name,
@@ -59,50 +303,240 @@ export function calcRoomSplit(totalAmount: number, members: RoomMember[]): RoomS
         weight: m.weight,
         units: round2(m.units),
         shareAmount: 0,
+        exactShareAmount: 0,
+        roomBaseAmount: 0,
+        extraBedFee: round2(m.extraBedCents / 100),
+        sharedBreakfastAmount: 0,
+        sharedTaxAmount: 0,
+        paidAmount: round2(m.paidCents / 100),
+        netAmount: 0,
+        hkdShareAmount: null,
+        hkdNetAmount: null,
       })),
+      transfers: [],
       sumCheck: 0,
+      exactSumCheck: 0,
+      fxEnabled: fxInfo.enabled,
+      currencyCode: fxInfo.code,
+      fxMultiplier: fxInfo.multiplier ?? 1,
     };
   }
 
-  // 以毫子分配並確保總和精確等於totalCents
-  const rawCents = normalized.map((m) => Math.floor((totalCents * m.units) / totalUnits));
-  let remainder = totalCents - rawCents.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < rawCents.length && remainder > 0; i++) {
-    if (normalized[i].units > 0) {
-      rawCents[i] += 1;
-      remainder -= 1;
+  // 1) Allocate each room's cost among members assigned to that room (or all members if unassigned)
+  rooms.forEach((room) => {
+    const rCents = Math.round(nonNeg(room.totalAmount) * 100);
+    if (rCents <= 0) return;
+    let groupIdx = normalized
+      .map((m, idx) => (m.roomId === room.id ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (groupIdx.length === 0) {
+      // Fallback: if single room or unmatched, split across everyone
+      if (rooms.length === 1) {
+        groupIdx = normalized.map((_, idx) => idx);
+      } else {
+        return;
+      }
     }
+    const alloc = allocateCents(
+      rCents,
+      groupIdx.map((idx) => normalized[idx].units),
+    );
+    groupIdx.forEach((idx, k) => {
+      normalized[idx].roomBaseCents += alloc[k];
+    });
+  });
+
+  // 2) Allocate shared breakfast by nights
+  const bfAlloc = allocateCents(
+    breakfastCents,
+    normalized.map((m) => m.nights),
+  );
+  // 3) Allocate shared taxes by room base share
+  const taxAlloc = allocateCents(
+    taxCents,
+    normalized.map((m) => m.roomBaseCents || m.units),
+  );
+
+  // Determine rounding absorber (member who paid the most, else first member)
+  let absorberIdx = 0;
+  let maxPaid = -1;
+  normalized.forEach((m, idx) => {
+    if (m.paidCents > maxPaid) {
+      maxPaid = m.paidCents;
+      absorberIdx = idx;
+    }
+  });
+
+  const exactCentsArr = normalized.map(
+    (m, idx) => m.roomBaseCents + m.extraBedCents + bfAlloc[idx] + taxAlloc[idx],
+  );
+  const exactSumCents = exactCentsArr.reduce((a, b) => a + b, 0);
+
+  // Apply rounding mode (round1: round up payable to nearest $1 = 100 cents for non-absorbers,
+  // absorber absorbs the rounding difference so sumCheck matches totalAmount cleanly!)
+  let finalCentsArr: number[];
+  let roundingDiffCents = 0;
+  if (roundingMode === 'round1' && !fxInfo.enabled) {
+    finalCentsArr = exactCentsArr.map((c, idx) => {
+      if (idx === absorberIdx || c <= 0) return c;
+      return Math.ceil(c / 100) * 100;
+    });
+    const nonAbsorberDiff = finalCentsArr.reduce(
+      (sum, c, idx) => (idx === absorberIdx ? sum : sum + (c - exactCentsArr[idx])),
+      0,
+    );
+    // Absorber keeps the rounding gain/difference so the total always balances 100%
+    roundingDiffCents = nonAbsorberDiff;
+    finalCentsArr[absorberIdx] = exactSumCents - finalCentsArr.reduce((s, c, i) => (i === absorberIdx ? s : s + c), 0);
+  } else {
+    finalCentsArr = [...exactCentsArr];
   }
 
-  const shares: RoomMemberShare[] = normalized.map((m, idx) => ({
-    id: m.id,
-    name: m.name,
-    nights: m.nights,
-    weight: m.weight,
-    units: round2(m.units),
-    shareAmount: round2(rawCents[idx] / 100),
-  }));
+  const shares: RoomMemberShare[] = normalized.map((m, idx) => {
+    const shareCents = finalCentsArr[idx];
+    const netCents = m.paidCents - shareCents;
+    const shareAmount = round2(shareCents / 100);
+    const netAmount = round2(netCents / 100);
+    return {
+      id: m.id,
+      name: m.name,
+      nights: m.nights,
+      weight: m.weight,
+      units: round2(m.units),
+      shareAmount,
+      exactShareAmount: round2(exactCentsArr[idx] / 100),
+      roomBaseAmount: round2(m.roomBaseCents / 100),
+      extraBedFee: round2(m.extraBedCents / 100),
+      sharedBreakfastAmount: round2(bfAlloc[idx] / 100),
+      sharedTaxAmount: round2(taxAlloc[idx] / 100),
+      paidAmount: round2(m.paidCents / 100),
+      netAmount,
+      hkdShareAmount: fxInfo.multiplier !== null ? round2(shareAmount * fxInfo.multiplier) : null,
+      hkdNetAmount: fxInfo.multiplier !== null ? round2(netAmount * fxInfo.multiplier) : null,
+    };
+  });
 
-  const sumCheck = round2(rawCents.reduce((a, b) => a + b, 0) / 100);
+  // Compute minimum transfers only when someone actually paid
+  const totalPaidCents = normalized.reduce((s, m) => s + m.paidCents, 0);
+  const transfers =
+    totalPaidCents > 0
+      ? calcMinTransfers(
+          normalized.map((m, idx) => ({
+            id: m.id,
+            name: m.name,
+            netCents: m.paidCents - finalCentsArr[idx],
+          })),
+          fxInfo.multiplier,
+        )
+      : [];
 
   return {
     valid: true,
-    totalAmount: round2(totalCents / 100),
+    totalAmount: round2(exactSumCents / 100),
+    roomOnlyTotal: round2(roomOnlyCents / 100),
+    extraBedTotal: round2(extraBedTotalCents / 100),
+    sharedBreakfastTotal: round2(breakfastCents / 100),
+    sharedTaxTotal: round2(taxCents / 100),
+    depositTotal: round2(depositCents / 100),
     totalUnits: round2(totalUnits),
+    roundingMode,
+    roundingDiff: round2(roundingDiffCents / 100),
+    roundingAbsorberName: normalized[absorberIdx]?.name || '',
     shares,
-    sumCheck,
+    transfers,
+    sumCheck: round2(finalCentsArr.reduce((a, b) => a + b, 0) / 100),
+    exactSumCheck: round2(exactSumCents / 100),
+    fxEnabled: fxInfo.enabled,
+    currencyCode: fxInfo.code,
+    fxMultiplier: fxInfo.multiplier ?? 1,
   };
 }
 
+/**
+ * 產生乾淨分享/複製摘要(絕對唔包收款人/FPS/PayMe/電話等私隱資料)
+ */
 export function buildRoomSplitSummary(res: RoomSplitResult): string {
-  const lines = [`【夾酒店房錢明細(總額$${res.totalAmount.toLocaleString('en-HK')})】`];
+  const fixed2 = res.roundingMode === 'exact';
+  const fmt = (n: number) => formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
+  const lines = [`【夾酒店房錢明細(總額${fmt(res.totalAmount)})】`];
   res.shares.forEach((s) => {
-    lines.push(
-      `•${s.name}(${s.nights}晚x權重${s.weight}):$${s.shareAmount.toLocaleString('en-HK', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`
-    );
+    const hkdPart =
+      res.fxEnabled && s.hkdShareAmount !== null
+        ? `(約${formatHkdCents(Math.round(s.hkdShareAmount * 100), { fixed2: true })})`
+        : '';
+    const extraPart = s.extraBedFee > 0 ? `+加床${fmt(s.extraBedFee)}` : '';
+    lines.push(`•${s.name}(${s.nights}晚x權重${s.weight}${extraPart}):${fmt(s.shareAmount)}${hkdPart}`);
   });
+  if (res.roundingMode === 'round1' && res.roundingDiff > 0) {
+    lines.push(`(已進位至$1，差額${fmt(res.roundingDiff)}由${res.roundingAbsorberName}吸收，總核對${fmt(res.sumCheck)})`);
+  }
+  if (res.transfers.length > 0) {
+    lines.push('【建議最少轉帳】');
+    res.transfers.forEach((t) => {
+      const hkdT =
+        res.fxEnabled && t.hkdAmount !== null
+          ? `(約${formatHkdCents(Math.round(t.hkdAmount * 100), { fixed2: true })})`
+          : '';
+      lines.push(`•${t.fromName} → ${t.toName}：${fmt(t.amount)}${hkdT}`);
+    });
+  }
+  if (res.depositTotal > 0) {
+    lines.push(`註：押金預授權${fmt(res.depositTotal)}獨立記錄，未計入上述總額。`);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * 逐人WhatsApp追數訊息(只供本機手動複製傳畀朋友，唔入公開分享連結)
+ */
+export function buildPersonWhatsAppMessage(
+  share: RoomMemberShare,
+  res: RoomSplitResult,
+  payee: Partial<PayeeInfo>,
+  transferOut?: SettlementTransfer[],
+): string {
+  const fixed2 = res.roundingMode === 'exact';
+  const fmt = (n: number) => formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
+  const hotelLabel = payee.hotelName?.trim() || '酒店';
+  const dateLabel =
+    payee.checkIn && payee.checkOut
+      ? `(${formatUkDate(payee.checkIn)}至${formatUkDate(payee.checkOut)})`
+      : '';
+  const hkdPart =
+    res.fxEnabled && share.hkdShareAmount !== null
+      ? `(約${formatHkdCents(Math.round(share.hkdShareAmount * 100), { fixed2: true })})`
+      : '';
+
+  const lines = [
+    `${share.name}你好，今次${hotelLabel}${dateLabel}房錢明細：`,
+    `•入住：${share.nights}晚x權重${share.weight}`,
+    `•應付房費：${fmt(share.shareAmount)}${hkdPart}`,
+  ];
+  if (share.paidAmount > 0) {
+    lines.push(`•已墊付：${fmt(share.paidAmount)}`);
+  }
+
+  const owes = (transferOut || []).filter((t) => t.fromId === share.id);
+  if (owes.length > 0) {
+    owes.forEach((t) => {
+      const hkdT =
+        res.fxEnabled && t.hkdAmount !== null
+          ? `(約${formatHkdCents(Math.round(t.hkdAmount * 100), { fixed2: true })})`
+          : '';
+      lines.push(`•請轉帳畀${t.toName}：${fmt(t.amount)}${hkdT}`);
+    });
+  } else if (share.netAmount > 0) {
+    lines.push(`•淨額：應收${fmt(share.netAmount)}`);
+  }
+
+  const payLines: string[] = [];
+  if (payee.payeeName?.trim()) payLines.push(`收款人：${payee.payeeName.trim()}`);
+  if (payee.fpsInfo?.trim()) payLines.push(`FPS：${payee.fpsInfo.trim()}`);
+  if (payee.paymeInfo?.trim()) payLines.push(`PayMe：${payee.paymeInfo.trim()}`);
+  if (payLines.length > 0) {
+    lines.push('【收款資料】');
+    lines.push(...payLines);
+  }
+  lines.push('轉咗話我知，唔該！');
   return lines.join('\n');
 }

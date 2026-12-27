@@ -5,11 +5,27 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="room-split-calc"
   relatedToolIds={['hotel-cost-calc', 'trip-budget', 'split-bill', 'world-clock']}
+  extraNote="本頁只做多人分攤同追數結算，唔計酒店稅費總額；未連稅請先去「酒店住宿連稅與服務費計數機」。收款資料只存本機瀏覽器，唔入分享連結，唔傳GA4。"
 >
+  <!-- Mode switch ABOVE result card -->
+  <div class="rs-mode-bar" role="tablist" aria-label="分攤模式">
+    <button type="button" class="rs-mode-btn is-active" data-mode="single" role="tab" aria-selected="true">單房(預設)</button>
+    <button type="button" class="rs-mode-btn" data-mode="multi" role="tab" aria-selected="false">多房/共用開支</button>
+  </div>
+
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="rsPanel" aria-live="polite">
-    <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000.00)</div>
+    <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000)</div>
+    <p class="rs-round-note" id="rsRoundNote"></p>
     <ul id="rsShareList" class="rs-share-list"></ul>
+
+    <div id="rsTransferWrap" class="rs-transfer-wrap" hidden>
+      <div class="rs-subhead">建議最少轉帳(邊個畀邊個)</div>
+      <ul id="rsTransferList" class="rs-transfer-list"></ul>
+    </div>
+
+    <div id="rsDepositNote" class="rs-deposit-note" hidden></div>
+
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
       <button id="rsCopyBtn" type="button" class="btn btn-primary btn-block">
         📋 複製明細
@@ -18,46 +34,233 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         ↗ 分享結果
       </button>
     </div>
+    <p class="rs-privacy-tiny">「分享結果」唔包收款人、FPS、PayMe或電話號碼。</p>
   </section>
 
-  <section class="card form-stack">
+  <!-- Simple single-room total input -->
+  <section class="card form-stack" id="rsSingleCard">
     <div class="field">
       <div class="rs-total-head">
-        <label for="rsTotal">住宿總額(HKD/可填已連稅金額)</label>
+        <label for="rsTotal">住宿總額(已連稅，港幣/原幣)</label>
         <a href="/tools/hotel-cost-calc/" class="rs-tax-link">未連稅？先計實付總額 →</a>
       </div>
       <input id="rsTotal" type="number" inputmode="decimal" min="0" step="any" value="3000" placeholder="3000" />
     </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="rsRoundMode">尾數進位</label>
+        <select id="rsRoundMode">
+          <option value="round1" selected>進位至$1(預設)</option>
+          <option value="exact">精確至仙</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rsCheckIn">入住/退房(可選，自動計晚數)</label>
+        <div class="rs-date-pair">
+          <input id="rsCheckIn" type="date" aria-label="入住日期" />
+          <input id="rsCheckOut" type="date" aria-label="退房日期" />
+        </div>
+        <p class="field-hint" id="rsDateHint">英式日期顯示(日/月/年)</p>
+      </div>
+    </div>
   </section>
 
+  <!-- Multi-room card (hidden in simple single-room mode) -->
+  <section class="card form-stack" id="rsMultiCard" hidden style="margin-top: 12px;">
+    <div class="rs-total-head">
+      <h2 class="rs-heading">房間清單</h2>
+      <a href="/tools/hotel-cost-calc/" class="rs-tax-link">未連稅？先計實付總額 →</a>
+    </div>
+    <ul id="rsRoomList" class="rs-member-list"></ul>
+    <button id="rsAddRoomBtn" type="button" class="btn btn-block">＋新增房間</button>
+
+    <hr class="rs-divider" />
+    <h3 class="rs-subheading">共用項目(分開分攤)</h3>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="rsBreakfast">共用早餐(按晚數分)</label>
+        <input id="rsBreakfast" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+      <div class="field">
+        <label for="rsTaxes">共用稅費(按房費比例)</label>
+        <input id="rsTaxes" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="rsDeposit">共用押金預授權(獨立記錄，不計入總額)</label>
+      <input id="rsDeposit" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+    </div>
+  </section>
+
+  <!-- Members & paid amounts -->
   <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="rs-heading">入住成員晚數與權重</h2>
+    <div class="rs-total-head">
+      <h2 class="rs-heading">入住成員(晚數/權重/已墊付)</h2>
+      <span class="rs-hint-chip">預設成人1/小童0.5/主房海景1.2</span>
+    </div>
     <ul id="rsMemberList" class="rs-member-list"></ul>
     <button id="rsAddBtn" type="button" class="btn btn-block">＋新增成員</button>
   </section>
 
+  <!-- Advanced 1: FX Mode -->
+  <details class="card rs-details">
+    <summary class="rs-summary">進階:外幣模式(用戶自填匯率及手續費)</summary>
+    <div class="form-stack rs-details-body">
+      <label class="rs-check">
+        <input id="rsFxEnabled" type="checkbox" /> 啟用外幣換算(明細同時列原幣同港幣)
+      </label>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="rsFxCode">原幣別代碼</label>
+          <input id="rsFxCode" type="text" maxlength="6" placeholder="例:JPY/TWD/USD" />
+        </div>
+        <div class="field">
+          <label for="rsFxRate">匯率(1原幣=?HK$)</label>
+          <input id="rsFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:0.052" />
+          <p class="field-hint">請自填，本站無內置匯率</p>
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="rsFxDate">匯率參考日期</label>
+          <input id="rsFxDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="rsCardFee">信用卡手續費(%)</label>
+          <input id="rsCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例:1.95" />
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Advanced 2: HK Payment Info & Per-Person WhatsApp Preview -->
+  <details class="card rs-details">
+    <summary class="rs-summary">進階:香港收款明細及逐人WhatsApp追數訊息</summary>
+    <div class="form-stack rs-details-body">
+      <p class="rs-privacy-warn">提醒：唔好喺公開場合貼電話號碼。以下收款資料只存本機瀏覽器，唔會放入分享連結，亦唔會傳送去GA4。</p>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="rsHotelName">酒店名稱(可選)</label>
+          <input id="rsHotelName" type="text" maxlength="60" placeholder="例:新宿某酒店" />
+        </div>
+        <div class="field">
+          <label for="rsPayeeName">收款人(可選)</label>
+          <input id="rsPayeeName" type="text" maxlength="40" placeholder="例:阿明" />
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="rsFpsInfo">FPS(可選，只存本機)</label>
+          <input id="rsFpsInfo" type="text" maxlength="60" placeholder="FPS識別碼/電話" />
+        </div>
+        <div class="field">
+          <label for="rsPaymeInfo">PayMe(可選，只存本機)</label>
+          <input id="rsPaymeInfo" type="text" maxlength="80" placeholder="PayMe連結" />
+        </div>
+      </div>
+      <button id="rsClearPayeeBtn" type="button" class="btn btn-sm">清除本機收款資料</button>
+
+      <div id="rsWaWrap" class="rs-wa-wrap"></div>
+    </div>
+  </details>
+
+  <!-- FAQ -->
+  <section class="card rs-faq">
+    <h2 class="rs-heading">常見問題</h2>
+    <details class="rs-faq-item">
+      <summary>酒店押金預授權要點分攤？</summary>
+      <p>押金預授權通常退房後解凍/退還，屬於暫扣款項唔係消費，所以工具將佢獨立列出、唔計入房費總額；如果之後真係有扣款，再將實際扣款額補入總額分攤。</p>
+    </details>
+    <details class="rs-faq-item">
+      <summary>有人取消或早走點計？</summary>
+      <p>早走嘅成員直接調低「入住晚數」；如果已確認免費取消唔收費，可直接刪除該成員。如涉及不可退房費或罰金，可先按實際要夾嘅金額同大家協商。</p>
+    </details>
+    <details class="rs-faq-item">
+      <summary>外幣夾錢匯率以邊日為準？</summary>
+      <p>常見做法係按信用卡實際入帳月結單匯率(連銀行外幣手續費)或付款當日中間價計算。本站唔會寫死匯率，建議喺進階區註明參考日期方便大家對數。</p>
+    </details>
+    <details class="rs-faq-item">
+      <summary>進位至$1嘅差額點處理？</summary>
+      <p>預設將非主要墊付者嘅應付金額向上進位至$1方便FPS/PayMe過數；差額會自動由墊付最多人(或第一位成員)吸收，令「總核對」永遠同實際總額一致。</p>
+    </details>
+    <details class="rs-faq-item">
+      <summary>收款資料(FPS/PayMe)會唔會上載或漏出去？</summary>
+      <p>唔會。收款人、FPS、PayMe只儲存喺你部機嘅瀏覽器localStorage，唔會寫入網址、唔會放入「分享結果」文字、亦唔會傳送去GA4。你亦可以隨時撳「清除本機收款資料」。</p>
+    </details>
+  </section>
+
   <script>
     import { buildResultShareText, shareOrCopy } from '../../lib/share';
+    import { formatHkdCents } from '../../lib/currency';
     import {
-      calcRoomSplit,
+      PAYEE_STORAGE_KEY,
+      buildPersonWhatsAppMessage,
       buildRoomSplitSummary,
+      calcMultiRoomSplit,
+      calcNightsFromDates,
+      calcRoomSplit,
+      formatOrigAmount,
+      formatUkDate,
+      type PayeeInfo,
+      type RoomDefinition,
       type RoomMember,
+      type RoundingMode,
     } from '../../lib/calc-room-split';
 
+    const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+    const singleCard = document.getElementById('rsSingleCard')!;
+    const multiCard = document.getElementById('rsMultiCard')!;
+
     const labelEl = document.getElementById('rsLabel')!;
+    const roundNoteEl = document.getElementById('rsRoundNote')!;
     const shareListEl = document.getElementById('rsShareList')!;
+    const transferWrap = document.getElementById('rsTransferWrap')!;
+    const transferListEl = document.getElementById('rsTransferList')!;
+    const depositNoteEl = document.getElementById('rsDepositNote')!;
     const copyBtn = document.getElementById('rsCopyBtn') as HTMLButtonElement;
     const shareBtn = document.getElementById('rsShareBtn') as HTMLButtonElement;
+
     const totalEl = document.getElementById('rsTotal') as HTMLInputElement;
+    const roundModeEl = document.getElementById('rsRoundMode') as HTMLSelectElement;
+    const checkInEl = document.getElementById('rsCheckIn') as HTMLInputElement;
+    const checkOutEl = document.getElementById('rsCheckOut') as HTMLInputElement;
+    const dateHintEl = document.getElementById('rsDateHint')!;
+
+    const roomListEl = document.getElementById('rsRoomList')!;
+    const addRoomBtn = document.getElementById('rsAddRoomBtn')!;
+    const breakfastEl = document.getElementById('rsBreakfast') as HTMLInputElement;
+    const taxesEl = document.getElementById('rsTaxes') as HTMLInputElement;
+    const depositEl = document.getElementById('rsDeposit') as HTMLInputElement;
+
     const memberListEl = document.getElementById('rsMemberList')!;
     const addBtn = document.getElementById('rsAddBtn')!;
+
+    const fxEnabledEl = document.getElementById('rsFxEnabled') as HTMLInputElement;
+    const fxCodeEl = document.getElementById('rsFxCode') as HTMLInputElement;
+    const fxRateEl = document.getElementById('rsFxRate') as HTMLInputElement;
+    const fxDateEl = document.getElementById('rsFxDate') as HTMLInputElement;
+    const cardFeeEl = document.getElementById('rsCardFee') as HTMLInputElement;
+
+    const hotelNameEl = document.getElementById('rsHotelName') as HTMLInputElement;
+    const payeeNameEl = document.getElementById('rsPayeeName') as HTMLInputElement;
+    const fpsInfoEl = document.getElementById('rsFpsInfo') as HTMLInputElement;
+    const paymeInfoEl = document.getElementById('rsPaymeInfo') as HTMLInputElement;
+    const clearPayeeBtn = document.getElementById('rsClearPayeeBtn')!;
+    const waWrap = document.getElementById('rsWaWrap')!;
     const toast = document.getElementById('toast')!;
 
-    let members: RoomMember[] = [
-      { id: '1', name: '成員A', nights: 3, weight: 1 },
-      { id: '2', name: '成員B', nights: 2, weight: 1 },
-      { id: '3', name: '小童/加床', nights: 2, weight: 0.5 },
+    let mode: 'single' | 'multi' = 'single';
+    let rooms: RoomDefinition[] = [
+      { id: 'r1', name: '海景大床房', totalAmount: 2000, nights: 2 },
+      { id: 'r2', name: '雙床房', totalAmount: 1600, nights: 2 },
     ];
+    let members: RoomMember[] = [
+      { id: '1', name: '成員A', nights: 3, weight: 1, paidAmount: 3000, extraBedFee: 0, roomId: 'r1' },
+      { id: '2', name: '成員B', nights: 2, weight: 1, paidAmount: 0, extraBedFee: 0, roomId: 'r1' },
+      { id: '3', name: '小童/加床', nights: 2, weight: 0.5, paidAmount: 0, extraBedFee: 0, roomId: 'r2' },
+    ];
+    const settledMap = new Set<string>();
     let lastSummary = '';
 
     function showToast(msg: string) {
@@ -66,8 +269,124 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       setTimeout(() => toast.classList.remove('show'), 2000);
     }
 
-    const fmt = (n: number) =>
-      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    async function copyText(text: string, msg: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+    }
+
+    function loadPayee(): void {
+      try {
+        const raw = localStorage.getItem(PAYEE_STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw) as Partial<PayeeInfo>;
+        hotelNameEl.value = p.hotelName || '';
+        payeeNameEl.value = p.payeeName || '';
+        fpsInfoEl.value = p.fpsInfo || '';
+        paymeInfoEl.value = p.paymeInfo || '';
+        if (p.checkIn) checkInEl.value = p.checkIn;
+        if (p.checkOut) checkOutEl.value = p.checkOut;
+      } catch {
+        // ignore invalid storage
+      }
+    }
+
+    function savePayee(): void {
+      const p: PayeeInfo = {
+        hotelName: hotelNameEl.value.trim(),
+        payeeName: payeeNameEl.value.trim(),
+        fpsInfo: fpsInfoEl.value.trim(),
+        paymeInfo: paymeInfoEl.value.trim(),
+        checkIn: checkInEl.value,
+        checkOut: checkOutEl.value,
+      };
+      try {
+        localStorage.setItem(PAYEE_STORAGE_KEY, JSON.stringify(p));
+      } catch {
+        // ignore quota errors
+      }
+    }
+
+    function renderRooms() {
+      roomListEl.innerHTML = '';
+      rooms.forEach((r) => {
+        const li = document.createElement('li');
+        li.className = 'rs-m-row';
+
+        const top = document.createElement('div');
+        top.className = 'rs-m-top';
+        const nameInp = document.createElement('input');
+        nameInp.type = 'text';
+        nameInp.value = r.name;
+        nameInp.setAttribute('aria-label', '房間名稱');
+        nameInp.addEventListener('input', () => {
+          r.name = nameInp.value || '房間';
+          renderMembers();
+          update();
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'rs-del';
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          if (rooms.length <= 1) return;
+          rooms = rooms.filter((x) => x.id !== r.id);
+          renderRooms();
+          renderMembers();
+          update();
+        });
+        top.append(nameInp, delBtn);
+
+        const row = document.createElement('div');
+        row.className = 'field-row-2';
+
+        const pLbl = document.createElement('label');
+        pLbl.className = 'rs-mini';
+        pLbl.innerHTML = '<span>房間總價</span>';
+        const pInp = document.createElement('input');
+        pInp.type = 'number';
+        pInp.inputMode = 'decimal';
+        pInp.min = '0';
+        pInp.step = 'any';
+        pInp.value = String(r.totalAmount);
+        pInp.addEventListener('input', () => {
+          r.totalAmount = parseFloat(pInp.value) || 0;
+          update();
+        });
+        pLbl.appendChild(pInp);
+
+        const nLbl = document.createElement('label');
+        nLbl.className = 'rs-mini';
+        nLbl.innerHTML = '<span>晚數</span>';
+        const nInp = document.createElement('input');
+        nInp.type = 'number';
+        nInp.inputMode = 'numeric';
+        nInp.min = '1';
+        nInp.max = '60';
+        nInp.step = '1';
+        nInp.dataset.stepper = '1';
+        nInp.value = String(r.nights);
+        nInp.addEventListener('input', () => {
+          r.nights = parseFloat(nInp.value) || 1;
+          update();
+        });
+        nLbl.appendChild(nInp);
+
+        row.append(pLbl, nLbl);
+        li.append(top, row);
+        roomListEl.appendChild(li);
+      });
+      (window as any).kitEnhanceSteppers?.(roomListEl);
+    }
 
     function renderMembers() {
       memberListEl.innerHTML = '';
@@ -96,9 +415,30 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           renderMembers();
           update();
         });
+        top.append(nameInput, delBtn);
 
-        top.appendChild(nameInput);
-        top.appendChild(delBtn);
+        if (mode === 'multi') {
+          const rLbl = document.createElement('label');
+          rLbl.className = 'rs-mini';
+          rLbl.innerHTML = '<span>所屬房間</span>';
+          const sel = document.createElement('select');
+          rooms.forEach((r) => {
+            const opt = document.createElement('option');
+            opt.value = r.id;
+            opt.textContent = r.name;
+            if (m.roomId === r.id) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener('change', () => {
+            m.roomId = sel.value;
+            update();
+          });
+          rLbl.appendChild(sel);
+          li.appendChild(top);
+          li.appendChild(rLbl);
+        } else {
+          li.appendChild(top);
+        }
 
         const ctrls = document.createElement('div');
         ctrls.className = 'field-row-2';
@@ -110,7 +450,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         nInput.type = 'number';
         nInput.inputMode = 'numeric';
         nInput.min = '0';
-        nInput.max = '30';
+        nInput.max = '60';
         nInput.step = '1';
         nInput.dataset.stepper = '1';
         nInput.value = String(m.nights);
@@ -122,7 +462,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         const wLbl = document.createElement('label');
         wLbl.className = 'rs-mini';
-        wLbl.innerHTML = '<span>權重(預設1)</span>';
+        wLbl.innerHTML = '<span>權重(例1/0.5/1.2)</span>';
         const wInput = document.createElement('input');
         wInput.type = 'number';
         wInput.inputMode = 'decimal';
@@ -135,64 +475,298 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         });
         wLbl.appendChild(wInput);
 
-        ctrls.appendChild(nLbl);
-        ctrls.appendChild(wLbl);
+        ctrls.append(nLbl, wLbl);
 
-        li.appendChild(top);
-        li.appendChild(ctrls);
+        const paidRow = document.createElement('div');
+        paidRow.className = 'field-row-2';
+
+        const paidLbl = document.createElement('label');
+        paidLbl.className = 'rs-mini';
+        paidLbl.innerHTML = '<span>已墊付金額</span>';
+        const paidInput = document.createElement('input');
+        paidInput.type = 'number';
+        paidInput.inputMode = 'decimal';
+        paidInput.min = '0';
+        paidInput.step = 'any';
+        paidInput.placeholder = '0';
+        paidInput.value = m.paidAmount ? String(m.paidAmount) : '';
+        paidInput.addEventListener('input', () => {
+          m.paidAmount = parseFloat(paidInput.value) || 0;
+          update();
+        });
+        paidLbl.appendChild(paidInput);
+
+        const bedLbl = document.createElement('label');
+        bedLbl.className = 'rs-mini';
+        bedLbl.innerHTML = '<span>加床固定費(可選)</span>';
+        const bedInput = document.createElement('input');
+        bedInput.type = 'number';
+        bedInput.inputMode = 'decimal';
+        bedInput.min = '0';
+        bedInput.step = 'any';
+        bedInput.placeholder = '0';
+        bedInput.value = m.extraBedFee ? String(m.extraBedFee) : '';
+        bedInput.addEventListener('input', () => {
+          m.extraBedFee = parseFloat(bedInput.value) || 0;
+          update();
+        });
+        bedLbl.appendChild(bedInput);
+
+        paidRow.append(paidLbl, bedLbl);
+
+        li.append(ctrls, paidRow);
         memberListEl.appendChild(li);
       });
       (window as any).kitEnhanceSteppers?.(memberListEl);
     }
 
     function update() {
-      const res = calcRoomSplit(parseFloat(totalEl.value), members);
+      const roundingMode = roundModeEl.value as RoundingMode;
+      const fx = {
+        enabled: fxEnabledEl.checked,
+        currencyCode: fxCodeEl.value,
+        fxRate: parseFloat(fxRateEl.value),
+        fxDate: fxDateEl.value,
+        cardFeePercent: parseFloat(cardFeeEl.value),
+      };
+
+      const res =
+        mode === 'multi'
+          ? calcMultiRoomSplit({
+              rooms,
+              members,
+              extras: {
+                breakfast: parseFloat(breakfastEl.value),
+                taxes: parseFloat(taxesEl.value),
+                deposit: parseFloat(depositEl.value),
+              },
+              roundingMode,
+              fx,
+            })
+          : calcRoomSplit(parseFloat(totalEl.value), members, {
+              roundingMode,
+              fx,
+            });
+
       shareListEl.innerHTML = '';
+      transferListEl.innerHTML = '';
+      waWrap.innerHTML = '';
 
       if (!res.valid) {
         labelEl.textContent = '請輸入有效總額、晚數同權重';
+        roundNoteEl.textContent = '';
+        transferWrap.hidden = true;
+        depositNoteEl.hidden = true;
         copyBtn.disabled = true;
+        shareBtn.disabled = true;
         lastSummary = '';
         (window as any).kitCalcSteps?.clear('room-split-calc', '輸入有效房租總額、晚數同權重後會顯示計算步驟。');
         return;
       }
 
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      const fixed2 = res.roundingMode === 'exact';
+      const fmt = (n: number) =>
+        formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
+      const fmtHkd = (n: number) => formatHkdCents(Math.round(n * 100), { fixed2: true });
+
       labelEl.textContent = `分攤結果(總核對${fmt(res.sumCheck)})`;
+      if (res.roundingMode === 'round1' && !res.fxEnabled) {
+        roundNoteEl.textContent =
+          res.roundingDiff > 0
+            ? `已進位至$1；差額${fmt(res.roundingDiff)}由${res.roundingAbsorberName}吸收，精確總額${fmt(res.exactSumCheck)}。`
+            : '已進位至$1，各人金額整齊無尾數差額。';
+      } else if (res.fxEnabled) {
+        const dNote = fxDateEl.value ? `(匯率日期${formatUkDate(fxDateEl.value)})` : '';
+        roundNoteEl.textContent = `外幣模式(${res.currencyCode}兌HK$)${dNote}；總額約${fmtHkd(res.totalAmount * res.fxMultiplier)}。`;
+      } else {
+        roundNoteEl.textContent = '精確至仙模式，總和精確等於總額。';
+      }
+
       res.shares.forEach((s) => {
         const li = document.createElement('li');
         li.className = 'rs-s-row';
-        const l = document.createElement('span');
-        l.textContent = `${s.name}(${s.nights}晚x${s.weight})`;
-        const r = document.createElement('strong');
-        r.textContent = fmt(s.shareAmount);
-        li.appendChild(l);
-        li.appendChild(r);
+
+        const left = document.createElement('div');
+        const nameSpan = document.createElement('div');
+        nameSpan.className = 'rs-s-name';
+        nameSpan.textContent = `${s.name}(${s.nights}晚x${s.weight}${s.extraBedFee > 0 ? `+加床${fmt(s.extraBedFee)}` : ''})`;
+        const netSpan = document.createElement('div');
+        netSpan.className = `rs-s-net ${s.netAmount > 0 ? 'is-recv' : s.netAmount < 0 ? 'is-owe' : ''}`;
+        if (s.paidAmount > 0 || res.transfers.length > 0) {
+          netSpan.textContent =
+            s.netAmount > 0
+              ? `已付${fmt(s.paidAmount)}｜應收${fmt(s.netAmount)}`
+              : s.netAmount < 0
+                ? `已付${fmt(s.paidAmount)}｜應付${fmt(Math.abs(s.netAmount))}`
+                : `已付${fmt(s.paidAmount)}｜已清`;
+        } else {
+          netSpan.textContent = s.sharedBreakfastAmount > 0 ? `含早餐${fmt(s.sharedBreakfastAmount)}` : '';
+        }
+        left.append(nameSpan);
+        if (netSpan.textContent) left.append(netSpan);
+
+        const right = document.createElement('div');
+        right.className = 'rs-s-right';
+        const strong = document.createElement('strong');
+        strong.textContent = fmt(s.shareAmount);
+        right.appendChild(strong);
+        if (res.fxEnabled && s.hkdShareAmount !== null) {
+          const hk = document.createElement('div');
+          hk.className = 'rs-s-hkd';
+          hk.textContent = `約${fmtHkd(s.hkdShareAmount)}`;
+          right.appendChild(hk);
+        }
+
+        li.append(left, right);
         shareListEl.appendChild(li);
       });
 
-      lastSummary = buildRoomSplitSummary(res);
-      copyBtn.disabled = false;
+      // Minimum transfers checklist
+      if (res.transfers.length > 0) {
+        transferWrap.hidden = false;
+        res.transfers.forEach((t) => {
+          const key = `${t.fromId}->${t.toId}:${t.amount}`;
+          const li = document.createElement('li');
+          li.className = `rs-t-row ${settledMap.has(key) ? 'is-done' : ''}`;
 
-      const totalUnits = res.shares.reduce((acc, s) => acc + s.nights * s.weight, 0);
-      const totalVal = parseFloat(totalEl.value);
+          const lbl = document.createElement('label');
+          lbl.className = 'rs-t-lbl';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = settledMap.has(key);
+          chk.addEventListener('change', () => {
+            if (chk.checked) settledMap.add(key);
+            else settledMap.delete(key);
+            li.classList.toggle('is-done', chk.checked);
+          });
+          const txt = document.createElement('span');
+          const hkT = res.fxEnabled && t.hkdAmount !== null ? `(約${fmtHkd(t.hkdAmount)})` : '';
+          txt.textContent = `${t.fromName} → ${t.toName}：${fmt(t.amount)}${hkT}`;
+          lbl.append(chk, txt);
+
+          const tag = document.createElement('span');
+          tag.className = 'rs-t-tag';
+          tag.textContent = settledMap.has(key) ? '已付' : '未付';
+          chk.addEventListener('change', () => {
+            tag.textContent = chk.checked ? '已付' : '未付';
+          });
+
+          li.append(lbl, tag);
+          transferListEl.appendChild(li);
+        });
+      } else {
+        transferWrap.hidden = true;
+      }
+
+      if (res.depositTotal > 0) {
+        depositNoteEl.textContent = `共用押金預授權：${fmt(res.depositTotal)}(退房後解凍/退還，獨立記錄未計入總額)`;
+        depositNoteEl.hidden = false;
+      } else {
+        depositNoteEl.hidden = true;
+      }
+
+      // Per-person WhatsApp preview (uses local payee info, NEVER included in public shareBtn)
+      const payee: Partial<PayeeInfo> = {
+        hotelName: hotelNameEl.value,
+        payeeName: payeeNameEl.value,
+        fpsInfo: fpsInfoEl.value,
+        paymeInfo: paymeInfoEl.value,
+        checkIn: checkInEl.value,
+        checkOut: checkOutEl.value,
+      };
+      res.shares.forEach((s) => {
+        const box = document.createElement('div');
+        box.className = 'rs-wa-box';
+        const head = document.createElement('div');
+        head.className = 'rs-wa-head';
+        const title = document.createElement('strong');
+        title.textContent = `${s.name}訊息預覽`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm';
+        btn.textContent = '複製訊息';
+        const msg = buildPersonWhatsAppMessage(s, res, payee, res.transfers);
+        btn.addEventListener('click', () => copyText(msg, `已複製${s.name}追數訊息`));
+        head.append(title, btn);
+
+        const ta = document.createElement('textarea');
+        ta.className = 'rs-wa-ta';
+        ta.readOnly = true;
+        ta.rows = Math.min(8, msg.split('\n').length + 1);
+        ta.value = msg;
+
+        box.append(head, ta);
+        waWrap.appendChild(box);
+      });
+
+      lastSummary = buildRoomSplitSummary(res);
+
       const sharePlainLines = res.shares.map(
-        (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number((s.nights * s.weight).toFixed(2))}人晚 → ${fmt(s.shareAmount)}`
+        (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number(s.units.toFixed(2))}人晚 → ${fmt(s.shareAmount)}`,
       );
       const shareMathLines = res.shares.map(
-        (s) => `${s.name}=${totalVal}×(${s.nights}×${s.weight}÷${Number(totalUnits.toFixed(2))})=${s.shareAmount}`
+        (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.shareAmount}`,
       );
       (window as any).kitCalcSteps?.update('room-split-calc', {
-        keyLine: `總額${fmt(totalVal)}÷${Number(totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
+        keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
         plain:
-          `總房費${fmt(totalVal)}，全部人夾埋${Number(totalUnits.toFixed(2))}個「人晚」單位。\n` +
+          `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
           sharePlainLines.join('\n') +
           `\n總核對：${fmt(res.sumCheck)}。`,
         math:
-          `總人晚=Σ(晚數×權重)=${Number(totalUnits.toFixed(2))}\n` +
+          `總人晚=Σ(晚數×權重)=${Number(res.totalUnits.toFixed(2))}\n` +
           shareMathLines.join('\n') +
           `\nΣ應付=${res.sumCheck}`,
       });
     }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode === 'multi' ? 'multi' : 'single';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        singleCard.hidden = mode !== 'single';
+        multiCard.hidden = mode !== 'multi';
+        renderMembers();
+        update();
+      });
+    });
+
+    function onDateChange() {
+      const n = calcNightsFromDates(checkInEl.value, checkOutEl.value);
+      if (n > 0) {
+        dateHintEl.textContent = `${formatUkDate(checkInEl.value)}至${formatUkDate(checkOutEl.value)}(共${n}晚)`;
+        members.forEach((m) => {
+          m.nights = n;
+        });
+        renderMembers();
+      } else {
+        dateHintEl.textContent = '英式日期顯示(日/月/年)';
+      }
+      savePayee();
+      update();
+    }
+
+    checkInEl.addEventListener('change', onDateChange);
+    checkOutEl.addEventListener('change', onDateChange);
+
+    addRoomBtn.addEventListener('click', () => {
+      rooms.push({
+        id: `r${Date.now()}`,
+        name: `房間${rooms.length + 1}`,
+        totalAmount: 1500,
+        nights: 2,
+      });
+      renderRooms();
+      renderMembers();
+      update();
+    });
 
     addBtn.addEventListener('click', () => {
       members.push({
@@ -200,27 +774,43 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         name: `成員${members.length + 1}`,
         nights: 2,
         weight: 1,
+        paidAmount: 0,
+        extraBedFee: 0,
+        roomId: rooms[0]?.id || 'r1',
       });
       renderMembers();
       update();
     });
 
-    totalEl.addEventListener('input', update);
+    [totalEl, roundModeEl, breakfastEl, taxesEl, depositEl, fxEnabledEl, fxCodeEl, fxRateEl, fxDateEl, cardFeeEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
 
-    copyBtn.addEventListener('click', async () => {
-      if (!lastSummary) return;
+    [hotelNameEl, payeeNameEl, fpsInfoEl, paymeInfoEl].forEach((el) => {
+      el.addEventListener('input', () => {
+        savePayee();
+        update();
+      });
+    });
+
+    clearPayeeBtn.addEventListener('click', () => {
+      hotelNameEl.value = '';
+      payeeNameEl.value = '';
+      fpsInfoEl.value = '';
+      paymeInfoEl.value = '';
       try {
-        await navigator.clipboard.writeText(lastSummary);
-        showToast('已複製夾錢明細');
+        localStorage.removeItem(PAYEE_STORAGE_KEY);
       } catch {
-        const ta = document.createElement('textarea');
-        ta.value = lastSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('已複製夾錢明細');
+        // ignore
       }
+      showToast('已清除本機收款資料');
+      update();
+    });
+
+    copyBtn.addEventListener('click', () => {
+      if (!lastSummary) return;
+      copyText(lastSummary, '已複製夾錢明細');
     });
 
     shareBtn.addEventListener('click', async () => {
@@ -242,14 +832,49 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     const qTotal = parseFloat(new URLSearchParams(window.location.search).get('total') || '');
     if (Number.isFinite(qTotal) && qTotal > 0) {
       totalEl.value = String(qTotal);
+      if (members[0]) members[0].paidAmount = qTotal;
     }
 
+    loadPayee();
+    renderRooms();
     renderMembers();
     update();
   </script>
 </ToolLayout>
 
 <style is:global>
+  .rs-mode-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .rs-mode-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    min-height: 44px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .rs-mode-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .rs-round-note {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
   .rs-total-head {
     display: flex;
     flex-wrap: wrap;
@@ -266,14 +891,32 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     text-underline-offset: 2px;
   }
 
+  .rs-hint-chip {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
   .rs-heading {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
   }
 
+  .rs-subheading {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .rs-subhead {
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
   .rs-share-list,
-  .rs-member-list {
+  .rs-member-list,
+  .rs-transfer-list {
     list-style: none;
     padding: 0;
     margin: 8px 0 0;
@@ -286,12 +929,111 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     padding: 8px 10px;
     border-radius: 8px;
     background: var(--surface);
     border: 1px solid var(--border);
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  .rs-s-name {
+    font-weight: 600;
+  }
+
+  .rs-s-net {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .rs-s-net.is-recv {
+    color: #15803d;
+  }
+
+  .rs-s-net.is-owe {
+    color: var(--accent-text);
+  }
+
+  .rs-s-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .rs-s-hkd {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .rs-transfer-wrap {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .rs-t-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+
+  .rs-t-row.is-done {
+    opacity: 0.65;
+    text-decoration: line-through;
+  }
+
+  .rs-t-lbl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .rs-t-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .rs-deposit-note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .rs-privacy-tiny {
+    margin: 6px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .rs-privacy-warn {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border: 1px dashed var(--border);
+    font-size: 0.82rem;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .rs-date-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
   }
 
   .rs-m-row {
@@ -331,5 +1073,126 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--text-muted);
+  }
+
+  .rs-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  .rs-details {
+    margin-top: 12px;
+    padding: 12px 14px;
+  }
+
+  .rs-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rs-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rs-summary::after {
+    content: '▾';
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .rs-details[open] .rs-summary::after {
+    content: '▴';
+  }
+
+  .rs-details-body {
+    margin-top: 12px;
+  }
+
+  .rs-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .rs-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  .rs-wa-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .rs-wa-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--surface-muted);
+  }
+
+  .rs-wa-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.86rem;
+  }
+
+  .rs-wa-ta {
+    width: 100%;
+    font-family: inherit;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    resize: vertical;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+  }
+
+  .rs-faq {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rs-faq-item {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .rs-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .rs-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
   }
 </style>
