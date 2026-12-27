@@ -1,42 +1,72 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { BOX_SIZE_TABLE, CLUTTER_META, UNIT_PRESETS, type ClutterLevel } from '../../lib/calc-moving-box';
 ---
 
 <ToolLayout
   toolId="moving-box-calc"
-  extraNote="紙箱及倉存空間估算僅供日常參考，實際用量視乎物品打包方式、堆疊空間及各倉商規格而定"
+  relatedToolIds={['furniture-lift-check', 'area-converter', 'paint-tile', 'volumetric-weight']}
+  extraNote="紙箱及倉存空間估算僅供日常參考(唔係搬屋或迷你倉報價)，實際用量視乎物品打包方式及各供應商規格。"
 >
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="mbPanel" aria-live="polite">
-    <div class="result-hero-label">建議準備紙箱總數</div>
-    <div class="result-hero-value" id="mbTotal">20 個</div>
-    <p class="result-hero-sub" id="mbStorage">建議迷你倉：約28–40平方呎(大倉)</p>
+  <!-- 1. Result pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="mbPanel" aria-live="polite">
+    <div class="result-hero-label">建議準備紙箱總數(約±20%範圍)</div>
+    <div class="result-hero-value" id="mbTotal">28 個</div>
+    <p class="result-hero-sub" id="mbRange">估算範圍：22–34個｜迷你倉對照：約30平方呎倉型</p>
     <div class="result-metrics">
-      <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">5 個</span></div>
-      <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">9 個</span></div>
-      <div class="metric"><span class="metric-label">細箱</span><span class="metric-value" id="mbSmall">6 個</span></div>
-      <div class="metric"><span class="metric-label">封箱膠紙</span><span class="metric-value" id="mbTape">3 卷</span></div>
+      <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">7個</span></div>
+      <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">13個</span></div>
+      <div class="metric"><span class="metric-label">細箱</span><span class="metric-value" id="mbSmall">8個</span></div>
+      <div class="metric"><span class="metric-label">封箱膠紙</span><span class="metric-value" id="mbTape">4卷</span></div>
     </div>
     <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="moving-box-calc" data-quick-share-title="搬屋紙箱估算" data-quick-share-selectors="#mbTotal,#mbStorage">↗ 分享結果</button>
+      <button type="button" class="res-share-btn" id="mbShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- 2. Simple inputs -->
   <section class="card form-stack">
+    <div class="field">
+      <span class="mb-sub-label">香港單位預設(實用面積起點假設，請自行調整)</span>
+      <div class="mb-preset-row">
+        {UNIT_PRESETS.map((u) => (
+          <button type="button" class="chip" data-mb-preset={u.id}>{u.label}</button>
+        ))}
+      </div>
+    </div>
+
     <div class="field-row-2">
       <div class="field">
-        <label for="mbArea">單位面積(平方呎)</label>
-        <input id="mbArea" type="number" inputmode="decimal" min="0" step="any" value="420" placeholder="420" />
+        <label for="mbArea">實用面積(平方呎)</label>
+        <input id="mbArea" type="number" inputmode="decimal" min="0" step="any" value="460" placeholder="460" />
       </div>
       <div class="field">
         <label for="mbRooms">房間數(開放式填0)</label>
-        <input id="mbRooms" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" placeholder="2" />
+        <input id="mbRooms" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" />
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="mbPeople">居住人數</label>
+        <input id="mbPeople" data-stepper="1" type="number" inputmode="numeric" min="1" max="15" step="1" value="3" />
+      </div>
+      <div class="field">
+        <label for="mbBig">大型傢俬/電器件數</label>
+        <input id="mbBig" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="6" />
       </div>
     </div>
 
     <div class="field">
-      <label for="mbBig">大件傢俬/電器件數(例：床、雪櫃、洗衣機)</label>
-      <input id="mbBig" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="5" placeholder="5" />
+      <label for="mbClutter">雜物量</label>
+      <select id="mbClutter">
+        {(['low', 'mid', 'high'] as ClutterLevel[]).map((k) => (
+          <option value={k} selected={k === 'mid'}>
+            {CLUTTER_META[k].label}({CLUTTER_META[k].mult}倍)：{CLUTTER_META[k].desc}
+          </option>
+        ))}
+      </select>
     </div>
 
     <label class="toggle-row" for="mbNeedStorage">
@@ -45,63 +75,366 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </label>
   </section>
 
+  <!-- 3. Box size table -->
+  <section class="card form-stack mb-card">
+    <h2>紙箱參考尺寸表</h2>
+    <div class="mb-table-wrap">
+      <table class="mb-table">
+        <thead>
+          <tr>
+            <th>尺寸</th>
+            <th>假設長闊高</th>
+            <th>容量</th>
+            <th>適合物品</th>
+            <th>建議上限</th>
+          </tr>
+        </thead>
+        <tbody>
+          {BOX_SIZE_TABLE.map((row) => (
+            <tr>
+              <td><strong>{row.size}</strong></td>
+              <td>{row.dimsCm}</td>
+              <td>{row.liters}</td>
+              <td>{row.bestFor}</td>
+              <td>{row.maxKg}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-hint">香港零售及搬屋公司紙箱尺寸不一，買之前請先核對實際尺寸與承重。紅白藍袋(常見約70×50×25cm，承重約10–15kg)啱裝衣物被鋪、唔啱易碎重物；亦可改用真空壓縮袋或膠箱替代。</p>
+  </section>
+
+  <!-- 4. Mini storage note & WhatsApp quote generator -->
+  <section class="card form-stack mb-card">
+    <h2>一鍵複製WhatsApp搬屋查詢摘要</h2>
+    <p class="field-hint">迷你倉提示：比較20/25/30平方呎時，要睇清楚<strong>樓底高度、門口闊度、係實用定建築面積</strong>，並自行向倉商查詢地區、租期、按金及行政費(本站唔提供報價)。</p>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="mbFrom">舊址地區(自填)</label>
+        <input id="mbFrom" type="text" placeholder="例：沙田" />
+      </div>
+      <div class="field">
+        <label for="mbTo">新址地區(自填)</label>
+        <input id="mbTo" type="text" placeholder="例：將軍澳" />
+      </div>
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="mbFloor">樓層/有無𨋢(自填)</label>
+        <input id="mbFloor" type="text" placeholder="例：舊樓3樓無𨋢/新樓有𨋢" />
+      </div>
+      <div class="field">
+        <label for="mbPark">停車距離(自填)</label>
+        <input id="mbPark" type="text" placeholder="例：門口可停/行約50米" />
+      </div>
+    </div>
+    <div class="mb-checks">
+      <label class="mb-chk"><input id="mbDis" type="checkbox" />需大型傢俬拆裝</label>
+      <label class="mb-chk"><input id="mbDispose" type="checkbox" />需棄置傢俬</label>
+      <label class="mb-chk"><input id="mbIns" type="checkbox" />查詢包裝/保險</label>
+    </div>
+    <pre class="mb-preview" id="mbQuotePreview"></pre>
+    <button type="button" class="btn btn-primary btn-block" id="mbCopyQuoteBtn">📋 複製WhatsApp查詢摘要</button>
+  </section>
+
+  <!-- 5. Moving checklist -->
+  <section class="card form-stack mb-card">
+    <h2>搬屋前實務清單</h2>
+    <ul class="mb-checklist">
+      <li>提早向管理處預約搬屋𨋢及上落貨區時段。</li>
+      <li>唐樓/村屋無𨋢記得問清楚樓梯費同每級計算方式。</li>
+      <li>留意狹窄走廊、門口轉角，大型傢俬可先用「傢俬入𨋢」檢查。</li>
+      <li>現金、證件、首飾及易碎貴重品建議自己攜帶。</li>
+    </ul>
+  </section>
+
+  <!-- 6. FAQ -->
+  <section class="card form-stack mb-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>大箱、中箱、細箱點揀？</summary>
+      <p>重物(書、碗碟、罐頭)用細箱，避免太重托唔起或爆底；一般雜物用中箱；輕身蓬鬆物(被鋪、枕頭、公仔)用大箱最慳位。</p>
+    </details>
+    <details>
+      <summary>迷你倉20/25/30平方呎點揀？</summary>
+      <p>除咗面積仲要睇樓底高度(可堆幾高)、門口闊度(入唔入到傢俬)同係咪實用面積。各地區租金、按金及行政費差異大，請直接向倉商查核。</p>
+    </details>
+    <details>
+      <summary>搬屋查詢要俾咩資料？</summary>
+      <p>最少講清舊新地址地區、樓層有無𨋢、停車距離、大約紙箱數、有冇大件傢俬拆裝或棄置，方便對方準確報價同確認附加費。</p>
+    </details>
+    <details>
+      <summary>點解估算結果有±20%範圍？</summary>
+      <p>實際紙箱數好視乎物品擺法、雜物密實度同係咪棄置舊物，所以用±20%緩衝範圍避免低估唔夠箱或買過多浪費。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="估算公式為(⌈實用面積÷35⌉+房數×4+人數×2)×雜物量倍率(少0.8/中1.0/多1.3)，並附±20%緩衝範圍；大/中/細箱按25%/45%/30%分配。紙箱尺寸與倉型僅屬粗略起點假設，非搬屋或迷你倉報價(核查日期：2026年12月)。"
+  />
+
   <script>
-    import { calcMovingBoxes } from '../../lib/calc-moving-box';
+    import {
+      UNIT_PRESETS,
+      buildMovingQuoteText,
+      calcMovingBoxes,
+      type ClutterLevel,
+    } from '../../lib/calc-moving-box';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('mbPanel')!;
     const totalEl = document.getElementById('mbTotal')!;
-    const storageEl = document.getElementById('mbStorage')!;
+    const rangeEl = document.getElementById('mbRange')!;
     const largeEl = document.getElementById('mbLarge')!;
     const medEl = document.getElementById('mbMed')!;
     const smallEl = document.getElementById('mbSmall')!;
     const tapeEl = document.getElementById('mbTape')!;
+    const shareBtn = document.getElementById('mbShareBtn') as HTMLButtonElement;
 
     const areaEl = document.getElementById('mbArea') as HTMLInputElement;
     const roomsEl = document.getElementById('mbRooms') as HTMLInputElement;
+    const peopleEl = document.getElementById('mbPeople') as HTMLInputElement;
     const bigEl = document.getElementById('mbBig') as HTMLInputElement;
+    const clutterEl = document.getElementById('mbClutter') as HTMLSelectElement;
     const storageToggle = document.getElementById('mbNeedStorage') as HTMLInputElement;
 
+    const fromEl = document.getElementById('mbFrom') as HTMLInputElement;
+    const toEl = document.getElementById('mbTo') as HTMLInputElement;
+    const floorEl = document.getElementById('mbFloor') as HTMLInputElement;
+    const parkEl = document.getElementById('mbPark') as HTMLInputElement;
+    const disEl = document.getElementById('mbDis') as HTMLInputElement;
+    const disposeEl = document.getElementById('mbDispose') as HTMLInputElement;
+    const insEl = document.getElementById('mbIns') as HTMLInputElement;
+    const quotePreviewEl = document.getElementById('mbQuotePreview')!;
+    const copyQuoteBtn = document.getElementById('mbCopyQuoteBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let lastShareText = '';
+    let lastQuoteText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
     function update() {
+      const area = parseFloat(areaEl.value);
+      const rooms = parseInt(roomsEl.value, 10);
+      const people = parseInt(peopleEl.value, 10);
+      const bigItems = parseInt(bigEl.value, 10);
+      const clutter = clutterEl.value as ClutterLevel;
+
       const res = calcMovingBoxes({
-        areaSqft: parseFloat(areaEl.value),
-        rooms: parseInt(roomsEl.value, 10),
-        bigItems: parseInt(bigEl.value, 10),
+        areaSqft: area,
+        rooms,
+        people,
+        bigItems,
+        clutter,
         needStorage: storageToggle.checked,
       });
 
-      panel.classList.remove('is-warn');
+      panel.classList.remove('is-ok', 'is-warn');
       if (!res.valid) {
         panel.classList.add('is-warn');
         totalEl.textContent = '—';
-        storageEl.textContent = '請輸入單位面積、房間數或傢俬件數';
+        rangeEl.textContent = '請輸入單位實用面積、房間數或傢俬件數';
         largeEl.textContent = '—';
         medEl.textContent = '—';
         smallEl.textContent = '—';
         tapeEl.textContent = '—';
-        (window as any).kitCalcSteps?.clear('moving-box-calc', '—');
+        quotePreviewEl.textContent = '—';
+        lastShareText = '';
+        lastQuoteText = '';
+        shareBtn.disabled = true;
+        copyQuoteBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('moving-box-calc', '請輸入有效單位資料');
         return;
       }
 
+      panel.classList.add('is-ok');
       totalEl.textContent = `${res.totalBoxes} 個`;
-      storageEl.textContent = `迷你倉參考：${res.suggestedStorageLabel}`;
-      largeEl.textContent = `${res.largeBoxes} 個`;
-      medEl.textContent = `${res.mediumBoxes} 個`;
-      smallEl.textContent = `${res.smallBoxes} 個`;
-      tapeEl.textContent = `${res.tapeRolls} 卷`;
-      const csMb = (window as any).kitCalcSteps;
-      if (csMb) {
-        csMb.update('moving-box-calc', {
-          keyLine: `估算參考：${parseFloat(areaEl.value) || 0}平方呎/${parseInt(roomsEl.value, 10) || 0}房→約需${res.totalBoxes}個紙箱(倉存${res.suggestedStorageLabel})。`,
-          plain: `按${parseFloat(areaEl.value) || 0}平方呎、${parseInt(roomsEl.value, 10) || 0}間房同${parseInt(bigEl.value, 10) || 0}件大件傢俬估算：大約需要大箱${res.largeBoxes}個、中箱${res.mediumBoxes}個、細箱${res.smallBoxes}個(共${res.totalBoxes}個)同封箱膠紙約${res.tapeRolls}卷，迷你倉參考${res.suggestedStorageLabel}。`,
-        });
-      }
+      rangeEl.textContent = `估算範圍：${res.lowBoxes}–${res.highBoxes}個｜迷你倉對照：${res.suggestedStorageLabel}`;
+      largeEl.textContent = `${res.largeBoxes}個`;
+      medEl.textContent = `${res.mediumBoxes}個`;
+      smallEl.textContent = `${res.smallBoxes}個`;
+      tapeEl.textContent = `${res.tapeRolls}卷`;
+
+      lastQuoteText = buildMovingQuoteText({
+        fromArea: fromEl.value,
+        toArea: toEl.value,
+        floorLift: floorEl.value,
+        parkingDist: parkEl.value,
+        disassemble: disEl.checked,
+        disposal: disposeEl.checked,
+        packingIns: insEl.checked,
+        res,
+        bigItems: Math.max(0, bigItems || 0),
+      });
+      quotePreviewEl.textContent = lastQuoteText;
+
+      lastShareText = buildResultShareText({
+        title: '搬屋紙箱數與迷你倉估算',
+        resultText: `約需${res.totalBoxes}個紙箱(範圍${res.lowBoxes}–${res.highBoxes}個｜大${res.largeBoxes}/中${res.mediumBoxes}/細${res.smallBoxes})｜${res.suggestedStorageLabel}`,
+        slug: 'moving-box-calc',
+        url: '/tools/moving-box-calc/',
+      });
+      shareBtn.disabled = false;
+      copyQuoteBtn.disabled = false;
+
+      (window as any).kitCalcSteps?.update('moving-box-calc', {
+        keyLine: `(⌈${area || 0}÷35⌉+${rooms || 0}×4+${people || 0}×2)×${res.clutterMult}→約${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes})`,
+        plain: `按實用${area || 0}平方呎、${rooms || 0}房、${people || 0}人、${bigItems || 0}件大型傢俬估算：約需大箱${res.largeBoxes}個、中箱${res.mediumBoxes}個、細箱${res.smallBoxes}個(共${res.totalBoxes}個，±20%範圍${res.lowBoxes}–${res.highBoxes}個)同封箱膠紙約${res.tapeRolls}卷。`,
+        math: `基礎箱數=⌈面積÷35⌉+房數×4+人數×2\n乘雜物倍率=${res.clutterMult}\n總數≈${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes}個)\n倉型評分=${res.totalBoxes}+${Math.max(0, bigItems || 0)}×3=${res.storageScore}`,
+      });
     }
 
-    [areaEl, roomsEl, bigEl, storageToggle].forEach((el) => {
-      el.addEventListener('input', update);
-      el.addEventListener('change', update);
+    document.querySelectorAll<HTMLButtonElement>('[data-mb-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = UNIT_PRESETS.find((x) => x.id === btn.dataset.mbPreset);
+        if (!p) return;
+        areaEl.value = String(p.areaSqft);
+        roomsEl.value = String(p.rooms);
+        peopleEl.value = String(p.people);
+        bigEl.value = String(p.bigItems);
+        update();
+      });
     });
+
+    copyQuoteBtn.addEventListener('click', async () => {
+      if (!lastQuoteText) return;
+      try {
+        await navigator.clipboard.writeText(lastQuoteText);
+        showToast('已複製WhatsApp查詢摘要');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [areaEl, roomsEl, peopleEl, bigEl, clutterEl, storageToggle, fromEl, toEl, floorEl, parkEl, disEl, disposeEl, insEl].forEach(
+      (el) => {
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      }
+    );
 
     update();
   </script>
 </ToolLayout>
+
+<style is:global>
+  .mb-sub-label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .mb-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mb-card {
+    margin-top: 12px;
+  }
+
+  .mb-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .mb-table-wrap {
+    overflow-x: auto;
+  }
+
+  .mb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .mb-table th,
+  .mb-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .mb-table td:nth-child(4) {
+    white-space: normal;
+    min-width: 120px;
+  }
+
+  .mb-table th {
+    background: var(--surface-muted);
+    font-weight: 700;
+  }
+
+  .mb-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .mb-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .mb-preview {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .mb-checklist {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  .mb-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .mb-card details:first-of-type {
+    border-top: none;
+  }
+
+  .mb-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .mb-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
