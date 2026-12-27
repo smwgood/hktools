@@ -1,210 +1,651 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
+import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
 ---
 
 <ToolLayout
   toolId="power-estimator"
-  extraNote="預設只供參考，可自訂數值；實際電費以電力公司帳單及級別收費為準"
+  relatedToolIds={['ac-btu', 'home-maintenance', 'area-converter']}
+  extraNote="預設功率與$1.5/度(kWh)純屬粗略例子，唔代表電力公司電費表，實際金額以電力公司帳單為準。"
 >
-  <div class="segmented" role="radiogroup" aria-label="估算模式" style="margin-bottom: 12px;">
-    <button type="button" class="seg-btn active" data-pe-mode="appliance" aria-pressed="true">
-      電器耗電估算
-    </button>
-    <button type="button" class="seg-btn" data-pe-mode="meter" aria-pressed="false">
-      抄錶度數相減
-    </button>
+  <!-- 1. Mode tabs above result card -->
+  <div class="segmented" role="tablist" aria-label="估算模式" style="margin-bottom: 10px;">
+    <button type="button" class="seg-btn active" data-pe-mode="appliance" role="tab" aria-selected="true">電器耗電</button>
+    <button type="button" class="seg-btn" data-pe-mode="standby" role="tab" aria-selected="false">待機耗電</button>
+    <button type="button" class="seg-btn" data-pe-mode="meter" role="tab" aria-selected="false">抄錶相減</button>
   </div>
 
-  <!-- Result pinned ABOVE inputs -->
-  <section class="result-panel" id="pePanel" aria-live="polite">
-    <div class="result-hero-label" id="peLabel">預計每月電費</div>
-    <div class="result-hero-value" id="peHero">$225.00</div>
-    <p class="result-hero-sub" id="peSub">每月用電150度(kWh)</p>
+  <!-- 2. Result card pinned ABOVE inputs -->
+  <section class="result-panel is-ok" id="pePanel" aria-live="polite">
+    <div class="result-hero-label" id="peLabel">預計期內電費</div>
+    <div class="result-hero-value" id="peHero">$225</div>
+    <p class="result-hero-sub" id="peSub">用電150度(kWh)｜以例子價估算，非帳單金額</p>
     <div class="result-metrics" id="peMetrics">
       <div class="metric">
-        <span class="metric-label">每日用電</span>
-        <span class="metric-value" id="peDailyKwh">5 kWh</span>
+        <span class="metric-label" id="peM1Label">每日用電</span>
+        <span class="metric-value" id="peM1Val">5度</span>
       </div>
       <div class="metric">
-        <span class="metric-label">每日電費</span>
-        <span class="metric-value" id="peDailyCost">$7.50</span>
+        <span class="metric-label" id="peM2Label">每日電費</span>
+        <span class="metric-value" id="peM2Val">$7.5</span>
       </div>
     </div>
+    <p class="pe-note-line" id="peNoteLine" hidden></p>
     <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="power-estimator" data-quick-share-title="家電耗電估算" data-quick-share-selectors="#peLabel,#peHero,#peSub">↗ 分享結果</button>
+      <button type="button" class="res-share-btn" id="peShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
+  <!-- 3. Inputs -->
   <section class="card form-stack">
     <!-- Appliance mode -->
     <div id="peApplianceWrap" class="form-stack">
+      <div class="pe-preset-row" aria-label="香港常見電器功率例子">
+        {APPLIANCE_PRESETS.map((p) => (
+          <button
+            type="button"
+            class="chip"
+            data-pe-preset={`${p.watts}|${p.hours}|${p.dutyPct}|${p.note || ''}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <p class="field-hint">以上功率純屬粗略例子，請睇機身銘牌或能源標籤自行修改。</p>
+
       <div class="field-row-2">
         <div class="field">
-          <label for="peWatts">電器功率 (W)</label>
+          <label for="peWatts">電器功率(W)</label>
           <input id="peWatts" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
         </div>
         <div class="field">
-          <label for="peHours">每日使用 (小時)</label>
+          <label for="peHours">每日使用(小時)</label>
           <input id="peHours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="5" placeholder="5" />
         </div>
       </div>
-      <div class="chip-row" aria-label="常見電器功率快選">
-        <button type="button" class="chip" data-watts="750">1匹冷氣 750W</button>
-        <button type="button" class="chip" data-watts="1100">1.5匹 1100W</button>
-        <button type="button" class="chip" data-watts="300">抽濕機 300W</button>
-        <button type="button" class="chip" data-watts="1500">暖爐 1500W</button>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="peDuty">實際運轉比例(%)</label>
+          <input id="peDuty" type="number" inputmode="decimal" min="1" max="100" step="5" value="100" placeholder="100" />
+        </div>
+        <div class="field">
+          <label for="peDays">帳單期/使用日數</label>
+          <input id="peDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="366" step="1" value="30" placeholder="30" />
+        </div>
       </div>
-      <div class="field">
-        <label for="peDays">每月使用日數</label>
-        <input id="peDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="31" step="1" value="30" placeholder="30" />
-      </div>
+
+      <!-- Optional HK AC & water heater helpers -->
+      <details class="pe-sub-details">
+        <summary>❄️ 冷氣/熱水爐快捷估算</summary>
+        <div class="pe-sub-body form-stack">
+          <div class="field-row-3">
+            <div class="field">
+              <label for="peAcHp">冷氣匹數</label>
+              <select id="peAcHp">
+                <option value="0.75">3/4匹</option>
+                <option value="1" selected>1匹</option>
+                <option value="1.5">1.5匹</option>
+                <option value="2">2匹</option>
+                <option value="2.5">2.5匹</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="peAcType">類型</label>
+              <select id="peAcType">
+                <option value="inverter" selected>變頻</option>
+                <option value="fixed">定頻</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="peAcSeason">季節</label>
+              <select id="peAcSeason">
+                <option value="summer" selected>夏天</option>
+                <option value="winter">冬天</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn" id="peApplyAcBtn">套用冷氣運轉比例</button>
+
+          <hr class="pe-divider" />
+          <div class="field-row-3">
+            <div class="field">
+              <label for="peWhKind">熱水爐</label>
+              <select id="peWhKind">
+                <option value="instant" selected>即熱式</option>
+                <option value="storage">儲水式</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="peWhLit">容量(L)</label>
+              <input id="peWhLit" type="number" inputmode="numeric" min="5" max="100" value="25" />
+            </div>
+            <div class="field">
+              <label for="peWhMin">淋浴(分鐘)</label>
+              <input id="peWhMin" type="number" inputmode="numeric" min="1" max="120" value="15" />
+            </div>
+          </div>
+          <button type="button" class="btn" id="peApplyWhBtn">套用熱水爐例子</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Standby mode -->
+    <div id="peStandbyWrap" class="form-stack" hidden>
+      <p class="field-hint">計算公式：Σ(待機W×件數)×24小時×365日÷1,000。</p>
+      <div id="peStandbyList" class="pe-standby-list"></div>
     </div>
 
     <!-- Meter reading mode -->
     <div id="peMeterWrap" class="form-stack" hidden>
+      <p class="field-hint">適合租屋分錶/劏房自抄錶核對：拍照記低讀數及日期，避免睇錯小數點。</p>
       <div class="field-row-2">
         <div class="field">
-          <label for="pePrev">上期度數 (kWh)</label>
+          <label for="pePrev">上期度數(kWh)</label>
           <input id="pePrev" type="number" inputmode="decimal" min="0" step="any" value="1200" placeholder="0" />
         </div>
         <div class="field">
-          <label for="peCurr">本期度數 (kWh)</label>
+          <label for="peCurr">本期度數(kWh)</label>
           <input id="peCurr" type="number" inputmode="decimal" min="0" step="any" value="1450" placeholder="0" />
         </div>
       </div>
     </div>
 
+    <p class="pe-error" id="peError" role="alert" hidden></p>
+
     <div class="field">
-      <label for="peRate">每度電例子參考價($/kWh，非即時電費表，可自訂)</label>
+      <label for="peRate">每度(kWh)例子參考價($，非即時電費表)</label>
       <input id="peRate" type="number" inputmode="decimal" min="0" step="any" value="1.5" placeholder="1.5" />
     </div>
+
+    <!-- Bill average rate helper -->
+    <details class="pe-sub-details">
+      <summary>🧾 按自己帳單計平均每度價</summary>
+      <div class="pe-sub-body form-stack">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="peBillAmt">帳單金額($)</label>
+            <input id="peBillAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="例：450" />
+          </div>
+          <div class="field">
+            <label for="peBillKwh">帳單總度數(kWh)</label>
+            <input id="peBillKwh" type="number" inputmode="decimal" min="0" step="any" placeholder="例：300" />
+          </div>
+        </div>
+        <div class="pe-bill-out">
+          <span id="peBillAvgText">填妥金額與度數後顯示平均價</span>
+          <button type="button" class="btn" id="peApplyBillBtn" disabled>套用到單價</button>
+        </div>
+        <p class="field-hint">提醒：平均價唔等於階梯邊際價，實際收費以電力公司帳單為準。</p>
+      </div>
+    </details>
   </section>
 
+  <!-- 4. FAQ -->
+  <section class="card form-stack pe-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>變頻冷氣點計耗電？</summary>
+      <p>變頻冷氣唔會全程行盡額定功率，達設定溫度後會降頻維持，所以本工具提供「實際運轉比例(%)」讓你估算(夏天/冬天可按快捷估算調整)。</p>
+    </details>
+    <details>
+      <summary>能源標籤點睇？</summary>
+      <p>可參考能源標籤上標示嘅「每年耗電量(kWh)」除365日，再配合你嘅參考電價估算，一般比單睇機身最高功率貼近日常使用。</p>
+    </details>
+    <details>
+      <summary>點解估算同實際帳單唔同？</summary>
+      <p>香港電費設階梯收費、燃料調整費及不同回扣，單一平均價同新增一度電嘅邊際價唔同；加上電器功率受溫度、開關次數同實際運轉比例影響。</p>
+    </details>
+    <details>
+      <summary>待機電器要唔要拔插頭？</summary>
+      <p>單一件充電器待機耗電好細，但電視盒、路由器加多件長插設備全年加埋都有一定度數。可用「待機耗電」分頁計埋全年成本再決定。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="電量公式為「功率(W)×運轉比例×時數÷1,000=度數(kWh)」。所有預設功率及$1.5/kWh均屬粗略例子，並非電力公司即時收費或階梯電費表(核查日期：2026年12月)，請睇機身/能源標籤或按自己帳單平均價修改。"
+  />
+
   <script>
+    import {
+      AC_HP_WATTS,
+      DEFAULT_STANDBY_ITEMS,
+      calcAppliancePower,
+      calcBillAverageRate,
+      calcMeterDiff,
+      calcStandbyAnnual,
+      calcWaterHeaterDailyKwh,
+      getAcDutySuggestion,
+      type StandbyItem,
+    } from '../../lib/calc-power-estimator';
     import { formatHkdAmount } from '../../lib/currency';
-    import { calcAppliancePower, calcMeterDiff } from '../../lib/calc-power-estimator';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('pePanel')!;
     const labelEl = document.getElementById('peLabel')!;
     const heroEl = document.getElementById('peHero')!;
     const subEl = document.getElementById('peSub')!;
     const metricsEl = document.getElementById('peMetrics')!;
-    const dailyKwhEl = document.getElementById('peDailyKwh')!;
-    const dailyCostEl = document.getElementById('peDailyCost')!;
+    const m1Label = document.getElementById('peM1Label')!;
+    const m1Val = document.getElementById('peM1Val')!;
+    const m2Label = document.getElementById('peM2Label')!;
+    const m2Val = document.getElementById('peM2Val')!;
+    const noteLineEl = document.getElementById('peNoteLine')!;
+    const shareBtn = document.getElementById('peShareBtn') as HTMLButtonElement;
+    const errEl = document.getElementById('peError')!;
+    const toast = document.getElementById('toast')!;
 
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-pe-mode]');
     const appWrap = document.getElementById('peApplianceWrap')!;
+    const standbyWrap = document.getElementById('peStandbyWrap')!;
     const meterWrap = document.getElementById('peMeterWrap')!;
+    const standbyListEl = document.getElementById('peStandbyList')!;
 
     const wattsEl = document.getElementById('peWatts') as HTMLInputElement;
     const hoursEl = document.getElementById('peHours') as HTMLInputElement;
+    const dutyEl = document.getElementById('peDuty') as HTMLInputElement;
     const daysEl = document.getElementById('peDays') as HTMLInputElement;
     const prevEl = document.getElementById('pePrev') as HTMLInputElement;
     const currEl = document.getElementById('peCurr') as HTMLInputElement;
     const rateEl = document.getElementById('peRate') as HTMLInputElement;
 
-    let mode: 'appliance' | 'meter' = 'appliance';
+    const acHpEl = document.getElementById('peAcHp') as HTMLSelectElement;
+    const acTypeEl = document.getElementById('peAcType') as HTMLSelectElement;
+    const acSeasonEl = document.getElementById('peAcSeason') as HTMLSelectElement;
+    const applyAcBtn = document.getElementById('peApplyAcBtn') as HTMLButtonElement;
+    const whKindEl = document.getElementById('peWhKind') as HTMLSelectElement;
+    const whLitEl = document.getElementById('peWhLit') as HTMLInputElement;
+    const whMinEl = document.getElementById('peWhMin') as HTMLInputElement;
+    const applyWhBtn = document.getElementById('peApplyWhBtn') as HTMLButtonElement;
+
+    const billAmtEl = document.getElementById('peBillAmt') as HTMLInputElement;
+    const billKwhEl = document.getElementById('peBillKwh') as HTMLInputElement;
+    const billAvgText = document.getElementById('peBillAvgText')!;
+    const applyBillBtn = document.getElementById('peApplyBillBtn') as HTMLButtonElement;
+
+    let mode: 'appliance' | 'standby' | 'meter' = 'appliance';
+    let presetNote = '';
+    let lastShareText = '';
+    let lastBillAvg = 0;
+    const standbyItems: StandbyItem[] = DEFAULT_STANDBY_ITEMS.map((x) => ({ ...x }));
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function renderStandbyRows() {
+      standbyListEl.innerHTML = '';
+      standbyItems.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'pe-sb-row';
+        const title = document.createElement('div');
+        title.className = 'pe-sb-name';
+        title.textContent = item.label;
+        const ctrls = document.createElement('div');
+        ctrls.className = 'field-row-2';
+
+        const wWrap = document.createElement('div');
+        wWrap.className = 'field';
+        const wLbl = document.createElement('label');
+        wLbl.textContent = '待機W';
+        const wInp = document.createElement('input');
+        wInp.type = 'number';
+        wInp.inputMode = 'decimal';
+        wInp.min = '0';
+        wInp.step = 'any';
+        wInp.value = String(item.watts);
+        wInp.addEventListener('input', () => {
+          item.watts = Number(wInp.value) || 0;
+          update();
+        });
+        wWrap.append(wLbl, wInp);
+
+        const qWrap = document.createElement('div');
+        qWrap.className = 'field';
+        const qLbl = document.createElement('label');
+        qLbl.textContent = '件數';
+        const qInp = document.createElement('input');
+        qInp.type = 'number';
+        qInp.inputMode = 'numeric';
+        qInp.min = '0';
+        qInp.max = '20';
+        qInp.step = '1';
+        qInp.dataset.stepper = '1';
+        qInp.value = String(item.qty);
+        qInp.addEventListener('input', () => {
+          item.qty = Math.max(0, Math.floor(Number(qInp.value) || 0));
+          update();
+        });
+        qWrap.append(qLbl, qInp);
+
+        ctrls.append(wWrap, qWrap);
+        row.append(title, ctrls);
+        standbyListEl.appendChild(row);
+      });
+      (window as any).kitEnhanceSteppers?.(standbyListEl);
+    }
+
+    function showError(msg: string) {
+      panel.classList.remove('is-ok');
+      panel.classList.add('is-warn');
+      heroEl.textContent = '—';
+      subEl.textContent = msg;
+      metricsEl.hidden = true;
+      noteLineEl.hidden = true;
+      errEl.textContent = msg;
+      errEl.hidden = false;
+      lastShareText = '';
+      shareBtn.disabled = true;
+      (window as any).kitCalcSteps?.clear('power-estimator', msg);
+    }
 
     function update() {
-      panel.classList.remove('is-warn');
-      const rate = parseFloat(rateEl.value);
+      appWrap.hidden = mode !== 'appliance';
+      standbyWrap.hidden = mode !== 'standby';
+      meterWrap.hidden = mode !== 'meter';
+      const rate = Number(rateEl.value);
 
       if (mode === 'appliance') {
         const res = calcAppliancePower({
-          watts: parseFloat(wattsEl.value),
-          hoursPerDay: parseFloat(hoursEl.value),
-          daysPerMonth: parseFloat(daysEl.value),
+          watts: Number(wattsEl.value),
+          hoursPerDay: Number(hoursEl.value),
+          daysPerMonth: Number(daysEl.value),
           ratePerKwh: rate,
+          dutyCyclePct: Number(dutyEl.value),
         });
-        metricsEl.hidden = false;
         if (!res.valid) {
-          panel.classList.add('is-warn');
-          labelEl.textContent = '預計每月電費';
-          heroEl.textContent = '—';
-          subEl.textContent = '請輸入大於 0 嘅功率同使用時數';
-          dailyKwhEl.textContent = '—';
-          dailyCostEl.textContent = '—';
-          (window as any).kitCalcSteps?.clear('power-estimator', '—');
+          showError(res.error || '請檢查輸入數值');
           return;
         }
-        labelEl.textContent = '預計每月電費';
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        metricsEl.hidden = false;
+        labelEl.textContent = `預計${daysEl.value}日電費`;
         heroEl.textContent = formatHkdAmount(res.monthlyCost);
-        subEl.textContent = `每月用電${res.monthlyKwh}度(kWh)`;
-        dailyKwhEl.textContent = `${res.dailyKwh} kWh`;
-        dailyCostEl.textContent = formatHkdAmount(res.dailyCost);
-        const csPe = (window as any).kitCalcSteps;
-        if (csPe) {
-          const w = parseFloat(wattsEl.value) || 0;
-          const h = parseFloat(hoursEl.value) || 0;
-          const d = parseFloat(daysEl.value) || 0;
-          csPe.update('power-estimator', {
-            keyLine: `關鍵一步：(${w}W÷1,000)×${h}小時×${d}日=${res.monthlyKwh}度→約${formatHkdAmount(res.monthlyCost)}。`,
-            plain: `電器功率${w}W(即${w / 1000}kW)，每日開${h}小時等於每日${res.dailyKwh}度電(約${formatHkdAmount(res.dailyCost)})。乘返每月${d}日總共${res.monthlyKwh}度電，按每度${formatHkdAmount(rate)}估算月費${formatHkdAmount(res.monthlyCost)}。`,
-            math: `已知條件：功率=${w}W、每日時數=${h}h、月日數=${d}日、電價=${formatHkdAmount(rate)}/度\n公式：每月kWh=(W÷1,000)×時數×日數；月費=kWh×電價\n代入數字：(${w}÷1,000)×${h}×${d}×${rate}\n逐步運算：每日${res.dailyKwh}kWh；每月${res.monthlyKwh}kWh；估算${formatHkdAmount(res.monthlyCost)}\n答案：${formatHkdAmount(res.monthlyCost)}/月`,
-          });
+        subEl.textContent = `用電${res.monthlyKwh}度(kWh)｜${res.rateLabel}`;
+        m1Label.textContent = '每日用電';
+        m1Val.textContent = `${res.dailyKwh}度`;
+        m2Label.textContent = '每日電費';
+        m2Val.textContent = formatHkdAmount(res.dailyCost);
+        if (presetNote) {
+          noteLineEl.textContent = presetNote;
+          noteLineEl.hidden = false;
+        } else {
+          noteLineEl.hidden = true;
         }
+        shareBtn.disabled = false;
+        lastShareText = buildResultShareText({
+          title: '家電耗電估算機',
+          resultText: `${wattsEl.value}W×${dutyEl.value}%×${hoursEl.value}h×${daysEl.value}日=${res.monthlyKwh}度(kWh)≈${formatHkdAmount(res.monthlyCost)}(${res.rateLabel})`,
+          slug: 'power-estimator',
+          url: '/tools/power-estimator/',
+        });
+        (window as any).kitCalcSteps?.update('power-estimator', {
+          keyLine: `(${wattsEl.value}W×${dutyEl.value}%÷1,000)×${hoursEl.value}小時×${daysEl.value}日=${res.monthlyKwh}度→${formatHkdAmount(res.monthlyCost)}。`,
+          plain: `實際平均功率${res.effectiveWatts}W，每日${hoursEl.value}小時=每日${res.dailyKwh}度(kWh)，乘${daysEl.value}日共${res.monthlyKwh}度。\n按${formatHkdAmount(rate)}/度估算${formatHkdAmount(res.monthlyCost)}(${res.rateLabel})。`,
+          math: `期內kWh=(${wattsEl.value}×${dutyEl.value}%÷1,000)×${hoursEl.value}×${daysEl.value}=${res.monthlyKwh}\n估算金額=${res.monthlyKwh}×${rate}=${formatHkdAmount(res.monthlyCost)}`,
+        });
+      } else if (mode === 'standby') {
+        if (!Number.isFinite(rate) || rate < 0) {
+          showError('每度電單價唔可以係負數');
+          return;
+        }
+        const res = calcStandbyAnnual(standbyItems, rate);
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        metricsEl.hidden = false;
+        labelEl.textContent = '預計全年待機電費';
+        heroEl.textContent = formatHkdAmount(res.annualCost);
+        subEl.textContent = `全年${res.annualKwh}度(kWh)｜${res.rateLabel}`;
+        m1Label.textContent = '合計待機功率';
+        m1Val.textContent = `${res.totalWatts}W(${res.totalItems}件)`;
+        m2Label.textContent = '每月約';
+        m2Val.textContent = formatHkdAmount(res.monthlyCost);
+        noteLineEl.hidden = true;
+        shareBtn.disabled = false;
+        lastShareText = buildResultShareText({
+          title: '家電耗電估算機',
+          resultText: `待機${res.totalWatts}W(${res.totalItems}件)全年≈${res.annualKwh}度(kWh)≈${formatHkdAmount(res.annualCost)}(${res.rateLabel})`,
+          slug: 'power-estimator',
+          url: '/tools/power-estimator/',
+        });
+        (window as any).kitCalcSteps?.update('power-estimator', {
+          keyLine: `${res.totalWatts}W×24小時×365日÷1,000=${res.annualKwh}度/年→${formatHkdAmount(res.annualCost)}。`,
+          plain: `合計${res.totalItems}件待機電器共${res.totalWatts}W，長開全年耗電${res.annualKwh}度(kWh)，按${formatHkdAmount(rate)}/度估算每年${formatHkdAmount(res.annualCost)}(${res.rateLabel})。`,
+          math: `全年kWh=${res.totalWatts}×24×365÷1,000=${res.annualKwh}\n年費=${res.annualKwh}×${rate}=${formatHkdAmount(res.annualCost)}`,
+        });
       } else {
         const res = calcMeterDiff({
-          previousReading: parseFloat(prevEl.value),
-          currentReading: parseFloat(currEl.value),
+          previousReading: Number(prevEl.value),
+          currentReading: Number(currEl.value),
           ratePerKwh: rate,
         });
-        metricsEl.hidden = true;
         if (!res.valid) {
-          panel.classList.add('is-warn');
-          labelEl.textContent = '度數輸入有誤';
-          heroEl.textContent = '—';
-          subEl.textContent = res.error || '請檢查上期及本期度數';
-          (window as any).kitCalcSteps?.clear('power-estimator', '—');
+          showError(res.error || '請檢查上期及本期度數');
           return;
         }
+        errEl.hidden = true;
+        panel.classList.remove('is-warn');
+        panel.classList.add('is-ok');
+        metricsEl.hidden = true;
+        noteLineEl.hidden = true;
         labelEl.textContent = '估算期內電費';
         heroEl.textContent = formatHkdAmount(res.estimatedCost);
-        subEl.textContent = `實際用電${res.usedKwh}度(kWh)`;
-        const csPe = (window as any).kitCalcSteps;
-        if (csPe) {
-          const prev = parseFloat(prevEl.value) || 0;
-          const curr = parseFloat(currEl.value) || 0;
-          csPe.update('power-estimator', {
-            keyLine: `關鍵一步：本期${curr}−上期${prev}=${res.usedKwh}度×${formatHkdAmount(rate)}=${formatHkdAmount(res.estimatedCost)}。`,
-            plain: `抄錶模式：用本期度數(${curr})減去上期度數(${prev})得出實際用電${res.usedKwh}度(kWh)，乘返每度${formatHkdAmount(rate)}估算期內電費為${formatHkdAmount(res.estimatedCost)}。`,
-            math: `已知條件：上期=${prev}、本期=${curr}、電價=${formatHkdAmount(rate)}/度\n公式：用電度數=本期−上期；估算金額=度數×電價\n代入數字：(${curr}−${prev})×${rate}\n逐步運算：用電=${res.usedKwh}kWh；金額=${formatHkdAmount(res.estimatedCost)}\n答案：${formatHkdAmount(res.estimatedCost)}`,
-          });
-        }
+        subEl.textContent = `實際用電${res.usedKwh}度(kWh)｜${res.rateLabel}`;
+        shareBtn.disabled = false;
+        lastShareText = buildResultShareText({
+          title: '家電耗電估算機',
+          resultText: `抄錶用電${res.usedKwh}度(kWh)≈${formatHkdAmount(res.estimatedCost)}(${res.rateLabel})`,
+          slug: 'power-estimator',
+          url: '/tools/power-estimator/',
+        });
+        (window as any).kitCalcSteps?.update('power-estimator', {
+          keyLine: `本期${currEl.value}−上期${prevEl.value}=${res.usedKwh}度→${formatHkdAmount(res.estimatedCost)}。`,
+          plain: `本期度數(${currEl.value})減上期(${prevEl.value})得${res.usedKwh}度(kWh)，乘${formatHkdAmount(rate)}/度估算${formatHkdAmount(res.estimatedCost)}(${res.rateLabel})。`,
+          math: `用電=${currEl.value}−${prevEl.value}=${res.usedKwh}kWh\n金額=${res.usedKwh}×${rate}=${formatHkdAmount(res.estimatedCost)}`,
+        });
       }
+    }
+
+    function updateBillHelper() {
+      const res = calcBillAverageRate(Number(billAmtEl.value), Number(billKwhEl.value));
+      if (!res.valid) {
+        billAvgText.textContent = '填妥金額與度數後顯示平均價';
+        applyBillBtn.disabled = true;
+        lastBillAvg = 0;
+        return;
+      }
+      lastBillAvg = res.avgRate;
+      billAvgText.textContent = `平均每度約$${res.avgRate}`;
+      applyBillBtn.disabled = false;
     }
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = btn.dataset.peMode === 'meter' ? 'meter' : 'appliance';
-        appWrap.hidden = mode !== 'appliance';
-        meterWrap.hidden = mode !== 'meter';
+        mode = (btn.dataset.peMode as typeof mode) || 'appliance';
         modeBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.setAttribute('aria-selected', String(active));
         });
         update();
       });
     });
 
-    document.querySelectorAll<HTMLButtonElement>('[data-watts]').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('[data-pe-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        wattsEl.value = btn.dataset.watts || '1000';
+        const [w, h, d, note] = (btn.dataset.pePreset || '1000|5|100|').split('|');
+        wattsEl.value = w;
+        hoursEl.value = h;
+        dutyEl.value = d;
+        presetNote = note || '';
         update();
       });
     });
 
-    [wattsEl, hoursEl, daysEl, prevEl, currEl, rateEl].forEach((el) => {
+    applyAcBtn.addEventListener('click', () => {
+      const watts = AC_HP_WATTS[acHpEl.value] ?? 750;
+      const duty = getAcDutySuggestion(acTypeEl.value === 'inverter', acSeasonEl.value as 'summer' | 'winter');
+      wattsEl.value = String(watts);
+      dutyEl.value = String(duty);
+      presetNote = `已套用${acHpEl.value}匹${acTypeEl.value === 'inverter' ? '變頻' : '定頻'}${acSeasonEl.value === 'summer' ? '夏天' : '冬天'}運轉比例例子(${duty}%)。`;
+      update();
+    });
+
+    applyWhBtn.addEventListener('click', () => {
+      const kind = whKindEl.value as 'instant' | 'storage';
+      const kw = kind === 'instant' ? 18 : 3;
+      const dailyKwh = calcWaterHeaterDailyKwh(kind, kw, Number(whMinEl.value), Number(whLitEl.value));
+      wattsEl.value = String(Math.round(dailyKwh * 1000));
+      hoursEl.value = '1';
+      dutyEl.value = '100';
+      presetNote = `已按${kind === 'instant' ? '即熱式' : `儲水式${whLitEl.value}L`}每日淋浴${whMinEl.value}分鐘折算每日約${dailyKwh}度(kWh)例子。`;
+      update();
+    });
+
+    applyBillBtn.addEventListener('click', () => {
+      if (lastBillAvg > 0) {
+        rateEl.value = String(lastBillAvg);
+        showToast('已套用帳單平均價');
+        update();
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [wattsEl, hoursEl, dutyEl, daysEl, prevEl, currEl, rateEl].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
+    [billAmtEl, billKwhEl].forEach((el) => el.addEventListener('input', updateBillHelper));
 
+    renderStandbyRows();
     update();
   </script>
-
-  <DataSourceNote
-    text="電量公式為「功率(W)×時數÷1000=度數(kWh)」。預設$1.5/kWh只屬方便試算嘅例子電價，並非電力公司即時收費或階梯電費表(核查日期：2026年12月)。請按你帳單嘅平均每度電價自行修改；實際電費以電力公司最新帳單、燃料調整費及回扣為準。"
-  />
 </ToolLayout>
+
+<style is:global>
+  .pe-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pe-note-line {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .pe-sub-details {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    background: var(--surface-muted);
+  }
+
+  .pe-sub-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .pe-sub-body {
+    margin-top: 10px;
+  }
+
+  .pe-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 6px 0;
+  }
+
+  .pe-standby-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pe-sb-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+
+  .pe-sb-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .pe-bill-out {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .pe-bill-out .btn {
+    min-height: 40px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .pe-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .pe-faq-card {
+    margin-top: 12px;
+  }
+
+  .pe-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .pe-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .pe-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .pe-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .pe-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
