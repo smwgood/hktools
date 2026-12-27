@@ -75,6 +75,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         medEl.textContent = '—';
         smallEl.textContent = '—';
         tapeEl.textContent = '—';
+        (window as any).kitCalcSteps?.clear('moving-box-calc', '—');
         return;
       }
 
@@ -84,6 +85,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       medEl.textContent = `${res.mediumBoxes} 個`;
       smallEl.textContent = `${res.smallBoxes} 個`;
       tapeEl.textContent = `${res.tapeRolls} 卷`;
+      const csMb = (window as any).kitCalcSteps;
+      if (csMb) {
+        csMb.update('moving-box-calc', {
+          keyLine: `估算參考：${parseFloat(areaEl.value) || 0}平方呎/${parseInt(roomsEl.value, 10) || 0}房→約需${res.totalBoxes}個紙箱(倉存${res.suggestedStorageLabel})。`,
+          plain: `按${parseFloat(areaEl.value) || 0}平方呎、${parseInt(roomsEl.value, 10) || 0}間房同${parseInt(bigEl.value, 10) || 0}件大件傢俬估算：大約需要大箱${res.largeBoxes}個、中箱${res.mediumBoxes}個、細箱${res.smallBoxes}個(共${res.totalBoxes}個)同封箱膠紙約${res.tapeRolls}卷，迷你倉參考${res.suggestedStorageLabel}。`,
+        });
+      }
     }
 
     [areaEl, roomsEl, bigEl, storageToggle].forEach((el) => {

@@ -147,6 +147,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             : '請輸入大於 0 嘅施工面積';
         netEl.textContent = `${res.netSqm} m²`;
         wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+        const csPt = (window as any).kitCalcSteps;
+        if (csPt) {
+          if (res.netSqm <= 0) {
+            csPt.clear('paint-tile', '—');
+          } else {
+            const coats = parseInt(coatsEl.value, 10) || 1;
+            const cov = parseFloat(covEl.value) || 1;
+            csPt.update('paint-tile', {
+              keyLine: `關鍵一步：淨面積${res.netSqm}m²加${base.wastePercent || 0}%損耗=${res.withWasteSqm}m²，油${coats}層÷${cov}m²/L≈${res.litersExact}L。`,
+              plain: `油漆模式：扣除門窗後淨面積${res.netSqm}m²，加上${base.wastePercent || 0}%損耗得${res.withWasteSqm}m²。油${coats}層、每公升覆蓋${cov}m²，約需${res.litersExact}L，建議預備${res.litersRecommended}L(約${res.buckets5L}桶5L裝)。`,
+              math: `已知條件：淨面積=${res.netSqm}m²、損耗=${base.wastePercent || 0}%、層數=${coats}、覆蓋率=${cov}m²/L\n公式：總需求L=淨面積×(1+損耗率)×層數÷覆蓋率\n代入數字：${res.withWasteSqm}×${coats}÷${cov}\n逐步運算：約${res.litersExact}L→建議${res.litersRecommended}L\n答案：${res.litersRecommended} L`,
+            });
+          }
+        }
       } else if (mode === 'wallpaper') {
         const res = calcWallpaper({
           ...base,
@@ -158,6 +172,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         subEl.textContent = `每卷面積約 ${res.rollAreaSqm} m²（已無條件進位）`;
         netEl.textContent = `${res.netSqm} m²`;
         wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+        const csPt = (window as any).kitCalcSteps;
+        if (csPt) {
+          if (res.netSqm <= 0) {
+            csPt.clear('paint-tile', '—');
+          } else {
+            csPt.update('paint-tile', {
+              keyLine: `關鍵一步：含損耗面積${res.withWasteSqm}m²÷每卷${res.rollAreaSqm}m²→向上取整${res.rollsNeeded}卷。`,
+              plain: `牆紙模式：扣除門窗淨面積${res.netSqm}m²，加損耗得${res.withWasteSqm}m²，每卷約${res.rollAreaSqm}m²，向上進位需要買${res.rollsNeeded}卷。`,
+              math: `已知條件：淨面積=${res.netSqm}m²、含損耗面積=${res.withWasteSqm}m²、每卷=${res.rollAreaSqm}m²\n公式：卷數=向上取整(含損耗面積÷每卷面積)\n代入數字：${res.withWasteSqm}÷${res.rollAreaSqm}\n逐步運算：向上取整=${res.rollsNeeded}\n答案：${res.rollsNeeded} 卷`,
+            });
+          }
+        }
       } else {
         const res = calcTile({
           ...base,
@@ -170,6 +196,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         subEl.textContent = `約需 ${res.boxesNeeded} 盒（每塊面積 ${res.singleTileSqm} m²）`;
         netEl.textContent = `${res.netSqm} m²`;
         wasteAreaEl.textContent = `${res.withWasteSqm} m²`;
+        const csPt = (window as any).kitCalcSteps;
+        if (csPt) {
+          if (res.netSqm <= 0) {
+            csPt.clear('paint-tile', '—');
+          } else {
+            csPt.update('paint-tile', {
+              keyLine: `關鍵一步：含損耗面積${res.withWasteSqm}m²÷每塊${res.singleTileSqm}m²→${res.tilesNeeded}塊(約${res.boxesNeeded}盒)。`,
+              plain: `地磚模式：淨面積${res.netSqm}m²加損耗得${res.withWasteSqm}m²，每塊地磚面積${res.singleTileSqm}m²，向上進位需要${res.tilesNeeded}塊，約買${res.boxesNeeded}盒。`,
+              math: `已知條件：含損耗面積=${res.withWasteSqm}m²、每塊面積=${res.singleTileSqm}m²\n公式：塊數=向上取整(含損耗面積÷每塊面積)\n代入數字：${res.withWasteSqm}÷${res.singleTileSqm}\n逐步運算：${res.tilesNeeded}塊(約${res.boxesNeeded}盒)\n答案：${res.tilesNeeded} 塊`,
+            });
+          }
+        }
       }
     }
 

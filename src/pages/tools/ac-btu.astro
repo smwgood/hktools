@@ -104,6 +104,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         rangeOut.textContent = '請輸入大於 0 嘅房間面積';
         btuOut.textContent = '—';
         sqftOut.textContent = '—';
+        (window as any).kitCalcSteps?.clear('ac-btu', '—');
         return;
       }
 
@@ -111,6 +112,18 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       btuOut.textContent = `${res.recommendedBtu.toLocaleString('en-HK')} BTU/h`;
       rangeOut.textContent = `預計需約 ${res.minBtu.toLocaleString('en-HK')} – ${res.maxBtu.toLocaleString('en-HK')} BTU/h`;
       sqftOut.textContent = `${res.areaSqft.toLocaleString('en-HK')} 平方呎`;
+      const csAc = (window as any).kitCalcSteps;
+      if (csAc) {
+        const flags: string[] = [];
+        if (westEl.checked) flags.push('西斜');
+        if (topEl.checked) flags.push('頂樓');
+        if (ceilingEl.value !== 'standard') flags.push('樓底較高');
+        const extra = flags.length ? `，並計入${flags.join('、')}` : '';
+        csAc.update('ac-btu', {
+          keyLine: `估算參考：${res.areaSqft}平方呎${extra}→約需${res.recommendedBtu.toLocaleString('en-HK')} BTU/h(建議${res.suggestedHpLabel})。`,
+          plain: `房間面積約${res.areaSqft}平方呎${extra}，常住人數${parseInt(peopleEl.value, 10) || 1}人。估算冷負荷範圍約${res.minBtu.toLocaleString('en-HK')}–${res.maxBtu.toLocaleString('en-HK')} BTU/h(參考值${res.recommendedBtu.toLocaleString('en-HK')} BTU/h)，對應香港常見規格約${res.suggestedHpLabel}。實際仍須視乎窗戶大小同安裝師傅意見。`,
+        });
+      }
     }
 
     unitBtns.forEach((btn) => {

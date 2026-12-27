@@ -77,6 +77,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         outputEl.textContent = inputEl.value;
         lastOutput = '';
         copyBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('recipe-scaler', '—');
         return;
       }
 
@@ -84,6 +85,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       outputEl.textContent = res.outputText;
       lastOutput = res.outputText;
       copyBtn.disabled = !lastOutput.trim();
+      const csRs = (window as any).kitCalcSteps;
+      if (csRs) {
+        csRs.update('recipe-scaler', {
+          keyLine: `關鍵一步：目標${target}人份÷原食譜${orig}人份=縮放倍率${res.factor}倍。`,
+          plain: `原本食譜係${orig}人份，你想煮${target}人份，所以每項材料份量統一乘${res.factor}倍。分數同小數都會按同一比例縮放，調味料建議試味後再微調。`,
+          math: `已知條件：原人份=${orig}、目標人份=${target}\n公式：倍率=目標人份÷原人份；新份量=原份量×倍率\n代入數字：倍率=${target}÷${orig}\n逐步運算：倍率=${res.factor}倍\n答案：所有材料×${res.factor}`,
+        });
+      }
     }
 
     document.querySelectorAll<HTMLButtonElement>('[data-ratio]').forEach((btn) => {

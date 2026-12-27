@@ -207,6 +207,7 @@ import { CURRENCIES } from '../../lib/calc-fx';
           exprA.textContent = '';
           valA.textContent = '—';
         }
+        (window as any).kitCalcSteps?.clear('fx-calc', '算式無效，修正後會顯示換算步驟。');
         return;
       }
 
@@ -219,12 +220,33 @@ import { CURRENCIES } from '../../lib/calc-fx';
         valA.textContent = hasOp ? formatCurrencyValue(evalRes.value) : expr || '0';
         exprB.textContent = '';
         valB.textContent = formatCurrencyValue(converted);
+        const rStr = pairRate.toFixed(pairRate < 10 ? 4 : 2);
+        (window as any).kitCalcSteps?.update('fx-calc', {
+          keyLine: `${formatCurrencyValue(evalRes.value)} ${curA}×${rStr}=${formatCurrencyValue(converted)} ${curB}`,
+          plain:
+            `按目前${isDefaultPair ? '例子' : '自訂'}匯率(1 ${curA}=${rStr} ${curB})換算。\n` +
+            (hasOp ? `先計算算式 ${expr}=${formatCurrencyValue(evalRes.value)} ${curA}，再乘以匯率得出 ${formatCurrencyValue(converted)} ${curB}。` : `將 ${formatCurrencyValue(evalRes.value)} ${curA} 乘以匯率，得出 ${formatCurrencyValue(converted)} ${curB}。`),
+          math:
+            `交叉匯率=${rateA}÷${rateB}≈${rStr}\n` +
+            `結果=${evalRes.value}×(${rateA}÷${rateB})≈${formatCurrencyValue(converted)} ${curB}`,
+        });
       } else {
         const converted = convertCurrency(evalRes.value, rateB, rateA);
         exprB.textContent = hasOp ? expr : '';
         valB.textContent = hasOp ? formatCurrencyValue(evalRes.value) : expr || '0';
         exprA.textContent = '';
         valA.textContent = formatCurrencyValue(converted);
+        const invRate = rateB / rateA;
+        const rStr = invRate.toFixed(invRate < 10 ? 4 : 2);
+        (window as any).kitCalcSteps?.update('fx-calc', {
+          keyLine: `${formatCurrencyValue(evalRes.value)} ${curB}×${rStr}=${formatCurrencyValue(converted)} ${curA}`,
+          plain:
+            `按目前${isDefaultPair ? '例子' : '自訂'}匯率(1 ${curB}=${rStr} ${curA})換算。\n` +
+            (hasOp ? `先計算算式 ${expr}=${formatCurrencyValue(evalRes.value)} ${curB}，再乘以匯率得出 ${formatCurrencyValue(converted)} ${curA}。` : `將 ${formatCurrencyValue(evalRes.value)} ${curB} 乘以匯率，得出 ${formatCurrencyValue(converted)} ${curA}。`),
+          math:
+            `交叉匯率=${rateB}÷${rateA}≈${rStr}\n` +
+            `結果=${evalRes.value}×(${rateB}÷${rateA})≈${formatCurrencyValue(converted)} ${curA}`,
+        });
       }
 
       save();

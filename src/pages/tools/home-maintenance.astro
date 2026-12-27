@@ -162,6 +162,24 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         summaryEl.textContent = '全部保養正常';
       }
       subEl.textContent = `共 ${items.length} 項紀錄 · ${dueSoonCount} 項於 7 日內到期`;
+
+      const stepLines = items.slice(0, 6).map((item) => {
+        const st = calcMaintenanceStatus(item, todayIso);
+        return `• ${item.name}：${item.lastDoneDate} + ${item.cycleDays}日 → ${st.nextDueDate || '—'}(${st.statusLabel})`;
+      });
+      if (items.length === 0) {
+        (window as any).kitCalcSteps?.clear('home-maintenance', '未有保養紀錄，新增項目後會顯示到期計法。');
+      } else {
+        (window as any).kitCalcSteps?.update('home-maintenance', {
+          keyLine: `今日${todayIso}：共${items.length}項紀錄，${overdueCount}項逾期、${dueSoonCount}項7日內到期。`,
+          plain:
+            `每項保養都會由「上次日期 + 週期日數」推算下次到期日，並同今日(${todayIso})比較。\n` +
+            stepLines.join('\n') +
+            (items.length > 6 ? `\n…其餘${items.length - 6}項同樣按此計法。` : '') +
+            `\n資料只儲存在你呢部裝置嘅瀏覽器。`,
+        });
+      }
+
       save();
     }
 

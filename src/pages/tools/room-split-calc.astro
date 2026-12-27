@@ -144,6 +144,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         labelEl.textContent = '請輸入有效總額、晚數同權重';
         copyBtn.disabled = true;
         lastSummary = '';
+        (window as any).kitCalcSteps?.clear('room-split-calc', '輸入有效房租總額、晚數同權重後會顯示計算步驟。');
         return;
       }
 
@@ -162,6 +163,26 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       lastSummary = buildRoomSplitSummary(res);
       copyBtn.disabled = false;
+
+      const totalUnits = res.shares.reduce((acc, s) => acc + s.nights * s.weight, 0);
+      const totalVal = parseFloat(totalEl.value);
+      const sharePlainLines = res.shares.map(
+        (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number((s.nights * s.weight).toFixed(2))}人晚 → ${fmt(s.shareAmount)}`
+      );
+      const shareMathLines = res.shares.map(
+        (s) => `${s.name}=${totalVal}×(${s.nights}×${s.weight}÷${Number(totalUnits.toFixed(2))})=${s.shareAmount}`
+      );
+      (window as any).kitCalcSteps?.update('room-split-calc', {
+        keyLine: `總額${fmt(totalVal)}÷${Number(totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
+        plain:
+          `總房費${fmt(totalVal)}，全部人夾埋${Number(totalUnits.toFixed(2))}個「人晚」單位。\n` +
+          sharePlainLines.join('\n') +
+          `\n總核對：${fmt(res.sumCheck)}。`,
+        math:
+          `總人晚=Σ(晚數×權重)=${Number(totalUnits.toFixed(2))}\n` +
+          shareMathLines.join('\n') +
+          `\nΣ應付=${res.sumCheck}`,
+      });
     }
 
     addBtn.addEventListener('click', () => {

@@ -558,6 +558,19 @@ Kelvin</textarea>
       copyBtn.disabled = false;
       shareBtn.disabled = false;
       undoBtn.disabled = undoStack.length === 0;
+
+      const countsStr = currentResult.teams.map((t) => `${t.name}${t.stats.count}人`).join('、');
+      const hasRating = currentResult.teams.some((t) => t.stats.ratedCount > 0);
+      const hasGk = currentResult.teams.some((t) => t.stats.gkCount > 0);
+      (window as any).kitCalcSteps?.update('team-balancer', {
+        keyLine: `${currentResult.totalPlayers}人分${currentResult.teams.length}隊：${countsStr}。`,
+        plain:
+          `1. 清理名單後共${currentResult.totalPlayers}人，平均分配去${currentResult.teams.length}隊(${countsStr})。\n` +
+          `2. 每隊人數最多只相差1人。\n` +
+          (hasGk ? `3. 偵測到門將(GK)標記，會優先分散到唔同隊。\n` : '') +
+          (hasRating ? `4. 偵測到評級，會以蛇形平衡方式減低總評差距。\n` : `3. 未填評級時只做純隨機均分人數。\n`) +
+          `按「重新分隊」會即時重新抽籤。`,
+      });
     }
 
     function runShuffle() {

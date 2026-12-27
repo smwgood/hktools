@@ -7,10 +7,22 @@ interface Props {
 
 const { toolId } = Astro.props;
 const meta = CALC_STEPS_META[toolId];
+const jumpLabel =
+  meta?.kind === 'dual'
+    ? '睇點計出嚟 ↓'
+    : meta?.kind === 'plain'
+      ? '睇點估 ↓'
+      : '睇點運作 ↓';
 ---
 
 {meta && (
-  <section class="calc-steps-section" id={`calcSteps-${meta.id}`} data-tool-id={meta.id} data-kind={meta.kind}>
+  <section
+    class="calc-steps-section"
+    id={`calcSteps-${meta.id}`}
+    data-tool-id={meta.id}
+    data-kind={meta.kind}
+    data-jump-label={jumpLabel}
+  >
     <p class="calc-steps-key" data-role="key">{meta.keyLine}</p>
 
     {meta.kind === 'dual' && (
@@ -83,7 +95,6 @@ const meta = CALC_STEPS_META[toolId];
           if (plainEl && typeof payload.plain === 'string') plainEl.textContent = payload.plain;
           if (mathEl && typeof payload.math === 'string') mathEl.textContent = payload.math;
 
-          // Disable copy buttons when body is empty or error placeholder "—"
           root.querySelectorAll('[data-copy-role]').forEach(function (btn) {
             var role = btn.getAttribute('data-copy-role');
             var target = role === 'math' ? mathEl : plainEl;
@@ -102,6 +113,46 @@ const meta = CALC_STEPS_META[toolId];
       if (section.dataset.bound === '1') return;
       section.dataset.bound = '1';
 
+      var toolId = section.getAttribute('data-tool-id') || '';
+      var jumpLabel = section.getAttribute('data-jump-label') || '睇點計出嚟 ↓';
+
+      // Inject compact jump link into bottom of first .result-panel (or after header if none)
+      var existingJump = document.querySelector('[data-jump-calc="' + toolId + '"]');
+      if (!existingJump) {
+        var link = document.createElement('a');
+        link.className = 'calc-jump-link';
+        link.href = '#' + section.id;
+        link.setAttribute('data-jump-calc', toolId);
+        link.textContent = jumpLabel;
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          var firstFold = section.querySelector('[data-fold="plain"], [data-fold="how"]');
+          if (firstFold && firstFold.tagName === 'DETAILS') {
+            firstFold.open = true;
+          }
+          var reduced =
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        });
+
+        var resultPanel = document.querySelector('.result-panel');
+        if (resultPanel) {
+          var wrap = document.createElement('div');
+          wrap.className = 'calc-jump-wrap';
+          wrap.appendChild(link);
+          resultPanel.appendChild(wrap);
+        } else {
+          var header = document.querySelector('.tool-header, .thl-header');
+          if (header && header.parentNode) {
+            var hWrap = document.createElement('div');
+            hWrap.className = 'calc-jump-wrap calc-jump-standalone';
+            hWrap.appendChild(link);
+            header.parentNode.insertBefore(hWrap, header.nextSibling);
+          }
+        }
+      }
+
+      // Copy buttons
       section.querySelectorAll('[data-copy-role]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var role = btn.getAttribute('data-copy-role');
@@ -137,9 +188,41 @@ const meta = CALC_STEPS_META[toolId];
   })();
 </script>
 
+<style is:global>
+  .calc-jump-wrap {
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .calc-jump-standalone {
+    margin: -6px 0 10px;
+    justify-content: flex-start;
+  }
+
+  .calc-jump-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 2px 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 6px;
+  }
+
+  .calc-jump-link:hover,
+  .calc-jump-link:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+</style>
+
 <style>
   .calc-steps-section {
     margin-top: 14px;
+    scroll-margin-top: 76px;
     display: flex;
     flex-direction: column;
     gap: 8px;

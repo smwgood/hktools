@@ -98,6 +98,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       if (!res.valid) {
         heroEl.textContent = '--';
         subEl.textContent = '請輸入0或以上嘅公分數值';
+        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入0或以上嘅公分數值後會顯示換算步驟。');
         return;
       }
       heroLabel.textContent = '英呎吋(最簡1/16吋分數)';
@@ -105,6 +106,17 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       subEl.textContent = `${res.cm}cm・${res.feet}呎${res.inchesDecimal}吋(共${res.totalInches}吋)`;
       ftEl.value = String(res.feet);
       inEl.value = String(res.inchesDecimal);
+      (window as any).kitCalcSteps?.update('feet-inch-calc', {
+        keyLine: `${res.cm}cm÷2.54=${res.totalInches}吋=${res.fractionText}`,
+        plain:
+          `先把${res.cm}cm除以2.54，得出總共${res.totalInches}吋。\n` +
+          `每12吋係1呎，所以拆做${res.feet}呎${res.inchesDecimal}吋。\n` +
+          `按最簡1/16吋分數四捨五入，顯示為${res.fractionText}。`,
+        math:
+          `總吋數=${res.cm}÷2.54=${res.totalInches}\n` +
+          `呎=floor(${res.totalInches}÷12)=${res.feet}\n` +
+          `餘吋=${res.inchesDecimal}→最簡分數 ${res.fractionText}`,
+      });
     }
 
     function showFromFeetInch() {
@@ -113,12 +125,23 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       if (!res.valid) {
         heroEl.textContent = '--';
         subEl.textContent = '請輸入有效英呎與吋分數(例如10 1/2)';
+        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效英呎與吋分數後會顯示換算步驟。');
         return;
       }
       heroLabel.textContent = '公分(cm)換算結果';
       heroEl.textContent = `${res.cm}cm`;
       subEl.textContent = `${res.fractionText}・總共${res.totalInches}吋`;
       cmEl.value = String(res.cm);
+      (window as any).kitCalcSteps?.update('feet-inch-calc', {
+        keyLine: `${ft}呎${inEl.value || 0}吋=${res.totalInches}吋×2.54=${res.cm}cm`,
+        plain:
+          `先把${ft}呎乘以12再加${inEl.value || 0}吋，得出總共${res.totalInches}吋。\n` +
+          `每1吋=2.54cm，乘以2.54得出${res.cm}cm。\n` +
+          `最簡1/16吋分數表示：${res.fractionText}。`,
+        math:
+          `總吋數=${ft}×12+(${inEl.value || 0})=${res.totalInches}\n` +
+          `cm=${res.totalInches}×2.54=${res.cm}`,
+      });
     }
 
     function showArith() {
@@ -133,10 +156,24 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       if (!res.valid) {
         heroEl.textContent = '--';
         subEl.textContent = '請輸入有效英呎與吋分數';
+        (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效英呎與吋分數後會顯示加減步驟。');
         return;
       }
       heroEl.textContent = res.fractionText;
       subEl.textContent = `${res.cm}cm・總共${res.totalInches}吋`;
+      const sym = op === 'add' ? '+' : '−';
+      const aLabel = `${Number(aFtEl.value) || 0}呎${aInEl.value || 0}吋`;
+      const bLabel = `${Number(bFtEl.value) || 0}呎${bInEl.value || 0}吋`;
+      (window as any).kitCalcSteps?.update('feet-inch-calc', {
+        keyLine: `${aLabel} ${sym} ${bLabel}=${res.fractionText}(${res.cm}cm)`,
+        plain:
+          `先把「${aLabel}」同「${bLabel}」統一換成總吋數再${op === 'add' ? '相加' : '相減'}。\n` +
+          `得出總共${res.totalInches}吋，換算返呎吋係${res.fractionText}，即${res.cm}cm。`,
+        math:
+          `結果吋數=${aLabel} ${sym} ${bLabel}=${res.totalInches}吋\n` +
+          `結果cm=${res.totalInches}×2.54=${res.cm}cm\n` +
+          `最簡1/16吋分數=${res.fractionText}`,
+      });
     }
 
     tabs.forEach((tab) => {

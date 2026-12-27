@@ -497,6 +497,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         fourHintEl.hidden = true;
         copyBtn.disabled = true;
         previewText.textContent = '請先修正輸入錯誤，先可以複製換錢清單。';
+        (window as any).kitCalcSteps?.clear('lai-see-budget', '輸入有效人數同金額後會顯示計算步驟。');
         return;
       }
 
@@ -509,6 +510,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         fourHintEl.hidden = true;
         copyBtn.disabled = true;
         previewText.textContent = '填人數後就會計到總預算同換錢清單。';
+        (window as any).kitCalcSteps?.clear('lai-see-budget', '填寫人數後會顯示計算步驟。');
         return;
       }
 
@@ -581,6 +583,30 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       const copyStr = buildLaiSeeCopyText(res);
       previewText.textContent = copyStr;
       copyBtn.disabled = false;
+
+      const groupLinesPlain = res.groups
+        .filter((ev) => ev.packets > 0)
+        .map((ev) => {
+          const modeTag = ev.packetsPerPerson === 2 ? '雙封×2' : '單封×1';
+          return `• ${ev.name}：${ev.people}人(${modeTag}=${ev.packets}封)×${formatHkdAmount(ev.amount)}=${formatHkdAmount(ev.subtotal)}`;
+        });
+      const groupLinesMath = res.groups
+        .filter((ev) => ev.packets > 0)
+        .map((ev) => `${ev.people}×${ev.packetsPerPerson}×${ev.amount}=${ev.subtotal}`);
+      const notesLine = DENOMINATIONS.filter((d) => res.notes.needed[d] > 0)
+        .map((d) => `${formatHkdAmount(d)}×${res.notes.needed[d]}張`)
+        .join('、');
+      (window as any).kitCalcSteps?.update('lai-see-budget', {
+        keyLine: `總封數=${res.totalPackets}封｜總預算=${formatHkdAmount(res.totalBudget)}`,
+        plain:
+          groupLinesPlain.join('\n') +
+          (res.reservePackets > 0 ? `\n• 後備封數：${res.reservePackets}封` : '') +
+          `\n合計：${res.totalPackets}封，總預算${formatHkdAmount(res.totalBudget)}。` +
+          (notesLine ? `\n建議鈔票面額：${notesLine}。` : ''),
+        math:
+          `總封數=Σ(人數×單/雙封)${res.reservePackets > 0 ? '+後備' : ''}=${res.totalPackets}\n` +
+          `總預算=${groupLinesMath.join('+') || '0'}=${res.totalBudget}`,
+      });
     }
 
     addGroupBtn.addEventListener('click', () => {

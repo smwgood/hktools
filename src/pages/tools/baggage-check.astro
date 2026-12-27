@@ -104,6 +104,7 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
         heroEl.textContent = '請輸入尺寸或重量';
         subEl.textContent = '填妥行李喼長闊高或重量後即時檢查';
         issuesEl.hidden = true;
+        (window as any).kitCalcSteps?.clear('baggage-check', '—');
         return;
       }
 
@@ -124,6 +125,20 @@ import { BAGGAGE_PRESETS } from '../../lib/calc-baggage-check';
           issuesEl.appendChild(li);
         });
         issuesEl.hidden = false;
+      }
+      const csBc = (window as any).kitCalcSteps;
+      if (csBc) {
+        const lVal = parseFloat(lEl.value) || 0;
+        const wVal = parseFloat(wEl.value) || 0;
+        const hVal = parseFloat(hEl.value) || 0;
+        const wtVal = parseFloat(wtEl.value) || 0;
+        const maxSum = parseFloat(maxSumEl.value) || 0;
+        const statusText = res.passed ? '符合上限' : `超出上限(${res.issues.length}項)`;
+        csBc.update('baggage-check', {
+          keyLine: `關鍵一步：${lVal}+${wVal}+${hVal}=${res.sumCm}cm(上限${maxSum > 0 ? maxSum + 'cm' : '不限'})，重量${wtVal}kg→${statusText}。`,
+          plain: `長${lVal}cm+闊${wVal}cm+高${hVal}cm加埋三邊和係${res.sumCm}cm，對比你設定嘅上限(${maxSum > 0 ? maxSum + 'cm' : '不限'})；重量係${wtVal}kg。結果：${statusText}。`,
+          math: `已知條件：長=${lVal}cm、闊=${wVal}cm、高=${hVal}cm、重=${wtVal}kg、三邊和上限=${maxSum > 0 ? maxSum + 'cm' : '不限'}\n公式：三邊和=長+闊+高\n代入數字：${lVal}+${wVal}+${hVal}\n逐步運算：三邊和=${res.sumCm}cm\n答案：${statusText}`,
+        });
       }
     }
 

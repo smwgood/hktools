@@ -301,6 +301,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         copyEnBtn.disabled = true;
         copyBothBtn.disabled = true;
         shareSingleBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('amount-in-words', '輸入金額後會顯示轉換說明。');
         return;
       }
 
@@ -316,6 +317,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         copyEnBtn.disabled = true;
         copyBothBtn.disabled = true;
         shareSingleBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('amount-in-words', '金額格式無效，修正後會顯示轉換說明。');
         return;
       }
 
@@ -336,6 +338,15 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       copyEnBtn.disabled = false;
       copyBothBtn.disabled = false;
       shareSingleBtn.disabled = false;
+
+      (window as any).kitCalcSteps?.update('amount-in-words', {
+        keyLine: `單筆｜${res.currency.label}：${res.displayNumeric} → ${res.zhWords}`,
+        plain:
+          `1. 讀取貨幣「${res.currency.label}」同金額「${res.displayNumeric}」。\n` +
+          `2. 中文大寫：${res.zhWords}\n` +
+          `3. 英文大寫：${res.enWords}\n` +
+          `寫支票或合約前，請再核對數字與中英文大寫完全一致。`,
+      });
     }
 
     function renderBatchInputs() {
@@ -410,6 +421,21 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       const disableBatchActions = batch.validCount === 0 || hasInvalid;
       copyBatchBtn.disabled = disableBatchActions;
       shareBatchBtn.disabled = disableBatchActions;
+
+      if (mode === 'batch') {
+        if (batch.validCount === 0 || hasInvalid) {
+          (window as any).kitCalcSteps?.clear('amount-in-words', '多筆模式：輸入有效金額後會顯示總額轉換說明。');
+        } else {
+          (window as any).kitCalcSteps?.update('amount-in-words', {
+            keyLine: `多筆(${batch.validCount}筆)｜支票總額：${batch.totalDisplayNumeric} → ${batch.totalZhWords}`,
+            plain:
+              `1. 將${batch.validCount}筆有效金額逐筆加總，得出總額「${batch.totalDisplayNumeric}」。\n` +
+              `2. 總額中文大寫：${batch.totalZhWords}\n` +
+              `3. 總額英文大寫：${batch.totalEnWords}\n` +
+              `所有運算均喺瀏覽器本地完成。`,
+          });
+        }
+      }
 
       batchResultsWrap.innerHTML = '';
       batch.rows.forEach((row, idx) => {

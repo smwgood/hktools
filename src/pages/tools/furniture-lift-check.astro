@@ -336,6 +336,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         panelEl.classList.add('is-compact');
         emptyHintEl.hidden = false;
         resultBodyEl.hidden = true;
+        (window as any).kitCalcSteps?.clear('furniture-lift-check', '填齊傢俬同𨋢尺寸後會顯示計算步驟。');
         return;
       }
 
@@ -347,6 +348,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         statusLabelEl.textContent = '輸入數值有誤';
         heroEl.textContent = '請檢查數字';
         subEl.textContent = res.errorMessage ?? '請輸入有效正數尺寸';
+        (window as any).kitCalcSteps?.clear('furniture-lift-check', '尺寸無效，修正後會顯示餘裕計算步驟。');
         return;
       }
 
@@ -430,6 +432,16 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         marginsEl.appendChild(div);
       }
       marginsEl.hidden = false;
+
+      const marginPlain = items.map(([label, val]) => `• ${label}：${formatSignedMargin(val, unit)}`).join('\n');
+      const verdictText = res.status === 'easy' ? '輕鬆入到' : res.status === 'tight' ? '僅僅入到' : '入唔到';
+      (window as any).kitCalcSteps?.update('furniture-lift-check', {
+        keyLine: `${verdictText}｜最窄餘裕：${formatSignedMargin(best.minMargin, unit)}`,
+        plain:
+          `已逐一測試傢俬長闊高嘅6種正放/側放擺法，揀出「最窄餘裕最大」嘅擺法：${best.orientationText}。\n` +
+          marginPlain +
+          `\n所有餘裕≥0先算入到；唔使用對角線長度判斷。`,
+      });
     }
 
     function readInput(key: FieldKey) {

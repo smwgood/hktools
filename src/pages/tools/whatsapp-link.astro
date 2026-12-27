@@ -364,6 +364,17 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
         htmlPreviewEl.textContent = currentHtmlCode;
         copyHtmlBtn.disabled = false;
         if (advancedOpen) renderQr(res.url);
+
+        const activeMeta = getCountryMeta(codeEl.value);
+        const hasMsg = res.messageLength > 0;
+        (window as any).kitCalcSteps?.update('whatsapp-link', {
+          keyLine: `已選區號：${activeMeta.label} → ${res.url.slice(0, 48)}${res.url.length > 48 ? '…' : ''}`,
+          plain:
+            `1. 清理電話號碼內嘅空格、括號同橫線，並配對目前區號「${activeMeta.label}」。\n` +
+            `2. 組成國際格式號碼：+${res.fullNumber}。\n` +
+            `3. ` + (hasMsg ? `將預設訊息(${res.messageLength}字)做URL編碼後附於 ?text= 之後。` : `無預設訊息，直接生成 ${res.url}。`) +
+            `\n4. 成條連結完全喺你部裝置本地組裝，唔會儲存或上傳號碼同訊息。`,
+        });
       } else {
         currentUrl = '';
         currentHtmlCode = '';
@@ -380,6 +391,16 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
         htmlPreviewEl.textContent = '輸入有效號碼後會顯示HTML程式碼';
         copyHtmlBtn.disabled = true;
         renderQr('');
+
+        const activeMeta = getCountryMeta(codeEl.value);
+        (window as any).kitCalcSteps?.update('whatsapp-link', {
+          keyLine: `目前區號：${activeMeta.label}｜輸入有效電話號碼後即時組成wa.me連結。`,
+          plain:
+            `1. 清理電話號碼內嘅空格、括號同橫線，並配對目前區號「${activeMeta.label}」。\n` +
+            `2. 組成標準 https://wa.me/<區號+號碼> 連結。\n` +
+            `3. 如有預設訊息，會自動做URL編碼附於 ?text= 之後。\n` +
+            `4. 成條連結完全喺你部裝置本地組裝，唔會儲存或上傳號碼同訊息。`,
+        });
       }
     }
 

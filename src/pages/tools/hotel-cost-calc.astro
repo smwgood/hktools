@@ -100,6 +100,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         serviceEl.textContent = '—';
         taxEl.textContent = '—';
         fixedEl.textContent = '—';
+        (window as any).kitCalcSteps?.clear('hotel-cost-calc', '—');
         return;
       }
 
@@ -109,6 +110,16 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       serviceEl.textContent = fmt(res.serviceFeeTotal);
       taxEl.textContent = fmt(res.taxTotal);
       fixedEl.textContent = fmt(res.fixedFeeTotal);
+      const csHc = (window as any).kitCalcSteps;
+      if (csHc) {
+        const rate = parseFloat(rateEl.value) || 0;
+        const n = parseInt(nightsEl.value, 10) || 0;
+        csHc.update('hotel-cost-calc', {
+          keyLine: `關鍵一步：淨房費${fmt(res.baseSubtotal)}+服務費${fmt(res.serviceFeeTotal)}+稅${fmt(res.taxTotal)}+固定費${fmt(res.fixedFeeTotal)}=${fmt(res.grandTotal)}。`,
+          plain: `每晚${fmt(rate)}住${n}晚，淨房費${fmt(res.baseSubtotal)}。再加服務費${fmt(res.serviceFeeTotal)}、稅項${fmt(res.taxTotal)}同每晚固定費${fmt(res.fixedFeeTotal)}，實付總額係${fmt(res.grandTotal)}(平均每晚${fmt(res.avgPerNight)})。`,
+          math: `已知條件：每晚=${fmt(rate)}、晚數=${n}晚\n公式：總額=淨房費+服務費+稅項+固定附加費\n代入數字：${fmt(res.baseSubtotal)}+${fmt(res.serviceFeeTotal)}+${fmt(res.taxTotal)}+${fmt(res.fixedFeeTotal)}\n逐步運算：總額=${fmt(res.grandTotal)}；均價=${fmt(res.grandTotal)}÷${n}=${fmt(res.avgPerNight)}\n答案：${fmt(res.grandTotal)}`,
+        });
+      }
     }
 
     [rateEl, nightsEl, servicePctEl, taxPctEl, fixedNightEl].forEach((el) => {

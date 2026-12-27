@@ -234,6 +234,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         budgetOutEl.hidden = true;
         copyBtn.disabled = true;
         shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('hotpot-planner', '輸入至少1位成人或小童後會顯示估算說明。');
         return;
       }
 
@@ -299,6 +300,19 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       } else {
         budgetOutEl.hidden = true;
       }
+
+      const modeName = MODE_LABELS[currentMode];
+      const appMap: Record<AppetiteLevel, string> = { light: '細食', normal: '正常', heavy: '大食' };
+      const itemLines = plan.items.slice(0, 6).map((it) => `• ${it.label}：${it.amountText}`);
+      (window as any).kitCalcSteps?.update('hotpot-planner', {
+        keyLine: `${modeName}｜${plan.summaryHeadline}｜食量：${appMap[currentAppetite]}`,
+        plain:
+          `目前模式：${modeName}(食量：${appMap[currentAppetite]})。\n` +
+          `${plan.summarySub}\n` +
+          itemLines.join('\n') +
+          (plan.items.length > 6 ? `\n…其餘${plan.items.length - 6}項見上方清單。` : '') +
+          `\n實際份量會受配菜多寡、飲品同個人食量影響。`,
+      });
     }
 
     modeBtns.forEach((btn) => {

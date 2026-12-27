@@ -104,6 +104,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         subEl.textContent = '請輸入大於0嘅貨品原價';
         thOffOut.textContent = '—';
         savedOut.textContent = '—';
+        (window as any).kitCalcSteps?.clear('discount-stack', '—');
         return;
       }
 
@@ -112,6 +113,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       subEl.textContent = `共慳${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`;
       thOffOut.textContent = fmt(res.thresholdDeduction);
       savedOut.textContent = fmt(res.savedAmount);
+      const csDs = (window as any).kitCalcSteps;
+      if (csDs) {
+        const orig = parseFloat(origEl.value) || 0;
+        csDs.update('discount-stack', {
+          keyLine: `關鍵一步：原價${fmt(orig)}扣滿減(${fmt(res.thresholdDeduction)})及疊加折扣現金券後，實付${fmt(res.finalPrice)}(約${res.effectiveFold}折)。`,
+          plain: `由原價${fmt(orig)}出發，先扣滿額減(${fmt(res.thresholdDeduction)})，再將已填嘅折數逐層相乘並減去現金券，最後實付${fmt(res.finalPrice)}，總共慳咗${fmt(res.savedAmount)}(${res.savedPercent}%)，等效約${res.effectiveFold}折。`,
+          math: `已知條件：原價=${fmt(orig)}、滿額減=${fmt(res.thresholdDeduction)}\n公式：等效折數=(實付價÷原價)×10\n代入數字：實付=${fmt(res.finalPrice)}；慳=${fmt(orig)}−${fmt(res.finalPrice)}\n逐步運算：總慳=${fmt(res.savedAmount)}(${res.savedPercent}%)；等效約${res.effectiveFold}折\n答案：${fmt(res.finalPrice)}`,
+        });
+      }
     }
 
     [origEl, thAmtEl, thOffEl, stackEl, d1El, d2El, d3El, couponEl].forEach((el) => {

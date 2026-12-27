@@ -63,8 +63,13 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     const toast = document.getElementById('toast')!;
 
     let title = '今日忍住唔鬧人';
+    let countsByTitle: Record<string, number> = {};
     let count = 0;
     let audioCtx: AudioContext | null = null;
+
+    function keyFor(t: string): string {
+      return t.trim() || '自訂計次';
+    }
 
     function showToast(msg: string) {
       toast.textContent = msg;
@@ -78,15 +83,25 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
         if (!raw) return;
         const data = JSON.parse(raw);
         if (typeof data.title === 'string' && data.title.trim()) title = data.title;
-        if (typeof data.count === 'number' && Number.isFinite(data.count) && data.count >= 0) {
-          count = Math.floor(data.count);
+        if (data.countsByTitle && typeof data.countsByTitle === 'object') {
+          countsByTitle = {};
+          Object.keys(data.countsByTitle).forEach((k) => {
+            const v = data.countsByTitle[k];
+            if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+              countsByTitle[k] = Math.floor(v);
+            }
+          });
+        } else if (typeof data.count === 'number' && Number.isFinite(data.count) && data.count >= 0) {
+          countsByTitle[keyFor(title)] = Math.floor(data.count);
         }
+        count = countsByTitle[keyFor(title)] ?? 0;
       } catch {}
     }
 
     function save() {
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify({ title, count }));
+        countsByTitle[keyFor(title)] = count;
+        localStorage.setItem(STORE_KEY, JSON.stringify({ title, count, countsByTitle }));
       } catch {}
     }
 
@@ -147,14 +162,19 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     });
 
     titleInput.addEventListener('input', () => {
+      countsByTitle[keyFor(title)] = count;
       title = titleInput.value;
-      titleDisplay.textContent = title.trim() || '自訂計次';
+      count = countsByTitle[keyFor(title)] ?? 0;
+      titleDisplay.textContent = keyFor(title);
+      countEl.textContent = String(count);
       save();
     });
 
     document.querySelectorAll<HTMLButtonElement>('.tc-preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        countsByTitle[keyFor(title)] = count;
         title = btn.dataset.preset ?? '今日忍住唔鬧人';
+        count = countsByTitle[keyFor(title)] ?? 0;
         save();
         render();
       });

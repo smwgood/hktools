@@ -485,6 +485,18 @@ import {
         const mins = estimateWalkingMinutes(cmp.diffMid, wKg);
         walkOut.textContent = `相差約 ${cmp.diffMid} kcal，以 ${Number.isFinite(wKg) && wKg > 0 ? wKg : 60} 千克粗略估算約為 ${mins} 分鐘平地輕鬆步行(中性參考，非減肥處方)。`;
       }
+
+      const rankLines = cmp.ranked.map(
+        (r) => `• ${r.rank}. ${r.item.name}(${getPortionLabel(r.item.portion)})：${formatRange(r.item.minKcal, r.item.maxKcal)}`
+      );
+      (window as any).kitCalcSteps?.update('hk-food-calories', {
+        keyLine: `一餐加埋 ${cmp.totalRangeText}｜${cmp.headline}`,
+        plain:
+          `將已選${cmp.ranked.length}款食物嘅卡路里下限同上限分別乘以份量倍數，再相加得出總範圍：${cmp.totalRangeText}。\n` +
+          rankLines.join('\n') +
+          (cmp.allSimilar ? `\n已選食物熱量相若。` : `\n最高與最低相差約 ${cmp.diffMid} kcal。`) +
+          `\n以上均為估算範圍，實際熱量會因份量、醬汁同煮法而異。`,
+      });
     }
 
     addSlotBtn.addEventListener('click', () => {

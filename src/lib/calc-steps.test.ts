@@ -86,4 +86,58 @@ describe('CalcSteps.astro structure & helpers', () => {
     expect(buildMathCopyText('集運體積重', '—')).toBe('');
     expect(buildPlainCopyText('集運體積重', '')).toBe('');
   });
+
+  it('includes result-card jump links with scroll-margin-top and opens only first fold', () => {
+    const comp = readFileSync(resolve(process.cwd(), 'src/components/CalcSteps.astro'), 'utf8');
+    expect(comp).toContain('scroll-margin-top: 76px');
+    expect(comp).toContain('睇點計出嚟 ↓');
+    expect(comp).toContain('睇點估 ↓');
+    expect(comp).toContain('睇點運作 ↓');
+    expect(comp).toContain('[data-fold="plain"], [data-fold="how"]');
+    expect(comp).toContain('firstFold.open = true');
+    expect(comp).not.toContain('data-fold="math"]');
+  });
+
+  it('wires dynamic kitCalcSteps sync across all required tools and fixes non-calc descriptions', () => {
+    const dynamicTools = [
+      'volumetric-weight',
+      'run-pace',
+      'split-bill',
+      'recipe-scaler',
+      'baggage-check',
+      'hotel-cost-calc',
+      'discount-stack',
+      'ac-btu',
+      'moving-box-calc',
+      'paint-tile',
+      'power-estimator',
+      'trip-budget',
+      'room-split-calc',
+      'fx-calc',
+      'feet-inch-calc',
+      'hotpot-planner',
+      'lai-see-budget',
+      'whatsapp-link',
+      'team-balancer',
+      'amount-in-words',
+      'furniture-lift-check',
+      'hk-food-calories',
+      'home-maintenance',
+      'unit-price',
+      'area-converter',
+    ];
+    for (const id of dynamicTools) {
+      const src = readFileSync(resolve(process.cwd(), `src/pages/tools/${id}.astro`), 'utf8');
+      expect(src, `${id}.astro should call kitCalcSteps`).toContain('kitCalcSteps');
+    }
+
+    const tapSrc = readFileSync(resolve(process.cwd(), 'src/pages/tools/tap-counter.astro'), 'utf8');
+    expect(tapSrc).toContain('countsByTitle');
+
+    expect(CALC_STEPS_META['team-balancer'].keyLine).not.toContain('9人分2隊');
+    expect(CALC_STEPS_META['team-balancer'].plainStatic).not.toContain('9人分2隊');
+    expect(CALC_STEPS_META['scoreboard'].plainStatic).toContain('籃球');
+    expect(CALC_STEPS_META['scoreboard'].plainStatic).toContain('排球');
+    expect(CALC_STEPS_META['scoreboard'].plainStatic).toContain('足球');
+  });
 });

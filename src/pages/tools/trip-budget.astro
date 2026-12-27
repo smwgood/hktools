@@ -232,6 +232,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         lastShareText = '';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('trip-budget', '輸入有效預算、固定開支同日數後會顯示計算步驟。');
         return;
       }
 
@@ -262,6 +263,26 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       const canShare = Boolean(lastCopyText && lastShareText);
       copyBtn.disabled = !canShare;
       shareBtn.disabled = !canShare;
+
+      const dailyFormula =
+        rate > 0
+          ? `\n外幣換算=${res.dailyBudget}×${rate}≈${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣/日`
+          : '';
+      const stepsPlain =
+        `總預算${fmtHkd(inputData.totalBudget)}減去固定開支${fmtHkd(inputData.fixedCost)}，可動用預算為${fmtHkd(res.availableTotal)}。\n` +
+        `除以${inputData.days}日，每日平均可用${fmtHkd(res.dailyBudget)}。` +
+        (res.spentTotal > 0 ? `\n已記錄使費${fmtHkd(res.spentTotal)}，剩餘${fmtHkd(res.remainingTotal)}。` : '') +
+        (rate > 0 ? `\n按匯率${rate}計，每日約${res.dailyBudgetForeign.toLocaleString('en-HK')}外幣。` : '');
+      const stepsMath =
+        `可動用=${inputData.totalBudget}-${inputData.fixedCost}=${res.availableTotal}\n` +
+        `每日可用=${res.availableTotal}÷${inputData.days}=${res.dailyBudget}\n` +
+        `剩餘=${res.availableTotal}-${res.spentTotal}=${res.remainingTotal}` +
+        dailyFormula;
+      (window as any).kitCalcSteps?.update('trip-budget', {
+        keyLine: `每日可用=(${fmtHkd(inputData.totalBudget)}-${fmtHkd(inputData.fixedCost)})÷${inputData.days}=${fmtHkd(res.dailyBudget)}`,
+        plain: stepsPlain,
+        math: stepsMath,
+      });
 
       renderExpenses();
       save();

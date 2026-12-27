@@ -531,6 +531,39 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       } else {
         previewText.textContent = '請先輸入有效數值，先可以複製或分享結果。';
       }
+
+      if (!currentArea && !currentLength) {
+        (window as any).kitCalcSteps?.clear('area-converter', '輸入有效面積或長度數值後會顯示換算步驟。');
+      } else {
+        const plainParts: string[] = [];
+        const mathParts: string[] = [];
+        if (currentArea) {
+          plainParts.push(
+            `面積：${formatSmartNumber(currentArea.sqft)}平方呎 = ${formatSmartNumber(currentArea.sqm)}平方米 = ${formatSmartNumber(currentArea.ping)}坪。`
+          );
+          mathParts.push(
+            `平方米=${formatSmartInputValue(currentArea.sqft)}÷10.7639104≈${formatSmartInputValue(currentArea.sqm)}`,
+            `坪=${formatSmartInputValue(currentArea.sqm)}÷3.305785≈${formatSmartInputValue(currentArea.ping)}`
+          );
+        }
+        if (currentLength) {
+          plainParts.push(
+            `長度：${formatSmartNumber(currentLength.cm)}cm = ${formatSmartNumber(currentLength.m)}米 = ${formatSmartNumber(currentLength.in)}吋 = ${formatSmartNumber(currentLength.ft)}呎。`
+          );
+          mathParts.push(
+            `吋=${formatSmartInputValue(currentLength.cm)}÷2.54≈${formatSmartInputValue(currentLength.in)}`,
+            `呎=${formatSmartInputValue(currentLength.in)}÷12≈${formatSmartInputValue(currentLength.ft)}`
+          );
+        }
+        const keyLine = currentArea
+          ? `${formatSmartNumber(currentArea.sqft)}平方呎=${formatSmartNumber(currentArea.sqm)}平方米=${formatSmartNumber(currentArea.ping)}坪`
+          : `${formatSmartNumber(currentLength!.cm)}cm=${formatSmartNumber(currentLength!.in)}吋=${formatSmartNumber(currentLength!.ft)}呎`;
+        (window as any).kitCalcSteps?.update('area-converter', {
+          keyLine,
+          plain: plainParts.join('\n') + `\n換算採用國際定義：1平方米=10.7639104平方呎，1坪=3.305785平方米，1吋=2.54cm。`,
+          math: mathParts.join('\n'),
+        });
+      }
     }
 
     function updateArea(from: AreaUnit) {

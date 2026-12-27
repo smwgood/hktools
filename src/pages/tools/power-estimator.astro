@@ -122,6 +122,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           subEl.textContent = '請輸入大於 0 嘅功率同使用時數';
           dailyKwhEl.textContent = '—';
           dailyCostEl.textContent = '—';
+          (window as any).kitCalcSteps?.clear('power-estimator', '—');
           return;
         }
         labelEl.textContent = '預計每月電費';
@@ -129,6 +130,17 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         subEl.textContent = `每月用電 ${res.monthlyKwh} 度（kWh）`;
         dailyKwhEl.textContent = `${res.dailyKwh} kWh`;
         dailyCostEl.textContent = formatHkdAmount(res.dailyCost);
+        const csPe = (window as any).kitCalcSteps;
+        if (csPe) {
+          const w = parseFloat(wattsEl.value) || 0;
+          const h = parseFloat(hoursEl.value) || 0;
+          const d = parseFloat(daysEl.value) || 0;
+          csPe.update('power-estimator', {
+            keyLine: `關鍵一步：(${w}W÷1,000)×${h}小時×${d}日=${res.monthlyKwh}度→約${formatHkdAmount(res.monthlyCost)}。`,
+            plain: `電器功率${w}W(即${w / 1000}kW)，每日開${h}小時等於每日${res.dailyKwh}度電(約${formatHkdAmount(res.dailyCost)})。乘返每月${d}日總共${res.monthlyKwh}度電，按每度${formatHkdAmount(rate)}估算月費${formatHkdAmount(res.monthlyCost)}。`,
+            math: `已知條件：功率=${w}W、每日時數=${h}h、月日數=${d}日、電價=${formatHkdAmount(rate)}/度\n公式：每月kWh=(W÷1,000)×時數×日數；月費=kWh×電價\n代入數字：(${w}÷1,000)×${h}×${d}×${rate}\n逐步運算：每日${res.dailyKwh}kWh；每月${res.monthlyKwh}kWh；估算${formatHkdAmount(res.monthlyCost)}\n答案：${formatHkdAmount(res.monthlyCost)}/月`,
+          });
+        }
       } else {
         const res = calcMeterDiff({
           previousReading: parseFloat(prevEl.value),
@@ -141,11 +153,22 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           labelEl.textContent = '度數輸入有誤';
           heroEl.textContent = '—';
           subEl.textContent = res.error || '請檢查上期及本期度數';
+          (window as any).kitCalcSteps?.clear('power-estimator', '—');
           return;
         }
         labelEl.textContent = '估算期內電費';
         heroEl.textContent = formatHkdAmount(res.estimatedCost);
         subEl.textContent = `實際用電 ${res.usedKwh} 度（kWh）`;
+        const csPe = (window as any).kitCalcSteps;
+        if (csPe) {
+          const prev = parseFloat(prevEl.value) || 0;
+          const curr = parseFloat(currEl.value) || 0;
+          csPe.update('power-estimator', {
+            keyLine: `關鍵一步：本期${curr}−上期${prev}=${res.usedKwh}度×${formatHkdAmount(rate)}=${formatHkdAmount(res.estimatedCost)}。`,
+            plain: `抄錶模式：用本期度數(${curr})減去上期度數(${prev})得出實際用電${res.usedKwh}度(kWh)，乘返每度${formatHkdAmount(rate)}估算期內電費為${formatHkdAmount(res.estimatedCost)}。`,
+            math: `已知條件：上期=${prev}、本期=${curr}、電價=${formatHkdAmount(rate)}/度\n公式：用電度數=本期−上期；估算金額=度數×電價\n代入數字：(${curr}−${prev})×${rate}\n逐步運算：用電=${res.usedKwh}kWh；金額=${formatHkdAmount(res.estimatedCost)}\n答案：${formatHkdAmount(res.estimatedCost)}`,
+          });
+        }
       }
     }
 
