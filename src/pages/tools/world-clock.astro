@@ -1,99 +1,407 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
+import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 ---
 
 <ToolLayout
   toolId="world-clock"
-  extraNote="使用瀏覽器原生 Intl.DateTimeFormat 計算，自動處理各地夏令時間"
+  relatedToolIds={['baggage-check', 'trip-budget', 'hotel-cost-calc']}
+  extraNote="使用瀏覽器原生Intl.DateTimeFormat計算，自動處理各地夏令時間；收藏城市與暱稱只存本機瀏覽器，唔會上傳或寫入分享連結。"
 >
-  <div class="segmented" role="radiogroup" aria-label="時間模式" style="margin-bottom: 12px;">
-    <button type="button" class="seg-btn active" data-wc-mode="live" aria-pressed="true">
-      實時現在時間
-    </button>
-    <button type="button" class="seg-btn" data-wc-mode="custom" aria-pressed="false">
-      自訂香港時間
-    </button>
+  <!-- 1. Scenario mode tabs (above result card) -->
+  <div class="segmented wc-scenario-tabs" role="tablist" aria-label="使用情境" style="margin-bottom: 10px;">
+    <button type="button" class="seg-btn active" data-wc-tab="clock" role="tab" aria-selected="true">時差對照</button>
+    <button type="button" class="seg-btn" data-wc-tab="call" role="tab" aria-selected="false">打畀親友</button>
+    <button type="button" class="seg-btn" data-wc-tab="meeting" role="tab" aria-selected="false">約開會</button>
+    <button type="button" class="seg-btn" data-wc-tab="flight" role="tab" aria-selected="false">搭飛機</button>
   </div>
 
-  <!-- Mode & reference time pinned near top -->
-  <section class="result-panel" aria-live="polite">
-    <div class="result-hero-label" id="wcModeLabel">實時香港時間</div>
-    <div class="result-hero-value" id="wcHkTime">--:--</div>
-    <p class="result-hero-sub" id="wcHkDate">—</p>
-    <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="world-clock" data-quick-share-title="多地時差對照" data-quick-share-selectors="#wcModeLabel,#wcHkTime,#wcHkDate">↗ 分享結果</button>
+  <!-- 2. Result card pinned at top (CalcSteps auto-moves right beneath this) -->
+  <section class="result-panel is-ok" id="wcResultPanel" aria-live="polite">
+    <div id="wcClockHero">
+      <div class="result-hero-label" id="wcModeLabel">實時香港時間</div>
+      <div class="result-hero-value" id="wcHkTime">--:--</div>
+      <p class="result-hero-sub" id="wcHkDate">—</p>
+    </div>
+    <div id="wcFlightHero" hidden>
+      <div class="result-hero-label" id="wcFlLabel">抵達當地時間</div>
+      <div class="result-hero-value" id="wcFlArrLocal">--:--</div>
+      <p class="result-hero-sub" id="wcFlSub">—</p>
+      <div class="result-metrics" style="margin-top: 8px;">
+        <div class="metric">
+          <span class="metric-label">日期增減</span>
+          <span class="metric-value" id="wcFlDayDiff">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">抵達時香港</span>
+          <span class="metric-value" id="wcFlArrHk">—</span>
+        </div>
+      </div>
+    </div>
+    <div class="wc-hero-actions">
+      <button type="button" class="btn" id="wcHourFmtBtn" aria-pressed="false">24小時制</button>
+      <button type="button" class="btn btn-primary" id="wcShareBtn">↗ 分享結果</button>
     </div>
   </section>
 
-  <section class="card form-stack" id="wcCustomWrap" hidden>
-    <div class="field">
+  <!-- 3. Time mode & custom time (shown for clock / call / meeting) -->
+  <section class="card form-stack" id="wcControlsCard">
+    <div class="segmented" role="radiogroup" aria-label="時間模式">
+      <button type="button" class="seg-btn active" data-wc-mode="live" aria-pressed="true">實時現在時間</button>
+      <button type="button" class="seg-btn" data-wc-mode="custom" aria-pressed="false">自訂香港時間</button>
+    </div>
+    <div class="field" id="wcCustomWrap" hidden>
       <label for="wcDateTime">自訂香港日期時間(HKT/GMT+8)</label>
       <input id="wcDateTime" type="datetime-local" />
     </div>
   </section>
 
-  <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="wc-heading">各地對應時間(含夏令時間)</h2>
+  <!-- 4a. Flight calculator inputs -->
+  <section class="card form-stack" id="wcFlightCard" hidden>
+    <div class="field">
+      <label for="wcFlDepart">香港出發日期時間(HKT)</label>
+      <input id="wcFlDepart" type="datetime-local" />
+    </div>
+    <div class="field-row-2">
+      <div class="field">
+        <label for="wcFlDest">目的地城市</label>
+        <select id="wcFlDest">
+          {ALL_CITIES.filter((c) => c.id !== 'hk').map((c) => (
+            <option value={c.id} selected={c.id === 'london'}>{c.flag} {c.name}</option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="wcFlHours">飛行時數(小時)</label>
+        <input id="wcFlHours" type="number" inputmode="decimal" min="0.5" max="48" step="0.5" value="13" placeholder="13" />
+      </div>
+    </div>
+    <p class="wc-error" id="wcFlError" role="alert" hidden></p>
+  </section>
+
+  <!-- 4b. Meeting overlap 24h axis -->
+  <section class="card form-stack" id="wcMeetingCard" hidden>
+    <div class="wc-meet-head">
+      <h2 class="wc-heading">24小時重疊時段軸(09:00–18:00辦公時間)</h2>
+      <button type="button" class="btn btn-primary" id="wcCopyInviteBtn">📋 複製WhatsApp邀請</button>
+    </div>
+    <p class="field-hint">撳任何一格香港時間即鎖定該時段；綠色代表全部已選城市都喺09:00–18:00內。</p>
+    <div class="wc-axis" id="wcMeetingAxis" role="list" aria-label="24小時辦公時間重疊軸"></div>
+    <pre class="wc-invite-preview" id="wcInvitePreview"></pre>
+  </section>
+
+  <!-- 4c. City list & presets (clock / call / meeting) -->
+  <section class="card form-stack" id="wcCitiesSection">
+    <div class="wc-preset-row" aria-label="城市分組預設">
+      {CITY_PRESETS.map((p) => (
+        <button type="button" class="chip" data-wc-preset={p.id}>{p.label}</button>
+      ))}
+    </div>
+
+    <div class="wc-add-row">
+      <select id="wcAddSelect" aria-label="加入常用城市">
+        {ALL_CITIES.filter((c) => c.id !== 'hk').map((c) => (
+          <option value={c.id}>{c.flag} {c.name}</option>
+        ))}
+      </select>
+      <button type="button" class="btn" id="wcAddCityBtn">＋加入城市</button>
+    </div>
+
+    <h2 class="wc-heading" id="wcListHeading">各地對應時間(含夏令時間)</h2>
     <div id="wcList" class="wc-list"></div>
   </section>
 
+  <!-- 5. FAQ -->
+  <section class="card form-stack wc-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>約開會重疊時段點睇？</summary>
+      <p>切換到「約開會」後，24小時時間軸會按各地09:00–18:00標示重疊度；綠色代表全部已選城市都喺辦公時間內，撳一格時間即可複製WhatsApp邀請文字(包香港同各地時間)。</p>
+    </details>
+    <details>
+      <summary>打畀親友綠/黃/紅燈點分？</summary>
+      <p>對方當地時間08:00–21:59為綠燈(適合打)，06:00–07:59或22:00–23:59為黃燈(清晨/深夜，先問)，00:00–05:59為紅燈警告「對方凌晨，唔建議打」。你可以幫城市加本機暱稱(例如阿媽—多倫多)，暱稱唔會上傳亦唔會放入分享連結。</p>
+    </details>
+    <details>
+      <summary>航班抵達時間點計？</summary>
+      <p>切換到「搭飛機」輸入香港出發日期時間、目的地同飛行時數，系統先將出發時間加上飛行分鐘數得出UTC抵達時刻，再以目的地IANA時區換算當地時間、日期增減及抵達時香港時間。</p>
+    </details>
+    <details>
+      <summary>夏令時間點自動轉換？</summary>
+      <p>倫敦、紐約、多倫多、溫哥華及悉尼等有夏令時間地區，會顯示「夏令中」徽章同下次轉鐘日期；轉換前後一星期會提示時差將點變(或剛點變)。</p>
+    </details>
+    <details>
+      <summary>如果裝置時鐘唔準點算？</summary>
+      <p>本工具完全靠你部裝置同瀏覽器內建嘅系統時鐘與IANA時區資料庫，唔依賴外部API。如實時時間有偏差，請檢查手機/電腦「自動設定日期與時間」及系統更新。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴；收藏城市與暱稱只存本機瀏覽器。"
+  />
+
   <script>
     import {
-      getWorldClockRows,
-      parseHongKongDateTime,
+      ALL_CITIES,
+      CITY_BY_ID,
+      CITY_PRESETS,
+      DEFAULT_CITY_IDS,
+      buildMeetingTimeline,
+      calcFlightArrival,
       formatHongKongInputValue,
+      getCitiesByIds,
+      getWorldClockRows,
+      normalizeSavedCityIds,
+      parseHongKongDateTime,
     } from '../../lib/calc-world-clock';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
+    const STORAGE_CITIES_KEY = '852kit:wc:cities';
+    const STORAGE_NICKS_KEY = '852kit:wc:nicknames';
+    const STORAGE_12H_KEY = '852kit:wc:12h';
+
+    const panel = document.getElementById('wcResultPanel')!;
+    const clockHero = document.getElementById('wcClockHero')!;
+    const flightHero = document.getElementById('wcFlightHero')!;
     const modeLabel = document.getElementById('wcModeLabel')!;
     const hkTimeEl = document.getElementById('wcHkTime')!;
     const hkDateEl = document.getElementById('wcHkDate')!;
+    const flArrLocalEl = document.getElementById('wcFlArrLocal')!;
+    const flSubEl = document.getElementById('wcFlSub')!;
+    const flDayDiffEl = document.getElementById('wcFlDayDiff')!;
+    const flArrHkEl = document.getElementById('wcFlArrHk')!;
+    const hourFmtBtn = document.getElementById('wcHourFmtBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('wcShareBtn') as HTMLButtonElement;
+
+    const tabBtns = document.querySelectorAll<HTMLButtonElement>('[data-wc-tab]');
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-wc-mode]');
+    const controlsCard = document.getElementById('wcControlsCard')!;
     const customWrap = document.getElementById('wcCustomWrap')!;
     const dtInput = document.getElementById('wcDateTime') as HTMLInputElement;
+    const flightCard = document.getElementById('wcFlightCard')!;
+    const flDepartInput = document.getElementById('wcFlDepart') as HTMLInputElement;
+    const flDestSelect = document.getElementById('wcFlDest') as HTMLSelectElement;
+    const flHoursInput = document.getElementById('wcFlHours') as HTMLInputElement;
+    const flErrorEl = document.getElementById('wcFlError')!;
+    const meetingCard = document.getElementById('wcMeetingCard')!;
+    const meetingAxisEl = document.getElementById('wcMeetingAxis')!;
+    const invitePreviewEl = document.getElementById('wcInvitePreview')!;
+    const copyInviteBtn = document.getElementById('wcCopyInviteBtn') as HTMLButtonElement;
+    const citiesSection = document.getElementById('wcCitiesSection')!;
+    const addSelect = document.getElementById('wcAddSelect') as HTMLSelectElement;
+    const addCityBtn = document.getElementById('wcAddCityBtn') as HTMLButtonElement;
+    const listHeadingEl = document.getElementById('wcListHeading')!;
     const listEl = document.getElementById('wcList')!;
+    const toast = document.getElementById('toast')!;
 
-    let mode: 'live' | 'custom' = 'live';
+    let activeTab: 'clock' | 'call' | 'meeting' | 'flight' = 'clock';
+    let timeMode: 'live' | 'custom' = 'live';
+    let use12h = false;
+    let selectedMeetingHkHour = 21; // default HK 21:00 (good for EU afternoon / US morning)
+    let savedCityIds: string[] = [...DEFAULT_CITY_IDS];
+    let nicknames: Record<string, string> = {};
     let timerId: number | null = null;
+    let lastShareText = '';
+    let lastInviteText = '';
 
-    dtInput.value = formatHongKongInputValue(new Date());
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
 
-    function render() {
-      let refDate = new Date();
-      if (mode === 'custom') {
-        const parsed = parseHongKongDateTime(dtInput.value);
-        if (!parsed) {
-          hkTimeEl.textContent = '--:--';
-          hkDateEl.textContent = '請選擇有效香港日期時間';
-          return;
+    function loadPrefs() {
+      try {
+        const rawCities = localStorage.getItem(STORAGE_CITIES_KEY);
+        if (rawCities) savedCityIds = normalizeSavedCityIds(JSON.parse(rawCities));
+      } catch {}
+      try {
+        const rawNicks = localStorage.getItem(STORAGE_NICKS_KEY);
+        if (rawNicks) {
+          const parsed = JSON.parse(rawNicks);
+          if (parsed && typeof parsed === 'object') nicknames = parsed;
         }
-        refDate = parsed;
+      } catch {}
+      try {
+        use12h = localStorage.getItem(STORAGE_12H_KEY) === '1';
+      } catch {}
+    }
+
+    function saveCities() {
+      try {
+        localStorage.setItem(STORAGE_CITIES_KEY, JSON.stringify(savedCityIds));
+      } catch {}
+    }
+
+    function saveNicknames() {
+      try {
+        localStorage.setItem(STORAGE_NICKS_KEY, JSON.stringify(nicknames));
+      } catch {}
+    }
+
+    function syncHourBtn() {
+      hourFmtBtn.textContent = use12h ? '12小時制' : '24小時制';
+      hourFmtBtn.setAttribute('aria-pressed', use12h ? 'true' : 'false');
+    }
+
+    function getReferenceDate(): Date | null {
+      if (timeMode === 'live') return new Date();
+      return parseHongKongDateTime(dtInput.value);
+    }
+
+    function renderFlight() {
+      const destCity = CITY_BY_ID[flDestSelect.value] ?? CITY_BY_ID.london;
+      const hours = Number(flHoursInput.value);
+      const res = calcFlightArrival(flDepartInput.value, destCity, hours, use12h);
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        flArrLocalEl.textContent = '—';
+        flSubEl.textContent = res.error || '請檢查航班輸入';
+        flDayDiffEl.textContent = '—';
+        flArrHkEl.textContent = '—';
+        flErrorEl.textContent = res.error || '請檢查航班輸入';
+        flErrorEl.hidden = false;
+        lastShareText = '';
+        shareBtn.disabled = true;
+        (window as any).kitCalcSteps?.clear('world-clock', res.error || '請輸入有效出發時間同飛行時數');
+        return;
       }
 
-      const rows = getWorldClockRows(refDate);
+      flErrorEl.hidden = true;
+      panel.classList.add('is-ok');
+      flArrLocalEl.textContent = res.arriveLocalTime;
+      flSubEl.textContent = `${destCity.flag}${destCity.name} ${res.arriveLocalDate}(${res.arriveLocalWeekday})｜飛行${res.durationLabel}`;
+      flDayDiffEl.textContent = res.dayDiffLabel;
+      flArrHkEl.textContent = `${res.arriveHkDate} ${res.arriveHkTime}`;
+      shareBtn.disabled = false;
+
+      lastShareText = buildResultShareText({
+        title: '多地時差對照',
+        resultText: `香港${res.departHkDate} ${res.departHkText}出發飛${destCity.name}(${res.durationLabel})→抵達當地${res.arriveLocalDate} ${res.arriveLocalTime}(${res.dayDiffLabel}｜香港${res.arriveHkDate} ${res.arriveHkTime})`,
+        slug: 'world-clock',
+        url: '/tools/world-clock/',
+      });
+
+      (window as any).kitCalcSteps?.update('world-clock', {
+        keyLine: `香港${res.departHkDate} ${res.departHkText}＋${res.durationLabel}→${destCity.name}${res.arriveLocalDate} ${res.arriveLocalTime}(${res.dayDiffLabel})。`,
+        plain:
+          `模式：搭飛機抵達時間換算。\n` +
+          `出發：香港${res.departHkDate} ${res.departHkText}(GMT+8)。\n` +
+          `飛行時數：${res.durationLabel}。\n` +
+          `抵達時香港時間：${res.arriveHkDate} ${res.arriveHkTime}。\n` +
+          `轉換至${destCity.name}(${destCity.timeZone})：${res.arriveLocalDate}(${res.arriveLocalWeekday})${res.arriveLocalTime}(${res.dayDiffLabel})。`,
+      });
+    }
+
+    function renderMeeting(refDate: Date, cities: ReturnType<typeof getCitiesByIds>) {
+      const slots = buildMeetingTimeline(refDate, cities);
+      meetingAxisEl.innerHTML = '';
+
+      slots.forEach((slot) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wc-axis-cell';
+        if (slot.allOverlap) btn.classList.add('is-all');
+        else if (slot.overlapCount >= Math.max(2, Math.ceil(cities.length * 0.6))) btn.classList.add('is-good');
+        if (slot.hkHour === selectedMeetingHkHour) btn.classList.add('is-selected');
+        btn.textContent = String(slot.hkHour).padStart(2, '0');
+        btn.setAttribute('aria-label', `香港${slot.hkHour}:00，${slot.overlapCount}/${cities.length}個城市辦公時間重疊`);
+        btn.addEventListener('click', () => {
+          selectedMeetingHkHour = slot.hkHour;
+          render();
+        });
+        meetingAxisEl.appendChild(btn);
+      });
+
+      const activeSlot = slots[selectedMeetingHkHour] ?? slots[0];
+      const inviteLines = [
+        `【約開會時間(${activeSlot.hkDateText})】`,
+        ...activeSlot.cityHours.map(
+          (ch) => `• ${ch.cityName}：${ch.timeText}(${ch.dayShiftLabel})${ch.inWorkHours ? '✓' : ''}`
+        ),
+      ];
+      lastInviteText = inviteLines.join('\n');
+      invitePreviewEl.textContent = lastInviteText;
+    }
+
+    function renderCityRows(refDate: Date, cities: ReturnType<typeof getCitiesByIds>) {
+      const rows = getWorldClockRows(refDate, cities, use12h);
       const hk = rows[0];
-      modeLabel.textContent = mode === 'live' ? '實時香港時間' : '自訂香港時間';
+
+      panel.classList.remove('is-warn');
+      panel.classList.add('is-ok');
+      modeLabel.textContent = timeMode === 'live' ? '實時香港時間' : '自訂香港時間';
       hkTimeEl.textContent = hk.timeText;
       hkDateEl.textContent = `${hk.dateText}(${hk.weekdayText})·${hk.offsetLabel}`;
+
+      listHeadingEl.textContent =
+        activeTab === 'call'
+          ? '打畀親友狀態(08:00–22:00綠/清晨深夜黃/凌晨紅)'
+          : `各地對應時間(共${rows.length}地，含夏令時間)`;
 
       listEl.innerHTML = '';
       rows.forEach((row) => {
         const item = document.createElement('div');
         item.className = 'wc-row';
+        if (activeTab === 'call' && !row.city.pinned) {
+          item.classList.add(`is-call-${row.callStatus.level}`);
+        }
+
+        const topRow = document.createElement('div');
+        topRow.className = 'wc-row-top';
 
         const left = document.createElement('div');
         left.className = 'wc-city';
 
         const title = document.createElement('div');
         title.className = 'wc-city-name';
-        title.textContent = `${row.city.flag} ${row.city.name}`;
+        const nick = (nicknames[row.city.id] || '').trim();
+        title.textContent =
+          activeTab === 'call' && nick && !row.city.pinned
+            ? `${row.city.flag}${nick}—${row.city.name}`
+            : `${row.city.flag}${row.city.name}`;
+
+        if (row.city.pinned) {
+          const pinBadge = document.createElement('span');
+          pinBadge.className = 'wc-tag is-pin';
+          pinBadge.textContent = '基準';
+          title.appendChild(pinBadge);
+        } else if (row.dst.isDst) {
+          const dstBadge = document.createElement('span');
+          dstBadge.className = 'wc-tag is-dst';
+          dstBadge.textContent = '夏令中';
+          title.appendChild(dstBadge);
+        }
 
         const meta = document.createElement('div');
         meta.className = 'wc-city-meta';
-        meta.textContent = `${row.dateText} ${row.weekdayText} · ${row.offsetLabel}`;
+        meta.textContent = `${row.dateText} ${row.weekdayText}·${row.diffFromHkLabel}·${row.offsetLabel}`;
 
-        left.appendChild(title);
-        left.appendChild(meta);
+        left.append(title, meta);
+
+        if (row.dst.nextTransitionLabel) {
+          const dstMeta = document.createElement('div');
+          dstMeta.className = 'wc-dst-meta';
+          dstMeta.textContent = row.dst.nextTransitionLabel;
+          left.appendChild(dstMeta);
+        }
+
+        if (row.dst.transitionWarning) {
+          const warn = document.createElement('div');
+          warn.className = 'wc-dst-warn';
+          warn.textContent = `⚠ ${row.dst.transitionWarning}`;
+          left.appendChild(warn);
+        }
+
+        if (activeTab === 'call' && !row.city.pinned) {
+          const callBadge = document.createElement('span');
+          callBadge.className = `wc-call-badge is-${row.callStatus.level}`;
+          callBadge.textContent = row.callStatus.label;
+          left.appendChild(callBadge);
+        }
 
         const right = document.createElement('div');
         right.className = 'wc-right';
@@ -102,40 +410,122 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         time.className = 'wc-time';
         time.textContent = row.timeText;
 
-        const badge = document.createElement('span');
-        badge.className =
+        const badgeRow = document.createElement('div');
+        badgeRow.className = 'wc-badge-row';
+
+        const dayBadge = document.createElement('span');
+        dayBadge.className =
           row.dayShift === -1
             ? 'wc-badge is-prev'
             : row.dayShift === 1
               ? 'wc-badge is-next'
               : 'wc-badge';
-        badge.textContent = row.dayShiftLabel;
+        dayBadge.textContent = row.dayShiftLabel;
+        badgeRow.appendChild(dayBadge);
 
-        right.appendChild(time);
-        right.appendChild(badge);
+        if (!row.city.pinned) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'wc-remove-btn';
+          delBtn.textContent = '×';
+          delBtn.setAttribute('aria-label', `移除${row.city.name}`);
+          delBtn.addEventListener('click', () => {
+            savedCityIds = savedCityIds.filter((id) => id !== row.city.id);
+            saveCities();
+            render();
+          });
+          badgeRow.appendChild(delBtn);
+        }
 
-        item.appendChild(left);
-        item.appendChild(right);
+        right.append(time, badgeRow);
+        topRow.append(left, right);
+        item.appendChild(topRow);
+
+        if (activeTab === 'call' && !row.city.pinned) {
+          const nickRow = document.createElement('div');
+          nickRow.className = 'wc-nick-row';
+          const nickInput = document.createElement('input');
+          nickInput.type = 'text';
+          nickInput.maxLength = 16;
+          nickInput.value = nicknames[row.city.id] || '';
+          nickInput.placeholder = `本機暱稱(例：阿媽—${row.city.name})`;
+          nickInput.setAttribute('aria-label', `${row.city.name}本機暱稱`);
+          nickInput.addEventListener('change', () => {
+            nicknames[row.city.id] = nickInput.value.trim();
+            saveNicknames();
+            render();
+          });
+          nickRow.appendChild(nickInput);
+          item.appendChild(nickRow);
+        }
+
         listEl.appendChild(item);
       });
 
-      const modeText = mode === 'live' ? '實時現在時間' : '自訂香港時間';
-      const sampleRows = rows.slice(1, 5).map((r) => `• ${r.city.name}：${r.timeText}(${r.offsetLabel})`);
+      // Share result MUST NOT include nicknames or saved favorites list!
+      shareBtn.disabled = false;
+      const summaryPairs = rows.map((r) => `${r.city.name}${r.timeText}(${r.dayShiftLabel})`).slice(0, 6);
+      lastShareText = buildResultShareText({
+        title: '多地時差對照',
+        resultText: `香港${hk.dateText} ${hk.timeText}｜${summaryPairs.join('、')}`,
+        slug: 'world-clock',
+        url: '/tools/world-clock/',
+      });
+
+      // Dynamic `點運作` MUST include ALL displayed cities (never omit London/NY/Sydney!)
+      const modeText = timeMode === 'live' ? '實時現在時間' : '自訂香港時間';
+      const allLines = rows.map(
+        (r) =>
+          `• ${r.city.name}：${r.dateText} ${r.timeText}(${r.dayShiftLabel}｜${r.diffFromHkLabel}｜${r.offsetLabel}${r.dst.isDst ? '｜夏令中' : ''})`
+      );
       (window as any).kitCalcSteps?.update('world-clock', {
-        keyLine: `${modeText}｜基準香港時間：${hk.dateText} ${hk.timeText}(${hk.offsetLabel})`,
+        keyLine: `${modeText}｜基準香港${hk.dateText} ${hk.timeText}(${hk.offsetLabel})｜共${rows.length}地`,
         plain:
           `目前模式：${modeText}。\n` +
           `基準香港時間：${hk.dateText}(${hk.weekdayText})${hk.timeText} ${hk.offsetLabel}。\n` +
-          `用瀏覽器原生 Intl.DateTimeFormat 轉換至各地 IANA 時區，自動處理夏令時間：\n` +
-          sampleRows.join('\n'),
+          `以瀏覽器原生Intl.DateTimeFormat轉換至各地IANA時區：\n` +
+          allLines.join('\n'),
       });
+    }
+
+    function render() {
+      const isFlight = activeTab === 'flight';
+      clockHero.hidden = isFlight;
+      flightHero.hidden = !isFlight;
+      controlsCard.hidden = isFlight;
+      flightCard.hidden = !isFlight;
+      meetingCard.hidden = activeTab !== 'meeting';
+      citiesSection.hidden = isFlight;
+
+      if (isFlight) {
+        renderFlight();
+        return;
+      }
+
+      const refDate = getReferenceDate();
+      if (!refDate) {
+        panel.classList.remove('is-ok');
+        panel.classList.add('is-warn');
+        hkTimeEl.textContent = '--:--';
+        hkDateEl.textContent = '請選擇有效香港日期時間';
+        shareBtn.disabled = true;
+        lastShareText = '';
+        (window as any).kitCalcSteps?.clear('world-clock', '請選擇有效香港日期時間');
+        return;
+      }
+
+      const cities = getCitiesByIds(savedCityIds);
+      renderCityRows(refDate, cities);
+      if (activeTab === 'meeting') {
+        renderMeeting(refDate, cities);
+      }
     }
 
     function startTimer() {
       stopTimer();
       timerId = window.setInterval(() => {
-        if (mode === 'live') render();
-      }, 10000);
+        if (timeMode === 'live' && activeTab !== 'flight') render();
+      }, 15000);
     }
 
     function stopTimer() {
@@ -145,41 +535,141 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       }
     }
 
-    modeBtns.forEach((btn) => {
+    tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = btn.dataset.wcMode === 'custom' ? 'custom' : 'live';
-        customWrap.hidden = mode !== 'custom';
-        modeBtns.forEach((b) => {
+        const next = (btn.dataset.wcTab as typeof activeTab) || 'clock';
+        activeTab = next;
+        tabBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.setAttribute('aria-selected', String(active));
         });
-        if (mode === 'live') {
-          startTimer();
-        } else {
-          stopTimer();
-        }
         render();
       });
     });
 
-    dtInput.addEventListener('input', render);
-    dtInput.addEventListener('change', render);
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        timeMode = btn.dataset.wcMode === 'custom' ? 'custom' : 'live';
+        customWrap.hidden = timeMode !== 'custom';
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        if (timeMode === 'live') startTimer();
+        else stopTimer();
+        render();
+      });
+    });
 
+    document.querySelectorAll<HTMLButtonElement>('[data-wc-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = CITY_PRESETS.find((p) => p.id === btn.dataset.wcPreset);
+        if (!preset) return;
+        savedCityIds = normalizeSavedCityIds(preset.cityIds);
+        saveCities();
+        showToast(`已套用「${preset.label}」`);
+        render();
+      });
+    });
+
+    addCityBtn.addEventListener('click', () => {
+      const id = addSelect.value;
+      if (!id || savedCityIds.includes(id)) {
+        showToast('呢個城市已經喺清單入面');
+        return;
+      }
+      savedCityIds = normalizeSavedCityIds([...savedCityIds, id]);
+      saveCities();
+      render();
+    });
+
+    hourFmtBtn.addEventListener('click', () => {
+      use12h = !use12h;
+      try {
+        localStorage.setItem(STORAGE_12H_KEY, use12h ? '1' : '0');
+      } catch {}
+      syncHourBtn();
+      render();
+    });
+
+    copyInviteBtn.addEventListener('click', async () => {
+      if (!lastInviteText) return;
+      try {
+        await navigator.clipboard.writeText(lastInviteText);
+        showToast('已複製WhatsApp邀請');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShareText) return;
+      const outcome = await shareOrCopy(lastShareText);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [dtInput, flDepartInput, flDestSelect, flHoursInput].forEach((el) => {
+      el.addEventListener('input', render);
+      el.addEventListener('change', render);
+    });
+
+    loadPrefs();
+    syncHourBtn();
+    const nowIso = formatHongKongInputValue(new Date());
+    dtInput.value = nowIso;
+    flDepartInput.value = nowIso;
     render();
     startTimer();
   </script>
-
-  <DataSourceNote
-    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴；準確度取決於你裝置嘅系統時鐘同時區更新。"
-  />
 </ToolLayout>
 
-<style>
+<style is:global>
+  .wc-scenario-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .wc-scenario-tabs .seg-btn {
+    padding: 8px 4px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .wc-hero-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .wc-hero-actions .btn {
+    min-height: 44px;
+    font-size: 0.86rem;
+  }
+
   .wc-heading {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 700;
+  }
+
+  .wc-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .wc-add-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .wc-add-row .btn {
+    min-height: 44px;
+    white-space: nowrap;
   }
 
   .wc-list {
@@ -190,42 +680,152 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   .wc-row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
     padding: 10px 12px;
     border-radius: 10px;
     background: var(--surface-muted);
     border: 1px solid var(--border);
   }
 
+  .wc-row.is-call-ok {
+    border-left: 4px solid #16a34a;
+  }
+
+  .wc-row.is-call-caution {
+    border-left: 4px solid #d97706;
+  }
+
+  .wc-row.is-call-avoid {
+    border-left: 4px solid #dc2626;
+    background: rgba(220, 38, 38, 0.06);
+  }
+
+  .wc-row-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
   .wc-city {
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
 
   .wc-city-name {
     font-size: 0.96rem;
     font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
-  .wc-city-meta {
+  .wc-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+  }
+
+  .wc-tag.is-pin {
+    color: var(--accent-text);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .wc-tag.is-dst {
+    color: #0f766e;
+    border-color: #5eead4;
+    background: #f0fdfa;
+  }
+
+  [data-theme='dark'] .wc-tag.is-dst {
+    color: #5eead4;
+    border-color: rgba(94, 234, 212, 0.45);
+    background: rgba(20, 184, 166, 0.16);
+  }
+
+  .wc-city-meta,
+  .wc-dst-meta {
     font-size: 0.78rem;
     color: var(--text-muted);
+  }
+
+  .wc-dst-warn {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #b45309;
+  }
+
+  [data-theme='dark'] .wc-dst-warn {
+    color: #fcd34d;
+  }
+
+  .wc-call-badge {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .wc-call-badge.is-ok {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .wc-call-badge.is-caution {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .wc-call-badge.is-avoid {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  [data-theme='dark'] .wc-call-badge.is-ok {
+    background: rgba(22, 163, 74, 0.22);
+    color: #86efac;
+  }
+
+  [data-theme='dark'] .wc-call-badge.is-caution {
+    background: rgba(217, 119, 6, 0.22);
+    color: #fcd34d;
+  }
+
+  [data-theme='dark'] .wc-call-badge.is-avoid {
+    background: rgba(220, 38, 38, 0.25);
+    color: #fca5a5;
   }
 
   .wc-right {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 2px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
   .wc-time {
-    font-size: 1.25rem;
+    font-size: 1.22rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
+  }
+
+  .wc-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .wc-badge {
@@ -260,5 +860,136 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     color: #fcd34d;
     border-color: rgba(252, 211, 77, 0.45);
     background: rgba(245, 158, 11, 0.16);
+  }
+
+  .wc-remove-btn {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.96rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .wc-nick-row input {
+    width: 100%;
+    min-height: 40px;
+    font-size: 16px;
+    padding: 6px 10px;
+  }
+
+  .wc-meet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wc-meet-head .btn {
+    min-height: 40px;
+    font-size: 0.84rem;
+  }
+
+  .wc-axis {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (min-width: 600px) {
+    .wc-axis {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+  }
+
+  .wc-axis-cell {
+    appearance: none;
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .wc-axis-cell.is-good {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+  }
+
+  .wc-axis-cell.is-all {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #86efac;
+  }
+
+  .wc-axis-cell.is-selected {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .wc-invite-preview {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .wc-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .wc-faq-card {
+    margin-top: 12px;
+  }
+
+  .wc-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .wc-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .wc-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .wc-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .wc-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
   }
 </style>
