@@ -6,16 +6,22 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
 
 <ToolLayout
   toolId="shoot-the-dragon-gate"
-  pageTitle="射龍門機會點計？｜兩張門牌有幾闊，入、撞柱、門外機會一次過計 | 852Kit"
-  pageDescription="揀選兩張門牌點數(A至K)，即時計算龍門闊度，以及入球、撞柱同門外三個概率百分比，純屬趣味概率分析，唔提供落注建議。"
+  pageTitle="啤牌射龍門機會點計？｜兩張門牌有幾闊，射入、中柱、出界機會一次過計 | 852Kit"
+  pageDescription="揀選兩張門牌點數(A至K)，即時計算龍門闊度、剩餘牌數，以及射入、中柱同出界三個概率百分比，純屬趣味概率分析，唔提供落注建議。"
   relatedToolIds={['tree-planting-intervals', 'decision-wheel', 'mark-six-random']}
   disclaimer="純屬趣味概率計算，唔係賭博工具，唔提供任何落注建議。"
 >
   <!-- 1. Result card (pinned above fold; CalcSteps dual folds auto-move directly beneath this!) -->
   <section class="result-panel is-ok" id="dgPanel" aria-live="polite">
-    <div class="result-hero-label" id="dgHeroLabel">門牌 3 同 10｜門闊 6 個點數</div>
-    <div class="result-hero-value" id="dgHeroValue">入球機會 48.0%</div>
-    <p class="result-hero-sub" id="dgHeroSub">門算闊，中間選擇幾多</p>
+    <!-- Big playing-card goalpost display -->
+    <div class="dg-goal-row" id="dgGoalRow" aria-label="兩張門牌">
+      <span class="dg-card-badge" id="dgCardBadgeA">3</span>
+      <span class="dg-card-sep">同</span>
+      <span class="dg-card-badge" id="dgCardBadgeB">10</span>
+    </div>
+
+    <div class="result-hero-value dg-hero-remain" id="dgHeroValue">剩 50 隻牌未出</div>
+    <p class="result-hero-sub" id="dgHeroSub">門闊 6 個點數｜中等闊度，射入同唔入差不多一半半睇運</p>
 
     <div class="dg-bar" id="dgBar" aria-hidden="true">
       <span class="dg-seg-win" id="dgBarWin" style="width: 48%"></span>
@@ -24,20 +30,20 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     </div>
 
     <div class="result-metrics dg-metrics">
-      <div class="metric">
-        <span class="metric-label">入球</span>
-        <span class="metric-value dg-txt-win" id="dgWinVal">48.0%</span>
-        <span class="dg-sub-cnt" id="dgWinCnt">24張</span>
+      <div class="metric dg-metric-big">
+        <span class="metric-label">射入</span>
+        <span class="metric-value dg-txt-win" id="dgWinVal">48%</span>
+        <strong class="dg-cnt-big dg-txt-win" id="dgWinCnt">24隻</strong>
       </div>
-      <div class="metric">
-        <span class="metric-label">撞柱</span>
-        <span class="metric-value dg-txt-post" id="dgPostVal">12.0%</span>
-        <span class="dg-sub-cnt" id="dgPostCnt">6張</span>
+      <div class="metric dg-metric-big">
+        <span class="metric-label">中柱</span>
+        <span class="metric-value dg-txt-post" id="dgPostVal">12%</span>
+        <strong class="dg-cnt-big dg-txt-post" id="dgPostCnt">6隻</strong>
       </div>
-      <div class="metric">
-        <span class="metric-label">門外</span>
-        <span class="metric-value dg-txt-miss" id="dgMissVal">40.0%</span>
-        <span class="dg-sub-cnt" id="dgMissCnt">20張</span>
+      <div class="metric dg-metric-big">
+        <span class="metric-label">出界</span>
+        <span class="metric-value dg-txt-miss" id="dgMissVal">40%</span>
+        <strong class="dg-cnt-big dg-txt-miss" id="dgMissCnt">20隻</strong>
       </div>
     </div>
 
@@ -74,7 +80,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       <button type="button" class="chip" data-dg-preset="1-13">A 同 K (最闊)</button>
       <button type="button" class="chip" data-dg-preset="3-10">3 同 10</button>
       <button type="button" class="chip" data-dg-preset="7-8">7 同 8 (相鄰0%)</button>
-      <button type="button" class="chip" data-dg-preset="5-5">5 同 5 (撞柱)</button>
+      <button type="button" class="chip" data-dg-preset="5-5">5 同 5 (一樣)</button>
     </div>
 
     <p class="dg-error" id="dgError" role="alert" hidden></p>
@@ -84,25 +90,25 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
   <details class="card dg-adv-details" id="dgAdvDetails">
     <summary>⚙ 進階設定(已出牌數量/自訂倍數與期望值)</summary>
     <div class="dg-adv-body form-stack">
-      <p class="field-hint">預設撞柱罰2倍、入贏1倍只屬常見例子，唔係標準玩法；期望值屬長期平均，唔保證今鋪結果。</p>
+      <p class="field-hint">預設中柱罰2倍、射入贏1倍只屬常見例子，唔係標準玩法；期望值屬長期平均，唔保證今鋪結果。</p>
       <div class="field-row-2">
         <div class="field">
-          <label for="dgWinMult">入球贏倍數(例子)</label>
+          <label for="dgWinMult">射入贏倍數(例子)</label>
           <input id="dgWinMult" type="number" inputmode="decimal" min="0.1" step="0.5" value="1" />
         </div>
         <div class="field">
-          <label for="dgPostPenalty">撞柱罰倍數(例子)</label>
+          <label for="dgPostPenalty">中柱罰倍數(例子)</label>
           <input id="dgPostPenalty" type="number" inputmode="decimal" min="0" step="0.5" value="2" />
         </div>
       </div>
 
       <div class="field">
-        <span class="dg-sub-title">已額外出過嘅牌(唔包兩張門牌，各點0–4張)</span>
+        <span class="dg-sub-title">已額外出過嘅牌（唔包兩張門牌，各點 0–4 張）</span>
         <div class="dg-seen-grid" id="dgSeenGrid">
           {ALL_RANKS.map((r) => (
             <label class="dg-seen-cell">
-              <span>{RANK_LABELS[r]}</span>
-              <input type="number" inputmode="numeric" min="0" max="4" step="1" value="0" data-dg-seen={r} />
+              <span class="dg-seen-face">{RANK_LABELS[r]}</span>
+              <input type="number" inputmode="numeric" min="0" max="4" step="1" value="0" data-dg-seen={r} aria-label={`點數 ${RANK_LABELS[r]} 已出數量`} />
             </label>
           ))}
         </div>
@@ -115,9 +121,9 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
   <section class="card form-stack dg-guide-card">
     <h2>常見門牌組合例子(一副52張未出其他牌)</h2>
     <ul class="dg-guide-list">
-      <li><strong>A 同 K：</strong>中間有 11 個點數(2 至 Q)，剩餘 50 張入面有 44 張可入(<strong>88.0%</strong>)、6 張撞柱(<strong>12.0%</strong>)、0 張門外(<strong>0.0%</strong>)。</li>
-      <li><strong>3 同 10：</strong>中間有 6 個點數(4 至 9)，剩餘 50 張入面有 24 張可入(<strong>48.0%</strong>)、6 張撞柱(<strong>12.0%</strong>)、20 張門外(<strong>40.0%</strong>)。</li>
-      <li><strong>7 同 8(相鄰)：</strong>中間無點數，入球機會 <strong>0.0%</strong>、撞柱 <strong>12.0%</strong>、門外 <strong>88.0%</strong>。</li>
+      <li><strong>A 同 K：</strong>中間有 11 個點數(2 至 Q)，剩餘 50 隻牌入面有 44 隻可射入(<strong>88%</strong>)、6 隻中柱(<strong>12%</strong>)、0 隻出界(<strong>0%</strong>)。</li>
+      <li><strong>3 同 10：</strong>中間有 6 個點數(4 至 9)，剩餘 50 隻牌入面有 24 隻可射入(<strong>48%</strong>)、6 隻中柱(<strong>12%</strong>)、20 隻出界(<strong>40%</strong>)。</li>
+      <li><strong>7 同 8(相鄰)：</strong>中間無點數，射入機會 <strong>0%</strong>、中柱 <strong>12%</strong>、出界 <strong>88%</strong>。</li>
     </ul>
   </section>
 
@@ -126,11 +132,11 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     <h2>常見問題</h2>
     <details>
       <summary>玩法假設係點？</summary>
-      <p>以一副 52 張啤牌計，A 最細(1)、K 最大(13)；兩張門牌做門柱，第三張嚴格落喺兩張中間先算入，同門牌一樣(撞柱)或落喺門外都當輸。</p>
+      <p>以一副 52 張啤牌計，A 最細(1)、K 最大(13)；兩張門牌做門柱，第三張嚴格落喺兩張中間先算射入，同門牌一樣(中柱)或落喺出界都當輸。</p>
     </details>
     <details>
-      <summary>點解撞柱機會唔係零？</summary>
-      <p>每一個點數一副牌有 4 張，開咗兩張門牌後，每邊門柱仲各剩 3 張同點數嘅牌，合共 6 張；喺未出其他牌時，撞柱機會固定係 6/50＝12.0%。</p>
+      <summary>點解中柱機會唔係零？</summary>
+      <p>每一個點數一副牌有 4 隻，開咗兩張門牌後，每邊門柱仲各剩 3 隻同點數嘅牌，合共 6 隻；喺未出其他牌時，中柱機會固定係 6/50＝12%。</p>
     </details>
     <details>
       <summary>期望值點睇？</summary>
@@ -143,11 +149,12 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
   />
 
   <script>
-    import { calcDragonGate } from '../../lib/calc-dragon-gate';
+    import { calcDragonGate, RANK_LABELS } from '../../lib/calc-dragon-gate';
     import { shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('dgPanel')!;
-    const heroLabel = document.getElementById('dgHeroLabel')!;
+    const cardBadgeA = document.getElementById('dgCardBadgeA')!;
+    const cardBadgeB = document.getElementById('dgCardBadgeB')!;
     const heroValue = document.getElementById('dgHeroValue')!;
     const heroSub = document.getElementById('dgHeroSub')!;
     const barEl = document.getElementById('dgBar')!;
@@ -194,18 +201,22 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     }
 
     function update() {
+      const aNum = Number(cardAEl.value);
+      const bNum = Number(cardBEl.value);
       const res = calcDragonGate({
-        cardA: Number(cardAEl.value),
-        cardB: Number(cardBEl.value),
+        cardA: aNum,
+        cardB: bNum,
         seenByRank: getSeenMap(),
         winMult: Number(winMultEl.value) || 1,
         postPenalty: postPenaltyEl.value.trim() === '' ? 2 : Number(postPenaltyEl.value),
       });
 
+      cardBadgeA.textContent = res.valid ? res.lowLabel : (RANK_LABELS[aNum] ?? '—');
+      cardBadgeB.textContent = res.valid ? res.highLabel : (RANK_LABELS[bNum] ?? '—');
+
       panel.classList.remove('is-ok', 'is-warn');
       if (!res.valid) {
         panel.classList.add('is-warn');
-        heroLabel.textContent = '無法計算';
         heroValue.textContent = '—';
         heroSub.textContent = res.error || '請檢查門牌設定';
         barEl.hidden = true;
@@ -229,20 +240,19 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
       errEl.hidden = true;
       panel.classList.add('is-ok');
       barEl.hidden = false;
-      heroLabel.textContent = `門牌 ${res.lowLabel} 同 ${res.highLabel}｜門闊 ${res.gapRanks} 個點數`;
-      heroValue.textContent = `入球機會 ${res.winPctText}`;
-      heroSub.textContent = `${res.comment}｜剩餘 ${res.remainingTotal} 張牌`;
+      heroValue.textContent = `剩 ${res.remainingTotal} 隻牌未出`;
+      heroSub.textContent = `門闊 ${res.gapRanks} 個點數｜${res.comment}`;
 
       barWin.style.width = `${res.winPct}%`;
       barPost.style.width = `${res.postPct}%`;
       barMiss.style.width = `${res.missPct}%`;
 
       winVal.textContent = res.winPctText;
-      winCnt.textContent = `${res.winCards}張`;
+      winCnt.textContent = `${res.winCards}隻`;
       postVal.textContent = res.postPctText;
-      postCnt.textContent = `${res.postCards}張`;
+      postCnt.textContent = `${res.postCards}隻`;
       missVal.textContent = res.missPctText;
-      missCnt.textContent = `${res.missCards}張`;
+      missCnt.textContent = `${res.missCards}隻`;
 
       if (advDetails.open) {
         evOut.textContent = `理論長期期望值(例子倍數)：${res.evText}（只屬長期平均，唔保證今鋪）`;
@@ -309,6 +319,42 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
 </ToolLayout>
 
 <style is:global>
+  .dg-goal-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .dg-card-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    height: 68px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    font-size: 1.95rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .dg-card-sep {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .dg-hero-remain {
+    font-size: 1.45rem;
+    margin-top: 2px;
+  }
+
   .dg-bar {
     display: flex;
     height: 12px;
@@ -335,6 +381,21 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .dg-metric-big {
+    gap: 2px;
+  }
+
+  .dg-metric-big .metric-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  .dg-cnt-big {
+    font-size: 1.02rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
   .dg-txt-win {
     color: #15803d;
   }
@@ -353,11 +414,6 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
 
   [data-theme='dark'] .dg-txt-post {
     color: #fbbf24;
-  }
-
-  .dg-sub-cnt {
-    font-size: 0.74rem;
-    color: var(--text-muted);
   }
 
   .dg-ev-line {
@@ -419,32 +475,56 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
 
   .dg-sub-title {
     display: block;
-    font-size: 0.84rem;
+    font-size: 0.86rem;
     font-weight: 700;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
 
   .dg-seen-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @media (min-width: 600px) {
+    .dg-seen-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
   }
 
   .dg-seen-cell {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    font-size: 0.78rem;
-    font-weight: 700;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+
+  .dg-seen-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 36px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text);
   }
 
   .dg-seen-cell input {
     width: 100%;
-    min-height: 36px;
+    min-height: 40px;
     text-align: center;
     padding: 4px;
     font-size: 16px;
+    font-weight: 700;
+    border-radius: 8px;
   }
 
   .dg-guide-card,

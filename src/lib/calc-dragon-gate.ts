@@ -1,5 +1,5 @@
 /**
- * 「射龍門機會點計？」純前端趣味概率計算核心
+ * 「啤牌射龍門機會點計？」純前端趣味概率計算核心
  * 一副 52 張啤牌，A=1 最細、K=13 最大，每點 4 張
  * 唔係賭博工具：只計概率與長期平均期望值，唔提供任何落注建議
  */
@@ -28,9 +28,9 @@ export interface DragonGateInput {
   cardB: number; // 1..13
   /** 各點數(1..13)已額外出過嘅牌數(唔包今次兩張門牌)，可選 */
   seenByRank?: Record<number, number>;
-  /** 進階：入球贏倍數(預設1，例子非標準玩法) */
+  /** 進階：射入贏倍數(預設1，例子非標準玩法) */
   winMult?: number;
-  /** 進階：撞柱罰倍數(預設2，例子非標準玩法) */
+  /** 進階：中柱罰倍數(預設2，例子非標準玩法) */
   postPenalty?: number;
 }
 
@@ -41,14 +41,14 @@ export interface DragonGateResult {
   high: number;
   lowLabel: string;
   highLabel: string;
-  gapRanks: number; // 中間有幾多個點數可入
+  gapRanks: number; // 中間有幾多個點數可射入
   remainingTotal: number;
   winCards: number;
   postCards: number;
   missCards: number;
-  winPct: number; // 1 decimal
-  postPct: number; // 1 decimal
-  missPct: number; // 1 decimal
+  winPct: number; // 1 decimal max
+  postPct: number;
+  missPct: number;
   winPctText: string;
   postPctText: string;
   missPctText: string;
@@ -63,9 +63,16 @@ export interface DragonGateResult {
 }
 
 const SLUG = 'shoot-the-dragon-gate';
-const TOOL_TITLE = '射龍門機會點計？';
+const TOOL_TITLE = '啤牌射龍門機會點計？';
 
-/** 將三個非負計數轉成 1 位小數百分比，嚴格保證加埋等於 100.0 */
+/** 整數百分比唔顯示小數位（例：48%）；非整數先顯示一位小數（例：12.5%） */
+export function formatPctClean(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  if (Math.abs(r - Math.round(r)) < 1e-9) return `${Math.round(r)}%`;
+  return `${r.toFixed(1)}%`;
+}
+
+/** 將三個非負計數轉成最多 1 位小數百分比，嚴格保證加埋等於 100 */
 export function splitPercentagesExact100(a: number, b: number, c: number): [number, number, number] {
   const total = a + b + c;
   if (total <= 0) return [0, 0, 0];
@@ -75,7 +82,7 @@ export function splitPercentagesExact100(a: number, b: number, c: number): [numb
     (c * 1000) / total,
   ];
   const floors = raws.map((x) => Math.floor(x));
-  let rem = 1000 - (floors[0] + floors[1] + floors[2]);
+  const rem = 1000 - (floors[0] + floors[1] + floors[2]);
   const order = [0, 1, 2].sort((i, j) => (raws[j] - floors[j]) - (raws[i] - floors[i]));
   for (let k = 0; k < rem; k++) {
     floors[order[k % 3]] += 1;
@@ -84,13 +91,13 @@ export function splitPercentagesExact100(a: number, b: number, c: number): [numb
 }
 
 function getFunComment(gapRanks: number, winPct: number): string {
-  if (gapRanks === 0) return '完全無縫，兩張相鄰無得入';
+  if (gapRanks === 0) return '完全無縫，兩張相鄰無得射';
   if (gapRanks === 1) return '門窄到得一線，幾乎要靠運氣';
-  if (gapRanks <= 3) return '門偏窄，撞柱同門外機會佔多數';
-  if (gapRanks <= 6) return '中等闊度，入同唔入差不多一半半睇運';
+  if (gapRanks <= 3) return '門偏窄，中柱同出界機會佔多數';
+  if (gapRanks <= 6) return '中等闊度，射入同唔入差不多一半半睇運';
   if (gapRanks <= 9) return '門算闊，中間選擇幾多';
   if (winPct >= 80) return '門好闊，幾乎成個龍門打開哂';
-  return '門非常闊，但仍然有撞柱同門外可能';
+  return '門非常闊，但仍然有中柱同出界可能';
 }
 
 export function calcDragonGate(input: DragonGateInput): DragonGateResult {
@@ -168,9 +175,9 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
   }
 
   const [winPct, postPct, missPct] = splitPercentagesExact100(winCards, postCards, missCards);
-  const winPctText = `${winPct.toFixed(1)}%`;
-  const postPctText = `${postPct.toFixed(1)}%`;
-  const missPctText = `${missPct.toFixed(1)}%`;
+  const winPctText = formatPctClean(winPct);
+  const postPctText = formatPctClean(postPct);
+  const missPctText = formatPctClean(missPct);
   const comment = getFunComment(gapRanks, winPct);
 
   const ev = (winCards * winMult - postCards * postPenalty - missCards * 1) / remainingTotal;
@@ -178,31 +185,31 @@ export function calcDragonGate(input: DragonGateInput): DragonGateResult {
   const evText = `${evSign}${ev.toFixed(3)}倍`;
 
   const extraDealt = 50 - remainingTotal;
-  const keyLine = `${lowLabel}同${highLabel}｜門闊${gapRanks}點｜入${winPctText}・撞柱${postPctText}・門外${missPctText}。`;
+  const keyLine = `${lowLabel}同${highLabel}｜剩${remainingTotal}隻牌｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)。`;
   const plain =
-    `兩張門牌係 ${lowLabel} 同 ${highLabel}，中間有 ${gapRanks} 個點數可以入。\n` +
-    `一副 52 張牌扣走兩張門牌${extraDealt > 0 ? `同已出嘅 ${extraDealt} 張牌` : ''}，仲剩 ${remainingTotal} 張。\n` +
-    `當中可以入嘅有 ${winCards} 張(${winPctText})、撞柱(同門牌一樣，各門柱唔計入球)有 ${postCards} 張(${postPctText})、門外有 ${missCards} 張(${missPctText})。\n` +
-    `呢組三個百分比加埋啱啱好 100.0%。純屬趣味概率，唔係落注建議。`;
+    `兩張門牌係 ${lowLabel} 同 ${highLabel}，中間有 ${gapRanks} 個點數可以射入。\n` +
+    `一副 52 張牌扣走兩張門牌${extraDealt > 0 ? `同已出嘅 ${extraDealt} 張牌` : ''}，仲剩 ${remainingTotal} 隻牌未出。\n` +
+    `當中可以射入嘅有 ${winCards} 隻(${winPctText})、中柱(同門牌一樣，各門柱唔計射入)有 ${postCards} 隻(${postPctText})、出界有 ${missCards} 隻(${missPctText})。\n` +
+    `三個百分比加埋啱啱好 100%。純屬趣味概率，唔係落注建議。`;
 
   const math =
-    `已知條件：門牌=${lowLabel}(${low})、${highLabel}(${high})；剩餘牌數=${remainingTotal}張${extraDealt > 0 ? `(已額外出${extraDealt}張)` : ''}\n` +
-    `公式：門闊=${high}−${low}−1；P(入)=入球張數÷剩餘張數；P(撞柱)=撞柱張數÷剩餘張數；P(門外)=門外張數÷剩餘張數\n` +
-    `代入：門闊=${high}−${low}−1=${gapRanks}；入=${winCards}張、撞柱=${postCards}張、門外=${missCards}張\n` +
-    `運算：入=${winCards}÷${remainingTotal}≈${winPctText}；撞柱=${postCards}÷${remainingTotal}≈${postPctText}；門外=${missCards}÷${remainingTotal}≈${missPctText}\n` +
-    `答案：入${winPctText}、撞柱${postPctText}、門外${missPctText}(合計100.0%)`;
+    `已知條件：門牌=${lowLabel}(${low})、${highLabel}(${high})；剩餘牌數=${remainingTotal}隻${extraDealt > 0 ? `(已額外出${extraDealt}隻)` : ''}\n` +
+    `公式：門闊=${high}−${low}−1；P(射入)=射入隻數÷剩餘隻數；P(中柱)=中柱隻數÷剩餘隻數；P(出界)=出界隻數÷剩餘隻數\n` +
+    `代入：門闊=${high}−${low}−1=${gapRanks}；射入=${winCards}隻、中柱=${postCards}隻、出界=${missCards}隻\n` +
+    `運算：射入=${winCards}÷${remainingTotal}≈${winPctText}；中柱=${postCards}÷${remainingTotal}≈${postPctText}；出界=${missCards}÷${remainingTotal}≈${missPctText}\n` +
+    `答案：射入${winPctText}、中柱${postPctText}、出界${missPctText}(合計100%)`;
 
   const copyText =
     `【${TOOL_TITLE}】\n` +
-    `門牌：${lowLabel} 同 ${highLabel}(門闊${gapRanks}點)\n` +
-    `入：${winPctText}(${winCards}張)\n` +
-    `撞柱：${postPctText}(${postCards}張)\n` +
-    `門外：${missPctText}(${missCards}張)\n` +
-    `剩餘牌數：${remainingTotal}張｜${comment}`;
+    `門牌：${lowLabel} 同 ${highLabel}(門闊${gapRanks}點｜剩${remainingTotal}隻牌)\n` +
+    `射入：${winPctText}(${winCards}隻)\n` +
+    `中柱：${postPctText}(${postCards}隻)\n` +
+    `出界：${missPctText}(${missCards}隻)\n` +
+    `${comment}`;
 
   const shareText = buildResultShareText({
     title: TOOL_TITLE,
-    resultText: `門牌${lowLabel}同${highLabel}(闊${gapRanks}點)｜入${winPctText}・撞柱${postPctText}・門外${missPctText}(純屬趣味概率)`,
+    resultText: `門牌${lowLabel}同${highLabel}(闊${gapRanks}點｜剩${remainingTotal}隻)｜射入${winPctText}(${winCards}隻)・中柱${postPctText}(${postCards}隻)・出界${missPctText}(${missCards}隻)(純屬趣味概率)`,
     slug: SLUG,
     url: `/tools/${SLUG}/`,
   });
