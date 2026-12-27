@@ -5,45 +5,61 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
 <ToolLayout
   toolId="hotel-cost-calc"
-  extraNote="預設只供參考，可自訂數值；實際收費以訂房平台及酒店最終結算為準"
+  relatedToolIds={['room-split-calc', 'trip-budget', 'world-clock', 'fx-calc']}
+  extraNote="本頁只計實際埋單總額(每房及全部房)，唔做每人分攤；如需多人夾錢請去「多人夾酒店房錢計數機」。預設10%/10%/50只屬試算例子，實際收費以訂房平台及酒店最終結算為準。"
 >
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="hcPanel" aria-live="polite">
-    <div class="result-hero-label">實際埋單總額</div>
-    <div class="result-hero-value" id="hcGrand">$3,780.00</div>
-    <p class="result-hero-sub" id="hcAvg">平均每晚實付$1,260.00</p>
+    <div class="result-hero-label" id="hcHeroLabel">全部房實際埋單總額(1間房/3晚)</div>
+    <div class="result-hero-value" id="hcGrand">HK$3,780.00</div>
+    <p class="result-hero-sub" id="hcSub">每房總額HK$3,780.00｜平均每晚HK$1,260.00</p>
+    <p class="hc-fx-line" id="hcFxLine" hidden></p>
+    <p class="hc-formula-line" id="hcFormula">計稅基準=淨房費+服務費(房費加服務費計稅；固定地方稅/附加費唔再額外計稅)。</p>
+    <p class="hc-example-badge" id="hcExampleBadge">預設服務費10%、稅項10%、固定附加費50只係試算例子，無內置任何城市稅率、匯率或信用卡費率。</p>
+
     <div class="result-metrics">
       <div class="metric">
         <span class="metric-label">未稅房費小計</span>
-        <span class="metric-value" id="hcBase">$3,000.00</span>
+        <span class="metric-value" id="hcBase">HK$3,000.00</span>
       </div>
       <div class="metric">
         <span class="metric-label">服務費總額</span>
-        <span class="metric-value" id="hcService">$300.00</span>
+        <span class="metric-value" id="hcService">HK$300.00</span>
       </div>
       <div class="metric">
         <span class="metric-label">稅項總額</span>
-        <span class="metric-value" id="hcTax">$330.00</span>
+        <span class="metric-value" id="hcTax">HK$330.00</span>
       </div>
       <div class="metric">
-        <span class="metric-label">固定附加費/地方稅</span>
-        <span class="metric-value" id="hcFixed">$150.00</span>
+        <span class="metric-label" id="hcFixedLabel">地方稅/附加費(每房每晚)</span>
+        <span class="metric-value" id="hcFixed">HK$150.00</span>
       </div>
     </div>
-    <div class="res-share-row">
-      <button type="button" class="res-share-btn" data-quick-share="hotel-cost-calc" data-quick-share-title="酒店連稅計算" data-quick-share-selectors="#hcGrand,#hcAvg">↗ 分享結果</button>
+
+    <div class="hc-extra-summary" id="hcExtraSummary" hidden></div>
+
+    <div class="hc-action-row">
+      <button type="button" class="btn btn-primary btn-sm" id="hcCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn btn-sm" id="hcShareBtn">↗ 分享結果</button>
+      <a class="hc-split-link" id="hcSplitLink" href="/tools/room-split-calc/">多人夾錢？把總額帶去分攤 →</a>
     </div>
   </section>
 
+  <!-- Simple inputs -->
   <section class="card form-stack">
+    <div class="field">
+      <label for="hcRate">每晚基本房價(每間房)</label>
+      <input id="hcRate" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+    </div>
+
     <div class="field-row-2">
       <div class="field">
-        <label for="hcRate">每晚基本房價</label>
-        <input id="hcRate" type="number" inputmode="decimal" min="0" step="any" value="1000" placeholder="1000" />
+        <label for="hcRooms">房數</label>
+        <input id="hcRooms" data-stepper="1" type="number" inputmode="numeric" min="1" max="30" step="1" value="1" placeholder="1" />
       </div>
       <div class="field">
         <label for="hcNights">入住晚數</label>
-        <input id="hcNights" data-stepper="1" type="number" inputmode="numeric" min="1" max="30" step="1" value="3" placeholder="3" />
+        <input id="hcNights" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="3" placeholder="3" />
       </div>
     </div>
 
@@ -51,81 +67,435 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div class="field">
         <label for="hcServicePct">服務費(%)</label>
         <input id="hcServicePct" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+        <label class="hc-check"><input id="hcSvcIncluded" type="checkbox" /> 房價已包服務費</label>
       </div>
       <div class="field">
         <label for="hcTaxPct">稅項(%)</label>
         <input id="hcTaxPct" type="number" inputmode="decimal" min="0" step="any" value="10" placeholder="10" />
+        <label class="hc-check"><input id="hcTaxIncluded" type="checkbox" /> 房價已包稅</label>
       </div>
     </div>
 
     <div class="field">
-      <label for="hcFixedNight">每晚固定附加費/地方稅</label>
-      <input id="hcFixedNight" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
-      <p class="field-hint">例:日本宿泊稅或渡假村費</p>
+      <span class="hc-sub-label">計稅基準</span>
+      <div class="hc-seg" role="group" aria-label="計稅基準">
+        <button type="button" class="hc-seg-btn is-active" data-tax-base="room_plus_service" aria-pressed="true">房費加服務費計稅</button>
+        <button type="button" class="hc-seg-btn" data-tax-base="room_only" aria-pressed="false">只按房費計稅</button>
+      </div>
+      <p class="field-hint">固定地方稅/附加費唔會再額外計服務費或百分比稅項。</p>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="hcFixedAmt">固定附加費/地方稅</label>
+        <input id="hcFixedAmt" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
+        <p class="field-hint">請跟訂房確認單自填，例:住宿稅或渡假村費</p>
+      </div>
+      <div class="field">
+        <label for="hcFixedUnit">城市稅計費單位</label>
+        <select id="hcFixedUnit">
+          <option value="per_room_night" selected>每房每晚</option>
+          <option value="per_person_night">每人每晚</option>
+          <option value="per_room_stay">每房每程</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field" id="hcGuestsWrap" hidden>
+      <label for="hcGuests">總住客人數(只用於「每人每晚」城市稅)</label>
+      <input id="hcGuests" data-stepper="1" type="number" inputmode="numeric" min="1" max="60" step="1" value="2" placeholder="2" />
     </div>
   </section>
 
+  <!-- Advanced: Currency / FX / Card Fee -->
+  <details class="card hc-details">
+    <summary class="hc-summary">進階:外幣兌港幣及信用卡手續費</summary>
+    <div class="form-stack hc-details-body">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="hcCurrency">原幣別代碼</label>
+          <input id="hcCurrency" type="text" maxlength="6" placeholder="例:JPY/TWD/USD/HKD" />
+          <p class="field-hint">留空或填HKD代表原價已係港幣</p>
+        </div>
+        <div class="field">
+          <label for="hcFxRate">匯率(1原幣=?HK$)</label>
+          <input id="hcFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:0.052" />
+          <p class="field-hint">請自行填寫，本站無內置即時匯率</p>
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="hcFxDate">匯率參考日期</label>
+          <input id="hcFxDate" type="date" />
+          <p class="field-hint">顯示時會用英式日期(日/月/年)</p>
+        </div>
+        <div class="field">
+          <label for="hcCardFee">信用卡外幣手續費(%)</label>
+          <input id="hcCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例:1.95" />
+          <p class="field-hint">按自己發卡銀行條款填寫</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Advanced: Cancellation & Payment Split -->
+  <details class="card hc-details">
+    <summary class="hc-summary">進階:取消條款及付款拆分(預付/到店再付/押金)</summary>
+    <div class="form-stack hc-details-body">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="hcCancelDate">免費取消截止日期</label>
+          <input id="hcCancelDate" type="date" />
+        </div>
+        <div class="field">
+          <label for="hcCancelTime">截止時間</label>
+          <input id="hcCancelTime" type="time" value="23:59" />
+        </div>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="hcCancelTz">截止時區</label>
+          <select id="hcCancelTz">
+            <option value="hotel" selected>酒店當地時間</option>
+            <option value="hk">香港時間</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="hcCancelType">逾期取消罰金</label>
+          <select id="hcCancelType">
+            <option value="first_night" selected>首晚(全部房)</option>
+            <option value="percent">總額百分比(%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="hcCancelPctWrap" hidden>
+        <label for="hcCancelPct">取消罰金佔總額百分比(%)</label>
+        <input id="hcCancelPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="100" placeholder="100" />
+      </div>
+
+      <hr class="hc-divider" />
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="hcPrepaid">預付金額(原幣)</label>
+          <input id="hcPrepaid" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <p class="field-hint">到店再付=總額減預付金額</p>
+        </div>
+        <div class="field">
+          <label for="hcDeposit">押金授權(原幣，不計入總額)</label>
+          <input id="hcDeposit" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          <p class="field-hint">退房後解凍/退還，獨立顯示</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- FAQ -->
+  <section class="card hc-faq">
+    <h2 class="hc-faq-title">常見問題</h2>
+    <details class="hc-faq-item">
+      <summary>計稅基準「房費加服務費」同「只按房費」有咩分別？</summary>
+      <p>部分酒店先收服務費，再按「淨房費+服務費」計百分比稅項；亦有地區只按淨房費計稅。固定地方稅/附加費唔會再額外計服務費或百分比稅。</p>
+    </details>
+    <details class="hc-faq-item">
+      <summary>房價已經包咗稅或服務費點填？</summary>
+      <p>直接剔選「房價已包服務費」或「房價已包稅」，對應%會自動當0計，避免重複計稅；但訂房平台另外提示到店繳交嘅地方稅仍可於固定附加費欄填寫。</p>
+    </details>
+    <details class="hc-faq-item">
+      <summary>城市稅有幾種計費單位？</summary>
+      <p>可選「每房每晚」「每人每晚」或「每房每程」。揀「每人每晚」時會出現總住客人數欄。各城市稅率不同，請按訂房確認單自填。</p>
+    </details>
+    <details class="hc-faq-item">
+      <summary>取消條款同押金授權點計？</summary>
+      <p>填入免費取消截止日期同時間後，要分清「酒店當地時間」定「香港時間」。罰金可選首晚(全部房)或總額百分比；押金授權屬暫扣款項，獨立顯示唔計入埋單總額。</p>
+    </details>
+    <details class="hc-faq-item">
+      <summary>外幣匯率同信用卡手續費點填？</summary>
+      <p>喺「進階:外幣兌港幣及信用卡手續費」填入原幣別代碼(例JPY/TWD/USD)、1原幣兌幾多HK$、匯率日期及銀行手續費%，結果會同時顯示原幣同HK$總額。</p>
+    </details>
+    <details class="hc-faq-item">
+      <summary>多人夾房錢應該去邊頁計？</summary>
+      <p>本頁只計實際埋單總額(每房及全部房)，唔做每人分攤。計完可以撳結果區「多人夾錢？把總額帶去分攤」直接帶總額去<a href="/tools/room-split-calc/">多人夾酒店房錢計數機</a>。</p>
+    </details>
+  </section>
+
   <script>
-    import { calcHotelCost } from '../../lib/calc-hotel-cost';
+    import {
+      calcHotelCost,
+      formatMoney,
+      formatOrigCurrency,
+      formatUkDate,
+      getFixedFeeUnitLabel,
+      type CancelPenaltyType,
+      type FixedFeeUnit,
+      type TaxBaseMode,
+    } from '../../lib/calc-hotel-cost';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('hcPanel')!;
+    const heroLabelEl = document.getElementById('hcHeroLabel')!;
     const grandEl = document.getElementById('hcGrand')!;
-    const avgEl = document.getElementById('hcAvg')!;
+    const subEl = document.getElementById('hcSub')!;
+    const fxLineEl = document.getElementById('hcFxLine')!;
+    const formulaEl = document.getElementById('hcFormula')!;
     const baseEl = document.getElementById('hcBase')!;
     const serviceEl = document.getElementById('hcService')!;
     const taxEl = document.getElementById('hcTax')!;
+    const fixedLabelEl = document.getElementById('hcFixedLabel')!;
     const fixedEl = document.getElementById('hcFixed')!;
+    const extraSummaryEl = document.getElementById('hcExtraSummary')!;
+    const copyBtn = document.getElementById('hcCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('hcShareBtn') as HTMLButtonElement;
+    const splitLink = document.getElementById('hcSplitLink') as HTMLAnchorElement;
+    const toast = document.getElementById('toast')!;
 
     const rateEl = document.getElementById('hcRate') as HTMLInputElement;
+    const roomsEl = document.getElementById('hcRooms') as HTMLInputElement;
     const nightsEl = document.getElementById('hcNights') as HTMLInputElement;
     const servicePctEl = document.getElementById('hcServicePct') as HTMLInputElement;
     const taxPctEl = document.getElementById('hcTaxPct') as HTMLInputElement;
-    const fixedNightEl = document.getElementById('hcFixedNight') as HTMLInputElement;
+    const svcIncludedEl = document.getElementById('hcSvcIncluded') as HTMLInputElement;
+    const taxIncludedEl = document.getElementById('hcTaxIncluded') as HTMLInputElement;
+    const taxBaseBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tax-base]'));
+    const fixedAmtEl = document.getElementById('hcFixedAmt') as HTMLInputElement;
+    const fixedUnitEl = document.getElementById('hcFixedUnit') as HTMLSelectElement;
+    const guestsWrap = document.getElementById('hcGuestsWrap')!;
+    const guestsEl = document.getElementById('hcGuests') as HTMLInputElement;
 
-    const fmt = (n: number) =>
-      `$${n.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const currencyEl = document.getElementById('hcCurrency') as HTMLInputElement;
+    const fxRateEl = document.getElementById('hcFxRate') as HTMLInputElement;
+    const fxDateEl = document.getElementById('hcFxDate') as HTMLInputElement;
+    const cardFeeEl = document.getElementById('hcCardFee') as HTMLInputElement;
+
+    const cancelDateEl = document.getElementById('hcCancelDate') as HTMLInputElement;
+    const cancelTimeEl = document.getElementById('hcCancelTime') as HTMLInputElement;
+    const cancelTzEl = document.getElementById('hcCancelTz') as HTMLSelectElement;
+    const cancelTypeEl = document.getElementById('hcCancelType') as HTMLSelectElement;
+    const cancelPctWrap = document.getElementById('hcCancelPctWrap')!;
+    const cancelPctEl = document.getElementById('hcCancelPct') as HTMLInputElement;
+    const prepaidEl = document.getElementById('hcPrepaid') as HTMLInputElement;
+    const depositEl = document.getElementById('hcDeposit') as HTMLInputElement;
+
+    let taxBaseMode: TaxBaseMode = 'room_plus_service';
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
 
     function update() {
+      const fixedUnit = fixedUnitEl.value as FixedFeeUnit;
+      guestsWrap.hidden = fixedUnit !== 'per_person_night';
+      cancelPctWrap.hidden = cancelTypeEl.value !== 'percent';
+
+      servicePctEl.disabled = svcIncludedEl.checked;
+      taxPctEl.disabled = taxIncludedEl.checked;
+
       const res = calcHotelCost({
         baseRatePerNight: parseFloat(rateEl.value),
         nights: parseInt(nightsEl.value, 10),
+        rooms: parseInt(roomsEl.value, 10),
         serviceFeePercent: parseFloat(servicePctEl.value),
         taxPercent: parseFloat(taxPctEl.value),
-        fixedFeePerNight: parseFloat(fixedNightEl.value),
+        serviceIncluded: svcIncludedEl.checked,
+        taxIncluded: taxIncludedEl.checked,
+        taxBaseMode,
+        fixedFeeAmount: parseFloat(fixedAmtEl.value),
+        fixedFeeUnit: fixedUnit,
+        guests: parseInt(guestsEl.value, 10),
+        currencyCode: currencyEl.value,
+        fxRate: parseFloat(fxRateEl.value),
+        fxDate: fxDateEl.value,
+        cardFeePercent: parseFloat(cardFeeEl.value),
+        cancelPenaltyType: cancelTypeEl.value as CancelPenaltyType,
+        cancelPenaltyPercent: parseFloat(cancelPctEl.value),
+        prepaidAmount: parseFloat(prepaidEl.value),
+        depositAmount: parseFloat(depositEl.value),
       });
 
       panel.classList.remove('is-warn');
+      fixedLabelEl.textContent = `地方稅/附加費(${getFixedFeeUnitLabel(res.fixedFeeUnit)})`;
+      formulaEl.textContent = res.taxFormulaText;
+
       if (!res.valid) {
         panel.classList.add('is-warn');
+        heroLabelEl.textContent = '全部房實際埋單總額';
         grandEl.textContent = '—';
-        avgEl.textContent = '請輸入大於0嘅房價同晚數';
+        subEl.textContent = '請輸入大於0嘅房價、房數同晚數';
+        fxLineEl.hidden = true;
+        extraSummaryEl.hidden = true;
         baseEl.textContent = '—';
         serviceEl.textContent = '—';
         taxEl.textContent = '—';
         fixedEl.textContent = '—';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        lastSummary = '';
+        splitLink.href = '/tools/room-split-calc/';
         (window as any).kitCalcSteps?.clear('hotel-cost-calc', '—');
         return;
       }
 
-      grandEl.textContent = fmt(res.grandTotal);
-      avgEl.textContent = `平均每晚實付${fmt(res.avgPerNight)}(額外稅費共${fmt(res.extraTotal)})`;
-      baseEl.textContent = fmt(res.baseSubtotal);
-      serviceEl.textContent = fmt(res.serviceFeeTotal);
-      taxEl.textContent = fmt(res.taxTotal);
-      fixedEl.textContent = fmt(res.fixedFeeTotal);
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      const fmtOrig = (n: number) => formatOrigCurrency(n, res.currencyCode);
+      const isHkd = res.currencyCode === 'HKD';
+
+      heroLabelEl.textContent = `全部房實際埋單總額(${res.rooms}間房/${res.nights}晚)`;
+      grandEl.textContent = fmtOrig(res.grandTotal);
+      subEl.textContent = `每房總額${fmtOrig(res.perRoomTotal)}｜平均每晚${fmtOrig(res.avgPerNight)}(額外稅費共${fmtOrig(res.extraTotal)})`;
+
+      if (res.hasFxConversion && res.grandTotalHkd !== null && res.perRoomTotalHkd !== null) {
+        const dateNote = fxDateEl.value ? `(匯率日期${formatUkDate(fxDateEl.value)})` : '';
+        const feeNote =
+          res.cardFeePercent > 0 && res.cardFeeHkd !== null
+            ? `，已包${res.cardFeePercent}%手續費${formatMoney(res.cardFeeHkd, 'HK$')}`
+            : '';
+        fxLineEl.textContent = `折合港幣：全部房${formatMoney(res.grandTotalHkd, 'HK$')}｜每房${formatMoney(res.perRoomTotalHkd, 'HK$')}${feeNote}${dateNote}`;
+        fxLineEl.hidden = false;
+      } else if (!isHkd) {
+        fxLineEl.textContent = `已揀原幣${res.currencyCode}；如要折算HK$，請喺「進階:外幣兌港幣」填寫匯率。`;
+        fxLineEl.hidden = false;
+      } else {
+        fxLineEl.hidden = true;
+      }
+
+      baseEl.textContent = fmtOrig(res.baseSubtotal);
+      serviceEl.textContent = res.serviceIncluded ? '已包' : fmtOrig(res.serviceFeeTotal);
+      taxEl.textContent = res.taxIncluded ? '已包' : fmtOrig(res.taxTotal);
+      fixedEl.textContent = fmtOrig(res.fixedFeeTotal);
+
+      // Extra cancellation / payment lines (only shown when filled)
+      const lines: string[] = [];
+      if (cancelDateEl.value) {
+        const tzLabel = cancelTzEl.value === 'hk' ? '香港時間' : '酒店當地時間';
+        const penLabel = cancelTypeEl.value === 'first_night' ? '首晚(全部房)' : `${cancelPctEl.value || 100}%總額`;
+        const penHkd =
+          res.hasFxConversion && res.cancelPenaltyHkd !== null
+            ? `(約${formatMoney(res.cancelPenaltyHkd, 'HK$')})`
+            : '';
+        lines.push(`免費取消截止：${formatUkDate(cancelDateEl.value)} ${cancelTimeEl.value || '23:59'}(${tzLabel})；逾期罰金(${penLabel})${fmtOrig(res.cancelPenaltyAmount)}${penHkd}`);
+      }
+      if (res.prepaidAmount > 0) {
+        const warn = res.prepaidExceedsTotal ? '(已高於總額)' : '';
+        lines.push(`預付：${fmtOrig(res.prepaidAmount)}｜到店再付：${fmtOrig(res.payAtHotelAmount)}${warn}`);
+      }
+      if (res.depositAmount > 0) {
+        lines.push(`押金授權(獨立不計入總額)：${fmtOrig(res.depositAmount)}`);
+      }
+      if (lines.length > 0) {
+        extraSummaryEl.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
+        extraSummaryEl.hidden = false;
+      } else {
+        extraSummaryEl.hidden = true;
+      }
+
+      // Link to room-split-calc passing total (HK$ if converted, else original)
+      const totalForSplit = res.grandTotalHkd !== null ? res.grandTotalHkd : res.grandTotal;
+      splitLink.href = `/tools/room-split-calc/?total=${encodeURIComponent(String(totalForSplit))}`;
+
+      // Build clean copy/share summary
+      const summaryParts = [
+        `酒店連稅實付總額(${res.rooms}間房/${res.nights}晚)`,
+        `全部房總額：${fmtOrig(res.grandTotal)}`,
+        `每房總額：${fmtOrig(res.perRoomTotal)}`,
+      ];
+      if (res.hasFxConversion && res.grandTotalHkd !== null && res.perRoomTotalHkd !== null) {
+        summaryParts.push(`折合港幣：全部房${formatMoney(res.grandTotalHkd, 'HK$')}｜每房${formatMoney(res.perRoomTotalHkd, 'HK$')}`);
+      }
+      summaryParts.push(
+        `明細：淨房費${fmtOrig(res.baseSubtotal)}、服務費${res.serviceIncluded ? '已包' : fmtOrig(res.serviceFeeTotal)}、稅項${res.taxIncluded ? '已包' : fmtOrig(res.taxTotal)}、地方稅(${getFixedFeeUnitLabel(res.fixedFeeUnit)})${fmtOrig(res.fixedFeeTotal)}`,
+      );
+      summaryParts.push(res.taxFormulaText);
+      if (lines.length > 0) summaryParts.push(...lines);
+      summaryParts.push('註：預設10%/10%/50只屬試算例子，無內置城市稅率、匯率或信用卡費率；實際收費以訂房確認單為準。');
+      lastSummary = summaryParts.join('\n');
+
+      // Sync calc steps
       const csHc = (window as any).kitCalcSteps;
       if (csHc) {
         const rate = parseFloat(rateEl.value) || 0;
-        const n = parseInt(nightsEl.value, 10) || 0;
+        const fxStep =
+          res.hasFxConversion && res.grandTotalHkd !== null
+            ? `\n折算HK$：${fmtOrig(res.grandTotal)}×${res.fxRate}${res.cardFeePercent > 0 ? `×(1+${res.cardFeePercent}%)` : ''}=${formatMoney(res.grandTotalHkd, 'HK$')}`
+            : '';
         csHc.update('hotel-cost-calc', {
-          keyLine: `關鍵一步：淨房費${fmt(res.baseSubtotal)}+服務費${fmt(res.serviceFeeTotal)}+稅${fmt(res.taxTotal)}+固定費${fmt(res.fixedFeeTotal)}=${fmt(res.grandTotal)}。`,
-          plain: `每晚${fmt(rate)}住${n}晚，淨房費${fmt(res.baseSubtotal)}。再加服務費${fmt(res.serviceFeeTotal)}、稅項${fmt(res.taxTotal)}同每晚固定費${fmt(res.fixedFeeTotal)}，實付總額係${fmt(res.grandTotal)}(平均每晚${fmt(res.avgPerNight)})。`,
-          math: `已知條件：每晚=${fmt(rate)}、晚數=${n}晚\n公式：總額=淨房費+服務費+稅項+固定附加費\n代入數字：${fmt(res.baseSubtotal)}+${fmt(res.serviceFeeTotal)}+${fmt(res.taxTotal)}+${fmt(res.fixedFeeTotal)}\n逐步運算：總額=${fmt(res.grandTotal)}；均價=${fmt(res.grandTotal)}÷${n}=${fmt(res.avgPerNight)}\n答案：${fmt(res.grandTotal)}`,
+          keyLine: `關鍵一步：淨房費${fmtOrig(res.baseSubtotal)}+服務費${fmtOrig(res.serviceFeeTotal)}+稅${fmtOrig(res.taxTotal)}+固定費${fmtOrig(res.fixedFeeTotal)}=${fmtOrig(res.grandTotal)}。`,
+          plain: `${res.rooms}間房住${res.nights}晚，每晚${fmtOrig(rate)}，淨房費${fmtOrig(res.baseSubtotal)}。${res.taxFormulaText}加上地方稅(${getFixedFeeUnitLabel(res.fixedFeeUnit)})${fmtOrig(res.fixedFeeTotal)}，全部房總額${fmtOrig(res.grandTotal)}，每房總額${fmtOrig(res.perRoomTotal)}。${fxStep}`,
+          math: `已知條件：每晚=${fmtOrig(rate)}、房數=${res.rooms}、晚數=${res.nights}\n淨房費=${fmtOrig(rate)}×${res.rooms}×${res.nights}=${fmtOrig(res.baseSubtotal)}\n服務費=${res.serviceIncluded ? '0(已包)' : fmtOrig(res.serviceFeeTotal)}\n計稅基準=${fmtOrig(res.taxBaseAmount)}；稅項=${res.taxIncluded ? '0(已包)' : fmtOrig(res.taxTotal)}\n固定附加費(${getFixedFeeUnitLabel(res.fixedFeeUnit)})=${fmtOrig(res.fixedFeeTotal)}\n全部房總額=${fmtOrig(res.grandTotal)}；每房總額=${fmtOrig(res.perRoomTotal)}${fxStep}`,
         });
       }
     }
 
-    [rateEl, nightsEl, servicePctEl, taxPctEl, fixedNightEl].forEach((el) => {
+    taxBaseBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        taxBaseMode = btn.dataset.taxBase as TaxBaseMode;
+        taxBaseBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      try {
+        await navigator.clipboard.writeText(lastSummary);
+        showToast('已複製結果');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = lastSummary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已複製結果');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText({
+        icon: '🏨',
+        title: '酒店連稅與服務費計算',
+        resultText: lastSummary,
+        cta: '你都計吓：',
+        slug: 'hotel-cost-calc',
+        url: '/tools/hotel-cost-calc/',
+      });
+      const outcome = await shareOrCopy(text);
+      if (outcome === 'copied') showToast('已複製分享文字');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    [
+      rateEl,
+      roomsEl,
+      nightsEl,
+      servicePctEl,
+      taxPctEl,
+      svcIncludedEl,
+      taxIncludedEl,
+      fixedAmtEl,
+      fixedUnitEl,
+      guestsEl,
+      currencyEl,
+      fxRateEl,
+      fxDateEl,
+      cardFeeEl,
+      cancelDateEl,
+      cancelTimeEl,
+      cancelTzEl,
+      cancelTypeEl,
+      cancelPctEl,
+      prepaidEl,
+      depositEl,
+    ].forEach((el) => {
       el.addEventListener('input', update);
       el.addEventListener('change', update);
     });
@@ -134,6 +504,196 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   </script>
 
   <DataSourceNote
-    text="預設服務費10%、稅項10%及每晚固定附加費50只屬試算例子，本站無內置任何城市或國家稅制表(核查日期：2026年12月)。不同地區住宿稅及計稅基準各異，請自行輸入，實際金額以訂房平台及酒店最終結算為準。"
+    text="預設服務費10%、稅項10%及固定附加費50只屬試算例子，本站無內置任何城市稅率、匯率或信用卡外幣手續費率(核查日期：2026年12月)。不同地區住宿稅及計稅基準各異，請自行輸入，實際金額以訂房平台及酒店最終結算為準。"
   />
 </ToolLayout>
+
+<style is:global>
+  .hc-fx-line {
+    margin: 6px 0 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+
+  .hc-formula-line {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .hc-example-badge {
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    border: 1px dashed var(--border);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .hc-extra-summary {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .hc-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .btn-sm {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.86rem;
+  }
+
+  .hc-split-link {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin-left: auto;
+    padding: 6px 0;
+  }
+
+  .hc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .hc-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  .hc-sub-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .hc-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .hc-seg-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    min-height: 42px;
+    padding: 6px 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .hc-seg-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .hc-details {
+    margin-top: 12px;
+    padding: 12px 14px;
+  }
+
+  .hc-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.94rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .hc-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .hc-summary::after {
+    content: '▾';
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .hc-details[open] .hc-summary::after {
+    content: '▴';
+  }
+
+  .hc-details-body {
+    margin-top: 12px;
+  }
+
+  .hc-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  .hc-faq {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hc-faq-title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .hc-faq-item {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .hc-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .hc-faq-item p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  @media (max-width: 480px) {
+    .hc-split-link {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+</style>

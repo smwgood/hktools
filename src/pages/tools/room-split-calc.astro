@@ -2,7 +2,10 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 ---
 
-<ToolLayout toolId="room-split-calc">
+<ToolLayout
+  toolId="room-split-calc"
+  relatedToolIds={['hotel-cost-calc', 'trip-budget', 'split-bill', 'world-clock']}
+>
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="rsPanel" aria-live="polite">
     <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000.00)</div>
@@ -19,7 +22,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <section class="card form-stack">
     <div class="field">
-      <label for="rsTotal">住宿總額(HKD/可填已連稅金額)</label>
+      <div class="rs-total-head">
+        <label for="rsTotal">住宿總額(HKD/可填已連稅金額)</label>
+        <a href="/tools/hotel-cost-calc/" class="rs-tax-link">未連稅？先計實付總額 →</a>
+      </div>
       <input id="rsTotal" type="number" inputmode="decimal" min="0" step="any" value="3000" placeholder="3000" />
     </div>
   </section>
@@ -232,12 +238,34 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       else if (outcome === 'failed') showToast('複製失敗，請手動選取');
     });
 
+    // Prefill total if redirected from hotel-cost-calc (?total=...)
+    const qTotal = parseFloat(new URLSearchParams(window.location.search).get('total') || '');
+    if (Number.isFinite(qTotal) && qTotal > 0) {
+      totalEl.value = String(qTotal);
+    }
+
     renderMembers();
     update();
   </script>
 </ToolLayout>
 
 <style is:global>
+  .rs-total-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .rs-tax-link {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .rs-heading {
     margin: 0;
     font-size: 1rem;
