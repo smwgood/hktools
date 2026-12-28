@@ -4,7 +4,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
 <ToolLayout
   toolId="scoreboard"
-  relatedToolIds={['team-balancer', 'court-split']}
+  relatedToolIds={['team-balancer', 'court-split', 'run-pace']}
   disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
 >
   <div class="sb-root" id="sbRoot">
@@ -146,6 +146,41 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
       <p class="field-hint">比分與設定只會儲存在本機瀏覽器，唔怕誤關分頁。</p>
     </section>
+
+    <!-- HK Court Context (collapsed by default so simple board stays clean) -->
+    <details class="card sb-court-helper" id="sbCourtHelper">
+      <summary class="sb-court-summary">🏟️ 康文署場租時限提醒/連動場租分帳</summary>
+      <div class="sb-court-body form-stack">
+        <div class="sb-court-block">
+          <div class="sb-name-label-row">
+            <label for="sbCourtEnd">完場時間提醒(自填，唔寫死訂場規則)</label>
+            <button type="button" class="sb-mini-btn" id="sbCourtClearBtn" hidden>清除</button>
+          </div>
+          <input id="sbCourtEnd" type="time" />
+          <p class="sb-court-status" id="sbCourtStatus" aria-live="polite">填入完場時間(例如21:00)，剩餘10分鐘內會顯示夠鐘收場提醒。</p>
+        </div>
+
+        <hr class="sb-court-divider" />
+
+        <div class="sb-court-block">
+          <span class="sb-court-subhead">街場羽毛球場波錢連動去場租分帳</span>
+          <div class="field-row-2">
+            <div class="field">
+              <label for="sbCourtRent">場租($，可選)</label>
+              <input id="sbCourtRent" type="number" inputmode="decimal" min="0" step="any" placeholder="例：自填金額" />
+            </div>
+            <div class="field">
+              <label for="sbCourtPlayers">打波人數</label>
+              <input id="sbCourtPlayers" data-stepper="1" type="number" inputmode="numeric" min="1" max="20" step="1" value="4" />
+            </div>
+          </div>
+          <a id="sbCourtSplitLink" href="/tools/court-split/" class="btn btn-block sb-split-link">
+            帶去場租分帳 →
+          </a>
+          <p class="field-hint">場地時間同費用由你自填，唔寫死康文署或街場收費及訂場規則。</p>
+        </div>
+      </div>
+    </details>
 
     <!-- Toggle Advanced -->
     <div class="sb-toolbar">
@@ -773,6 +808,92 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     });
 
     // Display & feedback controls
+    // HK court end-time reminder & court-split handoff (user-supplied, no hardcoded rules/prices)
+    const COURT_END_KEY = 'hktools:scoreboard:court-end';
+    const courtEndEl = document.getElementById('sbCourtEnd') as HTMLInputElement | null;
+    const courtClearBtn = document.getElementById('sbCourtClearBtn') as HTMLButtonElement | null;
+    const courtStatusEl = document.getElementById('sbCourtStatus');
+    const courtRentEl = document.getElementById('sbCourtRent') as HTMLInputElement | null;
+    const courtPlayersEl = document.getElementById('sbCourtPlayers') as HTMLInputElement | null;
+    const courtSplitLink = document.getElementById('sbCourtSplitLink') as HTMLAnchorElement | null;
+
+    function updateCourtReminder() {
+      if (!courtEndEl || !courtStatusEl) return;
+      const val = courtEndEl.value.trim();
+      if (courtClearBtn) courtClearBtn.hidden = !val;
+      if (!val || !/^\d{1,2}:\d{2}$/.test(val)) {
+        courtStatusEl.textContent = '填入完場時間(例如21:00)，剩餘10分鐘內會顯示夠鐘收場提醒。';
+        courtStatusEl.classList.remove('is-soon', 'is-over');
+        return;
+      }
+      const [hh, mm] = val.split(':').map(Number);
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(hh, mm, 0, 0);
+      const diffMin = Math.round((target.getTime() - now.getTime()) / 60000);
+      courtStatusEl.classList.remove('is-soon', 'is-over');
+      if (diffMin > 10) {
+        courtStatusEl.textContent = `離${val}完場仲有約${diffMin}分鐘。`;
+      } else if (diffMin > 0) {
+        courtStatusEl.classList.add('is-soon');
+        courtStatusEl.textContent = `尚餘${diffMin}分鐘夠鐘收場(${val})，請準備執波收拾。`;
+      } else if (diffMin === 0) {
+        courtStatusEl.classList.add('is-over');
+        courtStatusEl.textContent = `已到完場時間(${val})，請盡快交場。`;
+      } else {
+        courtStatusEl.classList.add('is-over');
+        courtStatusEl.textContent = `已過完場時間(${val})約${Math.abs(diffMin)}分鐘。`;
+      }
+    }
+
+    function updateCourtSplitLink() {
+      if (!courtSplitLink) return;
+      const params = new URLSearchParams();
+      const rent = courtRentEl?.value.trim() || '';
+      const players = courtPlayersEl?.value.trim() || '';
+      if (rent && Number(rent) >= 0 && Number.isFinite(Number(rent))) {
+        params.set('rent', rent);
+      }
+      if (players && Number(players) >= 1 && Number.isFinite(Number(players))) {
+        params.set('players', String(Math.floor(Number(players))));
+      }
+      const qs = params.toString();
+      courtSplitLink.href = qs ? `/tools/court-split/?${qs}` : '/tools/court-split/';
+    }
+
+    if (courtEndEl) {
+      try {
+        const savedEnd = localStorage.getItem(COURT_END_KEY);
+        if (savedEnd) courtEndEl.value = savedEnd;
+      } catch {}
+      courtEndEl.addEventListener('input', () => {
+        try {
+          if (courtEndEl.value.trim()) localStorage.setItem(COURT_END_KEY, courtEndEl.value.trim());
+          else localStorage.removeItem(COURT_END_KEY);
+        } catch {}
+        updateCourtReminder();
+      });
+      courtEndEl.addEventListener('change', updateCourtReminder);
+      updateCourtReminder();
+      window.setInterval(updateCourtReminder, 30000);
+    }
+
+    if (courtClearBtn && courtEndEl) {
+      courtClearBtn.addEventListener('click', () => {
+        courtEndEl.value = '';
+        try {
+          localStorage.removeItem(COURT_END_KEY);
+        } catch {}
+        updateCourtReminder();
+      });
+    }
+
+    [courtRentEl, courtPlayersEl].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('input', updateCourtSplitLink);
+      el.addEventListener('change', updateCourtSplitLink);
+    });
+    updateCourtSplitLink();
     advToggleBtn.addEventListener('click', () => {
       advancedOpen = !advancedOpen;
       root.classList.toggle('is-adv', advancedOpen);
@@ -1337,5 +1458,71 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     font-size: 0.86rem;
     color: var(--text-muted);
     line-height: 1.55;
+  }
+
+  .sb-court-helper {
+    margin-top: 12px;
+  }
+
+  .sb-court-summary {
+    cursor: pointer;
+    font-size: 0.94rem;
+    font-weight: 700;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--text);
+  }
+
+  .sb-court-body {
+    margin-top: 10px;
+  }
+
+  .sb-court-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sb-court-subhead {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .sb-court-status {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    text-align: left;
+  }
+
+  .sb-court-status.is-soon {
+    background: var(--ok-bg);
+    border: 1px solid var(--sky);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .sb-court-status.is-over {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-weight: 700;
+  }
+
+  .sb-court-divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 2px 0;
+  }
+
+  .sb-split-link {
+    background: var(--accent-soft);
+    border-color: var(--sky);
+    color: var(--accent-text);
   }
 </style>
