@@ -61,15 +61,15 @@ export const FEATURED_TAGS: string[] = [
 /** 10款常用招牌置頂順序 */
 export const SIGNATURE_TOOL_IDS: string[] = [
   'split-bill',
-  'team-balancer',
-  'unit-price',
-  'area-converter',
-  'whatsapp-link',
-  'weight-converter',
-  'scoreboard',
-  'amount-in-words',
+  'furniture-lift-check',
   'hotpot-planner',
-  'volumetric-weight',
+  'lai-see-budget',
+  'unit-price',
+  'whatsapp-link',
+  'mark-six-random',
+  'message-template-generator',
+  'festival-banquet',
+  'amount-in-words',
 ];
 
 export const TOOLS: ToolItem[] = [

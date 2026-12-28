@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ToolCard.astro';
+import ToolIcon from '../components/ToolIcon.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
 import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
 import { getTagSlug } from '../lib/taxonomy';
@@ -102,7 +103,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         const parts = splitTitleNoOrphan(displayTitle);
         return (
           <a href={tool.url} class="sig-card">
-            <span class="sig-icon" aria-hidden="true">{tool.icon}</span>
+            <span class="sig-icon" aria-hidden="true"><ToolIcon id={tool.id} icon={tool.icon} size={22} /></span>
             <span class="sig-title">{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
           </a>
         );

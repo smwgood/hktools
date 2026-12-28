@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v136';
+const CACHE_NAME = '852kit-v137';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
