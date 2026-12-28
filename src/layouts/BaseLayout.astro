@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { CATEGORIES, TOOLS } from '../data/tools';
+import { CATEGORIES } from '../data/tools';
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_TYPE,
@@ -31,15 +31,6 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
 const resolvedOg = resolveOgMeta(Astro.url.pathname, { ogImage, ogImageAlt, title });
 const ogImageUrl = new URL(resolvedOg.ogImage, siteBase).toString();
 const resolvedOgImageAlt = resolvedOg.ogImageAlt;
-
-const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
-  title: t.title,
-  desc: t.shortDesc,
-  url: t.url,
-  icon: t.icon,
-  tags: t.tags,
-  blob: [t.title, t.shortDesc, ...t.tags, ...t.keywords].join(' ').toLowerCase(),
-}));
 ---
 
 <!doctype html>
@@ -99,10 +90,10 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             id="globalMenuBtn"
             class="icon-btn"
             type="button"
-            aria-label="開啟選單與搜尋"
+            aria-label="開啟選單"
             aria-expanded="false"
             aria-controls="globalNavDrawer"
-            title="選單與搜尋"
+            title="選單"
           >☰</button>
           <button
             id="themeToggle"
@@ -118,35 +109,25 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
       <nav id="globalNavDrawer" class="global-nav-drawer" aria-label="全站選單" hidden>
         <div class="container global-nav-inner">
-          <div class="global-search-wrap">
-            <label for="globalSearchInput" class="sr-only">全站即時搜尋工具</label>
-            <input
-              id="globalSearchInput"
-              type="search"
-              placeholder="搜尋工具名、簡介或tag(只喺本機搜尋)"
-              autocomplete="off"
-            />
-            <ul id="globalSearchResults" class="global-search-results" hidden></ul>
+          <div class="global-nav-group">
+            <div class="global-nav-title">常用</div>
+            <ul class="global-nav-list">
+              <li><a href="/#favSection" class="global-nav-link">⭐ 我的收藏</a></li>
+              <li><a href="/#recentSection" class="global-nav-link">🕘 最近用過</a></li>
+            </ul>
           </div>
 
           <div class="global-nav-group">
-            <div class="global-nav-title">常用入口</div>
-            <div class="global-nav-links">
-              <a href="/#favSection" class="global-nav-pill">⭐ 我的收藏</a>
-              <a href="/#recentSection" class="global-nav-pill">🕘 最近用過</a>
-              <a href="/" class="global-nav-pill">🏠 全部工具</a>
-            </div>
-          </div>
-
-          <div class="global-nav-group">
-            <div class="global-nav-title">7大分類</div>
-            <div class="global-nav-links">
+            <div class="global-nav-title">分類頁</div>
+            <ul class="global-nav-list">
               {CATEGORIES.map((cat) => (
-                <a href={`/category/${cat.id}/`} class="global-nav-pill">
-                  <span aria-hidden="true">{cat.icon}</span>{cat.label}
-                </a>
+                <li>
+                  <a href={`/category/${cat.id}/`} class="global-nav-link">
+                    <span aria-hidden="true">{cat.icon}</span>{cat.label}
+                  </a>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       </nav>
@@ -174,7 +155,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
       title="回到頂部"
     >↑</button>
 
-    <script is:inline define:vars={{ globalSearchItems }}>
+    <script is:inline>
       (function () {
         var btn = document.getElementById('themeToggle');
         var icon = document.getElementById('themeIcon');
@@ -194,11 +175,9 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
           });
         }
 
-        // Global menu & 100% local instant search (never sends query anywhere)
+        // Global menu drawer (no duplicate search/filter controls)
         var menuBtn = document.getElementById('globalMenuBtn');
         var drawer = document.getElementById('globalNavDrawer');
-        var sInput = document.getElementById('globalSearchInput');
-        var sList = document.getElementById('globalSearchResults');
 
         function setDrawer(open) {
           if (!drawer || !menuBtn) return;
@@ -212,7 +191,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             setDrawer(drawer.hidden);
           });
           drawer.addEventListener('click', function (e) {
-            if (e.target && e.target.tagName === 'A') {
+            if (e.target && e.target.closest('a')) {
               setDrawer(false);
             }
           });
@@ -221,45 +200,6 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
               setDrawer(false);
             }
           });
-        }
-
-        function renderGlobalSearch() {
-          if (!sInput || !sList) return;
-          var q = (sInput.value || '').trim().toLowerCase();
-          sList.innerHTML = '';
-          if (!q) {
-            sList.hidden = true;
-            return;
-          }
-          var hits = globalSearchItems.filter(function (it) {
-            return it.blob.indexOf(q) !== -1;
-          }).slice(0, 8);
-          if (hits.length === 0) {
-            var empty = document.createElement('li');
-            empty.className = 'global-search-empty';
-            empty.textContent = '搵唔到相關工具，試吓其他關鍵字。';
-            sList.appendChild(empty);
-          } else {
-            hits.forEach(function (it) {
-              var li = document.createElement('li');
-              var a = document.createElement('a');
-              a.href = it.url;
-              a.className = 'global-search-item';
-              var titleSpan = document.createElement('strong');
-              titleSpan.textContent = it.icon + ' ' + it.title;
-              var descSpan = document.createElement('span');
-              descSpan.textContent = it.desc;
-              a.appendChild(titleSpan);
-              a.appendChild(descSpan);
-              li.appendChild(a);
-              sList.appendChild(li);
-            });
-          }
-          sList.hidden = false;
-        }
-
-        if (sInput) {
-          sInput.addEventListener('input', renderGlobalSearch);
         }
 
         if ('serviceWorker' in navigator) {
@@ -336,101 +276,48 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
       }
 
       .global-nav-inner {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-
-      .global-search-wrap {
-        position: relative;
-      }
-
-      .global-search-wrap input {
-        background: var(--surface);
-        color: var(--text);
-        border-color: var(--border);
-      }
-
-      .global-search-results {
-        list-style: none;
-        padding: 6px;
-        margin: 6px 0 0;
-        background: var(--surface);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        max-height: 280px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .global-search-item {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 8px 10px;
-        border-radius: 8px;
-        text-decoration: none;
-        color: var(--text);
-      }
-
-      .global-search-item:hover {
-        background: var(--surface-muted);
-      }
-
-      .global-search-item strong {
-        font-size: 0.9rem;
-      }
-
-      .global-search-item span {
-        font-size: 0.78rem;
-        color: var(--text-muted);
-      }
-
-      .global-search-empty {
-        padding: 10px;
-        font-size: 0.86rem;
-        color: var(--text-muted);
-        text-align: left;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 14px;
       }
 
       .global-nav-group {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 4px;
       }
 
       .global-nav-title {
-        font-size: 0.76rem;
+        font-size: 0.85rem;
         font-weight: 700;
         color: var(--text-muted);
+        padding: 0 4px 2px;
       }
 
-      .global-nav-links {
+      .global-nav-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        flex-direction: column;
+        gap: 2px;
       }
 
-      .global-nav-pill {
+      .global-nav-link {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        min-height: 36px;
-        padding: 4px 12px;
-        border-radius: 999px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        color: var(--header-text);
+        gap: 8px;
+        min-height: 44px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        color: var(--text);
         text-decoration: none;
-        font-size: 0.84rem;
+        font-size: 0.96rem;
         font-weight: 600;
       }
 
-      .global-nav-pill:hover {
-        border-color: var(--sky);
+      .global-nav-link:hover {
+        background: var(--surface);
         color: var(--sky-dark);
       }
 

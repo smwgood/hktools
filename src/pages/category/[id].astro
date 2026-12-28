@@ -27,10 +27,7 @@ const allCats = getCategoryPages();
 
   <PageHeader title={cat.label} subtitle={cat.intro} icon={cat.icon} />
 
-  <section class="card tax-intro-card">
-    <p>{cat.intro}</p>
-    <p class="tax-count">共收錄{tools.length}款工具，全部純前端運算，唔上傳資料。</p>
-  </section>
+  <p class="tax-count">共收錄{tools.length}款工具，全部純前端運算，唔上傳資料。</p>
 
   <section class="tax-list-section" aria-label={`${cat.label}工具清單`}>
     <div class="tool-grid">
@@ -72,20 +69,11 @@ const allCats = getCategoryPages();
   .tax-back:hover {
     color: var(--accent-text);
   }
-  .tax-intro-card {
-    margin-bottom: 16px;
-    text-align: left;
-  }
-  .tax-intro-card p {
-    margin: 0;
-    font-size: 0.92rem;
-    line-height: 1.55;
-    color: var(--text);
-  }
   .tax-count {
-    margin-top: 6px !important;
-    font-size: 0.82rem !important;
-    color: var(--text-muted) !important;
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-align: left;
   }
   .tax-other-section {
     margin-top: 24px;
