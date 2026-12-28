@@ -47,7 +47,8 @@ export const CATEGORY_INTROS: Record<CategoryId, { intro: string; seoDesc: strin
   },
 };
 
-export const TAG_SLUG_MAP: Record<string, string> = {
+/** 舊英文 tag slug 對照表(保留供 301 轉址與測試使用) */
+export const TAG_LEGACY_SLUG_MAP: Record<string, string> = {
   '夾錢分帳': 'split-bill',
   '聚會': 'party',
   '打波': 'ball-games',
@@ -62,6 +63,10 @@ export const TAG_SLUG_MAP: Record<string, string> = {
   '跑步': 'running',
   '日常': 'daily',
 };
+
+export const TAG_SLUG_MAP: Record<string, string> = Object.fromEntries(
+  Object.keys(TAG_LEGACY_SLUG_MAP).map((label) => [label, label])
+);
 
 export const TAG_INTROS: Record<string, string> = {
   '夾錢分帳': '收錄同朋友食飯、打波、住酒店夾錢結算嘅小工具，幫你清晰計清每份應付金額同轉帳明細。',
@@ -97,7 +102,7 @@ export function getReadyToolsByCategory(catId: CategoryId): ToolItem[] {
 }
 
 export function getTagSlug(tagLabel: string): string {
-  return TAG_SLUG_MAP[tagLabel] ?? encodeURIComponent(tagLabel);
+  return TAG_SLUG_MAP[tagLabel] ?? tagLabel.trim();
 }
 
 export function getTagPages(): TagPageMeta[] {

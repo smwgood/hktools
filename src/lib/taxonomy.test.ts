@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOOLS } from '../data/tools';
-import { countChars, getCategoryPages, getTagPages, getTagSlug } from './taxonomy';
+import { countChars, getCategoryPages, getTagPages, getTagSlug, TAG_LEGACY_SLUG_MAP } from './taxonomy';
 
 describe('site skeleton: categories, tags, search, and PageHeader', () => {
   it('defines all 7 independent category pages including travel and sports', () => {
@@ -19,13 +19,21 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(cats.find((c) => c.id === 'sports')?.label).toBe('運動打波');
   });
 
-  it('defines tag pages with indexable rule (>=2 tools -> index, 1 tool -> noindex)', () => {
+  it('defines tag pages with Chinese URLs, indexable rule, and 301 redirects from legacy English slugs', () => {
     const tags = getTagPages();
+    const redirects = readFileSync(resolve(process.cwd(), 'public/_redirects'), 'utf8');
     expect(tags.length).toBeGreaterThanOrEqual(10);
     for (const t of tags) {
       expect(t.intro.length).toBeGreaterThanOrEqual(15);
+      expect(t.slug).toBe(t.label);
       expect(t.url).toBe(`/tag/${getTagSlug(t.label)}/`);
       expect(t.indexable).toBe(t.tools.length >= 2);
+      const legacy = TAG_LEGACY_SLUG_MAP[t.label];
+      if (legacy) {
+        const encodedTarget = `/tag/${encodeURIComponent(t.label)}/`;
+        expect(redirects).toContain(`/tag/${legacy} ${encodedTarget} 301`);
+        expect(redirects).toContain(`/tag/${legacy}/ ${encodedTarget} 301`);
+      }
     }
     const indexable = tags.filter((t) => t.indexable);
     const noindex = tags.filter((t) => !t.indexable);
