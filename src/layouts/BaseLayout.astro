@@ -66,7 +66,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
-    <meta name="theme-color" content="#0f2342" />
+    <meta name="theme-color" content="#0284c7" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="852Kit" />
     <link rel="manifest" href="/manifest.json" />
@@ -329,10 +329,10 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
     <style is:global>
       .global-nav-drawer {
-        background: var(--navy-surface);
-        border-top: 1px solid var(--navy-border);
+        background: var(--surface-muted);
+        border-top: 1px solid var(--header-border);
         padding: 12px 0 16px;
-        color: var(--navy-text);
+        color: var(--text);
       }
 
       .global-nav-inner {
@@ -348,7 +348,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
       .global-search-wrap input {
         background: var(--surface);
         color: var(--text);
-        border-color: var(--navy-border);
+        border-color: var(--border);
       }
 
       .global-search-results {
@@ -405,7 +405,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
       .global-nav-title {
         font-size: 0.76rem;
         font-weight: 700;
-        color: var(--navy-muted);
+        color: var(--text-muted);
       }
 
       .global-nav-links {
@@ -421,17 +421,17 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
         min-height: 36px;
         padding: 4px 12px;
         border-radius: 999px;
-        background: var(--navy);
-        border: 1px solid var(--navy-border);
-        color: var(--navy-text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--header-text);
         text-decoration: none;
         font-size: 0.84rem;
         font-weight: 600;
       }
 
       .global-nav-pill:hover {
-        border-color: var(--accent);
-        color: var(--accent);
+        border-color: var(--sky);
+        color: var(--sky-dark);
       }
 
       .back-to-top {

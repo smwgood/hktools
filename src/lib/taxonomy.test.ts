@@ -39,20 +39,23 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(sm).toContain('.filter((t) => t.indexable)');
   });
 
-  it('BaseLayout has navy theme, global menu, and 100% local instant search', () => {
+  it('BaseLayout has sky-blue theme, global menu, and 100% local instant search', () => {
     const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
     expect(base).toContain('globalNavDrawer');
     expect(base).toContain('globalSearchInput');
     expect(base).toContain('globalSearchResults');
     expect(base).toContain('/#favSection');
     expect(base).toContain('/#recentSection');
-    expect(base).toContain('#0f2342');
+    expect(base).toContain('#0284c7');
     expect(base).not.toMatch(/fetch\(.*search/i);
   });
 
-  it('global.css uses unified navy+orange palette without yellow-green accents', () => {
+  it('global.css uses unified sky-blue+white light mode, dark navy dark mode, orange accent', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
-    expect(css).toContain('--navy: #0f2342');
+    expect(css).toContain('--sky: #0284c7');
+    expect(css).toContain('--header-bg: #ffffff');
+    expect(css).toContain('--header-text: #0369a1');
+    expect(css).toContain('--header-bg: #0f2342');
     expect(css).toContain('--accent: #e06110');
     expect(css).toContain('text-align: justify');
     expect(css).toContain('text-align: left');
