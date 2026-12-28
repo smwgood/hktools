@@ -635,6 +635,7 @@ details p {
 @media (min-width: 640px) {
   .faq-section details p,
   [class*='-faq'] details p,
+  .calc-faq-inline p,
   .calc-fold-text {
     text-align: justify;
   }

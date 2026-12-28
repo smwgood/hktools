@@ -86,6 +86,13 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(rules).toContain('104px');
   });
 
+  it('CalcSteps avoids duplicate 常見問題 blocks by merging into existing FAQ sections', () => {
+    const cs = readFileSync(resolve(process.cwd(), 'src/components/CalcSteps.astro'), 'utf8');
+    expect(cs).toContain('hasPageFaq');
+    expect(cs).toContain('data-has-page-faq');
+    expect(cs).toContain('calc-faq-merged');
+  });
+
   it('PageHeader reserves fixed 1-line title and 2-line subtitle heights', () => {
     const ph = readFileSync(resolve(process.cwd(), 'src/components/PageHeader.astro'), 'utf8');
     expect(ph).toContain('min-height: calc(1.28em * 1)');
