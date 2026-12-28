@@ -1,0 +1,566 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { SESSION_LABELS, type WeddingSession } from '../../lib/calc-wedding-banquet';
+---
+
+<ToolLayout
+  toolId="wedding-banquet"
+  pageTitle="婚宴圍數酒水點計｜幾圍買幾多支酒 | 852Kit"
+  pageDescription="入圍數人數飲酒比例，計紅酒白酒啤酒汽水回禮數量，香港酒樓婚宴即用。"
+  relatedToolIds={['festival-banquet', 'hotpot-planner', 'lai-see-budget']}
+  disclaimer="估算範圍只供香港酒樓/酒店婚宴籌備參考，實際酒水消耗視乎賓客飲酒習慣同場地安排；本站唔預設任何酒樓價錢或開瓶費。"
+>
+  <!-- 1. Mode selector -->
+  <div class="segmented" role="tablist" aria-label="計算模式" style="margin-bottom: 12px;">
+    <button type="button" class="seg-btn active" data-wb-mode="by-tables" role="tab" aria-selected="true">
+      幾圍
+    </button>
+    <button type="button" class="seg-btn" data-wb-mode="by-people" role="tab" aria-selected="false">
+      幾多人
+    </button>
+  </div>
+
+  <!-- 2. Result card (pinned above inputs; CalcSteps plain fold auto-moves right beneath!) -->
+  <section class="result-panel is-ok" id="wbPanel" aria-live="polite">
+    <div class="result-hero-label" id="wbHeroLabel">晚宴｜120人(主家席2圍＋賓客席8圍)</div>
+    <div class="result-hero-value" id="wbHeroValue">10圍</div>
+    <p class="result-hero-sub" id="wbHeroSub">每圍12人｜飲酒50%(60人)｜唔飲酒50%(60人)</p>
+
+    <div class="wb-budget-out" id="wbBudgetOut" hidden></div>
+
+    <div class="wb-section">
+      <div class="wb-section-title">酒水估算範圍(整數)</div>
+      <div class="wb-list" id="wbDrinkList"></div>
+    </div>
+
+    <div class="wb-section">
+      <div class="wb-section-title">回禮/餅卡估算</div>
+      <div class="wb-item">
+        <div class="wb-item-top">
+          <strong>回禮禮物/餅卡</strong>
+          <span class="wb-item-val" id="wbFavorVal">120–132份</span>
+        </div>
+        <p class="wb-item-note" id="wbFavorNote">基本120份(按每位賓客計)，上限已加10%備用以防臨時加位或親友漏拎</p>
+      </div>
+    </div>
+
+    <div class="wb-actions">
+      <button type="button" class="btn btn-primary" id="wbCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="wbShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 3. Simple inputs -->
+  <section class="card form-stack" id="wbInputCard">
+    <div class="field">
+      <span class="wb-field-label">婚宴時段</span>
+      <div class="segmented" role="radiogroup" aria-label="婚宴時段">
+        {(['dinner', 'lunch'] as WeddingSession[]).map((sc, idx) => (
+          <button
+            type="button"
+            class={`seg-btn${idx === 0 ? ' active' : ''}`}
+            data-wb-session={sc}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {SESSION_LABELS[sc]}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div id="wbTablesWrap" class="field-row-2">
+      <div class="field">
+        <label for="wbTables">總圍數(含主家席)</label>
+        <input id="wbTables" data-stepper="1" type="number" inputmode="numeric" min="1" max="80" step="1" value="10" />
+      </div>
+      <div class="field">
+        <label for="wbHeadTables">主家席圍數</label>
+        <input id="wbHeadTables" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" />
+      </div>
+    </div>
+
+    <div id="wbPeopleWrap" class="field-row-2" hidden>
+      <div class="field">
+        <label for="wbGuests">賓客總人數</label>
+        <input id="wbGuests" type="number" inputmode="numeric" min="1" max="1000" step="1" value="120" />
+      </div>
+      <div class="field">
+        <label for="wbHeadTablesPeople">主家席圍數</label>
+        <input id="wbHeadTablesPeople" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="wbNonDrinkerPct">唔飲酒賓客比例：<strong id="wbNonDrinkerLabel">50%</strong></label>
+      <input id="wbNonDrinkerPct" type="range" min="0" max="100" step="5" value="50" />
+      <div class="wb-chip-row" aria-label="唔飲酒比例快捷選擇">
+        <button type="button" class="chip" data-nondrink="30">30%</button>
+        <button type="button" class="chip active" data-nondrink="50">50%</button>
+        <button type="button" class="chip" data-nondrink="70">70%</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Advanced settings (collapsed by default) -->
+  <details class="card wb-adv" id="wbAdvDetails">
+    <summary class="wb-adv-summary">⚙ 進階設定(每圍人數/敬酒/回禮/開瓶費同預算)</summary>
+    <div class="form-stack" style="margin-top: 12px;">
+      <div class="field-row-2">
+        <div class="field">
+          <label for="wbPerTable">每圍人數(香港酒樓常見12人)</label>
+          <input id="wbPerTable" data-stepper="1" type="number" inputmode="numeric" min="8" max="16" step="1" value="12" />
+        </div>
+        <div class="field">
+          <label for="wbFavorBuffer">回禮備用比例(%)</label>
+          <input id="wbFavorBuffer" data-stepper="1" type="number" inputmode="numeric" min="0" max="30" step="1" value="10" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="wbFavorMode">回禮/餅卡點計</label>
+        <select id="wbFavorMode">
+          <option value="per-guest" selected>每位賓客1份</option>
+          <option value="per-couple">每對/每戶1份(約一半人數)</option>
+        </select>
+      </div>
+
+      <label class="toggle-row" for="wbIncludeToast">
+        <span><strong>計埋敬酒用酒</strong>(主家席同上台敬酒額外支數)</span>
+        <input id="wbIncludeToast" type="checkbox" checked />
+      </label>
+
+      <div class="wb-divider">預算自填(可選，全部按你實際報價填寫)</div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="wbBanquetPrice">每圍酒席預算(HK$)</label>
+          <input id="wbBanquetPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：10888" />
+        </div>
+        <div class="field">
+          <label for="wbCorkagePrice">每支開瓶費(HK$，自填)</label>
+          <input id="wbCorkagePrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：150" />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="wbCorkageFree">酒樓每圍免開瓶費支數</label>
+          <input id="wbCorkageFree" data-stepper="1" type="number" inputmode="numeric" min="0" max="10" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label for="wbWinePrice">紅白酒平均每支價(HK$)</label>
+          <input id="wbWinePrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：120" />
+        </div>
+      </div>
+
+      <div class="field-row-3">
+        <div class="field">
+          <label for="wbBeerPrice">啤酒每罐價($)</label>
+          <input id="wbBeerPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：8" />
+        </div>
+        <div class="field">
+          <label for="wbSodaPrice">汽水每罐價($)</label>
+          <input id="wbSodaPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：5" />
+        </div>
+        <div class="field">
+          <label for="wbFavorPrice">回禮每份價($)</label>
+          <input id="wbFavorPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：30" />
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <!-- 5. FAQ -->
+  <section class="card form-stack wb-faq">
+    <h2>常見問題</h2>
+    <details>
+      <summary>香港酒樓婚宴一圍通常坐幾多人？</summary>
+      <p>香港傳統酒樓婚宴常見12人一圍，部分酒店或西式圓桌可能係10人一圍。你可以在「進階設定」自行調整每圍人數。</p>
+    </details>
+    <details>
+      <summary>點解要分午宴同晚宴？</summary>
+      <p>一般午宴飲酒賓客消耗較晚宴少，所以午宴酒水估算會較保守；如果賓客好飲得，可以直接調低「唔飲酒賓客比例」。</p>
+    </details>
+    <details>
+      <summary>點解唔預設酒樓酒席價同開瓶費？</summary>
+      <p>各間酒樓/酒店、日子同酒水套餐差異極大，仲要睇有冇包酒水或每圍免開瓶費支數，所以全部改由你按實際報價自填，避免誤導。</p>
+    </details>
+    <details>
+      <summary>回禮禮物同餅卡應該點預數量？</summary>
+      <p>簡單啲可按每位賓客1份，再加約10%備用防臨時加位；如只按每對或每戶派1份，可喺進階設定轉用「每對/每戶1份」。</p>
+    </details>
+  </section>
+
+  <DataSourceNote text="估算系數屬香港酒樓/酒店婚宴常見粗略經驗範圍(晚宴每位飲酒賓客約紅酒0.28支、白酒0.08支、啤酒0.6罐；午宴約×0.72)，僅供籌備參考，實際以賓客習慣及場地條款為準(核查日期：2026年12月)。" />
+
+  <script>
+    import { calcWeddingBanquet, type FavorUnitMode, type WeddingMode, type WeddingSession } from '../../lib/calc-wedding-banquet';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
+
+    let mode: WeddingMode = 'by-tables';
+    let session: WeddingSession = 'dinner';
+
+    const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wb-mode]'));
+    const sessionBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wb-session]'));
+    const nonDrinkChips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-nondrink]'));
+
+    const panel = document.getElementById('wbPanel')!;
+    const heroLabel = document.getElementById('wbHeroLabel')!;
+    const heroValue = document.getElementById('wbHeroValue')!;
+    const heroSub = document.getElementById('wbHeroSub')!;
+    const budgetOut = document.getElementById('wbBudgetOut')!;
+    const drinkList = document.getElementById('wbDrinkList')!;
+    const favorVal = document.getElementById('wbFavorVal')!;
+    const favorNote = document.getElementById('wbFavorNote')!;
+    const copyBtn = document.getElementById('wbCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('wbShareBtn') as HTMLButtonElement;
+
+    const tablesWrap = document.getElementById('wbTablesWrap')!;
+    const peopleWrap = document.getElementById('wbPeopleWrap')!;
+    const tablesInput = document.getElementById('wbTables') as HTMLInputElement;
+    const headTablesInput = document.getElementById('wbHeadTables') as HTMLInputElement;
+    const guestsInput = document.getElementById('wbGuests') as HTMLInputElement;
+    const headTablesPeopleInput = document.getElementById('wbHeadTablesPeople') as HTMLInputElement;
+    const nonDrinkerRange = document.getElementById('wbNonDrinkerPct') as HTMLInputElement;
+    const nonDrinkerLabel = document.getElementById('wbNonDrinkerLabel')!;
+
+    const perTableInput = document.getElementById('wbPerTable') as HTMLInputElement;
+    const favorBufferInput = document.getElementById('wbFavorBuffer') as HTMLInputElement;
+    const favorModeSel = document.getElementById('wbFavorMode') as HTMLSelectElement;
+    const includeToastEl = document.getElementById('wbIncludeToast') as HTMLInputElement;
+    const banquetPriceEl = document.getElementById('wbBanquetPrice') as HTMLInputElement;
+    const corkagePriceEl = document.getElementById('wbCorkagePrice') as HTMLInputElement;
+    const corkageFreeEl = document.getElementById('wbCorkageFree') as HTMLInputElement;
+    const winePriceEl = document.getElementById('wbWinePrice') as HTMLInputElement;
+    const beerPriceEl = document.getElementById('wbBeerPrice') as HTMLInputElement;
+    const sodaPriceEl = document.getElementById('wbSodaPrice') as HTMLInputElement;
+    const favorPriceEl = document.getElementById('wbFavorPrice') as HTMLInputElement;
+    const toastEl = document.getElementById('toast')!;
+
+    let lastCopy = '';
+    let lastShare = '';
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    function parseOptNum(el: HTMLInputElement): number | null {
+      const v = el.value.trim();
+      if (!v) return null;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+
+    function syncHeadInputs(src: HTMLInputElement, dst: HTMLInputElement) {
+      dst.value = src.value;
+    }
+
+    function update() {
+      const nonDrinkerPct = Number(nonDrinkerRange.value) || 0;
+      nonDrinkerLabel.textContent = `${nonDrinkerPct}%`;
+      nonDrinkChips.forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.nondrink) === nonDrinkerPct);
+      });
+
+      const perTable = Number(perTableInput.value) || 12;
+      const tables = Number(tablesInput.value);
+      const guests = Number(guestsInput.value);
+      const headTableCount = Number(mode === 'by-tables' ? headTablesInput.value : headTablesPeopleInput.value) || 0;
+
+      const res = calcWeddingBanquet({
+        mode,
+        session,
+        tables,
+        headTableCount,
+        guests,
+        nonDrinkerPct,
+        perTable,
+        includeToast: includeToastEl.checked,
+        favorMode: favorModeSel.value as FavorUnitMode,
+        favorBufferPct: Number(favorBufferInput.value) || 0,
+        banquetPricePerTable: parseOptNum(banquetPriceEl),
+        corkagePerBottle: parseOptNum(corkagePriceEl),
+        corkageFreePerTable: Number(corkageFreeEl.value) || 0,
+        wineUnitPrice: parseOptNum(winePriceEl),
+        beerUnitPrice: parseOptNum(beerPriceEl),
+        sodaUnitPrice: parseOptNum(sodaPriceEl),
+        favorUnitPrice: parseOptNum(favorPriceEl),
+      });
+
+      panel.classList.toggle('is-ok', res.valid);
+      panel.classList.toggle('is-error', !res.valid);
+      heroLabel.textContent = res.heroLabel;
+      heroValue.textContent = res.heroValue;
+      heroSub.textContent = res.subline;
+      copyBtn.disabled = !res.valid;
+      shareBtn.disabled = !res.valid;
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+
+      drinkList.innerHTML = '';
+      if (res.valid) {
+        res.drinkItems.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'wb-item';
+          const top = document.createElement('div');
+          top.className = 'wb-item-top';
+          const name = document.createElement('strong');
+          name.textContent = item.label;
+          const val = document.createElement('span');
+          val.className = 'wb-item-val';
+          val.textContent = item.rangeText;
+          top.append(name, val);
+          const note = document.createElement('p');
+          note.className = 'wb-item-note';
+          note.textContent = item.note;
+          row.append(top, note);
+          drinkList.appendChild(row);
+        });
+        favorVal.textContent = res.favorText;
+        favorNote.textContent = res.favorNote;
+      } else {
+        favorVal.textContent = '—';
+        favorNote.textContent = '';
+      }
+
+      if (res.valid && res.budget) {
+        const b = res.budget;
+        const totalStr = b.grandMin === b.grandMax ? formatHkdAmount(b.grandMin) : `${formatHkdAmount(b.grandMin)}–${formatHkdAmount(b.grandMax)}`;
+        const parts: string[] = [`自填預算總計：<strong>${totalStr}</strong>`];
+        if (b.banquetTotal > 0) parts.push(`酒席 ${formatHkdAmount(b.banquetTotal)}`);
+        if (b.corkageTotalMax > 0) {
+          parts.push(`開瓶費 ${b.corkageTotalMin === b.corkageTotalMax ? formatHkdAmount(b.corkageTotalMin) : `${formatHkdAmount(b.corkageTotalMin)}–${formatHkdAmount(b.corkageTotalMax)}`}`);
+        }
+        budgetOut.innerHTML = `${parts.join(' · ')}<span class="wb-budget-sub">(按你自填單價估算，非酒樓報價)</span>`;
+        budgetOut.hidden = false;
+      } else {
+        budgetOut.hidden = true;
+      }
+
+      (window as any).kitCalcSteps?.update('wedding-banquet', {
+        keyLine: res.keyLine,
+        plain: res.plainSteps,
+      });
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.wbMode as WeddingMode;
+        if (nextMode === mode) return;
+        const perTable = Math.max(8, Math.min(16, Math.round(Number(perTableInput.value) || 12)));
+        if (nextMode === 'by-people') {
+          const t = Math.max(1, Math.floor(Number(tablesInput.value) || 10));
+          guestsInput.value = String(t * perTable);
+          headTablesPeopleInput.value = headTablesInput.value;
+        } else {
+          const g = Math.max(1, Math.floor(Number(guestsInput.value) || 120));
+          tablesInput.value = String(Math.ceil(g / perTable));
+          headTablesInput.value = headTablesPeopleInput.value;
+        }
+        mode = nextMode;
+        modeBtns.forEach((b) => {
+          const active = b.dataset.wbMode === mode;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        tablesWrap.hidden = mode !== 'by-tables';
+        peopleWrap.hidden = mode !== 'by-people';
+        update();
+      });
+    });
+
+    sessionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        session = btn.dataset.wbSession as WeddingSession;
+        sessionBtns.forEach((b) => {
+          const active = b.dataset.wbSession === session;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    nonDrinkChips.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        nonDrinkerRange.value = btn.dataset.nondrink || '50';
+        update();
+      });
+    });
+
+    headTablesInput.addEventListener('input', () => syncHeadInputs(headTablesInput, headTablesPeopleInput));
+    headTablesPeopleInput.addEventListener('input', () => syncHeadInputs(headTablesPeopleInput, headTablesInput));
+
+    [
+      tablesInput,
+      headTablesInput,
+      guestsInput,
+      headTablesPeopleInput,
+      nonDrinkerRange,
+      perTableInput,
+      favorBufferInput,
+      favorModeSel,
+      includeToastEl,
+      banquetPriceEl,
+      corkagePriceEl,
+      corkageFreeEl,
+      winePriceEl,
+      beerPriceEl,
+      sodaPriceEl,
+      favorPriceEl,
+    ].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const res = await shareOrCopy(lastShare);
+      if (res === 'copied') showToast('已複製分享文字');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style>
+  .wb-section {
+    margin-top: 14px;
+    text-align: left;
+  }
+
+  .wb-section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .wb-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .wb-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+
+  .wb-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.95rem;
+  }
+
+  .wb-item-val {
+    font-weight: 800;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .wb-item-note {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .wb-budget-out {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 0.9rem;
+    text-align: left;
+  }
+
+  .wb-budget-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .wb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .wb-field-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .wb-chip-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .wb-adv {
+    margin-top: 12px;
+  }
+
+  .wb-adv-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+    list-style: none;
+  }
+
+  .wb-divider {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 4px;
+  }
+
+  .wb-faq {
+    margin-top: 16px;
+  }
+
+  .wb-faq h2 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+  }
+
+  .wb-faq details {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .wb-faq summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .wb-faq p {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+</style>

@@ -450,6 +450,15 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '一圍通常點計份量？',
     faqAnswer: '一般以10–12人為一圍基準，常見八餸一湯加甜品；實際可因應屋企人食量同菜式自由調整。',
   },
+  'wedding-banquet': {
+    id: 'wedding-banquet',
+    title: '婚宴圍數酒水點計',
+    kind: 'plain',
+    keyLine: '香港酒樓婚宴常見12人一圍，按午宴/晚宴同唔飲酒比例估算紅白酒、啤酒、汽水及回禮數量。',
+    plainStatic: '先計總圍數同飲酒人數，再按午宴/晚宴倍率估算紅酒、白酒、啤酒、汽水/無酒精及敬酒支數範圍；回禮按每位賓客或每對/每戶加備用比例計算。',
+    faqQuestion: '婚宴一圍點計酒水？',
+    faqAnswer: '香港酒樓常見12人一圍，按唔飲酒賓客比例同午宴/晚宴時段估算各類酒水整數範圍；開瓶費同酒席價由用戶自填。',
+  },
   'buffet-calc': {
     id: 'buffet-calc',
     title: '放題/自助餐回本計算',
