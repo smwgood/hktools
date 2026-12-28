@@ -8,13 +8,13 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
 <ToolLayout
   toolId="message-template-generator"
   pageTitle="婉拒訊息範本、追數訊息與催稿訊息生成器 | 852Kit"
-  pageDescription="提供香港日常婉拒訊息範本、追數訊息及催稿訊息，揀情景即生成3種語氣，可直接複製去WhatsApp或電郵。"
+  pageDescription="提供香港日常婉拒訊息範本、追數訊息及催稿訊息，揀情境即生成3種語氣，可直接複製去WhatsApp或電郵。"
   disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
   relatedToolIds={['whatsapp-link', 'amount-in-words']}
 >
   <!-- 1. Scenario Selector -->
   <section class="card form-stack">
-    <h2 class="mtg-heading">1.揀選情景</h2>
+    <h2 class="mtg-heading">1.揀選情境</h2>
     {groups.map((cat) => (
       <div class="mtg-group">
         <div class="mtg-group-lbl">{CATEGORY_LABELS[cat]}</div>
@@ -82,8 +82,8 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
     <h2 class="mtg-heading">使用說明</h2>
     <ul class="mtg-notes">
       <li>所有欄位皆可留空，即使唔填都會即時生成完整句子。</li>
-      <li>切換情景時會保留「對方稱呼」同「自己署名」，其他欄位會自動清空避免誤填。</li>
-      <li>每個情景每種語氣均有2個唔同句式，撳「換個講法」即可切換。</li>
+      <li>切換情境時會保留「對方稱呼」同「自己署名」，其他欄位會自動清空避免誤填。</li>
+      <li>每個情境每種語氣均有2個唔同句式，撳「換個講法」即可切換。</li>
     </ul>
   </section>
 
@@ -246,9 +246,9 @@ const groups: TemplateCategory[] = ['decline', 'chase', 'nudge'];
       if (state.item?.trim()) filledFields.push(`事項已填`);
       if (state.recipient?.trim()) filledFields.push(`稱呼已填`);
       (window as any).kitCalcSteps?.update('message-template-generator', {
-        keyLine: `目前情景：${scMeta.label}｜語氣：${toneSummary}`,
+        keyLine: `目前情境：${scMeta.label}｜語氣：${toneSummary}`,
         plain:
-          `目前揀選情景：「${scMeta.label}」，已生成3種語氣(${toneSummary})。\n` +
+          `目前揀選情境：「${scMeta.label}」，已生成3種語氣(${toneSummary})。\n` +
           (filledFields.length > 0 ? `已填欄位：${filledFields.join('、')}。\n` : `目前未填寫可選欄位，使用預設自然省略句式。\n`) +
           `所有內容均由預先寫好嘅範本喺你部裝置本地組合，唔會用AI生成，亦唔會上傳或儲存你填寫嘅資料。`,
       });

@@ -36,7 +36,7 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * Complete audit & metadata for all 42 tools on 852Kit.
  * - dual: Formula tools (both 點計出嚟 + 數學步驟 folds + copy/share buttons)
  * - plain: Estimation/range tools (點計出嚟 only — never pretend exact math precision)
- * - how: Non-calculation / random / lookup / utility tools (single 點運作 fold)
+ * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
   // ===== A. Formula Tools (19 tools: dual folds) =====
@@ -174,11 +174,11 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'room-split-calc',
     title: '多人夾酒店房錢計數機',
     kind: 'dual',
-    keyLine: '關鍵一步：每人權重份=入住晚數×比例權重；應付=總房價×(個人份÷總份數)。',
+    keyLine: '關鍵一步：每人比重份=入住晚數×比例比重；應付=總房價×(個人份÷總份數)。',
     plainStatic: '大家住嘅晚數唔同或者有人加床，只要幫每人填返入住晚數同比例(例如正常1、加床0.5)，工具會將總房價按大家嘅總份數比例公平拆開。',
-    mathStatic: '已知條件：總房價$3,000、A住2晚(權重1)、B住1晚(權重1)\n公式：個人份=晚數×權重；應付=總房價×(個人份÷總份數)\n代入數字：總份=2+1=3；A=3,000×(2÷3)；B=3,000×(1÷3)\n逐步運算：A=$2,000；B=$1,000\n答案：A $2,000 / B $1,000',
+    mathStatic: '已知條件：總房價$3,000、A住2晚(比重1)、B住1晚(比重1)\n公式：個人份=晚數×比重；應付=總房價×(個人份÷總份數)\n代入數字：總份=2+1=3；A=3,000×(2÷3)；B=3,000×(1÷3)\n逐步運算：A=$2,000；B=$1,000\n答案：A $2,000 / B $1,000',
     faqQuestion: '多人唔同晚數夾酒店房錢點計？',
-    faqAnswer: '每人先計「入住晚數×權重」，再以「總房價×(個人份數÷總份數)」分攤，住得多嘅人按比例夾多啲。',
+    faqAnswer: '每人先計「入住晚數×比重」，再以「總房價×(個人份數÷總份數)」分攤，住得多嘅人按比例夾多啲。',
   },
   'discount-stack': {
     id: 'discount-stack',
@@ -237,7 +237,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     title: '打邊爐/BBQ燒烤/燒味斬料份量',
     kind: 'plain',
     keyLine: '估算參考：按成人小童折合人份×食量倍率×基準克數，燒味再半斤進位。',
-    plainStatic: '先將小童按權重(預設0.6)折合成成人份數，再乘以你揀嘅食量檔位(細食0.8/正常1.0/大食1.25)同每類食材基準克數。如果有素食或唔食牛人數，會將相應份量轉配到蔬菜或豬雞。燒味斬料屬於熟重估算，最後會以法定1斤=604.79克向上做「半斤進位」。呢個係起手範圍參考，唔係官方標準。',
+    plainStatic: '先將小童按比重(預設0.6)折合成成人份數，再乘以你揀嘅食量檔位(細食0.8/正常1.0/大食1.25)同每類食材基準克數。如果有素食或唔食牛人數，會將相應份量轉配到蔬菜或豬雞。燒味斬料屬於熟重估算，最後會以法定1斤=604.79克向上做「半斤進位」。呢個係起手範圍參考，唔係官方標準。',
     faqQuestion: '打邊爐、BBQ同燒味斬料份量點估？',
     faqAnswer: '以折合人份乘以食量檔位(細食/正常/大食)同香港常見聚會基準克數估算；燒味額外以熟重半斤進位方便落單，實際請按現場其他餸菜微調。',
   },
@@ -313,14 +313,14 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '女裝三圍不一致時點計建議尺碼？',
     faqAnswer: '工具會分別找出胸圍、腰圍、臀圍對應嘅區間，若結果唔一致，預設以最大圍為準並講明原因；有彈性衣物可按版型微調。',
   },
-  // ===== C. Non-calculation / Random / Lookup Tools (13 tools: single 點運作 fold) =====
+  // ===== C. Non-calculation / Random / Lookup Tools (13 tools: single 點用 fold) =====
   'team-balancer': {
     id: 'team-balancer',
     title: '波友隨機分隊器',
     kind: 'how',
     keyLine: '運作方式：用隨機洗牌演算法將名單平均分配到你所選隊數，每隊人數最多相差1人。',
     plainStatic: '貼上名單後，工具會喺瀏覽器本地進行隨機洗牌，再輪流派入各隊，保證每隊人數最多相差1人。如果你喺進階設定填咗評級或守門員(GK)，就會盡量平衡各隊分布，結果純屬隨機分配。',
-    faqQuestion: '波友隨機分隊器點運作？',
+    faqQuestion: '波友隨機分隊器點用？',
     faqAnswer: '工具以瀏覽器本地隨機演算法洗牌並輪流分組，確保每隊人數最多差1人；進階模式會一併考慮你自填嘅位置與評級平衡。',
   },
   'whatsapp-link': {
@@ -329,7 +329,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：將區號+電話號碼與URL編碼後嘅預設訊息組成官方wa.me連結。',
     plainStatic: '工具會自動清理號碼入面嘅空格、橫線同括號，加上所選國家/地區區號(例如香港+852、中國+86)，再拼出標準WhatsApp對話網址(https://wa.me/...)。你輸入嘅電話同訊息唔會上傳至任何伺服器。',
-    faqQuestion: 'WhatsApp免存號碼直開點運作？',
+    faqQuestion: 'WhatsApp免存號碼直開點用？',
     faqAnswer: '工具只喺本地將你輸入嘅區號、電話號碼同經編碼嘅訊息組成標準wa.me連結，直接喚起WhatsApp對話，唔會儲存或上傳號碼。',
   },
   'scoreboard': {
@@ -338,7 +338,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：支援羽毛球、乒乓波、籃球、排球、足球及自由計分，本地記分不需聯網。',
     plainStatic: '支援六種賽制：羽毛球(21分、Deuce領先2分、30分封頂)、乒乓波(11分、每2分換發球、Deuce)、排球(25分/決勝局15分、領先2分)、籃球、足球及自由計分。每次撳+1/-1只喺本機更新比分同局數歷史，唔會上傳賽果。',
-    faqQuestion: '球類計分板嘅賽制同發球權點運作？',
+    faqQuestion: '球類計分板嘅賽制同發球權點用？',
     faqAnswer: '支援羽毛球、乒乓波、排球、籃球、足球同自由計分。羽毛球21分(30封頂)、乒乓11分(每2分換發球)、排球25分制，全部喺本地即時運作。',
   },
   'cha-chaan-teng-order': {
@@ -347,7 +347,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：按你揀選嘅飲品食物選項，組合成香港常見茶餐廳縮寫同講法解釋。',
     plainStatic: '工具內置香港常見茶餐廳術語(例如飛沙走奶、茶走、少甜走冰)，根據你嘅點選即時砌出簡寫同完整白話解釋。唔同茶餐廳寫法略有差異，實際落單以店員理解為準。',
-    faqQuestion: '茶餐廳落單紙生成器點運作？',
+    faqQuestion: '茶餐廳落單紙生成器點用？',
     faqAnswer: '工具將預先整理嘅香港常見茶餐廳用語按你嘅選項組合顯示，生成縮寫、完整講法同意思解釋，並非統一官方標準。',
   },
   'world-clock': {
@@ -363,8 +363,8 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'message-template-generator',
     title: '唔知點開口？婉拒/追數/催稿訊息範本',
     kind: 'how',
-    keyLine: '運作方式：純本地套用預設情景範本，將你填寫嘅資料安全代入句子(無AI生成)。',
-    plainStatic: '全部9個情景(客氣/堅定/最後通牒)嘅範本都預先寫好放喺程式內。你填寫嘅稱呼、金額或日期只喺瀏覽器本地套入範本(空白項目會自然省略)，唔使用AI亦唔會上傳任何內容。',
+    keyLine: '運作方式：純本地套用預設情境範本，將你填寫嘅資料安全代入句子(無AI生成)。',
+    plainStatic: '全部9個情境(客氣/堅定/最後通牒)嘅範本都預先寫好放喺程式內。你填寫嘅稱呼、金額或日期只喺瀏覽器本地套入範本(空白項目會自然省略)，唔使用AI亦唔會上傳任何內容。',
     faqQuestion: '訊息範本生成器會唔會用AI或上傳內容？',
     faqAnswer: '唔會。所有範本預先寫好並喺你嘅瀏覽器本地替換欄位，文字經安全轉義處理，唔會上傳至伺服器。',
   },
@@ -372,10 +372,10 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'decision-wheel',
     title: '抽獎/決定轉盤',
     kind: 'how',
-    keyLine: '運作方式：按各選項權重比例畫出扇形區域，由瀏覽器隨機決定最終停止角度。',
-    plainStatic: '每個選項佔轉盤嘅面積比例等於「該選項權重÷總權重」。按下開始後由瀏覽器本地隨機抽出目標結果再配搭旋轉動畫停喺對應區域，純屬隨機娛樂，唔會偏向任何項目。',
+    keyLine: '運作方式：按各選項比重比例畫出扇形區域，由瀏覽器隨機決定最終停止角度。',
+    plainStatic: '每個選項佔轉盤嘅面積比例等於「該選項比重÷總比重」。按下開始後由瀏覽器本地隨機抽出目標結果再配搭旋轉動畫停喺對應區域，純屬隨機娛樂，唔會偏向任何項目。',
     faqQuestion: '抽獎/決定轉盤點確保公平？',
-    faqAnswer: '每個選項嘅中獎機會嚴格對應其權重佔總權重嘅比例，由瀏覽器本地隨機決定結果，與動畫轉幾圈無關。',
+    faqAnswer: '每個選項嘅中獎機會嚴格對應其比重佔總比重嘅比例，由瀏覽器本地隨機決定結果，與動畫轉幾圈無關。',
   },
   'lunar-calendar': {
     id: 'lunar-calendar',
@@ -383,7 +383,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：查閱內建1900–2100年農曆曆法資料表，正確處理閏月與大小月。',
     plainStatic: '工具喺本地對照1900–2100年曆法表，同步處理農曆大小月、閏月同西曆年頭交界，並對照天干地支同十二生肖。只作日期互換查詢，唔涉及通勝吉凶或命理預測。',
-    faqQuestion: '農曆西曆互換點運作？',
+    faqQuestion: '農曆西曆互換點用？',
     faqAnswer: '透過本地內建1900–2100年農曆曆法資料(參考香港天文台公曆與農曆對照概念)直接雙向換算，支援閏月與大小月，無須外部API。',
   },
   'mark-six-random': {
@@ -392,16 +392,16 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：從1–49號碼池純隨機抽出，符合你嘅篩選條件，唔會提高中獎機會。',
     plainStatic: '工具只係喺瀏覽器本地隨機洗牌揀出號碼組合(單式、複式或膽拖)，顏色波按香港固定對照表顯示。純供娛樂，隨機篩選唔會預測未來結果，亦唔會提高任何一注嘅中獎機會。',
-    faqQuestion: '六合彩隨機號碼點運作？會唔會提高中獎率？',
+    faqQuestion: '六合彩隨機號碼點用？會唔會提高中獎率？',
     faqAnswer: '純粹喺瀏覽器本地從1–49隨機抽取符合篩選條件嘅號碼。隨機篩選唔會提高任何一注嘅中獎機會，只供娛樂參考。',
   },
   'tau-ha-la': {
     id: 'tau-ha-la',
     title: '唞吓啦(舒壓角落)',
     kind: 'how',
-    keyLine: '運作方式：按你當刻感覺分流至呼吸引導、撳泡泡紙或電子木魚三款本地小工具。',
+    keyLine: '運作方式：按你當刻感覺揀啱你嘅至呼吸引導、撳泡泡紙或電子木魚三款本地小工具。',
     plainStatic: '呢個係無廣告、預設靜音嘅輕量放鬆角落，所有互動只喺瀏覽器本地運作，唔會記錄或上傳任何操作數據。',
-    faqQuestion: '「唞吓啦」入面嘅小工具點運作？',
+    faqQuestion: '「唞吓啦」入面嘅小工具點用？',
     faqAnswer: '三款小工具全部喺瀏覽器本地即時運作、預設靜音並尊重系統減少動態設定，唔收集任何個人資料。',
   },
   'breathing-guide': {
@@ -410,8 +410,8 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：按4-7-8、方塊呼吸(4-4-4-4)或吸4呼6嘅固定節奏帶動視覺圓圈。',
     plainStatic: '純計時視覺引導工具，預設靜音並支援減少動態效果設定。唔係醫療器材或治療建議；如感到頭暈或不適請即停止。',
-    faqQuestion: '呼吸引導圓圈嘅節奏點運作？',
-    faqAnswer: '按你選擇嘅模式秒數循環切換吸氣、停頓同呼氣提示，全部喺本地計時運作，無收集任何資料。',
+    faqQuestion: '呼吸引導圓圈嘅節奏點用？',
+    faqAnswer: '按你選擇嘅模式秒數循環切換吸氣、閉氣同呼氣提示，全部喺本地計時運作，無收集任何資料。',
   },
   'bubble-wrap': {
     id: 'bubble-wrap',
@@ -419,7 +419,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：本地記錄30個氣泡嘅凹陷狀態，可隨時重設及開關音效(預設靜音)。',
     plainStatic: '每撳一個泡泡只會喺頁面本地切換已爆/未爆視覺狀態，若瀏覽器支援會輕微震動回饋，全部喺本地處理唔上傳任何資料。',
-    faqQuestion: '撳泡泡紙點運作？',
+    faqQuestion: '撳泡泡紙點用？',
     faqAnswer: '以純前端按鈕網格模擬30個氣泡，撳下即時更新凹陷外觀並支援一鍵重設，預設靜音。',
   },
   'tap-counter': {
@@ -428,7 +428,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：每次撳掣加1並儲存喺本機localStorage，可隨時歸零或複製純文字摘要。',
     plainStatic: '只係一個輕量嘅本地計數按鈕，紀錄只放喺你自己嘅瀏覽器入面，無連網同步或上傳。',
-    faqQuestion: '電子木魚/自訂計次器點運作？',
+    faqQuestion: '電子木魚/自訂計次器點用？',
     faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重設。',
   },
   'tree-planting-intervals': {
@@ -454,11 +454,11 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'buffet-calc',
     title: '放題/自助餐回本計算',
     kind: 'dual',
-    keyLine: '總估值÷連加一總帳單=回本進度；估值只供娛樂，唔好為回本暴食。',
-    plainStatic: '先把人均價連加一服務費乘以人數得出總帳單，再將每項食物嘅碟數乘以你自訂嘅每碟估值相加，對比回本進度同仲差幾多先回本。',
-    mathStatic: '已知條件：人均價=$298、加一10%、人數=1、總估值=$348\n公式：總帳單=人均價×(1+服務費%)×人數；回本進度=(總估值÷總帳單)×100%\n代入數字：總帳單=298×1.10×1=327.8；進度=(348÷327.8)×100%=106.2%\n答案：106.2%(已回本+$20.2)',
+    keyLine: '總估值÷連加一埋單總數=回本進度；估值只供娛樂，唔好為回本暴食。',
+    plainStatic: '先把人均價連加一服務費乘以人數得出埋單總數，再將每項食物嘅碟數乘以你自訂嘅每碟估值相加，對比回本進度同仲差幾多先回本。',
+    mathStatic: '已知條件：人均價=$298、加一10%、人數=1、總估值=$348\n公式：埋單總數=人均價×(1+服務費%)×人數；回本進度=(總估值÷埋單總數)×100%\n代入數字：埋單總數=298×1.10×1=327.8；進度=(348÷327.8)×100%=106.2%\n答案：106.2%(已回本+$20.2)',
     faqQuestion: '點計放題/自助餐有無回本？',
-    faqAnswer: '以自訂食物估值總和對比連加一總帳單；純屬趣味參考，切勿為回本暴食。',
+    faqAnswer: '以自訂食物估值總和對比連加一埋單總數；純屬趣味參考，切勿為回本暴食。',
   },
   'salary-percent': {
     id: 'salary-percent',

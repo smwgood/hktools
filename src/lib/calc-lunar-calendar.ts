@@ -56,7 +56,7 @@ export const LUNAR_MONTH_NAMES = [
   '八月',
   '九月',
   '十月',
-  '冬月',
+  '十一月',
   '臘月',
 ] as const;
 

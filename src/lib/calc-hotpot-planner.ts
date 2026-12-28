@@ -39,7 +39,7 @@ export interface PartyPlannerInput {
   mode: PartyMode;
   adults: number;
   children: number;
-  childWeight: number; // 小童權重，預設 0.6
+  childWeight: number; // 小童比重，預設 0.6
   hours: number; // 進階可調，預設 2.5
   appetite?: AppetiteLevel; // 細食/正常/大食，預設 normal
   vegetarians?: number; // 素食人數，預設 0

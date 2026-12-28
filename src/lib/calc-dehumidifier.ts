@@ -27,7 +27,7 @@ export interface DehumidifierResult {
 export const HUMIDITY_META: Record<HumidityLevel, { label: string; rate: number; desc: string }> = {
   normal: { label: '一般', rate: 0.08, desc: '日常保持乾爽' },
   humid: { label: '潮濕', rate: 0.11, desc: '春夏季或近海/低層' },
-  very_humid: { label: '極潮(回南天)', rate: 0.14, desc: '牆身地磚容易出水' },
+  very_humid: { label: '極潮濕(回南天)', rate: 0.14, desc: '牆身地磚容易出水' },
 };
 
 export const DEHUMIDIFIER_PRESETS = {

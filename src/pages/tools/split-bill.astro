@@ -4,8 +4,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
 <ToolLayout
   toolId="split-bill"
-  pageTitle="AA制夾錢神器｜均分、逐項分攤與多人墊付結算 | 852Kit"
-  pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人墊付最少轉帳結算，純瀏覽器本地運算。"
+  pageTitle="AA制夾錢神器｜均分、逐項分攤與多人幫手畀住先結算 | 852Kit"
+  pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人幫手畀住先最少轉帳結算，純瀏覽器本地運算。"
   disclaimer="所有分帳資料只喺你瀏覽器本地計算，唔會上傳；收款備註預設唔儲存。計算結果僅供日常參考。"
 >
   <!-- Mode Switcher -->
@@ -13,7 +13,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div class="segmented" role="tablist" aria-label="分帳模式">
       <button type="button" class="seg-btn active" data-mode="equal" role="tab" aria-selected="true">簡單均分</button>
       <button type="button" class="seg-btn" data-mode="itemized" role="tab" aria-selected="false">逐項分攤</button>
-      <button type="button" class="seg-btn" data-mode="multi" role="tab" aria-selected="false">多人墊付</button>
+      <button type="button" class="seg-btn" data-mode="multi" role="tab" aria-selected="false">多人幫手畀住先</button>
     </div>
   </section>
 
@@ -91,10 +91,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <div class="field" id="eqDiffOwnerWrap" hidden>
-      <label for="eqDiffOwner">尾數差額歸屬</label>
+      <label for="eqDiffOwner">尾數點分</label>
       <select id="eqDiffOwner">
         <option value="payer">付款人</option>
-        <option value="host">主辦人</option>
+        <option value="host">搞手</option>
       </select>
     </div>
   </section>
@@ -143,7 +143,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Mode 3: Multi-Payer Expenses -->
   <section id="paneMulti" class="card form-stack sb-card" hidden>
     <div class="sb-sec-head">
-      <h2>多人墊付開支</h2>
+      <h2>多人幫手畀住先開支</h2>
       <button type="button" class="sb-mini-btn" id="addExpenseBtn">+ 新增開支</button>
     </div>
     <div id="expensesList" class="sb-dyn-list"></div>
@@ -234,12 +234,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <p>預設向上進位至$1(例如$100÷3，其餘2人各$34，差額$2由付款人處理)。如揀「精確至仙」，內部以整數「仙」運算，會按穩定次序分配：第1位$33.34，其餘2位$33.33，確保總和準確等於$100.00。</p>
     </details>
     <details>
-      <summary>逐項分攤點處理唔飲酒、小童半份、壽星免付？</summary>
-      <p>每個項目可以獨立設定每位參加者嘅權重：唔飲酒/壽星設0、小童設0.5、成人設1，大食份額亦可設2或自訂數字。</p>
+      <summary>逐項分攤點處理唔飲酒、小童半份、壽星唔使夾？</summary>
+      <p>每個項目可以獨立設定每位參加者嘅比重：唔飲酒/壽星設0、小童設0.5、成人設1，大食份額亦可設2或自訂數字。</p>
     </details>
     <details>
-      <summary>多人墊付點計淨額同最少轉帳？</summary>
-      <p>每人淨額=「已墊付總額」減「應分攤總額」。正數代表應收回，負數代表應畀出；工具會將最大應付與最大應收配對，計算最少轉帳次數，令所有人最終歸零。</p>
+      <summary>多人幫手畀住先點計淨額同最少轉帳？</summary>
+      <p>每人淨額=「已幫手畀住先總額」減「應分攤總額」。正數代表應收回，負數代表應畀出；工具會將最大應付與最大應收配對，計算最少轉帳次數，令所有人最終歸零。</p>
     </details>
   </section>
 
@@ -749,7 +749,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         payerRow.className = 'field';
         payerRow.style.margin = '6px 0';
         const pLbl = document.createElement('label');
-        pLbl.textContent = '先墊付者';
+        pLbl.textContent = '先幫手畀住先者';
         const pSel = document.createElement('select');
         participants.forEach((p) => {
           const opt = document.createElement('option');
@@ -879,7 +879,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const othersStr = formatHkd(others, itF2);
           csIt.update('split-bill', {
             keyLine: `關鍵一步：按每人實點項目小計，再按比例攤分折扣與服務費(應付總額${totStr})。`,
-            plain: `逐項分攤模式：先按每項食物邊個食(及權重)拆出個人小計，再按小計比例分攤折扣與服務費。帳單總額${totStr}，其他人合共轉帳畀${res.payerName}：${othersStr}。`,
+            plain: `逐項分攤模式：先按每項食物邊個食(及比重)拆出個人小計，再按小計比例分攤折扣與服務費。帳單總額${totStr}，其他人合共轉帳畀${res.payerName}：${othersStr}。`,
             math: `已知條件：人數=${res.people.length}人、帳單總額=${totStr}\n公式：個人應付=進位(個人項目小計+個人比例服務費−個人比例折扣)\n逐步運算：${res.people.map((p) => `${p.name}=${formatHkd(p.finalPayableCents, itF2)}`).join('；')}\n答案：總額 ${totStr}`,
           });
         }
@@ -910,9 +910,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             ? '已結清，無須轉帳'
             : res.transfers.map((t) => `${t.fromName}→${t.toName}${formatHkd(t.amountCents)}`).join('；');
           csMp.update('split-bill', {
-            keyLine: `關鍵一步：總開支${totStr}，每位「已墊付−應分攤」得出淨額，配對最少${res.transfers.length}筆轉帳。`,
-            plain: `多人墊付結算：先計出每人夾幾多同已經幫大家墊咗幾多，相減得出淨應收/應付，再用最少轉帳次數(${res.transfers.length}筆)一次過清數：${txSummary}。`,
-            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：個人淨額=已墊付總額−應分攤總額\n逐步運算：最少轉帳=${res.transfers.length}筆；${txSummary}\n答案：開支總額 ${totStr}`,
+            keyLine: `關鍵一步：總開支${totStr}，每位「已幫手畀住先−應分攤」得出淨額，配對最少${res.transfers.length}筆轉帳。`,
+            plain: `多人幫手畀住先結算：先計出每人夾幾多同已經幫大家墊咗幾多，相減得出淨應收/應付，再用最少轉帳次數(${res.transfers.length}筆)一次過清數：${txSummary}。`,
+            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：個人淨額=已幫手畀住先總額−應分攤總額\n逐步運算：最少轉帳=${res.transfers.length}筆；${txSummary}\n答案：開支總額 ${totStr}`,
           });
         }
       }

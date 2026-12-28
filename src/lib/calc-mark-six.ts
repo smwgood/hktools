@@ -566,7 +566,7 @@ export function buildBankerCopyText(
 
 export function buildMarkSixShareText(copyText: string): string {
   return buildResultShareText({
-    icon: '🎱',
+    icon: '⚪',
     title: '六合彩隨機號碼',
     resultText: copyText,
     cta: '你都抽吓：',

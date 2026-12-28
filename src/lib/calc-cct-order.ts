@@ -419,7 +419,7 @@ export function buildOrderShareText(
   // Never include custom user notes in share text or URL!
   const safeBuilt = buildSingleOrder(drink, food);
   return buildResultShareText({
-    icon: '🧋',
+    icon: '🍋',
     title: '茶餐廳落單紙',
     resultText: `${safeBuilt.shorthand}\n${safeBuilt.spoken}`,
     cta: '你去茶餐廳都可以用：',

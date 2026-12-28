@@ -415,7 +415,7 @@ export function calcItemizedSplitV2(opts: {
       return Number.isFinite(w) && w > 0 ? w : 0;
     });
     if (ws.reduce((a, b) => a + b, 0) <= 0) {
-      return { ...empty, error: `項目「${item.name || '未命名'}」未有揀選分攤者或全部權重為0。` };
+      return { ...empty, error: `項目「${item.name || '未命名'}」未有揀選分攤者或全部比重為0。` };
     }
     const alloc = allocateByWeights(item.amountCents, ws);
     pIds.forEach((id, idx) => {
@@ -543,7 +543,7 @@ export function calcMultiPayerV2(opts: {
       return Number.isFinite(w) && w > 0 ? w : 0;
     });
     if (ws.reduce((a, b) => a + b, 0) <= 0) {
-      return { ...empty, error: `開支「${exp.name || '未命名'}」未有揀選分攤者或全部權重為0。` };
+      return { ...empty, error: `開支「${exp.name || '未命名'}」未有揀選分攤者或全部比重為0。` };
     }
     paid.set(exp.payerId, (paid.get(exp.payerId) ?? 0) + exp.amountCents);
     const alloc = allocateByWeights(exp.amountCents, ws);
@@ -637,7 +637,7 @@ export function buildEqualPreview(
   lines.push(`其他人合共應轉帳：${fmt(res.othersTotalTransferCents)}`);
 
   if (res.rounding !== 'exact' && res.diffCents !== 0) {
-    const owner = res.diffOwner === 'host' ? '主辦人' : res.payerName;
+    const owner = res.diffOwner === 'host' ? '搞手' : res.payerName;
     if (res.diffCents > 0) {
       lines.push(`尾數差額：${getRoundingLabel(res.rounding)}，多收${fmt(res.diffCents)}(由${owner}處理)`);
     } else {
@@ -689,7 +689,7 @@ export function buildMultiPayerPreview(
   opts?: { eventTitle?: string; payNote?: string }
 ): string {
   const fmt = (c: number) => formatHkd(c, false);
-  const heading = opts?.eventTitle?.trim() || '多人墊付結算';
+  const heading = opts?.eventTitle?.trim() || '多人幫手畀住先結算';
   const pMap = new Map(participants.map((p) => [p.id, p.name.trim()]));
   const lines = [`【${heading}】`, `開支總額：${fmt(res.totalExpenseCents)}`];
   expenses.forEach((e) => {

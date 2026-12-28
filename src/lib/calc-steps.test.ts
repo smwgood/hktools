@@ -83,7 +83,7 @@ describe('CalcSteps.astro structure, placement & share', () => {
     const comp = readFileSync(resolve(process.cwd(), 'src/components/CalcSteps.astro'), 'utf8');
     expect(comp).toContain('<summary>點計出嚟？</summary>');
     expect(comp).toContain('<summary>數學步驟</summary>');
-    expect(comp).toContain('<summary>點運作</summary>');
+    expect(comp).toContain('<summary>點用</summary>');
     expect(comp).toContain('📋 複製');
     expect(comp).not.toContain('複製數學步驟');
     expect(comp).toContain('↗ 分享');

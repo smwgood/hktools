@@ -96,7 +96,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Members & paid amounts -->
   <section class="card form-stack" style="margin-top: 12px;">
     <div class="rs-total-head">
-      <h2 class="rs-heading">入住成員(晚數/權重/已墊付)</h2>
+      <h2 class="rs-heading">入住成員(晚數/比重/已幫手畀住先)</h2>
       <span class="rs-hint-chip">預設成人1/小童0.5/主房海景1.2</span>
     </div>
     <ul id="rsMemberList" class="rs-member-list"></ul>
@@ -182,7 +182,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </details>
     <details class="rs-faq-item">
       <summary>進位至$1嘅差額點處理？</summary>
-      <p>預設將非主要墊付者嘅應付金額向上進位至$1方便FPS/PayMe過數；差額會自動由墊付最多人(或第一位成員)吸收，令「總核對」永遠同實際總額一致。</p>
+      <p>預設將非主要幫手畀住先者嘅應付金額向上進位至$1方便FPS/PayMe過數；差額會自動由幫手畀住先最多人(或第一位成員)吸收，令「總核對」永遠同實際總額一致。</p>
     </details>
     <details class="rs-faq-item">
       <summary>收款資料(FPS/PayMe)會唔會上傳或漏出去？</summary>
@@ -465,7 +465,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         const wLbl = document.createElement('label');
         wLbl.className = 'rs-mini';
-        wLbl.innerHTML = '<span>權重(例1/0.5/1.2)</span>';
+        wLbl.innerHTML = '<span>比重(例1/0.5/1.2)</span>';
         const wInput = document.createElement('input');
         wInput.type = 'number';
         wInput.inputMode = 'decimal';
@@ -485,7 +485,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
         const paidLbl = document.createElement('label');
         paidLbl.className = 'rs-mini';
-        paidLbl.innerHTML = '<span>已墊付金額</span>';
+        paidLbl.innerHTML = '<span>已幫手畀住先金額</span>';
         const paidInput = document.createElement('input');
         paidInput.type = 'number';
         paidInput.inputMode = 'decimal';
@@ -556,7 +556,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       waWrap.innerHTML = '';
 
       if (!res.valid) {
-        labelEl.textContent = '請輸入有效總額、晚數同權重';
+        labelEl.textContent = '請輸入有效總額、晚數同比重';
         roundNoteEl.textContent = '';
         paidAlertEl.hidden = true;
         mismatchAlertEl.hidden = true;
@@ -565,7 +565,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
         lastSummary = '';
-        (window as any).kitCalcSteps?.clear('room-split-calc', '輸入有效房租總額、晚數同權重後會顯示計算步驟。');
+        (window as any).kitCalcSteps?.clear('room-split-calc', '輸入有效房租總額、晚數同比重後會顯示計算步驟。');
         return;
       }
 
@@ -580,11 +580,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       // Paid total vs grand total alert
       if (res.paidStatus === 'underpaid') {
         const shortHkd = res.fxEnabled ? `(約${fmtHkd(Math.abs(res.paidDiff) * res.fxMultiplier)})` : '';
-        paidAlertEl.textContent = `⚠️墊付不足，未結清：尚欠${fmt(Math.abs(res.paidDiff))}${shortHkd}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`;
+        paidAlertEl.textContent = `⚠️幫手畀住先不足，未結清：尚欠${fmt(Math.abs(res.paidDiff))}${shortHkd}(總額${fmt(res.totalAmount)}，已填幫手畀住先${fmt(res.totalPaidAmount)})。`;
         paidAlertEl.hidden = false;
       } else if (res.paidStatus === 'overpaid') {
         const overHkd = res.fxEnabled ? `(約${fmtHkd(res.paidDiff * res.fxMultiplier)})` : '';
-        paidAlertEl.textContent = `⚠️墊付多過總額：多咗${fmt(res.paidDiff)}${overHkd}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})，請核對。`;
+        paidAlertEl.textContent = `⚠️幫手畀住先多過總額：多咗${fmt(res.paidDiff)}${overHkd}(總額${fmt(res.totalAmount)}，已填幫手畀住先${fmt(res.totalPaidAmount)})，請核對。`;
         paidAlertEl.hidden = false;
       } else {
         paidAlertEl.hidden = true;

@@ -47,7 +47,7 @@ export const WHEEL_PRESETS: WheelPreset[] = [
     label: '抽獎名單',
     title: '抽獎結果',
     isRaffle: true,
-    exampleHint: '貼上參加者名單，每行一位；可寫「名稱*3」增加權重。',
+    exampleHint: '貼上參加者名單，每行一位；可寫「名稱*3」增加比重。',
     items: [],
   },
   {
@@ -110,7 +110,7 @@ export function parseWheelInput(rawText: string): WheelParseResult {
         errors.push({
           lineNumber,
           rawLine: trimmed,
-          message: `第${lineNumber}行：權重只接受1至100嘅整數`,
+          message: `第${lineNumber}行：比重只接受1至100嘅整數`,
         });
         continue;
       }
@@ -119,7 +119,7 @@ export function parseWheelInput(rawText: string): WheelParseResult {
         errors.push({
           lineNumber,
           rawLine: trimmed,
-          message: `第${lineNumber}行：權重必須介乎1至100`,
+          message: `第${lineNumber}行：比重必須介乎1至100`,
         });
         continue;
       }

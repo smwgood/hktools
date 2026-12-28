@@ -18,22 +18,22 @@ export const BREATHING_MODES: BreathingMode[] = [
   {
     id: '4-7-8',
     label: '4-7-8呼吸',
-    shortDesc: '吸氣4秒、停頓7秒、呼氣8秒',
+    shortDesc: '吸氣4秒、閉氣7秒、呼氣8秒',
     phases: [
       { key: 'inhale', label: '吸氣', seconds: 4, targetScale: 1.32 },
-      { key: 'hold', label: '停頓', seconds: 7, targetScale: 1.32 },
+      { key: 'hold', label: '閉氣', seconds: 7, targetScale: 1.32 },
       { key: 'exhale', label: '呼氣', seconds: 8, targetScale: 0.78 },
     ],
   },
   {
     id: 'box',
     label: '方塊呼吸(Box Breathing)',
-    shortDesc: '吸氣4秒、停頓4秒、呼氣4秒、停頓4秒',
+    shortDesc: '吸氣4秒、閉氣4秒、呼氣4秒、閉氣4秒',
     phases: [
       { key: 'inhale', label: '吸氣', seconds: 4, targetScale: 1.32 },
-      { key: 'hold', label: '停頓', seconds: 4, targetScale: 1.32 },
+      { key: 'hold', label: '閉氣', seconds: 4, targetScale: 1.32 },
       { key: 'exhale', label: '呼氣', seconds: 4, targetScale: 0.78 },
-      { key: 'hold-out', label: '停頓', seconds: 4, targetScale: 0.78 },
+      { key: 'hold-out', label: '閉氣', seconds: 4, targetScale: 0.78 },
     ],
   },
   {

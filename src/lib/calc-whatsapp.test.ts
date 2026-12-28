@@ -72,11 +72,11 @@ describe('calcWhatsApp v2', () => {
   it('7. 香港 2/3 開頭座機唔封鎖，只顯示低調提示', () => {
     const land2 = buildWhatsAppLink('2345 6789', '852');
     expect(land2.valid).toBe(true);
-    expect(land2.landlineNotice).toContain('座機');
+    expect(land2.landlineNotice).toContain('固網電話');
 
     const land3 = buildWhatsAppLink('3123 4567', '852');
     expect(land3.valid).toBe(true);
-    expect(land3.landlineNotice).toContain('座機');
+    expect(land3.landlineNotice).toContain('固網電話');
 
     const mobile = buildWhatsAppLink('9123 4567', '852');
     expect(mobile.landlineNotice).toBeUndefined();

@@ -195,8 +195,8 @@ describe('calcRoomSplit', () => {
     );
     expect(under.paidStatus).toBe('underpaid');
     expect(under.paidDiff).toBe(-600);
-    expect(buildRoomSplitSummary(under)).toContain('尚欠墊付$600.00');
-    expect(buildPersonWhatsAppMessage(under.shares[1], under, {}, under.transfers)).toContain('尚欠墊付$600.00');
+    expect(buildRoomSplitSummary(under)).toContain('尚欠幫手畀住先$600.00');
+    expect(buildPersonWhatsAppMessage(under.shares[1], under, {}, under.transfers)).toContain('尚欠幫手畀住先$600.00');
 
     const over = calcRoomSplit(
       2000,

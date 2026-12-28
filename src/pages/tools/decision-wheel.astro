@@ -6,14 +6,14 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 <ToolLayout
   toolId="decision-wheel"
   pageTitle="抽獎/決定轉盤 | 852Kit"
-  pageDescription="純前端抽獎與決定轉盤，支援自訂名單與權重、即時機會表及複製結果去WhatsApp，不儲存用戶名單。"
+  pageDescription="純前端抽獎與決定轉盤，支援自訂名單與比重、即時機會表及複製結果去WhatsApp，不儲存用戶名單。"
   disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
   relatedToolIds={['team-balancer', 'scoreboard', 'split-bill']}
 >
-  <!-- 1. 情景預設 -->
+  <!-- 1. 情境預設 -->
   <section class="card form-stack">
-    <h2 class="dw-heading">情景預設</h2>
-    <div class="dw-presets" role="group" aria-label="轉盤情景預設">
+    <h2 class="dw-heading">情境預設</h2>
+    <div class="dw-presets" role="group" aria-label="轉盤情境預設">
       {WHEEL_PRESETS.map((p, idx) => (
         <button
           type="button"
@@ -73,7 +73,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
         id="dwTextarea"
         rows="7"
         class="dw-textarea"
-        placeholder="每行輸入一個選項；加「*3」可設定權重(1至100整數)，例如：&#10;阿明*3&#10;阿強*1&#10;阿May*1"
+        placeholder="每行輸入一個選項；加「*3」可設定比重(1至100整數)，例如：&#10;阿明*3&#10;阿強*1&#10;阿May*1"
       ></textarea>
     </div>
     <div id="dwErrors" class="dw-errors" role="alert" hidden></div>
@@ -86,7 +86,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
   <!-- 5. 機會表 -->
   <section class="card form-stack" style="margin-top: 12px;">
-    <h2 class="dw-heading">機會表(按權重比例)</h2>
+    <h2 class="dw-heading">機會表(按比重比例)</h2>
     <ul id="dwProbList" class="dw-prob-list"></ul>
     <p class="dw-empty-note" id="dwProbEmpty" hidden>暫無有效選項</p>
   </section>
@@ -110,7 +110,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     <h2 class="dw-heading">使用說明</h2>
     <ul class="dw-notes">
       <li>最少輸入2個有效選項，最多100個，每個選項最多40個字。</li>
-      <li>支援權重寫法：例如「阿明*3」代表權重3(只接受1至100整數)；轉盤格仔大小會按權重比例繪製。</li>
+      <li>支援比重寫法：例如「阿明*3」代表比重3(只接受1至100整數)；轉盤格仔大小會按比重比例繪製。</li>
       <li>使用瀏覽器加密隨機數(crypto.getRandomValues)進行抽選，預設靜音不自動播放聲音。</li>
     </ul>
   </section>
@@ -124,11 +124,11 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     </details>
     <details class="dw-faq">
       <summary>名單同結果會唔會儲存？</summary>
-      <p>不會。名單、權重、結果與歷史只暫存於目前頁面記憶體，唔會寫入localStorage、cookie或上傳伺服器，重新整理頁面就會清空。</p>
+      <p>不會。名單、比重、結果與歷史只暫存於目前頁面記憶體，唔會寫入localStorage、cookie或上傳伺服器，重新整理頁面就會清空。</p>
     </details>
     <details class="dw-faq">
       <summary>如果有多個相同名稱點計？</summary>
-      <p>重複名稱會保留為分開嘅名額，各自佔轉盤一格，並喺機會表逐項顯示權重同抽中百分比。</p>
+      <p>重複名稱會保留為分開嘅名額，各自佔轉盤一格，並喺機會表逐項顯示比重同抽中百分比。</p>
     </details>
   </section>
 
@@ -387,7 +387,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
 
         const meta = document.createElement('span');
         meta.className = 'dw-prob-meta';
-        meta.textContent = `權重${r.entry.weight}・${r.percentLabel}`;
+        meta.textContent = `比重${r.entry.weight}・${r.percentLabel}`;
 
         li.append(dot, name, meta);
         probListEl.appendChild(li);

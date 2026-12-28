@@ -18,7 +18,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     <div class="result-metrics">
       <div class="metric">
-        <span class="metric-label">總帳單(連服務費)</span>
+        <span class="metric-label">埋單總數(連服務費)</span>
         <span class="metric-value" id="bfBill">$327.8</span>
       </div>
       <div class="metric">
@@ -82,7 +82,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <h2 class="bf-faq-title">常見問題</h2>
     <details class="bf-faq-item">
       <summary>加一服務費點計入回本目標？</summary>
-      <p>香港放題同酒店自助餐多數收加一服務費，總帳單=人均價×(1+服務費%)×人數。如果本身係免加一價，將服務費改做0即可。</p>
+      <p>香港放題同酒店自助餐多數收加一服務費，埋單總數=人均價×(1+服務費%)×人數。如果本身係免加一價，將服務費改做0即可。</p>
     </details>
     <details class="bf-faq-item">
       <summary>每碟/每件估值點嚟？</summary>
@@ -248,20 +248,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         .map((x) => `•${x.name}：${x.qty}×${fmt(x.unitValue)}=${fmt(x.qty * x.unitValue)}`)
         .join('\n');
       (window as any).kitCalcSteps?.update('buffet-calc', {
-        keyLine: `總估值${fmt(res.totalValue)}÷總帳單${fmt(res.totalBill)}=${res.progressPercent}%。`,
+        keyLine: `總估值${fmt(res.totalValue)}÷埋單總數${fmt(res.totalBill)}=${res.progressPercent}%。`,
         plain:
-          `總帳單：${fmt(res.pricePerPerson)}×(1+${res.serviceChargePercent}%)×${res.people}人=${fmt(res.totalBill)}。\n` +
+          `埋單總數：${fmt(res.pricePerPerson)}×(1+${res.serviceChargePercent}%)×${res.people}人=${fmt(res.totalBill)}。\n` +
           (itemPlain ? `${itemPlain}\n` : '') +
           `總估值${fmt(res.totalValue)}，${res.isBreakEven ? `超額${fmt(res.diff)}` : `仲差${fmt(res.shortfall)}先回本`}，共${res.totalItems}碟/件(平均成本${res.totalItems > 0 ? fmt(res.avgCostPerItem) : '—'})。`,
         math:
-          `總帳單=${res.pricePerPerson}×(1+${res.serviceChargePercent / 100})×${res.people}=${res.totalBill}\n` +
+          `埋單總數=${res.pricePerPerson}×(1+${res.serviceChargePercent / 100})×${res.people}=${res.totalBill}\n` +
           `回本進度=(${res.totalValue}÷${res.totalBill})×100%=${res.progressPercent}%\n` +
           `每碟平均成本=${res.totalItems > 0 ? `${res.totalBill}÷${res.totalItems}=${res.avgCostPerItem}` : '0'}`,
       });
 
       lastSummary = [
         `放題/自助餐回本試算(${res.people}人)`,
-        `總帳單(連${res.serviceChargePercent}%服務費)：${fmt(res.totalBill)}`,
+        `埋單總數(連${res.serviceChargePercent}%服務費)：${fmt(res.totalBill)}`,
         `已食總估值：${fmt(res.totalValue)}(回本進度${res.progressPercent}%)`,
         res.isBreakEven ? `已回本，超額+${fmt(res.diff)}` : `仲差${fmt(res.shortfall)}先回本`,
         res.totalItems > 0 ? `每碟平均成本：${fmt(res.avgCostPerItem)}(共${res.totalItems}碟/件)` : '',

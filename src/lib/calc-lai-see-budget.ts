@@ -285,7 +285,7 @@ export function calculateLaiSeeBudget(input: LaiSeeBudgetInput): LaiSeeBudgetRes
 export function buildLaiSeeCopyText(res: LaiSeeBudgetResult): string {
   if (res.status !== 'ok') return '';
 
-  const lines: string[] = ['利是換錢清單(港幣)'];
+  const lines: string[] = ['利是唱錢清單(港幣)'];
   res.groups.forEach((g) => {
     if (g.packets <= 0) return;
     const doubleText = g.packetsPerPerson === 2 ? '×雙封' : '';

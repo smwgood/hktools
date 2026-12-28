@@ -23,13 +23,13 @@ const KNOWN_DATES: Array<{
 }> = [
   { solar: [1900, 1, 31], lunar: [1900, 1, 1, false], display: '庚子年正月初一', zodiac: '鼠' },
   { solar: [1949, 10, 1], lunar: [1949, 8, 10, false], display: '己丑年八月初十', zodiac: '牛' },
-  { solar: [2000, 1, 1], lunar: [1999, 11, 25, false], display: '己卯年冬月廿五', zodiac: '兔' },
+  { solar: [2000, 1, 1], lunar: [1999, 11, 25, false], display: '己卯年十一月廿五', zodiac: '兔' },
   { solar: [2023, 3, 22], lunar: [2023, 2, 1, true], display: '癸卯年閏二月初一', zodiac: '兔' },
   { solar: [2024, 2, 10], lunar: [2024, 1, 1, false], display: '甲辰年正月初一', zodiac: '龍' },
   { solar: [2025, 1, 29], lunar: [2025, 1, 1, false], display: '乙巳年正月初一', zodiac: '蛇' },
   { solar: [2026, 2, 16], lunar: [2025, 12, 29, false], display: '乙巳年臘月廿九', zodiac: '蛇' },
   { solar: [2026, 2, 17], lunar: [2026, 1, 1, false], display: '丙午年正月初一', zodiac: '馬' },
-  { solar: [2026, 12, 25], lunar: [2026, 11, 17, false], display: '丙午年冬月十七', zodiac: '馬' },
+  { solar: [2026, 12, 25], lunar: [2026, 11, 17, false], display: '丙午年十一月十七', zodiac: '馬' },
   { solar: [2100, 12, 31], lunar: [2100, 12, 1, false], display: '庚申年臘月初一', zodiac: '猴' },
 ];
 
@@ -165,12 +165,12 @@ describe('calc-lunar-calendar', () => {
     // 1. Future & same as selected: 2026-12-30 (冬月廿二), today 2026-12-25
     const futureSame = solarToLunar({ year: 2026, month: 12, day: 30 }, today).data!;
     const d1 = formatNextOccurrenceDisplay(futureSame)!;
-    expect(d1.heading).toBe('下一次冬月廿二');
+    expect(d1.heading).toBe('下一次十一月廿二');
     expect(d1.value).toBe('就係上面呢日，距今日仲有5日');
     expect(d1.value).not.toContain('2026年12月30日');
     const c1 = buildLunarSummary(futureSame);
     expect((c1.match(/2026年12月30日/g) ?? []).length).toBe(1);
-    expect(c1).toContain('下一次冬月廿二就係呢日，距今日仲有5日');
+    expect(c1).toContain('下一次十一月廿二就係呢日，距今日仲有5日');
     expect(c1).not.toContain('http');
     const s1 = buildLunarShareText(futureSame);
     expect(s1).toContain(c1);
@@ -180,13 +180,13 @@ describe('calc-lunar-calendar', () => {
     // 2. Today matches selected: 2026-12-25 (冬月十七)
     const sameToday = solarToLunar(today, today).data!;
     const d2 = formatNextOccurrenceDisplay(sameToday)!;
-    expect(d2.heading).toBe('下一次冬月十七');
-    expect(d2.value).toBe('今日就係冬月十七');
+    expect(d2.heading).toBe('下一次十一月十七');
+    expect(d2.value).toBe('今日就係十一月十七');
     expect(d2.value).not.toContain('0日');
     expect(d2.value).not.toContain('2026年12月25日');
     const c2 = buildLunarSummary(sameToday);
     expect((c2.match(/2026年12月25日/g) ?? []).length).toBe(1);
-    expect(c2).toContain('今日就係冬月十七');
+    expect(c2).toContain('今日就係十一月十七');
     expect(c2).not.toContain('0日');
 
     // 3. Past selected date: 2026-02-17 (正月初一)

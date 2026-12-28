@@ -362,7 +362,7 @@ export function buildWhatsAppLink(
 
   const landlineNotice =
     activeCode === '852' && (digits.startsWith('2') || digits.startsWith('3'))
-      ? '座機未必已登記WhatsApp，請先確認。'
+      ? '固網電話未必已登記WhatsApp，請先確認。'
       : undefined;
 
   return {

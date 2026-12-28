@@ -4,8 +4,8 @@ export interface RoomMember {
   id: string;
   name: string;
   nights: number; // 入住晚數
-  weight: number; // 房型/床位權重(預設1，加床/小童可設0.5)
-  paidAmount?: number; // 已墊付金額(原幣或港幣)
+  weight: number; // 房型/床位比重(預設1，加床/小童可設0.5)
+  paidAmount?: number; // 已幫手畀住先金額(原幣或港幣)
   extraBedFee?: number; // 加床固定費(直接加落該成員)
   roomId?: string; // 多房模式所屬房間id
 }
@@ -20,7 +20,7 @@ export interface RoomDefinition {
 export interface SharedExtras {
   breakfast: number; // 共用早餐(按成員總晚數分攤)
   taxes: number; // 共用稅費(按房費比例分攤)
-  deposit: number; // 共用按金預授權(獨立記錄，可選是否計入墊付)
+  deposit: number; // 共用按金預授權(獨立記錄，可選是否計入幫手畀住先)
 }
 
 export interface FxConfig {
@@ -45,7 +45,7 @@ export interface RoomMemberShare {
   extraBedFee: number; // 加床固定費
   sharedBreakfastAmount: number; // 共用早餐份額
   sharedTaxAmount: number; // 共用稅費份額
-  paidAmount: number; // 已墊付金額
+  paidAmount: number; // 已幫手畀住先金額
   netAmount: number; // 應收(>0)/應付(<0)淨額
   hkdShareAmount: number | null; // 折合港幣(外幣模式啟用且fxRate>0)
   hkdNetAmount: number | null; // 淨額折合港幣
@@ -92,8 +92,8 @@ export interface RoomSplitResult {
   totalUnits: number;
   roundingMode: RoundingMode;
   roundingDiff: number; // 進位總額減實際總額(例:+1表示進位多收$1)
-  roundingAbsorberName: string; // 差額承擔/歸屬者(墊付最多人或第一位成員)
-  totalPaidAmount: number; // 全員已填墊付總和
+  roundingAbsorberName: string; // 差額承擔/歸屬者(幫手畀住先最多人或第一位成員)
+  totalPaidAmount: number; // 全員已填幫手畀住先總和
   paidDiff: number; // totalPaidAmount - totalAmount(<0尚欠, >0多咗)
   paidStatus: PaidStatus;
   roomBreakdowns: RoomBreakdown[]; // 逐房分攤明細(供計算步驟核對)
@@ -274,7 +274,7 @@ export function calcRoomSplit(
 }
 
 /**
- * 多房 + 共用早餐/稅費/按金 + 加床固定費 + 墊付結算 + 進位差額 + 外幣換算
+ * 多房 + 共用早餐/稅費/按金 + 加床固定費 + 幫手畀住先結算 + 進位差額 + 外幣換算
  */
 export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
   const roundingMode: RoundingMode = input.roundingMode === 'round1' ? 'round1' : 'exact';
@@ -537,7 +537,7 @@ export function buildRoomSplitSummary(res: RoomSplitResult): string {
         ? `(約${formatHkdCents(Math.round(s.hkdShareAmount * 100), { fixed2: true })})`
         : '';
     const extraPart = s.extraBedFee > 0 ? `+加床${fmt(s.extraBedFee)}` : '';
-    lines.push(`•${s.name}(${s.nights}晚x權重${s.weight}${extraPart}):${fmt(s.shareAmount)}${hkdPart}`);
+    lines.push(`•${s.name}(${s.nights}晚x比重${s.weight}${extraPart}):${fmt(s.shareAmount)}${hkdPart}`);
   });
   if (res.roundingMode === 'round1' && res.roundingDiff > 0) {
     lines.push(`(已進位至$1，差額${fmt(res.roundingDiff)}由${res.roundingAbsorberName}吸收，總核對${fmt(res.sumCheck)})`);
@@ -553,9 +553,9 @@ export function buildRoomSplitSummary(res: RoomSplitResult): string {
     });
   }
   if (res.paidStatus === 'underpaid') {
-    lines.push(`⚠️未結清：尚欠墊付${fmt(Math.abs(res.paidDiff))}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`);
+    lines.push(`⚠️未結清：尚欠幫手畀住先${fmt(Math.abs(res.paidDiff))}(總額${fmt(res.totalAmount)}，已填幫手畀住先${fmt(res.totalPaidAmount)})。`);
   } else if (res.paidStatus === 'overpaid') {
-    lines.push(`⚠️請核對：已填墊付多過總額${fmt(res.paidDiff)}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`);
+    lines.push(`⚠️請核對：已填幫手畀住先多過總額${fmt(res.paidDiff)}(總額${fmt(res.totalAmount)}，已填幫手畀住先${fmt(res.totalPaidAmount)})。`);
   }
   if (res.depositTotal > 0) {
     lines.push(`註：按金預授權${fmt(res.depositTotal)}獨立記錄，未計入上述總額。`);
@@ -583,13 +583,13 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
       (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.exactShareAmount}`,
     );
     return {
-      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×權重」分攤。`,
+      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×比重」分攤。`,
       plain:
         `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
         sharePlainLines.join('\n') +
         `\n總核對：${fmt(res.sumCheck)}。`,
       math:
-        `總人晚=Σ(晚數×權重)=${Number(res.totalUnits.toFixed(2))}\n` +
+        `總人晚=Σ(晚數×比重)=${Number(res.totalUnits.toFixed(2))}\n` +
         shareMathLines.join('\n') +
         `\nΣ精確應付=${res.exactSumCheck}；總核對=${res.sumCheck}`,
     };
@@ -655,11 +655,11 @@ export function buildPersonWhatsAppMessage(
 
   const lines = [
     `${share.name}你好，今次${hotelLabel}${dateLabel}房錢明細：`,
-    `•入住：${share.nights}晚x權重${share.weight}`,
+    `•入住：${share.nights}晚x比重${share.weight}`,
     `•應付房費：${fmt(share.shareAmount)}${hkdPart}`,
   ];
   if (share.paidAmount > 0) {
-    lines.push(`•已墊付：${fmt(share.paidAmount)}`);
+    lines.push(`•已幫手畀住先：${fmt(share.paidAmount)}`);
   }
 
   const owes = (transferOut || []).filter((t) => t.fromId === share.id);
@@ -676,9 +676,9 @@ export function buildPersonWhatsAppMessage(
   }
 
   if (res.paidStatus === 'underpaid') {
-    lines.push(`⚠️未結清：尚欠墊付${fmt(Math.abs(res.paidDiff))}，總額仍未完全對數。`);
+    lines.push(`⚠️未結清：尚欠幫手畀住先${fmt(Math.abs(res.paidDiff))}，總額仍未完全對數。`);
   } else if (res.paidStatus === 'overpaid') {
-    lines.push(`⚠️請核對：已填墊付多過總額${fmt(res.paidDiff)}。`);
+    lines.push(`⚠️請核對：已填幫手畀住先多過總額${fmt(res.paidDiff)}。`);
   }
 
   const payLines: string[] = [];

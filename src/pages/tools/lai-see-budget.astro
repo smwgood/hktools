@@ -20,7 +20,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="ls-four-hint" id="lsFourHint" hidden></div>
 
       <div class="ls-notes-wrap" id="lsNotesWrap">
-        <div class="ls-notes-title" id="lsNotesTitle">要準備嘅鈔票數量</div>
+        <div class="ls-notes-title" id="lsNotesTitle">要準備嘅新鈔張數</div>
         <div class="ls-notes-grid" id="lsNotesGrid"></div>
         <div class="ls-coin-note" id="lsCoinNote" hidden></div>
       </div>
@@ -96,10 +96,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <!-- Copy exchange list -->
     <section class="card ls-copy-card">
       <details class="ls-preview-details">
-        <summary>換錢清單預覽</summary>
+        <summary>唱錢清單預覽</summary>
         <pre class="ls-preview-pre" id="lsPreviewText"></pre>
       </details>
-      <button type="button" class="btn-primary ls-copy-btn" id="lsCopyBtn">📋 複製換錢清單</button>
+      <button type="button" class="btn-primary ls-copy-btn" id="lsCopyBtn">📋 複製唱錢清單</button>
       <div class="ls-toast" id="lsToast" aria-live="polite" hidden></div>
     </section>
 
@@ -505,7 +505,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         budgetStatusEl.hidden = true;
         fourHintEl.hidden = true;
         copyBtn.disabled = true;
-        previewText.textContent = '請先修正輸入錯誤，先可以複製換錢清單。';
+        previewText.textContent = '請先修正輸入錯誤，先可以複製唱錢清單。';
         (window as any).kitCalcSteps?.clear('lai-see-budget', '輸入有效人數同金額後會顯示計算步驟。');
         return;
       }
@@ -518,7 +518,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         budgetStatusEl.hidden = true;
         fourHintEl.hidden = true;
         copyBtn.disabled = true;
-        previewText.textContent = '填人數後就會計到總預算同換錢清單。';
+        previewText.textContent = '填人數後就會計到總預算同唱錢清單。';
         (window as any).kitCalcSteps?.clear('lai-see-budget', '填寫人數後會顯示計算步驟。');
         return;
       }
@@ -555,7 +555,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       notesWrap.hidden = false;
       notesTitle.textContent = res.notes.hasAnyExisting
         ? '新鈔張數(總共需要 / 仲要換)'
-        : '要準備嘅鈔票數量';
+        : '要準備嘅新鈔張數';
       notesGrid.innerHTML = '';
       DENOMINATIONS.forEach((d) => {
         const need = res.notes.needed[d];
@@ -651,7 +651,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
-        showToast('已複製換錢清單');
+        showToast('已複製唱錢清單');
       } catch {
         showToast('複製失敗，請手動選取預覽文字');
       }

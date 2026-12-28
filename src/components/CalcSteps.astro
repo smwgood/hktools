@@ -84,7 +84,7 @@ const hasPageFaq =
       {meta.kind === 'how' && (
         <div class="calc-steps-folds">
           <details class="calc-fold" data-fold="how">
-            <summary>點運作</summary>
+            <summary>點用</summary>
             <div class="calc-fold-body">
               <pre class="calc-fold-text" data-role="plain">{meta.plainStatic}</pre>
               {allowFoldShare && (
@@ -244,7 +244,7 @@ const hasPageFaq =
           var target = section.querySelector('[data-role="' + (role === 'math' ? 'math' : 'plain') + '"]');
           var body = target ? (target.textContent || '').trim() : '';
           if (!body || body === '—') return;
-          var label = role === 'math' ? '數學步驟' : role === 'how' ? '點運作' : '點計出嚟';
+          var label = role === 'math' ? '數學步驟' : role === 'how' ? '點用' : '點計出嚟';
           var full =
             '【' + toolTitle + '・' + label + '】\n' +
             body +
