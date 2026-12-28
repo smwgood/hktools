@@ -74,16 +74,36 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(css).not.toMatch(/@font-face|fonts\.googleapis\.com/i);
   });
 
-  it('ToolCard enforces fixed uniform height with 1-line title and 2-line reserved desc', () => {
+  it('ToolCard enforces fixed uniform height with 1-line title and 2-line balanced desc', () => {
     const card = readFileSync(resolve(process.cwd(), 'src/components/ToolCard.astro'), 'utf8');
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
     const rules = readFileSync(resolve(process.cwd(), '.antigravity/rules.md'), 'utf8');
+    const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
     expect(card).toContain('tool-card-title');
     expect(card).toContain('tool-card-desc');
-    expect(css).toContain('height: 104px;');
-    expect(css).toContain('height: calc(1.38em * 2);');
+    expect(card).toContain('tool.cardTitle ?? tool.title');
+    expect(css).toContain('font-size: 17px;');
+    expect(css).toContain('height: 92px;');
+    expect(css).toContain('height: calc(1.32em * 2);');
+    expect(css).toContain('text-wrap: balance;');
+    expect(home).toContain('hktools:sig-collapsed');
+    expect(home).toContain('toggleSigBtn');
     expect(rules).toContain('ToolCard.astro');
-    expect(rules).toContain('104px');
+    expect(rules).toContain('92px');
+  });
+
+  it('every tool card title fits cleanly on 1 line and desc fits balanced 2 lines', () => {
+    const vw = (s: string) => {
+      let w = 0;
+      for (const ch of s) w += /[\u0000-\u00ff]/.test(ch) ? 0.55 : 1;
+      return w;
+    };
+    for (const tool of TOOLS) {
+      const displayTitle = tool.cardTitle ?? tool.title;
+      expect(vw(displayTitle), `${tool.id} card title "${displayTitle}" too wide`).toBeLessThanOrEqual(11);
+      expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too short`).toBeGreaterThanOrEqual(22);
+      expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too long`).toBeLessThanOrEqual(29);
+    }
   });
 
   it('CalcSteps avoids duplicate 常見問題 blocks by merging into existing FAQ sections', () => {

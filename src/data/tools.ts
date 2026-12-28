@@ -9,6 +9,7 @@ export interface CategoryMeta {
 export interface ToolItem {
   id: string;
   title: string;
+  cardTitle?: string;
   shortDesc: string;
   category: CategoryId;
   tags: string[];
@@ -72,7 +73,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'split-bill',
     title: 'AA制夾錢神器',
-    shortDesc: '計埋加一服務費、尾數進位，一鍵複製分帳明細',
+    shortDesc: '計埋加一服務費同尾數進位，支援墊付一鍵複製明細',
     category: 'food',
     tags: ['夾錢分帳', '聚會'],
     keywords: ['夾錢', '加一', '埋單', '分帳', 'aa', 'payme', 'fps', 'split bill'],
@@ -84,7 +85,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'team-balancer',
     title: '波友隨機分隊器',
-    shortDesc: '貼上名單自動分2-4隊，一鍵複製貼落WhatsApp',
+    shortDesc: '貼上波友名單自動隨機分2至4隊，一鍵複製貼群組',
     category: 'sports',
     tags: ['打波', '聚會'],
     keywords: ['分隊', '抽籤', '打波', '雙打', '拍檔', '分組', '隨機'],
@@ -96,7 +97,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'unit-price',
     title: '超市單位格價機',
-    shortDesc: '比較正價、買二送一、第二件半價及多件價，換算每100g/ml/每件',
+    shortDesc: '比較正價、買二送一及多件優惠，換算每100g或ml單價',
     category: 'shopping',
     tags: ['慳錢格價'],
     keywords: ['格價', '超市', '比較', '買二送一', '第二件半價', '抵唔抵'],
@@ -120,7 +121,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'whatsapp-link',
     title: 'WhatsApp免存號碼直開',
-    shortDesc: '輸入香港8位電話直接開對話，問價約師傅必備',
+    shortDesc: '輸入香港8位電話或貼國際號，直接開WhatsApp對話',
     category: 'utils',
     tags: ['快捷工具'],
     keywords: ['whatsapp', 'wa', '免存', '聯絡人', '直接開', '送貨', '師傅'],
@@ -168,7 +169,8 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'hotpot-planner',
     title: '打邊爐/BBQ燒烤/燒味斬料份量',
-    shortDesc: '入人數同食量，即刻計要買幾多餸',
+    cardTitle: '打邊爐/BBQ/燒味份量',
+    shortDesc: '入人數、食量同飲食限制，即計打邊爐燒烤斬料份量',
     category: 'food',
     tags: ['聚會'],
     keywords: ['打邊爐', '火鍋', 'bbq', '燒烤', '燒味斬料', '聚會食物', '斬料', '叉燒', '燒肉', '採購', '份量', '聚會', '買幾多'],
@@ -180,7 +182,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'festival-banquet',
     title: '做節圍數餸菜份量',
-    shortDesc: '團年冬至幾多圍，雞魚燒味酒水買幾多',
+    shortDesc: '按團年冬至圍數同聚餐場景，估算雞魚燒味酒水份量',
     category: 'food',
     tags: ['聚會'],
     keywords: ['團年飯', '冬至', '做節', '圍數', '餸菜', '份量', '雞', '魚', '燒味', '酒水', '八餸一湯', '街市買餸'],
@@ -252,7 +254,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'ring-size',
     title: '戒指圈口換算',
-    shortDesc: '圍長/內徑/圈口雙向換算香港(HK)、美國(US)、歐洲(EU)、日本(JP)',
+    shortDesc: '圍長內徑雙向換算香港、美國、歐洲及日本戒指圈口',
     category: 'shopping',
     tags: ['網購'],
     keywords: ['戒指', '圈口', '戒圍', '香港圈口', '美碼', '歐碼', '日碼', '內徑', '圍長', '求婚戒', 'ring size'],
@@ -276,7 +278,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'womens-size',
     title: '女裝尺碼換算',
-    shortDesc: '女裝上身/裙、褲及鞋碼國際對照，含韓國44/55/66/77及日本差異',
+    shortDesc: '女裝上身、裙褲及鞋碼國際對照，含韓日尺碼差異',
     category: 'shopping',
     tags: ['網購'],
     keywords: ['女裝', '尺碼', '換算', '裙', '褲', '鞋碼', '胸圍', '腰圍', '臀圍', '韓國44', '55', '66', '77', '高跟鞋', '日本碼'],
@@ -300,7 +302,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'court-split',
     title: '打波場租與波錢分帳機',
-    shortDesc: '計齊場租、波錢、遲到/早走，一鍵複製貼群組',
+    shortDesc: '計齊場租波錢雜費，揀進位方式一鍵複製貼群組追數',
     category: 'sports',
     tags: ['打波', '夾錢分帳'],
     keywords: ['打波', '場租', '包場', '羽毛球', '籃球', '網球', '分帳', '夾錢', '波錢'],
@@ -348,6 +350,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'paint-tile',
     title: '油漆/牆紙/地磚用量計數機',
+    cardTitle: '油漆/牆紙/地磚用量',
     shortDesc: '扣除門窗面積與加入損耗率，估算油漆公升、牆紙卷及地磚盒數',
     category: 'home',
     tags: ['搬屋裝修'],
@@ -372,6 +375,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'power-estimator',
     title: '家電耗電/抄錶用量計數機',
+    cardTitle: '家電耗電/抄錶計數',
     shortDesc: '預設電價只供參考，可自訂數值估算每日/每月kWh與抄錶度數',
     category: 'home',
     tags: ['搬屋裝修', '慳錢格價'],
@@ -396,6 +400,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'moving-box-calc',
     title: '搬屋紙箱數與迷你倉呎吋估算機',
+    cardTitle: '搬屋紙箱迷你倉估算',
     shortDesc: '按單位面積、房數與大件傢俬估算大中細紙箱數及倉存區間',
     category: 'home',
     tags: ['搬屋裝修'],
@@ -408,6 +413,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'hotel-cost-calc',
     title: '酒店住宿連稅與服務費計數機',
+    cardTitle: '酒店連稅服務費計數',
     shortDesc: '預設稅率只供參考，可自訂服務費與地方稅計算實付總額',
     category: 'travel',
     tags: ['旅遊'],
@@ -432,6 +438,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'discount-stack',
     title: '多重折扣與滿額減價計數機',
+    cardTitle: '多重折扣滿額減計算',
     shortDesc: '計齊滿額減價疊加、3層折數同現金券，睇等效折數同總慳金額',
     category: 'shopping',
     tags: ['慳錢格價', '網購'],
@@ -444,6 +451,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'skincare-calc',
     title: '護膚品開封到期與每ml成本',
+    cardTitle: '護膚品開封每ml成本',
     shortDesc: '計PAO開封到期日、比較兩款每ml成本同預計補貨日',
     category: 'shopping',
     tags: ['慳錢格價', '日常'],
@@ -480,6 +488,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'furniture-lift-check',
     title: '傢俬入唔入到𨋢？梳化雪櫃尺寸檢查',
+    cardTitle: '傢俬入𨋢尺寸檢查',
     shortDesc: '輸入傢俬與𨋢尺寸，保守檢查能否入𨋢及建議擺放方向',
     category: 'home',
     tags: ['搬屋裝修'],
@@ -492,7 +501,8 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'message-template-generator',
     title: '唔知點開口？婉拒/追數/催稿訊息範本',
-    shortDesc: '9大情景即時生成客氣/堅定/最後通牒3種語氣，可直接複製去WhatsApp',
+    cardTitle: '婉拒/追數訊息範本',
+    shortDesc: '9大情景生成客氣/堅定/最後通牒，複製貼WhatsApp',
     category: 'utils',
     tags: ['快捷工具'],
     keywords: ['婉拒', '追數', '催稿', '訊息範本', 'whatsapp', '拒絕', '借錢', 'aa', '發票', '交租'],
@@ -516,7 +526,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'lunar-calendar',
     title: '農曆西曆互換加生肖',
-    shortDesc: '1900-2100年農曆西曆雙向互換，支援閏月、干支、生肖及下次農曆日期',
+    shortDesc: '1900-2100年農曆西曆雙向互換，支援閏月干支及生肖',
     category: 'utils',
     tags: ['快捷工具'],
     keywords: ['農曆', '西曆', '陽曆', '陰曆', '新曆', '舊曆', '生肖', '干支', '閏月', '農曆生日', '農曆轉西曆', '西曆轉農曆'],
@@ -528,7 +538,8 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'tree-planting-intervals',
     title: '數日子唔好數錯：幾多日、幾多晚？',
-    shortDesc: '晾衫夾幾多個、排隊企幾多人、切嘢剪幾段，兩點計唔計一次過搞清楚',
+    cardTitle: '數日子幾多日幾多晚',
+    shortDesc: '數日子幾多日幾多晚，晾衫排隊剪段一次過搞清楚',
     category: 'utils',
     tags: ['快捷工具'],
     keywords: ['數日子', '幾多日', '幾多晚', '酒店', '請假', '連頭連尾', '晾衫', '排隊', '剪段', '圍欄', '間隔', '植樹問題'],

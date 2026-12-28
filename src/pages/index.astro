@@ -84,10 +84,22 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
   <!-- Signature 10 tools pinned at top -->
   <section id="signatureSection" class="quick-section">
-    <h2 class="section-title">常用招牌</h2>
-    <div class="sig-grid">
+    <div class="section-head">
+      <h2 class="section-title">常用招牌</h2>
+      <button
+        id="toggleSigBtn"
+        type="button"
+        class="sig-toggle-btn"
+        aria-expanded="true"
+        aria-controls="sigGrid"
+      >
+        收起 ▲
+      </button>
+    </div>
+    <div id="sigGrid" class="sig-grid">
       {signatureTools.map((tool) => {
-        const parts = splitTitleNoOrphan(tool.title);
+        const displayTitle = tool.cardTitle ?? tool.title;
+        const parts = splitTitleNoOrphan(displayTitle);
         return (
           <a href={tool.url} class="sig-card">
             <span class="sig-icon" aria-hidden="true">{tool.icon}</span>
@@ -133,6 +145,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     (function () {
       var FAV_KEY = 'hktools:favorites';
       var RECENT_KEY = 'hktools:recent';
+      var SIG_COLLAPSED_KEY = 'hktools:sig-collapsed';
 
       var searchInput = document.getElementById('toolSearch');
       var catTabs = document.querySelectorAll('.cat-tab');
@@ -142,12 +155,40 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       var clearBtn = document.getElementById('clearFiltersBtn');
       var listTitle = document.getElementById('listTitle');
       var signatureSection = document.getElementById('signatureSection');
+      var sigGrid = document.getElementById('sigGrid');
+      var toggleSigBtn = document.getElementById('toggleSigBtn');
       var favSection = document.getElementById('favSection');
       var favGrid = document.getElementById('favGrid');
       var recentSection = document.getElementById('recentSection');
       var recentGrid = document.getElementById('recentGrid');
       var clearRecentBtn = document.getElementById('clearRecentBtn');
       var toastTimer = null;
+
+      function isSigCollapsed() {
+        try {
+          return localStorage.getItem(SIG_COLLAPSED_KEY) === '1';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function applySigCollapsed(collapsed) {
+        if (!sigGrid || !toggleSigBtn) return;
+        sigGrid.hidden = collapsed;
+        toggleSigBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        toggleSigBtn.textContent = collapsed ? '展開 ▼' : '收起 ▲';
+      }
+
+      if (toggleSigBtn) {
+        applySigCollapsed(isSigCollapsed());
+        toggleSigBtn.addEventListener('click', function () {
+          var next = !isSigCollapsed();
+          try {
+            localStorage.setItem(SIG_COLLAPSED_KEY, next ? '1' : '0');
+          } catch (e) {}
+          applySigCollapsed(next);
+        });
+      }
 
       function showToast(msg) {
         var toastEl = document.getElementById('toast');
@@ -384,7 +425,8 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
   .home-hero p {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.96rem;
+    line-height: 1.5;
     color: var(--text-muted);
   }
 
@@ -408,7 +450,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
@@ -543,6 +585,26 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     min-height: 36px;
     padding: 0 4px;
     cursor: pointer;
+  }
+
+  .sig-toggle-btn {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--accent-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+  }
+
+  .sig-toggle-btn:hover {
+    color: var(--sky-dark);
   }
 
   .clear-recent-btn {

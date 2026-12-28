@@ -8,7 +8,8 @@ interface Props {
 }
 
 const { tool, showFav = false } = Astro.props;
-const parts = splitTitleNoOrphan(tool.title);
+const displayTitle = tool.cardTitle ?? tool.title;
+const parts = splitTitleNoOrphan(displayTitle);
 ---
 
 {tool.ready ? (
@@ -37,7 +38,7 @@ const parts = splitTitleNoOrphan(tool.title);
     <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
     <div class="tool-card-body">
       <p class="tool-card-title">
-        <span>{tool.title}</span>
+        <span>{displayTitle}</span>
         <span class="coming-badge">即將推出</span>
       </p>
       <p class="tool-card-desc">{tool.shortDesc}</p>
