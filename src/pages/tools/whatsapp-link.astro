@@ -10,7 +10,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
 >
   <div class="wa-root" id="waRoot">
     <!-- Result pinned ABOVE inputs -->
-    <section class="result-panel is-warn" id="waPanel" aria-live="polite">
+    <section class="result-panel" id="waPanel" aria-live="polite">
       <div class="result-hero-label" id="waStatus">請輸入電話號碼</div>
       <div class="result-hero-value wa-number" id="waNumber">—</div>
       <div class="wa-notice" id="waLandlineNotice" hidden></div>
@@ -378,8 +378,9 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
       } else {
         currentUrl = '';
         currentHtmlCode = '';
-        panel.classList.add('is-warn');
-        statusEl.textContent = res.error || '請輸入有效電話號碼';
+        const hasInput = phoneEl.value.trim().length > 0;
+        if (hasInput) panel.classList.add('is-warn');
+        statusEl.textContent = hasInput ? (res.error || '請輸入有效電話號碼') : '請輸入電話號碼';
         numberEl.textContent = '—';
         landlineNoticeEl.hidden = true;
         previewEl.textContent = '輸入號碼後會即時生成 https://wa.me/ 連結';
