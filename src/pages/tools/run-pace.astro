@@ -6,7 +6,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   toolId="run-pace"
   pageTitle="跑步配速與完賽時間換算 | 852Kit"
   pageDescription="輸入距離與時間或配速，即時互換平均配速(/km)與預計完賽時間，支援5K/10K/半馬/全馬、分段表(均速/負分段)及速度換算。"
-  relatedToolIds={['hotpot-planner', 'hk-food-calories']}
+  relatedToolIds={['team-balancer', 'scoreboard', 'court-split']}
 >
   <div class="rp-root">
     <!-- 1. Mode Switch (ABOVE result card) -->
@@ -109,6 +109,28 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <span class="rp-field-err" id="paceErr" hidden></span>
       </div>
     </section>
+
+    <!-- 3.5 HK Running Context (collapsed by default so simple mode stays clean) -->
+    <details class="card rp-hk-card" id="rpHkContext">
+      <summary class="rp-hk-summary">🏃 香港跑步情境(渣馬賽道分段/夏日濕熱提示)</summary>
+      <div class="rp-hk-body form-stack">
+        <div class="rp-hk-block">
+          <div class="segmented" role="radiogroup" aria-label="渣馬分段距離參考">
+            <button type="button" class="seg-btn active" data-hk-race="half" aria-pressed="true">渣馬半馬分段參考</button>
+            <button type="button" class="seg-btn" data-hk-race="full" aria-pressed="false">渣馬全馬分段參考</button>
+          </div>
+          <ul class="rp-hk-list" id="rpHkSplitList"></ul>
+          <p class="rp-hint">路段里程只屬一般地形參考，唔寫死任何賽事日期，實際路線以大會當年公布為準。</p>
+        </div>
+
+        <div class="rp-divider"></div>
+
+        <div class="rp-hk-humidity">
+          <strong>夏日濕熱提示</strong>
+          <p>香港夏天高溫高濕，體感會較涼爽天氣辛苦，相同配速維持時間可能較短。日常練跑可以自行調慢目標配速留緩衝，或視乎狀態提早收課。此提示只供日常參考，唔構成醫療建議。</p>
+        </div>
+      </div>
+    </details>
 
     <!-- 4. Advanced Settings (collapsed by default) -->
     <details class="card rp-adv-details" id="rpAdvDetails">
@@ -476,7 +498,74 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           });
         }
       }
+      renderHkSplits(res.paceSecondsPerKm);
     }
+
+    // HK running context: 渣馬 rough segment breakdown (no hardcoded dates, no 街馬, no medical advice)
+    const HK_RACE_SEGMENTS: Record<'half' | 'full', Array<{ name: string; km: number; note: string }>> = {
+      half: [
+        { name: '起點→西隧入口前(約9km)', km: 9, note: '平路為主，留意人群起步節奏' },
+        { name: '西區海底隧道段(約2km)', km: 2, note: '先落後上斜路，唔好急追配速' },
+        { name: '港島路段至維園終點(約10.1km)', km: 10.0975, note: '後段有橋位/天橋，可預留體力' },
+      ],
+      full: [
+        { name: '起點→長青隧道/昂船洲段(約16km)', km: 16, note: '橋面同隧道有上落斜' },
+        { name: '折返至西隧入口前(約18km)', km: 18, note: '風向影響大，建議按感覺微調' },
+        { name: '西隧出入口及港島至維園(約8.2km)', km: 8.195, note: '末段斜路較明顯，量力而為' },
+      ],
+    };
+    let hkRaceMode: 'half' | 'full' = 'half';
+    const hkRaceBtns = document.querySelectorAll<HTMLButtonElement>('[data-hk-race]');
+    const hkSplitList = document.getElementById('rpHkSplitList');
+
+    function formatDurShort(totalSec: number): string {
+      const hms = splitSecondsToHMS(Math.max(0, Math.round(totalSec)));
+      if (hms.hours > 0) {
+        return `${hms.hours}:${String(hms.minutes).padStart(2, '0')}:${String(hms.seconds).padStart(2, '0')}`;
+      }
+      return `${hms.minutes}:${String(hms.seconds).padStart(2, '0')}`;
+    }
+
+    function renderHkSplits(paceSecPerKm: number | null) {
+      if (!hkSplitList) return;
+      const segs = HK_RACE_SEGMENTS[hkRaceMode];
+      hkSplitList.innerHTML = '';
+      segs.forEach((seg) => {
+        const li = document.createElement('li');
+        li.className = 'rp-hk-item';
+        const left = document.createElement('div');
+        left.className = 'rp-hk-item-info';
+        const title = document.createElement('strong');
+        title.textContent = seg.name;
+        const note = document.createElement('span');
+        note.textContent = seg.note;
+        left.appendChild(title);
+        left.appendChild(note);
+
+        const right = document.createElement('span');
+        right.className = 'rp-hk-item-time';
+        right.textContent =
+          paceSecPerKm && Number.isFinite(paceSecPerKm) && paceSecPerKm > 0
+            ? `約${formatDurShort(paceSecPerKm * seg.km)}`
+            : '—';
+
+        li.appendChild(left);
+        li.appendChild(right);
+        hkSplitList.appendChild(li);
+      });
+    }
+
+    hkRaceBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hkRaceMode = btn.dataset.hkRace === 'full' ? 'full' : 'half';
+        hkRaceBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderHkSplits(lastValidResult && lastValidResult.valid ? lastValidResult.paceSecondsPerKm : null);
+      });
+    });
 
     // Mode switching WITH seamless bi-directional sync
     modeBtns.forEach((btn) => {
@@ -812,6 +901,98 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       .rp-speed-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    .rp-hk-card {
+      margin-top: 12px;
+    }
+
+    .rp-hk-summary {
+      cursor: pointer;
+      font-size: 0.94rem;
+      font-weight: 700;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      color: var(--text);
+    }
+
+    .rp-hk-body {
+      margin-top: 10px;
+    }
+
+    .rp-hk-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rp-hk-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rp-hk-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+
+    .rp-hk-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .rp-hk-item-info strong {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .rp-hk-item-info span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .rp-hk-item-time {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--accent-text);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rp-hk-humidity {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--ok-bg);
+      border: 1px solid var(--sky-border);
+      text-align: left;
+    }
+
+    .rp-hk-humidity strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 4px;
+      color: var(--accent-text);
+    }
+
+    .rp-hk-humidity p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text);
     }
   </style>
 </ToolLayout>
