@@ -89,7 +89,7 @@ export function getCategoryPages(): CategoryPageMeta[] {
     const extra = CATEGORY_INTROS[cat.id];
     return {
       ...cat,
-      url: `/category/${cat.id}/`,
+      url: `/categories/${cat.id}/`,
       intro: extra.intro,
       seoTitle: `${cat.label}工具 | 852Kit`,
       seoDesc: extra.seoDesc,

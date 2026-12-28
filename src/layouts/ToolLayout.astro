@@ -86,7 +86,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 
   {tool.tags.length > 0 && (
     <div class="tool-tags-row" aria-label="工具標籤">
-      <a href={`/category/${tool.category}/`} class="tool-tag-pill is-cat">分類頁</a>
+      <a href={`/categories/${tool.category}/`} class="tool-tag-pill is-cat">分類頁</a>
       {tool.tags.map((tag) => (
         <a href={`/tag/${getTagSlug(tag)}/`} class="tool-tag-pill">#{tag}</a>
       ))}

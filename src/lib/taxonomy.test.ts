@@ -5,8 +5,9 @@ import { TOOLS } from '../data/tools';
 import { countChars, getCategoryPages, getTagPages, getTagSlug, TAG_LEGACY_SLUG_MAP } from './taxonomy';
 
 describe('site skeleton: categories, tags, search, and PageHeader', () => {
-  it('defines all 7 independent category pages including travel and sports', () => {
+  it('defines all 7 independent category pages under /categories/ with 301 redirects from /category/*', () => {
     const cats = getCategoryPages();
+    const redirects = readFileSync(resolve(process.cwd(), 'public/_redirects'), 'utf8');
     expect(cats).toHaveLength(7);
     const ids = cats.map((c) => c.id);
     expect(ids).toEqual(['food', 'travel', 'sports', 'shopping', 'home', 'utils', 'relax']);
@@ -14,8 +15,11 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
       expect(c.intro.length).toBeGreaterThanOrEqual(15);
       expect(c.seoTitle).toContain('852Kit');
       expect(c.seoDesc.length).toBeGreaterThanOrEqual(15);
-      expect(c.url).toBe(`/category/${c.id}/`);
+      expect(c.url).toBe(`/categories/${c.id}/`);
+      expect(redirects).toContain(`/category/${c.id} /categories/${c.id}/ 301`);
+      expect(redirects).toContain(`/category/${c.id}/ /categories/${c.id}/ 301`);
     }
+    expect(redirects).toContain('/category/* /categories/:splat 301');
     expect(cats.find((c) => c.id === 'sports')?.label).toBe('運動打波');
   });
 
@@ -61,7 +65,7 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(base).not.toContain('global-nav-home');
     expect(base).not.toContain('我的收藏');
     expect(base).not.toContain('最近用過');
-    expect(base).toContain('/category/');
+    expect(base).toContain('/categories/');
     expect(base).toContain('#0EA5E9');
     expect(base).toContain('/icons/logo-toolbox.png');
     expect(base).toContain('/favicon.png');

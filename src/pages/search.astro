@@ -50,7 +50,7 @@ const readyTools = TOOLS.filter((t) => t.ready);
       <p>搵唔到符合條件嘅工具，試吓其他關鍵字，或者去下面分類睇下：</p>
       <div class="chip-row search-cat-row">
         {CATEGORIES.map((cat) => (
-          <a href={`/category/${cat.id}/`} class="chip">
+          <a href={`/categories/${cat.id}/`} class="chip">
             <span aria-hidden="true">{cat.icon}</span>{cat.label}
           </a>
         ))}
