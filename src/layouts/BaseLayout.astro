@@ -118,33 +118,32 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
       <nav id="globalNavDrawer" class="global-nav-drawer" aria-label="全站選單" hidden>
         <div class="container global-nav-inner">
-          <div class="global-search-wrap">
+          <form id="globalSearchForm" class="global-search-wrap" action="/search/" method="get" role="search">
             <label for="globalSearchInput" class="sr-only">全站即時搜尋工具</label>
             <input
               id="globalSearchInput"
+              name="q"
               type="search"
-              placeholder="搜尋工具名、簡介或tag(只喺本機搜尋)"
+              placeholder="搜尋工具名、簡介或tag(撳Enter睇結果頁)"
               autocomplete="off"
             />
             <ul id="globalSearchResults" class="global-search-results" hidden></ul>
-          </div>
+          </form>
 
-          <a href="/" class="global-nav-link global-nav-home">
-            <span aria-hidden="true">🏠</span>主頁
-          </a>
-
-          <div class="global-nav-group">
-            <div class="global-nav-title">分類</div>
-            <ul class="global-nav-list">
-              {CATEGORIES.map((cat) => (
-                <li>
-                  <a href={`/category/${cat.id}/`} class="global-nav-link">
-                    <span aria-hidden="true">{cat.icon}</span>{cat.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul class="global-nav-list">
+            <li>
+              <a href="/" class="global-nav-link">
+                <span aria-hidden="true">🏠</span>主頁
+              </a>
+            </li>
+            {CATEGORIES.map((cat) => (
+              <li>
+                <a href={`/category/${cat.id}/`} class="global-nav-link">
+                  <span aria-hidden="true">{cat.icon}</span>{cat.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </nav>
       <div id="globalNavBackdrop" class="global-nav-backdrop" hidden></div>
@@ -196,6 +195,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
         var menuBtn = document.getElementById('globalMenuBtn');
         var drawer = document.getElementById('globalNavDrawer');
         var backdrop = document.getElementById('globalNavBackdrop');
+        var sForm = document.getElementById('globalSearchForm');
         var sInput = document.getElementById('globalSearchInput');
         var sList = document.getElementById('globalSearchResults');
 
@@ -265,6 +265,15 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
         if (sInput) {
           sInput.addEventListener('input', renderGlobalSearch);
+        }
+
+        if (sForm && sInput) {
+          sForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var q = (sInput.value || '').trim();
+            setDrawer(false);
+            window.location.href = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
+          });
         }
 
         if ('serviceWorker' in navigator) {
@@ -415,26 +424,6 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
         font-size: 0.9rem;
         color: var(--text-muted);
         text-align: left;
-      }
-
-      .global-nav-home {
-        width: 100%;
-        border-bottom: 1px solid var(--header-border);
-        border-radius: 8px 8px 0 0;
-        padding-bottom: 10px;
-      }
-
-      .global-nav-group {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .global-nav-title {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: var(--text-muted);
-        padding: 0 8px 2px;
       }
 
       .global-nav-list {

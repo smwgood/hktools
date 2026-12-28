@@ -372,6 +372,14 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         applyFilters();
       });
 
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var q = (searchInput.value || '').trim();
+          window.location.href = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
+        }
+      });
+
       clearBtn.addEventListener('click', function () {
         state.cat = 'all';
         state.tag = '';

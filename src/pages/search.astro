@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { CATEGORIES, TOOLS } from '../data/tools';
+
+const readyTools = TOOLS.filter((t) => t.ready);
+---
+
+<BaseLayout
+  title="搜尋工具 | 852Kit"
+  description="喺852Kit本機即時搜尋全部香港日常小工具，搜尋詞只喺你部機處理，唔會上傳Server。"
+  robots="noindex,follow"
+>
+  <nav class="tax-nav" aria-label="返回導航">
+    <a href="/" class="tax-back">← 返回主頁</a>
+  </nav>
+
+  <PageHeader title="搜尋工具" subtitle="搜尋詞只喺你部機即時篩選，唔會上傳Server。" icon="🔎" />
+
+  <form id="searchPageForm" class="search-page-form" action="/search/" method="get" role="search">
+    <label for="searchPageInput" class="sr-only">搜尋工具關鍵字</label>
+    <input
+      id="searchPageInput"
+      name="q"
+      type="search"
+      placeholder="輸入關鍵字(例如：夾錢、格價、體積重…)"
+      autocomplete="off"
+    />
+    <button type="submit" class="btn btn-primary search-page-btn">搜尋</button>
+  </form>
+
+  <p id="searchStatus" class="search-status" aria-live="polite"></p>
+
+  <section aria-label="搜尋結果">
+    <div id="searchGrid" class="tool-grid">
+      {readyTools.map((tool) => {
+        const searchBlob = [tool.title, tool.cardTitle ?? '', tool.shortDesc, ...tool.tags, ...tool.keywords]
+          .join(' ')
+          .toLowerCase();
+        return (
+          <div class="tool-card-wrap" data-search={searchBlob}>
+            <ToolCard tool={tool} />
+          </div>
+        );
+      })}
+    </div>
+
+    <div id="searchEmpty" class="search-empty" hidden>
+      <p>搵唔到符合條件嘅工具，試吓其他關鍵字，或者去下面分類睇下：</p>
+      <div class="chip-row search-cat-row">
+        {CATEGORIES.map((cat) => (
+          <a href={`/category/${cat.id}/`} class="chip">
+            <span aria-hidden="true">{cat.icon}</span>{cat.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('searchPageForm');
+      var input = document.getElementById('searchPageInput');
+      var status = document.getElementById('searchStatus');
+      var wraps = document.querySelectorAll('#searchGrid .tool-card-wrap');
+      var empty = document.getElementById('searchEmpty');
+
+      function getQueryParam() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          return (params.get('q') || '').trim();
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function render(rawQuery) {
+        var q = (rawQuery || '').trim();
+        var lower = q.toLowerCase();
+        var count = 0;
+
+        wraps.forEach(function (el) {
+          var blob = el.getAttribute('data-search') || '';
+          var match = !lower || blob.indexOf(lower) !== -1;
+          el.hidden = !match;
+          if (match) count++;
+        });
+
+        if (empty) empty.hidden = count > 0;
+        if (status) {
+          if (!q) {
+            status.textContent = '顯示全部' + count + '款工具';
+          } else {
+            status.textContent = '「' + q + '」搵到' + count + '款工具';
+          }
+        }
+      }
+
+      var initialQ = getQueryParam();
+      if (input) input.value = initialQ;
+      render(initialQ);
+
+      if (input) {
+        input.addEventListener('input', function () {
+          render(input.value);
+        });
+      }
+
+      if (form && input) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var q = input.value.trim();
+          var nextUrl = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
+          try {
+            window.history.replaceState(null, '', nextUrl);
+          } catch (err) {}
+          render(q);
+        });
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .tax-nav {
+    margin-bottom: 10px;
+  }
+
+  .tax-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .tax-back:hover {
+    color: var(--accent-text);
+  }
+
+  .search-page-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .search-page-form input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-page-btn {
+    flex-shrink: 0;
+    padding-inline: 18px;
+  }
+
+  .search-status {
+    margin: 0 0 12px;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .search-empty {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: left;
+  }
+
+  .search-empty p {
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+
+  .search-cat-row {
+    gap: 8px;
+  }
+
+  .tool-card-wrap[hidden] {
+    display: none;
+  }
+</style>

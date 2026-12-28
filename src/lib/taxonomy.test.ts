@@ -33,20 +33,24 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(noindex.length).toBeGreaterThan(0);
   });
 
-  it('sitemap includes all 7 categories and only indexable tag pages', () => {
+  it('sitemap includes all 7 categories, only indexable tag pages, and excludes /search/', () => {
     const sm = readFileSync(resolve(process.cwd(), 'src/pages/sitemap.xml.ts'), 'utf8');
     expect(sm).toContain('getCategoryPages');
     expect(sm).toContain('.filter((t) => t.indexable)');
+    expect(sm).not.toContain('/search/');
   });
 
-  it('BaseLayout has #0EA5E9 theme, toolbox logo, overlay menu with search, home link & 分類 only', () => {
+  it('BaseLayout has #0EA5E9 theme, toolbox logo, overlay menu with search form & flat link list', () => {
     const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
     expect(base).toContain('globalNavDrawer');
     expect(base).toContain('position: absolute;');
+    expect(base).toContain('globalSearchForm');
     expect(base).toContain('globalSearchInput');
     expect(base).toContain('globalSearchResults');
-    expect(base).toContain('<div class="global-nav-title">分類</div>');
+    expect(base).toContain('/search/?q=');
     expect(base).toContain('🏠</span>主頁');
+    expect(base).not.toContain('global-nav-title');
+    expect(base).not.toContain('global-nav-home');
     expect(base).not.toContain('我的收藏');
     expect(base).not.toContain('最近用過');
     expect(base).toContain('/category/');
@@ -54,6 +58,17 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(base).toContain('/icons/logo-toolbox.png');
     expect(base).toContain('/favicon.png');
     expect(base).not.toMatch(/fetch\(.*search/i);
+  });
+
+  it('search page is noindex, local-only, and home search supports Enter navigation', () => {
+    const searchPage = readFileSync(resolve(process.cwd(), 'src/pages/search.astro'), 'utf8');
+    const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
+    expect(searchPage).toContain('robots="noindex,follow"');
+    expect(searchPage).toContain('searchPageForm');
+    expect(searchPage).toContain('searchPageInput');
+    expect(searchPage).not.toMatch(/fetch\(/i);
+    expect(home).toContain("/search/?q=");
+    expect(home).toContain("e.key === 'Enter'");
   });
 
   it('global.css uses unified #0EA5E9 blue+white palette', () => {
