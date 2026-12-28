@@ -25,7 +25,7 @@ export interface DiscountStackInput {
   useMemberPrice?: boolean;
   memberPrice?: number;
   memberExtraFold?: number;
-  pointsCashOff?: number; // 積分抵扣現金價值(用戶填)
+  pointsCashOff?: number; // 積分抵扣現金價值(用家填)
   // Multi-buy promo
   multiBuyMode?: MultiBuyMode;
   quantity?: number;

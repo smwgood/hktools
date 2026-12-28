@@ -19,10 +19,10 @@ export interface TripBudgetInput {
   people?: number; // 人數(預設1)
   scope?: BudgetScope; // 'group' | 'per-person'
   hkdToForeignRate: number; // 1 HKD兌幾多外幣(0代表唔換算)
-  currencyCode?: string; // 自填幣別(例JPY/TWD)
+  currencyCode?: string; // 自填貨幣(例JPY/TWD)
   souvenirReserve?: number; // 預留手信(HKD)
   emergencyReserve?: number; // 緊急錢(HKD)
-  cardFeePct?: number; // 信用卡海外簽賬費率(%，用戶自填)
+  cardFeePct?: number; // 信用卡海外簽賬費率(%，用家自填)
   expenses: ExpenseItem[]; // 已紀錄洗費(已折算HKD)
 }
 

@@ -3,7 +3,7 @@ export const DEFAULT_EXAMPLE_RATE = 1.5;
 export interface AppliancePowerInput {
   watts: number; // 功率(W)
   hoursPerDay: number; // 每日使用時數
-  daysPerMonth: number; // 帳單期/使用日數(不假設必為30日)
+  daysPerMonth: number; // 賬單期/使用日數(不假設必為30日)
   ratePerKwh: number; // 每度電參考價($/kWh)
   dutyCyclePct?: number; // 實際運轉比例(%，預設100；變頻/雪櫃/冷氣可調低)
 }
@@ -97,7 +97,7 @@ export function getRateLabel(ratePerKwh: number): { isExampleRate: boolean; rate
   const isExampleRate = Math.abs(ratePerKwh - DEFAULT_EXAMPLE_RATE) < 1e-6;
   return {
     isExampleRate,
-    rateLabel: isExampleRate ? '以例子價估算，非帳單金額' : '按自訂單價估算，非帳單金額',
+    rateLabel: isExampleRate ? '以例子價估算，非賬單金額' : '按自訂單價估算，非賬單金額',
   };
 }
 
@@ -138,7 +138,7 @@ export function calcAppliancePower(input: AppliancePowerInput): AppliancePowerRe
     monthlyCost: 0,
     effectiveWatts: 0,
     isExampleRate: true,
-    rateLabel: '以例子價估算，非帳單金額',
+    rateLabel: '以例子價估算，非賬單金額',
   });
 
   if (!Number.isFinite(input.watts) || input.watts <= 0) {
@@ -151,7 +151,7 @@ export function calcAppliancePower(input: AppliancePowerInput): AppliancePowerRe
     return fail('每日使用時數唔可以超過24小時');
   }
   if (!Number.isFinite(input.daysPerMonth) || input.daysPerMonth <= 0 || input.daysPerMonth > 366) {
-    return fail('帳單期/使用日數必須介乎1至366日');
+    return fail('賬單期/使用日數必須介乎1至366日');
   }
   const dutyPct = input.dutyCyclePct ?? 100;
   if (!Number.isFinite(dutyPct) || dutyPct <= 0 || dutyPct > 100) {
@@ -190,7 +190,7 @@ export function calcMeterDiff(input: MeterDiffInput): MeterDiffResult {
       usedKwh: 0,
       estimatedCost: 0,
       isExampleRate: true,
-      rateLabel: '以例子價估算，非帳單金額',
+      rateLabel: '以例子價估算，非賬單金額',
     };
   }
   if (Number.isNaN(rate) || rate < 0) {
@@ -200,7 +200,7 @@ export function calcMeterDiff(input: MeterDiffInput): MeterDiffResult {
       usedKwh: 0,
       estimatedCost: 0,
       isExampleRate: true,
-      rateLabel: '以例子價估算，非帳單金額',
+      rateLabel: '以例子價估算，非賬單金額',
     };
   }
   if (curr < prev) {
@@ -210,7 +210,7 @@ export function calcMeterDiff(input: MeterDiffInput): MeterDiffResult {
       usedKwh: 0,
       estimatedCost: 0,
       isExampleRate: true,
-      rateLabel: '以例子價估算，非帳單金額',
+      rateLabel: '以例子價估算，非賬單金額',
     };
   }
 

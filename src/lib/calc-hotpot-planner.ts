@@ -127,7 +127,7 @@ export function calcPartyFoodPlan(input: PartyPlannerInput): PartyFoodPlanV2 {
       appetite,
       hours,
       items: [],
-      summaryHeadline: '請輸入人數',
+      summaryHeadline: '請先輸入人數',
       summarySub: '成人或小童至少1位先可以計算份量',
       tips: [],
       totalMeatG: 0,

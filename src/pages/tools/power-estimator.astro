@@ -7,7 +7,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
 <ToolLayout
   toolId="power-estimator"
   relatedToolIds={['ac-btu', 'paint-tile', 'area-converter']}
-  extraNote="預設功率與$1.5/度(kWh)純屬粗略例子，唔代表電力公司電費表，實際金額以電力公司帳單為準。"
+  extraNote="預設功率與$1.5/度(kWh)純屬粗略例子，唔代表電力公司電費表，實際金額以電力公司賬單為準。"
 >
   <!-- 1. Mode tabs above result card -->
   <div class="segmented" role="tablist" aria-label="估算模式" style="margin-bottom: 10px;">
@@ -20,7 +20,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
   <section class="result-panel is-ok" id="pePanel" aria-live="polite">
     <div class="result-hero-label" id="peLabel">預計期內電費</div>
     <div class="result-hero-value" id="peHero">$225</div>
-    <p class="result-hero-sub" id="peSub">用電150度(kWh)｜以例子價估算，非帳單金額</p>
+    <p class="result-hero-sub" id="peSub">用電150度(kWh)｜以例子價估算，非賬單金額</p>
     <div class="result-metrics" id="peMetrics">
       <div class="metric">
         <span class="metric-label" id="peM1Label">每日用電</span>
@@ -71,7 +71,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
           <input id="peDuty" type="number" inputmode="decimal" min="1" max="100" step="5" value="100" placeholder="100" />
         </div>
         <div class="field">
-          <label for="peDays">帳單期/使用日數</label>
+          <label for="peDays">賬單期/使用日數</label>
           <input id="peDays" data-stepper="1" type="number" inputmode="numeric" min="1" max="366" step="1" value="30" placeholder="30" />
         </div>
       </div>
@@ -161,15 +161,15 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
 
     <!-- Bill average rate helper -->
     <details class="pe-sub-details">
-      <summary>🧾 按自己帳單計平均每度價</summary>
+      <summary>🧾 按自己賬單計平均每度價</summary>
       <div class="pe-sub-body form-stack">
         <div class="field-row-2">
           <div class="field">
-            <label for="peBillAmt">帳單金額($)</label>
+            <label for="peBillAmt">賬單金額($)</label>
             <input id="peBillAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="例：450" />
           </div>
           <div class="field">
-            <label for="peBillKwh">帳單總度數(kWh)</label>
+            <label for="peBillKwh">賬單總度數(kWh)</label>
             <input id="peBillKwh" type="number" inputmode="decimal" min="0" step="any" placeholder="例：300" />
           </div>
         </div>
@@ -177,7 +177,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
           <span id="peBillAvgText">填妥金額與度數後顯示平均價</span>
           <button type="button" class="btn" id="peApplyBillBtn" disabled>套用到單價</button>
         </div>
-        <p class="field-hint">提醒：平均價唔等於階梯邊際價，實際收費以電力公司帳單為準。</p>
+        <p class="field-hint">提醒：平均價唔等於階梯邊際價，實際收費以電力公司賬單為準。</p>
       </div>
     </details>
   </section>
@@ -194,7 +194,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
       <p>可參考能源標籤上標示嘅「每年耗電量(kWh)」除365日，再配合你嘅參考電價估算，一般比單睇機身最高功率貼近日常使用。</p>
     </details>
     <details>
-      <summary>點解估算同實際帳單唔同？</summary>
+      <summary>點解估算同實際賬單唔同？</summary>
       <p>香港電費設階梯收費、燃料調整費及不同回扣，單一平均價同新增一度電嘅邊際價唔同；加上電器功率受溫度、開關次數同實際運轉比例影響。</p>
     </details>
     <details>
@@ -204,7 +204,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
   </section>
 
   <DataSourceNote
-    text="電量公式為「功率(W)×運轉比例×時數÷1,000=度數(kWh)」。所有預設功率及$1.5/kWh均屬粗略例子，並非電力公司即時收費或累進收費表(核查日期：2026年12月)，請睇機身/能源標籤或按自己帳單平均價修改。"
+    text="電量公式為「功率(W)×運轉比例×時數÷1,000=度數(kWh)」。所有預設功率及$1.5/kWh均屬粗略例子，並非電力公司即時收費或累進收費表(核查日期：2026年12月)，請睇機身/能源標籤或按自己賬單平均價修改。"
   />
 
   <script>
@@ -511,7 +511,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
     applyBillBtn.addEventListener('click', () => {
       if (lastBillAvg > 0) {
         rateEl.value = String(lastBillAvg);
-        showToast('已套用帳單平均價');
+        showToast('已套用賬單平均價');
         update();
       }
     });

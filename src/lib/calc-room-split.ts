@@ -26,7 +26,7 @@ export interface SharedExtras {
 export interface FxConfig {
   enabled: boolean;
   currencyCode: string; // 例:JPY/TWD/USD
-  fxRate: number; // 1原幣=?HK$(用戶自填，無內置匯率)
+  fxRate: number; // 1原幣=?HK$(用家自填，無內置匯率)
   fxDate?: string; // 參考日期(YYYY-MM-DD)
   cardFeePercent: number; // 信用卡外幣手續費(%)
 }
@@ -56,7 +56,7 @@ export interface SettlementTransfer {
   fromName: string;
   toId: string;
   toName: string;
-  amount: number; // 轉帳金額(基準幣)
+  amount: number; // 轉賬金額(基準幣)
   hkdAmount: number | null; // 折合港幣
 }
 
@@ -181,7 +181,7 @@ function allocateCents(totalCents: number, weights: number[]): number[] {
 }
 
 /**
- * 貪心演算法計算最少轉帳「邊個畀邊個」清單
+ * 貪心演算法計算最少轉賬「邊個畀邊個」清單
  */
 export function calcMinTransfers(
   balances: Array<{ id: string; name: string; netCents: number }>,
@@ -543,7 +543,7 @@ export function buildRoomSplitSummary(res: RoomSplitResult): string {
     lines.push(`(已進位至$1，差額${fmt(res.roundingDiff)}由${res.roundingAbsorberName}吸收，總核對${fmt(res.sumCheck)})`);
   }
   if (res.transfers.length > 0) {
-    lines.push('【建議最少轉帳】');
+    lines.push('【建議最少轉賬】');
     res.transfers.forEach((t) => {
       const hkdT =
         res.fxEnabled && t.hkdAmount !== null
@@ -669,7 +669,7 @@ export function buildPersonWhatsAppMessage(
         res.fxEnabled && t.hkdAmount !== null
           ? `(約${formatHkdCents(Math.round(t.hkdAmount * 100), { fixed2: true })})`
           : '';
-      lines.push(`•請轉帳畀${t.toName}：${fmt(t.amount)}${hkdT}`);
+      lines.push(`•請轉賬畀${t.toName}：${fmt(t.amount)}${hkdT}`);
     });
   } else if (share.netAmount > 0) {
     lines.push(`•淨額：應收${fmt(share.netAmount)}`);

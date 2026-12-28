@@ -15,7 +15,7 @@ export interface HotelCostInput {
   fixedFeePerNight?: number; // 向下相容舊欄位(=per_room_night)
   fixedFeeUnit?: FixedFeeUnit; // 每房每晚 / 每人每晚 / 每房每程
   guests?: number; // 總住客人數(只用於每人每晚城市稅)
-  currencyCode?: string; // 原幣別(例:JPY/TWD/USD/HKD)
+  currencyCode?: string; // 原貨幣(例:JPY/TWD/USD/HKD)
   fxRate?: number; // 原幣兌港幣匯率(1原幣=?HK$)
   fxDate?: string; // 匯率日期(YYYY-MM-DD或文字)
   cardFeePercent?: number; // 信用卡外幣手續費(%)

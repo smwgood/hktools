@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="split-bill"
   pageTitle="AA制夾錢神器｜均分、逐項分攤與多人幫手畀住先結算 | 852Kit"
-  pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人幫手畀住先最少轉帳結算，純瀏覽器本地運算。"
+  pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人幫手畀住先最少轉賬結算，純瀏覽器本地運算。"
   disclaimer="所有分賬資料只喺你瀏覽器本地計算，唔會上傳；收款備註預設唔儲存。計算結果僅供日常參考。"
 >
   <!-- Mode Switcher -->
@@ -23,8 +23,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div id="sbSummaryBody">
       <div class="result-hero-label" id="sbHeroLabel">每人份額</div>
       <div class="result-hero-value" id="sbHeroVal">$275</div>
-      <p class="result-hero-sub" id="sbHeroSub">其他人合共應轉帳：$825</p>
-      <p style="margin:2px 0 6px;font-size:0.78rem;color:var(--text-muted);">金額：港幣($)</p>
+      <p class="result-hero-sub" id="sbHeroSub">其他人合共應轉賬：$825</p>
+      <p id="sbDemoNote" style="margin:2px 0 4px;font-size:0.78rem;font-weight:600;color:var(--accent-text);">示範數值：預設$1,000/4人，請按實際賬單修改</p>
+      <p style="margin:0 0 6px;font-size:0.78rem;color:var(--text-muted);">金額：港幣($)</p>
       <div class="result-metrics" id="sbMetrics"></div>
       <div id="sbBreakdownList" class="sb-breakdown"></div>
     </div>
@@ -43,7 +44,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Mode 1: Equal Split Inputs -->
   <section id="paneEqual" class="card form-stack sb-card">
     <div class="field">
-      <label for="eqSubtotal">帳單小計($，未計加一)</label>
+      <label for="eqSubtotal">賬單小計($，未計加一)</label>
       <input id="eqSubtotal" type="number" inputmode="decimal" step="0.01" min="0" value="1000" placeholder="例：1000" />
     </div>
 
@@ -219,15 +220,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <h2>常見問題</h2>
     <details>
       <summary>小計應否已包服務費？</summary>
-      <p>帳單小計應填未計加一服務費嘅原價總和，工具會自動按你揀選嘅服務費率計出加一金額及最終應付總額。</p>
+      <p>賬單小計應填未計加一服務費嘅原價總和，工具會自動按你揀選嘅服務費率計出加一金額及最終應付總額。</p>
     </details>
     <details>
       <summary>折扣後加一同按原價加一有咩分別？</summary>
-      <p>例如$1,000八折：按折扣後金額加一總額係$880($800+$80)；按原價加一則係$900($800+$100)。香港大部分食肆習慣按原價收加一，可按帳單實際算法切換。</p>
+      <p>例如$1,000八折：按折扣後金額加一總額係$880($800+$80)；按原價加一則係$900($800+$100)。香港大部分食肆習慣按原價收加一，可按賬單實際算法切換。</p>
     </details>
     <details>
       <summary>夾錢人數係咪包括付款人？</summary>
-      <p>係。例如4個人食飯總額$1,100，每人$275，當中付款人自己份額係$275，其餘3人合共轉帳$825畀付款人。</p>
+      <p>係。例如4個人食飯總額$1,100，每人$275，當中付款人自己份額係$275，其餘3人合共轉賬$825畀付款人。</p>
     </details>
     <details>
       <summary>精確至仙點分配1仙差額？</summary>
@@ -238,8 +239,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <p>每個項目可以獨立設定每位參加者嘅比重：唔飲酒/壽星設0、小童設0.5、成人設1，大食份額亦可設2或自訂數字。</p>
     </details>
     <details>
-      <summary>多人幫手畀住先點計淨額同最少轉帳？</summary>
-      <p>每人淨額=「已幫手畀住先總額」減「應分攤總額」。正數代表應收回，負數代表應畀出；工具會將最大應付與最大應收配對，計算最少轉帳次數，令所有人最終歸零。</p>
+      <summary>多人幫手畀住先點計淨額同最少轉賬？</summary>
+      <p>每人淨額=「已幫手畀住先總額」減「應分攤總額」。正數代表應收回，負數代表應畀出；工具會將最大應付與最大應收配對，計算最少轉賬次數，令所有人最終歸零。</p>
     </details>
   </section>
 
@@ -808,10 +809,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const eqF2 = res.rounding === 'exact';
         sbHeroLabel.textContent = '每人份額';
         sbHeroVal.textContent = formatHkd(res.perPersonCents, eqF2);
-        sbHeroSub.textContent = `其他人合共應轉帳：${formatHkd(res.othersTotalTransferCents, eqF2)}`;
+        sbHeroSub.textContent = `其他人合共應轉賬：${formatHkd(res.othersTotalTransferCents, eqF2)}`;
 
         const metrics = [
-          ['帳單應付總額', formatHkd(res.billTotalCents, eqF2)],
+          ['賬單應付總額', formatHkd(res.billTotalCents, eqF2)],
           [`${res.payerName}自己份額`, formatHkd(res.payerOwnShareCents, eqF2)],
           ['服務費', formatHkd(res.serviceChargeCents, eqF2)],
           [
@@ -834,8 +835,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const svc = formatHkd(res.serviceChargeCents, eqF2);
           const df = res.diffCents === 0 ? '無尾數差額' : `${res.diffCents > 0 ? '多收' : '少收'}${formatHkd(Math.abs(res.diffCents), eqF2)}`;
           csEq.update('split-bill', {
-            keyLine: `關鍵一步：帳單總額${billTot}÷${res.people}人=${per}/人(${df})。`,
-            plain: `帳單小計${formatHkd(subP.value!, eqF2)}套用折扣及服務費(${svc})後總額${billTot}，除返${res.people}人，每人份額${per}(${df})。`,
+            keyLine: `關鍵一步：賬單總額${billTot}÷${res.people}人=${per}/人(${df})。`,
+            plain: `賬單小計${formatHkd(subP.value!, eqF2)}套用折扣及服務費(${svc})後總額${billTot}，除返${res.people}人，每人份額${per}(${df})。`,
             math: `已知條件：小計=${formatHkd(subP.value!, eqF2)}、服務費=${svc}、人數=${res.people}人\n公式：總額=小計−折扣+服務費；每人=進位(總額÷人數)\n逐步運算：總額=${billTot}；${billTot}÷${res.people}=${per}(${df})\n答案：${per}/人`,
           });
         }
@@ -860,9 +861,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const itMode = itemRounding.value as V2RoundingMode;
         const itF2 = itMode === 'exact';
         const others = res.people.filter((p) => !p.isPayer).reduce((s, p) => s + p.finalPayableCents, 0);
-        sbHeroLabel.textContent = '帳單應付總額';
+        sbHeroLabel.textContent = '賬單應付總額';
         sbHeroVal.textContent = formatHkd(res.billTotalCents, itF2);
-        sbHeroSub.textContent = `其他人合共應轉帳畀${res.payerName}：${formatHkd(others, itF2)}`;
+        sbHeroSub.textContent = `其他人合共應轉賬畀${res.payerName}：${formatHkd(others, itF2)}`;
 
         res.people.forEach((p) => {
           const row = document.createElement('div');
@@ -879,8 +880,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const othersStr = formatHkd(others, itF2);
           csIt.update('split-bill', {
             keyLine: `關鍵一步：按每人實點項目小計，再按比例攤分折扣與服務費(應付總額${totStr})。`,
-            plain: `逐項分攤模式：先按每項食物邊個食(及比重)拆出個人小計，再按小計比例分攤折扣與服務費。帳單總額${totStr}，其他人合共轉帳畀${res.payerName}：${othersStr}。`,
-            math: `已知條件：人數=${res.people.length}人、帳單總額=${totStr}\n公式：個人應付=進位(個人項目小計+個人比例服務費−個人比例折扣)\n逐步運算：${res.people.map((p) => `${p.name}=${formatHkd(p.finalPayableCents, itF2)}`).join('；')}\n答案：總額 ${totStr}`,
+            plain: `逐項分攤模式：先按每項食物邊個食(及比重)拆出個人小計，再按小計比例分攤折扣與服務費。賬單總額${totStr}，其他人合共轉賬畀${res.payerName}：${othersStr}。`,
+            math: `已知條件：人數=${res.people.length}人、賬單總額=${totStr}\n公式：個人應付=進位(個人項目小計+個人比例服務費−個人比例折扣)\n逐步運算：${res.people.map((p) => `${p.name}=${formatHkd(p.finalPayableCents, itF2)}`).join('；')}\n答案：總額 ${totStr}`,
           });
         }
       } else {
@@ -893,7 +894,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         sbHeroLabel.textContent = '開支總額';
         sbHeroVal.textContent = formatHkd(res.totalExpenseCents);
         sbHeroSub.textContent =
-          res.transfers.length === 0 ? '已經結清，唔使再轉帳' : `最少需要 ${res.transfers.length} 筆轉帳結清`;
+          res.transfers.length === 0 ? '已經結清，唔使再轉賬' : `最少需要 ${res.transfers.length} 筆轉賬結清`;
 
         res.transfers.forEach((t) => {
           const row = document.createElement('div');
@@ -907,12 +908,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         if (csMp) {
           const totStr = formatHkd(res.totalExpenseCents);
           const txSummary = res.transfers.length === 0
-            ? '已結清，無須轉帳'
+            ? '已結清，無須轉賬'
             : res.transfers.map((t) => `${t.fromName}→${t.toName}${formatHkd(t.amountCents)}`).join('；');
           csMp.update('split-bill', {
-            keyLine: `關鍵一步：總開支${totStr}，每位「已幫手畀住先−應分攤」得出淨額，配對最少${res.transfers.length}筆轉帳。`,
-            plain: `多人幫手畀住先結算：先計出每人夾幾多同已經幫大家墊咗幾多，相減得出淨應收/應付，再用最少轉帳次數(${res.transfers.length}筆)一次過清數：${txSummary}。`,
-            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：個人淨額=已幫手畀住先總額−應分攤總額\n逐步運算：最少轉帳=${res.transfers.length}筆；${txSummary}\n答案：開支總額 ${totStr}`,
+            keyLine: `關鍵一步：總開支${totStr}，每位「已幫手畀住先−應分攤」得出淨額，配對最少${res.transfers.length}筆轉賬。`,
+            plain: `多人幫手畀住先結算：先計出每人夾幾多同已經幫大家墊咗幾多，相減得出淨應收/應付，再用最少轉賬次數(${res.transfers.length}筆)一次過清數：${txSummary}。`,
+            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：個人淨額=已幫手畀住先總額−應分攤總額\n逐步運算：最少轉賬=${res.transfers.length}筆；${txSummary}\n答案：開支總額 ${totStr}`,
           });
         }
       }

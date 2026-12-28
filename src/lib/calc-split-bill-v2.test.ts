@@ -252,7 +252,7 @@ describe('calc-split-bill-v2', () => {
     const copy = buildEqualPreview(res, { eventTitle: '星期五飯局', payNote: 'FPS: 91234567' });
     expect(copy).toContain('【星期五飯局】');
     expect(copy).toContain('$1,100.00');
-    expect(copy).toContain('其他人合共應轉帳：$825.00');
+    expect(copy).toContain('其他人合共應轉賬：$825.00');
     expect(copy).not.toContain('HK$');
     expect(copy).not.toContain('http');
     expect(copy).not.toContain('852kit');
@@ -304,7 +304,7 @@ describe('calc-split-bill-v2', () => {
     });
     const p1 = buildEqualPreview(ceil1);
     expect(p1).toContain('每人份額：$34');
-    expect(p1).toContain('其他人合共應轉帳：$68');
+    expect(p1).toContain('其他人合共應轉賬：$68');
     expect(p1).toContain('多收$2(由付款人處理)');
     expect(p1).not.toContain('.00');
     expect(p1).not.toContain('HK$');

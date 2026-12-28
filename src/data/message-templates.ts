@@ -261,7 +261,7 @@ export const TEMPLATE_BANK: Record<ScenarioId, Record<TemplateTone, [VariantFn, 
       (c) =>
         `${openInline(c.recipient)}${has(c.item) ? c.item : '張發票'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}已經過咗付款期，戶口暫時未見到入帳。${has(c.deadline) ? `請於${c.deadline}或之前` : '請盡快'}安排找數，並傳返入數紀錄畀我對帳。${signOff(c.sender)}`,
       (c) =>
-        `${openInline(c.recipient)}我仲未收到${has(c.item) ? c.item : '逾期發票'}嘅款項${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}。麻煩優先跟進，${has(c.deadline) ? `於${c.deadline}前` : ''}話我知確實轉帳安排。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}我仲未收到${has(c.item) ? c.item : '逾期發票'}嘅款項${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}。麻煩優先跟進，${has(c.deadline) ? `於${c.deadline}前` : ''}話我知確實轉賬安排。${signOff(c.sender)}`,
     ],
     final: [
       (c) =>
@@ -287,7 +287,7 @@ export const TEMPLATE_BANK: Record<ScenarioId, Record<TemplateTone, [VariantFn, 
     ],
     final: [
       (c) =>
-        `${openInline(c.recipient)}${has(c.item) ? c.item : '呢期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未收到，我需要確實回覆。${has(c.deadline) ? `請於${c.deadline}前` : '請盡快'}交齊並傳回轉帳紀錄，講清楚實際情況。${signOff(c.sender)}`,
+        `${openInline(c.recipient)}${has(c.item) ? c.item : '呢期租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未收到，我需要確實回覆。${has(c.deadline) ? `請於${c.deadline}前` : '請盡快'}交齊並傳回轉賬紀錄，講清楚實際情況。${signOff(c.sender)}`,
       (c) =>
         `${openInline(c.recipient)}再確認一次，${has(c.item) ? c.item : '未交嘅租金'}${has(c.amountFormatted) ? `(${c.amountFormatted})` : ''}仲未入帳。${has(c.deadline) ? `最遲${c.deadline}` : ''}請直接覆我幾時交到，好方便我跟進。${signOff(c.sender)}`,
     ],

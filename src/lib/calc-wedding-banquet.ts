@@ -35,7 +35,7 @@ export interface WeddingBanquetInput {
   // 預算自填(可選，全部唔寫死酒樓價)
   banquetPricePerTable?: number | null; // 每圍酒席預算(HK$)
   corkagePerBottle?: number | null; // 每支開瓶費(HK$，自填)
-  corkageFreePerTable?: number; // 酒樓每圍免開瓶費支數(預設0，用戶自填)
+  corkageFreePerTable?: number; // 酒樓每圍免開瓶費支數(預設0，用家自填)
   wineUnitPrice?: number | null; // 紅白酒平均每支價(HK$)
   beerUnitPrice?: number | null; // 啤酒每罐/支價(HK$)
   sodaUnitPrice?: number | null; // 汽水每罐價(HK$)

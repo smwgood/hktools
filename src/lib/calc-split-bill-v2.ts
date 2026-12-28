@@ -282,7 +282,7 @@ export function calcEqualSplitV2(input: EqualSplitV2Input): EqualSplitV2Result {
     return { ...empty, error: '夾錢人數最少要有2位(包括付款人)。' };
   }
   if (!Number.isFinite(input.subtotalCents) || input.subtotalCents <= 0) {
-    return { ...empty, error: '帳單小計必須大於$0。' };
+    return { ...empty, error: '賬單小計必須大於$0。' };
   }
 
   const adj = calcAdjustments(input.subtotalCents, input.adjustments);
@@ -634,7 +634,7 @@ export function buildEqualPreview(
   }
 
   lines.push(`${formatPayerLabel(res.payerName)}：自己份額 ${fmt(res.payerOwnShareCents)}`);
-  lines.push(`其他人合共應轉帳：${fmt(res.othersTotalTransferCents)}`);
+  lines.push(`其他人合共應轉賬：${fmt(res.othersTotalTransferCents)}`);
 
   if (res.rounding !== 'exact' && res.diffCents !== 0) {
     const owner = res.diffOwner === 'host' ? '搞手' : res.payerName;
@@ -662,13 +662,13 @@ export function buildItemizedPreview(
     if (p.isPayer) {
       lines.push(`${formatPayerLabel(p.name)}：自己份額 ${fmt(p.finalPayableCents)}`);
     } else {
-      lines.push(`${p.name}：應轉帳 ${fmt(p.finalPayableCents)}`);
+      lines.push(`${p.name}：應轉賬 ${fmt(p.finalPayableCents)}`);
     }
   }
   const others = res.people
     .filter((p) => !p.isPayer)
     .reduce((sum, p) => sum + p.finalPayableCents, 0);
-  lines.push(`其他人合共轉帳：${fmt(others)}`);
+  lines.push(`其他人合共轉賬：${fmt(others)}`);
   if (res.diffCents !== 0) {
     lines.push(
       res.diffCents > 0
@@ -701,9 +701,9 @@ export function buildMultiPayerPreview(
     else if (b.netCents < 0) lines.push(`${b.name}：應畀出 ${fmt(-b.netCents)}`);
     else lines.push(`${b.name}：已結清`);
   }
-  lines.push('— 最終轉帳 —');
+  lines.push('— 最終轉賬 —');
   if (res.transfers.length === 0) {
-    lines.push('已經結清，唔使再轉帳');
+    lines.push('已經結清，唔使再轉賬');
   } else {
     for (const t of res.transfers) {
       lines.push(`${t.fromName} → ${t.toName} ${fmt(t.amountCents)}`);

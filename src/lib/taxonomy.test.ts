@@ -98,7 +98,7 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(base).toContain('<strong>852Kit</strong>');
     expect(base).toContain('<small>香港日常小工具</small>');
     expect(home).toContain('<h1>852Kit</h1>');
-    expect(home).toContain('夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。');
+    expect(home).toContain('夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳伺服器。');
   });
 
   it('global.css uses local CJK font stack prioritizing JhengHei, PingFang HK, Noto Sans TC', () => {

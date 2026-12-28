@@ -3,7 +3,7 @@ import { formatHkdAmount } from './currency';
 export type RoundingMode = 'none' | 'ceil-1' | 'ceil-5';
 
 export interface SplitBillInput {
-  subtotal: number; // 帳單小計（港元）
+  subtotal: number; // 賬單小計（港元）
   people: number; // 人數
   hasServiceCharge: boolean; // 是否加一服務費（10%）
   rounding: RoundingMode; // 每位尾數進位選項
@@ -89,7 +89,7 @@ export function buildSplitBillSummary(
 ): string {
   const lines = [
     `【AA 制夾錢明細】`,
-    `帳單小計：${formatMoney(result.subtotal)}`,
+    `賬單小計：${formatMoney(result.subtotal)}`,
   ];
   if (hasServiceCharge) {
     lines.push(`加一服務費 (10%)：${formatMoney(result.serviceCharge)}`);

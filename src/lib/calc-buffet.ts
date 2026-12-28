@@ -37,7 +37,7 @@ export interface BuffetPreset {
 }
 
 /**
- * 通用例子預設(非任何餐廳實價或餐牌，全部數值用戶可改)
+ * 通用例子預設(非任何餐廳實價或餐牌，全部數值用家可改)
  */
 export const BUFFET_PRESETS: BuffetPreset[] = [
   {
