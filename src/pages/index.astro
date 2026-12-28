@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ToolCard from '../components/ToolCard.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
 import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
 import { getTagSlug } from '../lib/taxonomy';
@@ -110,51 +111,16 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
           .join(' ')
           .toLowerCase();
         const titleParts = splitTitleNoOrphan(tool.title);
-        return tool.ready ? (
+        return (
           <div
             class="tool-card-wrap"
             data-id={tool.id}
             data-cat={tool.category}
             data-tags={tool.tags.join(',')}
             data-search={searchBlob}
-            data-ready="true"
+            data-ready={tool.ready ? 'true' : 'false'}
           >
-            <a href={tool.url} class="tool-card">
-              <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
-              <div class="tool-card-body">
-                <p class="tool-card-title"><span>{titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}</span></p>
-                <p class="tool-card-desc">{tool.shortDesc}</p>
-              </div>
-              <button
-                type="button"
-                class="fav-mini"
-                data-fav-toggle={tool.id}
-                aria-label={`收藏${tool.title}`}
-                aria-pressed="false"
-              >
-                ☆
-              </button>
-            </a>
-          </div>
-        ) : (
-          <div
-            class="tool-card-wrap"
-            data-id={tool.id}
-            data-cat={tool.category}
-            data-tags={tool.tags.join(',')}
-            data-search={searchBlob}
-            data-ready="false"
-          >
-            <div class="tool-card is-coming" aria-disabled="true">
-              <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
-              <div class="tool-card-body">
-                <p class="tool-card-title">
-                  <span>{tool.title}</span>
-                  <span class="coming-badge">即將推出</span>
-                </p>
-                <p class="tool-card-desc">{tool.shortDesc}</p>
-              </div>
-            </div>
+            <ToolCard tool={tool} showFav={Boolean(tool.ready)} />
           </div>
         );
       })}

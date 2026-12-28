@@ -530,7 +530,8 @@ textarea:focus {
   padding: 14px;
   text-decoration: none;
   box-shadow: var(--shadow-sm);
-  min-height: 76px;
+  height: 104px;
+  overflow: hidden;
   position: relative;
 }
 
@@ -562,24 +563,37 @@ textarea:focus {
   flex: 1;
   min-width: 0;
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
+/* Fixed 1-line title */
 .tool-card-title {
   margin: 0;
   font-size: 1rem;
+  line-height: 1.3;
+  height: 1.3em;
   font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: left;
   color: var(--text);
 }
 
+/* Reserved 2-line description height (short desc keeps same height) */
 .tool-card-desc {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: 0.84rem;
   color: var(--text-muted);
-  line-height: 1.35;
+  line-height: 1.38;
+  height: calc(1.38em * 2);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   text-align: left;
 }
 

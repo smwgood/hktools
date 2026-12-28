@@ -1,0 +1,46 @@
+---
+import type { ToolItem } from '../data/tools';
+import { splitTitleNoOrphan } from '../lib/title-wrap';
+
+interface Props {
+  tool: ToolItem;
+  showFav?: boolean;
+}
+
+const { tool, showFav = false } = Astro.props;
+const parts = splitTitleNoOrphan(tool.title);
+---
+
+{tool.ready ? (
+  <a href={tool.url} class="tool-card">
+    <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
+    <div class="tool-card-body">
+      <p class="tool-card-title">
+        <span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
+      </p>
+      <p class="tool-card-desc">{tool.shortDesc}</p>
+    </div>
+    {showFav && (
+      <button
+        type="button"
+        class="fav-mini"
+        data-fav-toggle={tool.id}
+        aria-label={`收藏${tool.title}`}
+        aria-pressed="false"
+      >
+        ☆
+      </button>
+    )}
+  </a>
+) : (
+  <div class="tool-card is-coming" aria-disabled="true">
+    <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
+    <div class="tool-card-body">
+      <p class="tool-card-title">
+        <span>{tool.title}</span>
+        <span class="coming-badge">即將推出</span>
+      </p>
+      <p class="tool-card-desc">{tool.shortDesc}</p>
+    </div>
+  </div>
+)}

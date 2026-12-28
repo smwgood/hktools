@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
-import { getCategoryPages, getReadyToolsByCategory, getTagSlug, type CategoryPageMeta } from '../../lib/taxonomy';
-import { splitTitleNoOrphan } from '../../lib/title-wrap';
+import ToolCard from '../../components/ToolCard.astro';
+import { getCategoryPages, getReadyToolsByCategory, type CategoryPageMeta } from '../../lib/taxonomy';
 
 export function getStaticPaths() {
   return getCategoryPages().map((cat) => ({
@@ -34,25 +34,9 @@ const allCats = getCategoryPages();
 
   <section class="tax-list-section" aria-label={`${cat.label}工具清單`}>
     <div class="tool-grid">
-      {tools.map((tool) => {
-        const parts = splitTitleNoOrphan(tool.title);
-        return (
-          <a href={tool.url} class="tool-card">
-            <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
-            <div class="tool-card-body">
-              <p class="tool-card-title">
-                <span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
-              </p>
-              <p class="tool-card-desc">{tool.shortDesc}</p>
-              <div class="tax-card-tags">
-                {tool.tags.map((tag) => (
-                  <span class="tax-mini-tag">#{tag}</span>
-                ))}
-              </div>
-            </div>
-          </a>
-        );
-      })}
+      {tools.map((tool) => (
+        <ToolCard tool={tool} />
+      ))}
     </div>
   </section>
 
@@ -102,20 +86,6 @@ const allCats = getCategoryPages();
     margin-top: 6px !important;
     font-size: 0.82rem !important;
     color: var(--text-muted) !important;
-  }
-  .tax-card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
-  }
-  .tax-mini-tag {
-    font-size: 0.72rem;
-    color: var(--accent-text);
-    background: var(--accent-soft);
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-weight: 600;
   }
   .tax-other-section {
     margin-top: 24px;

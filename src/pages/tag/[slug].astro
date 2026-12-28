@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
+import ToolCard from '../../components/ToolCard.astro';
 import { getTagPages, type TagPageMeta } from '../../lib/taxonomy';
-import { splitTitleNoOrphan } from '../../lib/title-wrap';
 
 export function getStaticPaths() {
   return getTagPages().map((tag) => ({
@@ -37,20 +37,9 @@ const allTags = getTagPages();
 
   <section class="tax-list-section" aria-label={`#${tag.label}相關工具`}>
     <div class="tool-grid">
-      {tag.tools.map((tool) => {
-        const parts = splitTitleNoOrphan(tool.title);
-        return (
-          <a href={tool.url} class="tool-card">
-            <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
-            <div class="tool-card-body">
-              <p class="tool-card-title">
-                <span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
-              </p>
-              <p class="tool-card-desc">{tool.shortDesc}</p>
-            </div>
-          </a>
-        );
-      })}
+      {tag.tools.map((tool) => (
+        <ToolCard tool={tool} />
+      ))}
     </div>
   </section>
 

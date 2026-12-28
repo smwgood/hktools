@@ -74,6 +74,18 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(css).not.toMatch(/@font-face|fonts\.googleapis\.com/i);
   });
 
+  it('ToolCard enforces fixed uniform height with 1-line title and 2-line reserved desc', () => {
+    const card = readFileSync(resolve(process.cwd(), 'src/components/ToolCard.astro'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    const rules = readFileSync(resolve(process.cwd(), '.antigravity/rules.md'), 'utf8');
+    expect(card).toContain('tool-card-title');
+    expect(card).toContain('tool-card-desc');
+    expect(css).toContain('height: 104px;');
+    expect(css).toContain('height: calc(1.38em * 2);');
+    expect(rules).toContain('ToolCard.astro');
+    expect(rules).toContain('104px');
+  });
+
   it('PageHeader reserves fixed 1-line title and 2-line subtitle heights', () => {
     const ph = readFileSync(resolve(process.cwd(), 'src/components/PageHeader.astro'), 'utf8');
     expect(ph).toContain('min-height: calc(1.28em * 1)');

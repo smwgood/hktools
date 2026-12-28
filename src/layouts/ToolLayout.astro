@@ -8,6 +8,7 @@ import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
 import CalcSteps from '../components/CalcSteps.astro';
 import PageHeader from '../components/PageHeader.astro';
+import ToolCard from '../components/ToolCard.astro';
 import { getTagSlug } from '../lib/taxonomy';
 
 interface Props {
@@ -119,18 +120,9 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     <section class="related-section" aria-label="相關工具">
       <h2 class="section-title">相關工具</h2>
       <div class="tool-grid">
-        {relatedTools.map((item) => {
-          const parts = splitTitleNoOrphan(item.title);
-          return (
-            <a href={item.url} class="tool-card">
-              <span class="tool-card-icon" aria-hidden="true">{item.icon}</span>
-              <div class="tool-card-body">
-                <p class="tool-card-title"><span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span></p>
-                <p class="tool-card-desc">{item.shortDesc}</p>
-              </div>
-            </a>
-          );
-        })}
+        {relatedTools.map((item) => (
+          <ToolCard tool={item} />
+        ))}
       </div>
     </section>
   )}
