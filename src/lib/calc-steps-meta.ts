@@ -459,6 +459,15 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '婚宴一圍點計酒水？',
     faqAnswer: '香港酒樓常見12人一圍，按唔飲酒賓客比例同午宴/晚宴時段估算各類酒水整數範圍；開瓶費同酒席價由用家自填。',
   },
+  'concert-checklist': {
+    id: 'concert-checklist',
+    title: '演唱會入場清單同座位點揀',
+    kind: 'how',
+    keyLine: '揀場館類型同座位/企位區睇視野參考，勾選入場清單並自填尾班車時間作提醒。',
+    plainStatic: '1. 先揀場館類型(紅館/亞博/啟德/九展/麥花臣)同座位/企位區，即時顯示視野距離、遮擋風險同裝備建議。\n2. 勾選入場必帶、應援燈牌、寄存行李及宵夜清單(只存瀏覽器本機空間)。\n3. 自行輸入當晚尾班車時間作散場提醒。\n提示：實際規則同班次以主辦單位及官方公布為準。',
+    faqQuestion: '演唱會場館規則點確認？',
+    faqAnswer: '各場館同主辦單位規定各有不同，請以門票條款同最新官方公告為準。',
+  },
   'buffet-calc': {
     id: 'buffet-calc',
     title: '放題/自助餐回本計算',

@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v141';
+const CACHE_NAME = '852kit-v142';
 const CORE_ASSETS = [
   '/',
   '/privacy/',
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   '/tools/hotpot-planner/',
   '/tools/festival-banquet/',
   '/tools/wedding-banquet/',
+  '/tools/concert-checklist/',
   '/tools/buffet-calc/',
   '/tools/skincare-calc/',
   '/tools/cake-size/',
