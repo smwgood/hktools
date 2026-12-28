@@ -31,7 +31,7 @@ export interface CityTimeRow {
   time24Text: string; // HH:mm
   localHour: number;
   dateText: string; // D/M (英式日期)
-  weekdayText: string; // 週一..週日
+  weekdayText: string; // 星期一..星期日
   dayShift: -1 | 0 | 1;
   dayShiftLabel: '前一日' | '當日' | '翌日';
   offsetMinutes: number;

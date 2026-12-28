@@ -31,7 +31,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <span class="metric-value" id="hcTax">HK$330.00</span>
       </div>
       <div class="metric">
-        <span class="metric-label" id="hcFixedLabel">地方稅/附加費(每房每晚)</span>
+        <span class="metric-label" id="hcFixedLabel">地方稅/附加費總額(每房每晚)</span>
         <span class="metric-value" id="hcFixed">HK$150.00</span>
       </div>
     </div>
@@ -316,7 +316,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       });
 
       panel.classList.remove('is-warn');
-      fixedLabelEl.textContent = `地方稅/附加費(${getFixedFeeUnitLabel(res.fixedFeeUnit)})`;
+      fixedLabelEl.textContent = `地方稅/附加費總額(${getFixedFeeUnitLabel(res.fixedFeeUnit)})`;
       formulaEl.textContent = res.taxFormulaText;
 
       if (!res.valid) {

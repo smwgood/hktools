@@ -11,6 +11,16 @@ import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
 >
   <nav class="thl-nav" aria-label="頁面導航">
     <a href="/" class="thl-back">← 返回全部工具</a>
+    <button
+      type="button"
+      class="thl-fav-btn"
+      id="thlFavBtn"
+      aria-label="加入或移除我的收藏"
+      aria-pressed="false"
+    >
+      <span id="thlFavIcon" aria-hidden="true">☆</span>
+      <span id="thlFavText">收藏</span>
+    </button>
   </nav>
 
   <header class="thl-header">
@@ -48,6 +58,46 @@ import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
     import { pickRandomRelaxUrl } from '../../lib/calc-tau-ha-la';
     import { buildToolShareText, shareOrCopy } from '../../lib/share';
 
+    // Favorite button synced with home page LocalStorage
+    const FAV_KEY = 'hktools:favorites';
+    const THL_ID = 'tau-ha-la';
+    const favBtn = document.getElementById('thlFavBtn');
+    const favIcon = document.getElementById('thlFavIcon');
+    const favText = document.getElementById('thlFavText');
+
+    function readFavs() {
+      try {
+        const raw = localStorage.getItem(FAV_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function syncFavUI() {
+      if (!favBtn || !favIcon || !favText) return;
+      const active = readFavs().includes(THL_ID);
+      favBtn.classList.toggle('is-fav', active);
+      favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      favIcon.textContent = active ? '★' : '☆';
+      favText.textContent = active ? '已收藏' : '收藏';
+    }
+
+    if (favBtn) {
+      syncFavUI();
+      favBtn.addEventListener('click', () => {
+        const favs = readFavs();
+        const idx = favs.indexOf(THL_ID);
+        if (idx === -1) favs.unshift(THL_ID);
+        else favs.splice(idx, 1);
+        try {
+          localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+        } catch {}
+        syncFavUI();
+      });
+    }
+
     const randomBtn = document.getElementById('thlRandomBtn');
     if (randomBtn) {
       randomBtn.addEventListener('click', () => {
@@ -77,7 +127,30 @@ import { RELAX_HUB_CARDS } from '../../lib/calc-tau-ha-la';
 
   <style>
     .thl-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       margin-bottom: 10px;
+    }
+    .thl-fav-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .thl-fav-btn.is-fav {
+      border-color: var(--sky);
+      background: var(--sky-soft);
+      color: var(--accent-text);
     }
     .thl-back {
       display: inline-flex;
