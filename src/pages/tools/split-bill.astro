@@ -486,6 +486,26 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       }
     }
 
+    const sbDemoNote = document.getElementById('sbDemoNote') as HTMLParagraphElement | null;
+    function syncDemoNote() {
+      if (!sbDemoNote) return;
+      if (mode === 'equal') {
+        const isDefault = eqSubtotal.value.trim() === '1000' && eqPeople.value.trim() === '4';
+        if (isDefault) {
+          sbDemoNote.textContent = '示範數值：預設$1,000/4人，請按實際賬單修改';
+          sbDemoNote.hidden = false;
+        } else {
+          sbDemoNote.hidden = true;
+        }
+      } else if (mode === 'itemized') {
+        sbDemoNote.textContent = '示範數值：預設為逐項分攤例子，請按實際項目同參與者修改';
+        sbDemoNote.hidden = false;
+      } else {
+        sbDemoNote.textContent = '示範數值：預設為多人幫手畀住先例子，請按實際開支修改';
+        sbDemoNote.hidden = false;
+      }
+    }
+
     function syncModeUI() {
       modeBtns.forEach((b) => {
         const active = b.dataset.mode === mode;
@@ -500,6 +520,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       eqDiffOwnerWrap.hidden = eqRounding.value === 'exact';
       syncPeopleChips();
       syncServiceChips();
+      syncDemoNote();
     }
 
     function renderParticipants() {
@@ -772,6 +793,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     function recalculate() {
+      syncDemoNote();
       syncModeUI();
       const meta = { eventTitle: eventTitleInput.value, payNote: payNoteInput.value };
       sbMetrics.innerHTML = '';

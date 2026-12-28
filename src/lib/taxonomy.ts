@@ -49,7 +49,7 @@ export const CATEGORY_INTROS: Record<CategoryId, { intro: string; seoDesc: strin
 
 /** 舊英文 tag slug 對照表(保留供 301 轉址與測試使用) */
 export const TAG_LEGACY_SLUG_MAP: Record<string, string> = {
-  '夾錢分帳': 'split-bill',
+  '夾錢分賬': 'split-bill',
   '聚會': 'party',
   '打波': 'ball-games',
   '慳錢格價': 'price-compare',
@@ -69,7 +69,7 @@ export const TAG_SLUG_MAP: Record<string, string> = Object.fromEntries(
 );
 
 export const TAG_INTROS: Record<string, string> = {
-  '夾錢分帳': '收錄同朋友食飯、打波、住酒店夾錢結算嘅小工具，幫你清晰計清每份應付金額同轉賬明細。',
+  '夾錢分賬': '收錄同朋友食飯、打波、住酒店夾錢結算嘅小工具，幫你清晰計清每份應付金額同轉賬明細。',
   '聚會': '約班朋友飯局、打邊爐、BBQ或者做節聚會用得著嘅份量估算、分賬同破冰工具。',
   '打波': '香港波友約場打羽毛球、乒乓球或者籃球用嘅隨機分隊、場租分賬同大字計分板工具。',
   '慳錢格價': '幫你比較超市單位價、多重折扣疊加、每ml成本同折數，買嘢之前計清楚最抵價錢。',

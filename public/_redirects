@@ -17,8 +17,10 @@
 /category/relax /categories/relax/ 301
 /category/relax/ /categories/relax/ 301
 /category/* /categories/:splat 301
-/tag/split-bill /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E5%B8%B3/ 301
-/tag/split-bill/ /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E5%B8%B3/ 301
+/tag/split-bill /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E8%B3%AC/ 301
+/tag/split-bill/ /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E8%B3%AC/ 301
+/tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E5%B8%B3 /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E8%B3%AC/ 301
+/tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E5%B8%B3/ /tag/%E5%A4%BE%E9%8C%A2%E5%88%86%E8%B3%AC/ 301
 /tag/party /tag/%E8%81%9A%E6%9C%83/ 301
 /tag/party/ /tag/%E8%81%9A%E6%9C%83/ 301
 /tag/ball-games /tag/%E6%89%93%E6%B3%A2/ 301
