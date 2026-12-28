@@ -103,7 +103,13 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             aria-expanded="false"
             aria-controls="globalNavDrawer"
             title="選單與搜尋"
-          >☰</button>
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
           <button
             id="themeToggle"
             class="icon-btn"
@@ -199,12 +205,15 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
         var sInput = document.getElementById('globalSearchInput');
         var sList = document.getElementById('globalSearchResults');
 
+        var MENU_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>';
+        var CLOSE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+
         function setDrawer(open) {
           if (!drawer || !menuBtn) return;
           drawer.hidden = !open;
           if (backdrop) backdrop.hidden = !open;
           menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          menuBtn.textContent = open ? '✕' : '☰';
+          menuBtn.innerHTML = open ? CLOSE_SVG : MENU_SVG;
         }
 
         if (menuBtn && drawer) {

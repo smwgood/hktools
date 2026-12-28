@@ -1,0 +1,140 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ToolIcon from '../components/ToolIcon.astro';
+import { CATEGORIES, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
+import { splitTitleNoOrphan } from '../lib/title-wrap';
+
+const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id === id)).filter(
+  (t): t is NonNullable<typeof t> => Boolean(t && t.ready)
+);
+---
+
+<BaseLayout
+  title="搵唔到呢頁 | 852Kit"
+  description="搵唔到你想去嘅頁面。可以用搜尋欄、瀏覽分類或撳返常用招牌同首頁繼續用852Kit香港日常小工具。"
+  robots="noindex,follow"
+>
+  <section class="card nf-hero">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>搵唔到呢頁</h1>
+    <p class="nf-sub">呢個網址可能已更改或輸入有誤。試下直接搜尋工具，或者喺下面揀返常用分類。</p>
+
+    <form class="nf-search-form" action="/search/" method="get" role="search">
+      <label for="nfSearchInput" class="sr-only">搜尋工具</label>
+      <input
+        id="nfSearchInput"
+        name="q"
+        type="search"
+        placeholder="搜尋工具(例如：夾錢、格價、利是、配速…)"
+        autocomplete="off"
+      />
+      <button type="submit" class="btn btn-primary">搜尋</button>
+    </form>
+
+    <div class="nf-actions">
+      <a href="/" class="btn btn-primary">← 返回首頁</a>
+    </div>
+  </section>
+
+  <section class="nf-section" aria-label="工具分類">
+    <h2 class="section-title">分類</h2>
+    <div class="nf-cat-grid">
+      {CATEGORIES.map((cat) => (
+        <a href={`/categories/${cat.id}/`} class="nf-cat-pill">
+          <span aria-hidden="true">{cat.icon}</span>
+          <span>{cat.label}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="nf-section" aria-label="常用招牌">
+    <h2 class="section-title">常用招牌</h2>
+    <div class="sig-grid">
+      {signatureTools.map((tool) => {
+        const displayTitle = tool.cardTitle ?? tool.title;
+        const parts = splitTitleNoOrphan(displayTitle);
+        return (
+          <a href={tool.url} class="sig-card">
+            <span class="sig-icon" aria-hidden="true"><ToolIcon id={tool.id} icon={tool.icon} size={22} /></span>
+            <span class="sig-title">{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf-hero {
+    text-align: center;
+    padding: 28px 20px;
+    margin-bottom: 20px;
+  }
+
+  .nf-code {
+    margin: 0 0 6px;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent-text);
+    line-height: 1.1;
+  }
+
+  .nf-hero h1 {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+  }
+
+  .nf-sub {
+    margin: 0 auto 18px;
+    max-width: 460px;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .nf-search-form {
+    display: flex;
+    gap: 8px;
+    max-width: 460px;
+    margin: 0 auto 16px;
+  }
+
+  .nf-search-form input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .nf-actions {
+    display: flex;
+    justify-content: center;
+  }
+
+  .nf-section {
+    margin-bottom: 22px;
+  }
+
+  .nf-cat-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nf-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .nf-cat-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+</style>

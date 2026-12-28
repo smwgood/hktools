@@ -72,7 +72,13 @@ import { CURRENCIES } from '../../lib/calc-fx';
     <!-- Tactile mobile calculator keypad -->
     <div class="fx-keypad" role="group" aria-label="計數機按鍵">
       <button type="button" class="kp-btn kp-fn" data-key="C">C</button>
-      <button type="button" class="kp-btn kp-fn" data-key="BS" aria-label="刪除一格">⌫</button>
+      <button type="button" class="kp-btn kp-fn" data-key="BS" aria-label="刪除一格">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;">
+          <path d="M21 5H9l-7 7 7 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z" />
+          <line x1="16" y1="9" x2="10" y2="15" />
+          <line x1="10" y1="9" x2="16" y2="15" />
+        </svg>
+      </button>
       <button type="button" class="kp-btn kp-fn" data-key="%">%</button>
       <button type="button" class="kp-btn kp-op" data-key="÷">÷</button>
 

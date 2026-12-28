@@ -7,7 +7,7 @@ import { BOX_SIZE_TABLE, CLUTTER_META, UNIT_PRESETS, type ClutterLevel } from '.
 <ToolLayout
   toolId="moving-box-calc"
   relatedToolIds={['furniture-lift-check', 'area-converter', 'paint-tile', 'volumetric-weight']}
-  extraNote="紙箱及倉存空間估算僅供日常參考(唔係搬屋或迷你倉報價)，實際用量視乎物品打包方式及各供應商規格。"
+  extraNote="紙箱及倉存空間估算僅供日常參考(唔係搬屋或迷你倉報價)，實際用量視乎物品打包方式及各搬屋公司/倉商規格。"
 >
   <!-- 1. Result pinned ABOVE inputs -->
   <section class="result-panel is-ok" id="mbPanel" aria-live="polite">
@@ -15,8 +15,8 @@ import { BOX_SIZE_TABLE, CLUTTER_META, UNIT_PRESETS, type ClutterLevel } from '.
     <div class="result-hero-value" id="mbTotal">28 個</div>
     <p class="result-hero-sub" id="mbRange">估算範圍：22–34個｜迷你倉對照：約30平方呎倉型</p>
     <div class="result-metrics">
-      <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">7個</span></div>
-      <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">13個</span></div>
+      <div class="metric"><span class="metric-label">大箱</span><span class="metric-value" id="mbLarge">11個</span></div>
+      <div class="metric"><span class="metric-label">中箱</span><span class="metric-value" id="mbMed">9個</span></div>
       <div class="metric"><span class="metric-label">細箱</span><span class="metric-value" id="mbSmall">8個</span></div>
       <div class="metric"><span class="metric-label">封箱膠紙</span><span class="metric-value" id="mbTape">4卷</span></div>
     </div>
@@ -171,7 +171,7 @@ import { BOX_SIZE_TABLE, CLUTTER_META, UNIT_PRESETS, type ClutterLevel } from '.
   </section>
 
   <DataSourceNote
-    text="估算公式為(⌈實用面積÷35⌉+房數×4+人數×2)×雜物量倍率(少0.8/中1.0/多1.3)，並附±20%緩衝範圍；大/中/細箱按25%/45%/30%分配。紙箱尺寸與倉型僅屬粗略起點假設，非搬屋或迷你倉報價(核查日期：2026年12月)。"
+    text="估算公式為(⌈實用面積÷35⌉+房數×4+人數×2)×雜物量倍率(少0.8/中1.0/多1.3)，並附±20%緩衝範圍；大/中/細箱按40%/30%/30%分配。紙箱尺寸與倉型僅屬粗略起點假設，非搬屋或迷你倉報價(核查日期：2026年12月)。"
   />
 
   <script>

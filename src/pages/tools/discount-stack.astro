@@ -12,7 +12,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <div class="result-hero-label">收銀實付金額(唔扣回贈)</div>
     <div class="result-hero-value" id="dsFinal">$706.75</div>
     <p class="result-hero-sub" id="dsSub">共慳$293.25(29.33%)·等效約7.1折</p>
-    <p class="ds-order-badge" id="dsOrderBadge">假設順序：滿減→折數→用券｜門檻基數：原價</p>
+    <p class="ds-order-badge" id="dsOrderBadge">計算次序：滿減→折數→用券｜滿減按：原價計</p>
 
     <div id="dsAlerts" class="ds-alerts" hidden></div>
 
@@ -82,7 +82,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         </select>
       </div>
       <div class="field">
-        <label for="dsThBase">滿減門檻基數</label>
+        <label for="dsThBase">按邊個價計滿減</label>
         <select id="dsThBase">
           <option value="original" selected>按原價</option>
           <option value="after_member">按會員價後</option>
@@ -291,7 +291,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <p>先滿減再打折同先打折再滿減結果唔同。例：$1,000八折再減$100係$700；先減$100再八折係$720。你可以用「優惠疊加順序」切換核對收銀假設。</p>
     </details>
     <details class="ds-faq-item">
-      <summary>門檻基數揀「原價」定「折後」有咩分別？</summary>
+      <summary>計滿減揀「按原價」定「按折後」有咩分別？</summary>
       <p>如果商戶規定按折後金額計滿減，原價$600打八折變$480就會未達滿$500門檻；用基數選擇器可以睇到仲差幾多達標。</p>
     </details>
     <details class="ds-faq-item">
@@ -550,7 +550,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       panel.classList.add('is-ok');
       finalEl.textContent = fmt(res.finalPrice);
       subEl.textContent = `商品折實${fmt(res.goodsFinalPrice)}｜共慳${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`;
-      orderBadgeEl.textContent = `假設順序：${res.orderLabel}｜門檻基數：${res.thresholdBaseLabel}`;
+      orderBadgeEl.textContent = `計算次序：${res.orderLabel}｜滿減按：${res.thresholdBaseLabel}計`;
 
       thOffOut.textContent = fmt(res.thresholdDeduction);
       savedOut.textContent = fmt(res.savedAmount);
@@ -613,7 +613,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           .map((t) => `${t.label}：${t.base}${t.delta >= 0 ? '+' : ''}${t.delta}=${t.after}`)
           .join('\n');
         csDs.update('discount-stack', {
-          keyLine: `順序${res.orderLabel}(門檻基數:${res.thresholdBaseLabel})：收銀實付${fmt(res.finalPrice)}。`,
+          keyLine: `次序${res.orderLabel}(滿減按${res.thresholdBaseLabel}計)：收銀實付${fmt(res.finalPrice)}。`,
           plain: `由折前總額${fmt(res.grossSubtotal)}開始，按「${res.orderLabel}」逐歩計算：\n${plainTrace || '(未有額外折扣)'}\n收銀實付${fmt(res.finalPrice)}。`,
           math: `折前總額=${res.grossSubtotal}\n${mathTrace}\n商品折實=${res.goodsFinalPrice}；運費實付=${res.shippingPayable}\n收銀實付=${res.finalPrice}；預計回贈=${res.estimatedRebate}(不扣入實付)`,
         });
@@ -623,7 +623,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         `收銀實付：${fmt(res.finalPrice)}(商品${fmt(res.goodsFinalPrice)}${res.shippingPayable > 0 ? `+運費${fmt(res.shippingPayable)}` : ''})`,
         `總慳：${fmt(res.savedAmount)}(${res.savedPercent}%)·等效約${res.effectiveFold}折`,
         res.quantity > 1 ? `每件平均價：${fmt(res.avgPerItem)}(共${res.quantity}件)` : '',
-        `假設順序：${res.orderLabel}｜門檻基數：${res.thresholdBaseLabel}`,
+        `計算次序：${res.orderLabel}｜滿減按：${res.thresholdBaseLabel}計`,
         parseFloat(rbRateEl.value) > 0
           ? `預計回贈(另計)：${fmt(res.estimatedRebate)}｜回贈後淨成本：${fmt(res.netCostAfterRebate)}`
           : '',

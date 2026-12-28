@@ -21,7 +21,7 @@ export type SweetMilkId =
   | 'no-milk'
   | 'fei-sa-zau-nai';
 
-export type IceId = 'normal' | 'less-ice' | 'no-ice';
+export type IceId = 'extra-ice' | 'normal' | 'less-ice' | 'no-ice';
 
 export type FoodId =
   | 'set-breakfast'
@@ -60,7 +60,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'milk-tea',
     name: '奶茶',
     shortName: '奶茶',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet', 'less-milk', 'no-milk'],
     baseExplain: '奶茶：港式紅茶配淡奶',
   },
@@ -68,7 +68,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'lemon-tea',
     name: '檸檬茶',
     shortName: '檸茶',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet'],
     baseExplain: '檸茶：檸檬茶(紅茶加鮮檸檬片)',
   },
@@ -76,7 +76,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'coffee',
     name: '咖啡',
     shortName: '啡',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet', 'less-milk', 'no-milk', 'fei-sa-zau-nai'],
     baseExplain: '啡：港式咖啡',
   },
@@ -84,7 +84,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'yuenyeung',
     name: '鴛鴦',
     shortName: '鴛鴦',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet', 'less-milk', 'no-milk', 'fei-sa-zau-nai'],
     baseExplain: '鴛鴦：咖啡加奶茶溝埋',
   },
@@ -92,7 +92,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'lemon-water',
     name: '檸水',
     shortName: '檸水',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet'],
     baseExplain: '檸水：檸檬水(鮮檸檬片加水)',
   },
@@ -100,7 +100,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'salted-lemon-7',
     name: '鹹檸七',
     shortName: '鹹檸七',
-    allowedTemps: ['iced', 'room'],
+    allowedTemps: ['iced'],
     allowedSweetMilk: ['normal'],
     baseExplain: '鹹檸七：醃鹹檸檬加七喜汽水',
   },
@@ -108,7 +108,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'horlicks',
     name: '好立克',
     shortName: '好立克',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet', 'less-milk', 'no-milk'],
     baseExplain: '好立克：麥芽奶飲品',
   },
@@ -116,7 +116,7 @@ export const DRINKS: readonly DrinkMeta[] = [
     id: 'ovaltine',
     name: '阿華田',
     shortName: '阿華田',
-    allowedTemps: ['hot', 'iced', 'room'],
+    allowedTemps: ['hot', 'iced'],
     allowedSweetMilk: ['normal', 'less-sweet', 'no-sweet', 'less-milk', 'no-milk'],
     baseExplain: '阿華田：朱古力麥芽飲品',
   },
@@ -146,6 +146,7 @@ export const SWEET_MILK_LABELS: Record<SweetMilkId, { label: string; short: stri
 };
 
 export const ICE_LABELS: Record<IceId, { label: string; short: string; explain: string }> = {
+  'extra-ice': { label: '多冰', short: '多冰', explain: '多冰：落多啲冰塊' },
   normal: { label: '正常', short: '', explain: '' },
   'less-ice': { label: '少冰', short: '少冰', explain: '少冰：落少啲冰塊' },
   'no-ice': { label: '走冰', short: '走冰', explain: '走冰：唔加冰塊' },

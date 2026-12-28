@@ -426,10 +426,10 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'tap-counter',
     title: '電子木魚/自訂計次器',
     kind: 'how',
-    keyLine: '運作方式：每次撳掣加1並儲存喺本機localStorage，可隨時歸零或複製純文字摘要。',
+    keyLine: '運作方式：每次撳掣加1並儲存喺瀏覽器本機空間，可隨時歸零或複製純文字摘要。',
     plainStatic: '只係一個輕量嘅本地計數按鈕，紀錄只放喺你自己嘅瀏覽器入面，無連網同步或上傳。',
     faqQuestion: '電子木魚/自訂計次器點用？',
-    faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重新開始。',
+    faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於瀏覽器本機空間，可隨時重新開始。',
   },
   'tree-planting-intervals': {
     id: 'tree-planting-intervals',

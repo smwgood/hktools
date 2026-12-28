@@ -55,6 +55,15 @@ describe('calcCctOrder', () => {
     expect(s7.temp).toBe('iced');
     expect(s7.shorthand).toBe('鹹檸七 少冰');
 
+    const extraIce = buildSingleOrder({
+      drinkId: 'lemon-tea',
+      temp: 'iced',
+      sweetMilk: 'less-sweet',
+      ice: 'extra-ice',
+    });
+    expect(extraIce.shorthand).toBe('凍檸茶 少甜 多冰');
+    expect(extraIce.explanations.some((e) => e.includes('多冰'))).toBe(true);
+
     const hotTea = buildSingleOrder({
       drinkId: 'milk-tea',
       temp: 'hot',

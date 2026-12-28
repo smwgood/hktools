@@ -144,7 +144,7 @@ export const SCENARIOS: ScenarioMeta[] = [
   {
     id: 'nudge-vendor',
     category: 'nudge',
-    label: '催供應商交貨/進度',
+    label: '催交貨/問進度',
     style: 'written',
     showAmount: false,
     showReason: false,

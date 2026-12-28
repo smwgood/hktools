@@ -114,10 +114,10 @@ export function calcMovingBoxes(input: MovingBoxInput): MovingBoxResult {
   const baseBoxes = (Math.ceil(area / 35) + rooms * 4 + people * 2) * clutterMult;
   const totalBoxes = Math.max(6, Math.round(baseBoxes));
 
-  // 大/中/細箱比例：25% / 45% / 30%
-  const largeBoxes = Math.max(1, Math.round(totalBoxes * 0.25));
+  // 大/中/細箱比例：40% / 30% / 30%（確保中箱唔多過大箱）
   const smallBoxes = Math.max(2, Math.round(totalBoxes * 0.3));
-  const mediumBoxes = Math.max(1, totalBoxes - largeBoxes - smallBoxes);
+  const mediumBoxes = Math.max(1, Math.round(totalBoxes * 0.3));
+  const largeBoxes = Math.max(mediumBoxes, totalBoxes - smallBoxes - mediumBoxes);
 
   const actualTotal = largeBoxes + mediumBoxes + smallBoxes;
   const lowBoxes = Math.max(4, Math.floor(actualTotal * 0.8));

@@ -33,6 +33,8 @@ describe('calcMovingBoxes', () => {
     expect(large.valid).toBe(true);
     expect(large.totalBoxes).toBeGreaterThan(small.totalBoxes);
     expect(small.largeBoxes + small.mediumBoxes + small.smallBoxes).toBe(small.totalBoxes);
+    expect(small.mediumBoxes).toBeLessThanOrEqual(small.largeBoxes);
+    expect(large.mediumBoxes).toBeLessThanOrEqual(large.largeBoxes);
     expect(small.lowBoxes).toBeLessThan(small.totalBoxes);
     expect(small.highBoxes).toBeGreaterThan(small.totalBoxes);
     expect(large.suggestedStorageLabel).toContain('30平方呎以上');
