@@ -22,7 +22,7 @@ export interface ToolItem {
 export const CATEGORIES: CategoryMeta[] = [
   { id: 'food', label: '飲食聚會', icon: '🍽️' },
   { id: 'travel', label: '旅遊出門', icon: '✈️' },
-  { id: 'sports', label: '運動', icon: '🏃' },
+  { id: 'sports', label: '運動打波', icon: '🏃' },
   { id: 'shopping', label: '購物格價', icon: '🛒' },
   { id: 'home', label: '住屋家電', icon: '🏠' },
   { id: 'utils', label: '日常工具', icon: '🧰' },

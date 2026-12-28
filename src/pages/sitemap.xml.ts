@@ -1,9 +1,16 @@
 import type { APIRoute } from 'astro';
 import { TOOLS } from '../data/tools';
+import { getCategoryPages, getTagPages } from '../lib/taxonomy';
 
 export const GET: APIRoute = ({ site }) => {
   const baseUrl = site ?? new URL('https://www.852kit.com');
-  const paths = ['/', '/privacy/', ...TOOLS.filter((t) => t.ready).map((t) => t.url)];
+  const categoryPaths = getCategoryPages().map((c) => c.url);
+  const indexableTagPaths = getTagPages()
+    .filter((t) => t.indexable)
+    .map((t) => t.url);
+  const toolPaths = TOOLS.filter((t) => t.ready).map((t) => t.url);
+
+  const paths = ['/', '/privacy/', ...categoryPaths, ...indexableTagPaths, ...toolPaths];
 
   const urlsXml = paths
     .map((path) => {

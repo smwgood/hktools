@@ -7,6 +7,8 @@ import { buildToolShareText } from '../lib/share';
 import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
 import CalcSteps from '../components/CalcSteps.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { getTagSlug } from '../lib/taxonomy';
 
 interface Props {
   toolId: string;
@@ -79,13 +81,16 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     </div>
   )}
 
-  <header class="tool-header">
-    <h1>
-      <span aria-hidden="true">{tool.icon}</span>
-      <span>{h1TitleParts.head}{h1TitleParts.tail && <span class="title-keep">{h1TitleParts.tail}</span>}</span>
-    </h1>
-    <p>{tool.shortDesc}</p>
-  </header>
+  <PageHeader title={tool.title} subtitle={tool.shortDesc} icon={tool.icon} />
+
+  {tool.tags.length > 0 && (
+    <div class="tool-tags-row" aria-label="工具標籤">
+      <a href={`/category/${tool.category}/`} class="tool-tag-pill is-cat">分類頁</a>
+      {tool.tags.map((tag) => (
+        <a href={`/tag/${getTagSlug(tag)}/`} class="tool-tag-pill">#{tag}</a>
+      ))}
+    </div>
+  )}
 
   <slot />
 
@@ -371,6 +376,37 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
   .hub-entry-pill:hover {
     border-color: var(--accent);
     color: var(--accent);
+  }
+
+  .tool-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tool-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tool-tag-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .tool-tag-pill.is-cat {
+    background: var(--surface-muted);
+    color: var(--text);
   }
 
   .tool-header {

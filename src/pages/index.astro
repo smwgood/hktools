@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
 import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
+import { getTagSlug } from '../lib/taxonomy';
 
 const shortCatLabelMap: Record<string, string> = {
   food: '飲食',
@@ -18,12 +19,12 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 ---
 
 <BaseLayout
-  title="852Kit | 香港日常實用工具箱"
-  description="852Kit係專為香港人而設嘅免費日常工具箱：夾錢、格價、換算與生活小幫手，無須登入、零廣告、即開即用，全面支援手機瀏覽。"
+  title="852Kit | 香港日常小工具"
+  description="夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。"
 >
   <section class="home-hero">
-    <h1>852Kit</h1>
-    <p>香港日常小工具：夾錢、格價、換算與生活小幫手</p>
+    <h1>852Kit香港日常小工具</h1>
+    <p>夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。</p>
   </section>
 
   <!-- Search box -->
@@ -56,12 +57,12 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     ))}
   </div>
 
-  <!-- Featured Tag quick-filter bar (horizontal scrollable, 8 concise tags) -->
+  <!-- Featured Tag quick-links (direct links to dedicated tag pages) -->
   <div class="h-scroll tag-bar" aria-label="精選場景標籤">
     {FEATURED_TAGS.map((tag) => (
-      <button type="button" class="tag-pill" data-tag={tag} aria-pressed="false">
+      <a href={`/tag/${getTagSlug(tag)}/`} class="tag-pill" data-tag-link={tag}>
         #{tag}
-      </button>
+      </a>
     ))}
   </div>
 
@@ -494,6 +495,9 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
 
   .tag-pill {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
     min-height: 36px;
     padding: 0 12px;
     border-radius: 999px;

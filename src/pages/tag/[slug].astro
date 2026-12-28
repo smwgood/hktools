@@ -1,0 +1,107 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { getTagPages, type TagPageMeta } from '../../lib/taxonomy';
+import { splitTitleNoOrphan } from '../../lib/title-wrap';
+
+export function getStaticPaths() {
+  return getTagPages().map((tag) => ({
+    params: { slug: tag.slug },
+    props: { tag },
+  }));
+}
+
+interface Props {
+  tag: TagPageMeta;
+}
+
+const { tag } = Astro.props;
+const allTags = getTagPages();
+---
+
+<BaseLayout
+  title={`#${tag.label}工具 | 852Kit`}
+  description={tag.intro}
+  robots={tag.indexable ? undefined : 'noindex,follow'}
+>
+  <nav class="tax-nav" aria-label="返回導航">
+    <a href="/" class="tax-back">← 返回全部工具</a>
+  </nav>
+
+  <PageHeader title={`#${tag.label}`} subtitle={tag.intro} />
+
+  <section class="card tax-intro-card">
+    <p>{tag.intro}</p>
+    <p class="tax-count">共收錄{tag.tools.length}款工具，全部純前端運算，免登入即開即用。</p>
+  </section>
+
+  <section class="tax-list-section" aria-label={`#${tag.label}相關工具`}>
+    <div class="tool-grid">
+      {tag.tools.map((tool) => {
+        const parts = splitTitleNoOrphan(tool.title);
+        return (
+          <a href={tool.url} class="tool-card">
+            <span class="tool-card-icon" aria-hidden="true">{tool.icon}</span>
+            <div class="tool-card-body">
+              <p class="tool-card-title">
+                <span>{parts.head}{parts.tail && <span class="title-keep">{parts.tail}</span>}</span>
+              </p>
+              <p class="tool-card-desc">{tool.shortDesc}</p>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="tax-other-section" aria-label="其他標籤">
+    <h2 class="section-title">其他常用標籤</h2>
+    <div class="chip-row">
+      {allTags.map((t) => (
+        <a
+          href={t.url}
+          class={`chip ${t.slug === tag.slug ? 'active' : ''}`}
+          aria-current={t.slug === tag.slug ? 'page' : undefined}
+        >
+          #{t.label}
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tax-nav {
+    margin-bottom: 10px;
+  }
+  .tax-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .tax-back:hover {
+    color: var(--accent-text);
+  }
+  .tax-intro-card {
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .tax-intro-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .tax-count {
+    margin-top: 6px !important;
+    font-size: 0.82rem !important;
+    color: var(--text-muted) !important;
+  }
+  .tax-other-section {
+    margin-top: 24px;
+  }
+</style>

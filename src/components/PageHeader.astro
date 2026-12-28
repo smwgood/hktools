@@ -1,0 +1,67 @@
+---
+import { splitTitleNoOrphan } from '../lib/title-wrap';
+
+interface Props {
+  title: string;
+  subtitle: string;
+  icon?: string;
+}
+
+const { title, subtitle, icon } = Astro.props;
+const titleParts = splitTitleNoOrphan(title);
+---
+
+<header class="kit-page-header">
+  <h1 class="kit-page-title">
+    {icon && <span class="kit-page-icon" aria-hidden="true">{icon}</span>}
+    <span class="kit-page-title-text">
+      {titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}
+    </span>
+  </h1>
+  <p class="kit-page-subtitle">{subtitle}</p>
+</header>
+
+<style>
+  .kit-page-header {
+    margin-bottom: 14px;
+    text-align: left;
+  }
+
+  /* Reserved 1-line title height across every page so result cards line up consistently */
+  .kit-page-title {
+    margin: 0 0 6px;
+    font-size: 1.38rem;
+    line-height: 1.28;
+    min-height: calc(1.28em * 1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    color: var(--text);
+  }
+
+  .kit-page-icon {
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .kit-page-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Reserved 2-line subtitle height even for short subtitles */
+  .kit-page-subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    min-height: calc(1.45em * 2);
+    color: var(--text-muted);
+    text-align: left;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>
