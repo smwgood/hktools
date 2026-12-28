@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { CATEGORIES } from '../data/tools';
+import { CATEGORIES, TOOLS } from '../data/tools';
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_TYPE,
@@ -31,6 +31,15 @@ const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
 const resolvedOg = resolveOgMeta(Astro.url.pathname, { ogImage, ogImageAlt, title });
 const ogImageUrl = new URL(resolvedOg.ogImage, siteBase).toString();
 const resolvedOgImageAlt = resolvedOg.ogImageAlt;
+
+const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
+  title: t.title,
+  desc: t.shortDesc,
+  url: t.url,
+  icon: t.icon,
+  tags: t.tags,
+  blob: [t.title, t.shortDesc, ...t.tags, ...t.keywords].join(' ').toLowerCase(),
+}));
 ---
 
 <!doctype html>
@@ -63,7 +72,7 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <script is:inline>
+    <script is:inline define:vars={{ globalSearchItems }}>
       (function () {
         try {
           var saved = localStorage.getItem('hktools:theme');
@@ -90,10 +99,10 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
             id="globalMenuBtn"
             class="icon-btn"
             type="button"
-            aria-label="開啟選單"
+            aria-label="開啟選單與搜尋"
             aria-expanded="false"
             aria-controls="globalNavDrawer"
-            title="選單"
+            title="選單與搜尋"
           >☰</button>
           <button
             id="themeToggle"
@@ -109,16 +118,23 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
 
       <nav id="globalNavDrawer" class="global-nav-drawer" aria-label="全站選單" hidden>
         <div class="container global-nav-inner">
-          <div class="global-nav-group">
-            <div class="global-nav-title">常用</div>
-            <ul class="global-nav-list">
-              <li><a href="/#favSection" class="global-nav-link">⭐ 我的收藏</a></li>
-              <li><a href="/#recentSection" class="global-nav-link">🕘 最近用過</a></li>
-            </ul>
+          <div class="global-search-wrap">
+            <label for="globalSearchInput" class="sr-only">全站即時搜尋工具</label>
+            <input
+              id="globalSearchInput"
+              type="search"
+              placeholder="搜尋工具名、簡介或tag(只喺本機搜尋)"
+              autocomplete="off"
+            />
+            <ul id="globalSearchResults" class="global-search-results" hidden></ul>
           </div>
 
+          <a href="/" class="global-nav-link global-nav-home">
+            <span aria-hidden="true">🏠</span>主頁
+          </a>
+
           <div class="global-nav-group">
-            <div class="global-nav-title">分類頁</div>
+            <div class="global-nav-title">分類</div>
             <ul class="global-nav-list">
               {CATEGORIES.map((cat) => (
                 <li>
@@ -131,6 +147,7 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
           </div>
         </div>
       </nav>
+      <div id="globalNavBackdrop" class="global-nav-backdrop" hidden></div>
     </header>
 
     <main class="page-main">
@@ -155,7 +172,7 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
       title="回到頂部"
     >↑</button>
 
-    <script is:inline>
+    <script is:inline define:vars={{ globalSearchItems }}>
       (function () {
         var btn = document.getElementById('themeToggle');
         var icon = document.getElementById('themeIcon');
@@ -175,13 +192,17 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
           });
         }
 
-        // Global menu drawer (no duplicate search/filter controls)
+        // Global overlay menu drawer & 100% local instant search (never pushes layout, never sends query anywhere)
         var menuBtn = document.getElementById('globalMenuBtn');
         var drawer = document.getElementById('globalNavDrawer');
+        var backdrop = document.getElementById('globalNavBackdrop');
+        var sInput = document.getElementById('globalSearchInput');
+        var sList = document.getElementById('globalSearchResults');
 
         function setDrawer(open) {
           if (!drawer || !menuBtn) return;
           drawer.hidden = !open;
+          if (backdrop) backdrop.hidden = !open;
           menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
           menuBtn.textContent = open ? '✕' : '☰';
         }
@@ -190,6 +211,11 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
           menuBtn.addEventListener('click', function () {
             setDrawer(drawer.hidden);
           });
+          if (backdrop) {
+            backdrop.addEventListener('click', function () {
+              setDrawer(false);
+            });
+          }
           drawer.addEventListener('click', function (e) {
             if (e.target && e.target.closest('a')) {
               setDrawer(false);
@@ -200,6 +226,45 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
               setDrawer(false);
             }
           });
+        }
+
+        function renderGlobalSearch() {
+          if (!sInput || !sList) return;
+          var q = (sInput.value || '').trim().toLowerCase();
+          sList.innerHTML = '';
+          if (!q) {
+            sList.hidden = true;
+            return;
+          }
+          var hits = globalSearchItems.filter(function (it) {
+            return it.blob.indexOf(q) !== -1;
+          }).slice(0, 8);
+          if (hits.length === 0) {
+            var empty = document.createElement('li');
+            empty.className = 'global-search-empty';
+            empty.textContent = '搵唔到相關工具，試吓其他關鍵字。';
+            sList.appendChild(empty);
+          } else {
+            hits.forEach(function (it) {
+              var li = document.createElement('li');
+              var a = document.createElement('a');
+              a.href = it.url;
+              a.className = 'global-search-item';
+              var titleSpan = document.createElement('strong');
+              titleSpan.textContent = it.icon + ' ' + it.title;
+              var descSpan = document.createElement('span');
+              descSpan.textContent = it.desc;
+              a.appendChild(titleSpan);
+              a.appendChild(descSpan);
+              li.appendChild(a);
+              sList.appendChild(li);
+            });
+          }
+          sList.hidden = false;
+        }
+
+        if (sInput) {
+          sInput.addEventListener('input', renderGlobalSearch);
         }
 
         if ('serviceWorker' in navigator) {
@@ -268,17 +333,95 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
     </script>
 
     <style is:global>
+      .global-nav-backdrop {
+        position: fixed;
+        inset: 58px 0 0;
+        background: rgba(15, 23, 42, 0.28);
+        z-index: 44;
+      }
+
       .global-nav-drawer {
-        background: var(--surface-muted);
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 45;
+        background: var(--surface);
         border-top: 1px solid var(--header-border);
+        border-bottom: 1px solid var(--border);
+        box-shadow: var(--shadow-md);
         padding: 12px 0 16px;
+        max-height: calc(100vh - 59px);
+        overflow-y: auto;
         color: var(--text);
       }
 
       .global-nav-inner {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .global-search-wrap {
+        position: relative;
+      }
+
+      .global-search-wrap input {
+        background: var(--surface-muted);
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .global-search-results {
+        list-style: none;
+        padding: 6px;
+        margin: 6px 0 0;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        max-height: 260px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .global-search-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--text);
+      }
+
+      .global-search-item:hover {
+        background: var(--surface-muted);
+      }
+
+      .global-search-item strong {
+        font-size: 0.94rem;
+      }
+
+      .global-search-item span {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      .global-search-empty {
+        padding: 10px;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        text-align: left;
+      }
+
+      .global-nav-home {
+        width: 100%;
+        border-bottom: 1px solid var(--header-border);
+        border-radius: 8px 8px 0 0;
+        padding-bottom: 10px;
       }
 
       .global-nav-group {
@@ -291,7 +434,7 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
         font-size: 0.85rem;
         font-weight: 700;
         color: var(--text-muted);
-        padding: 0 4px 2px;
+        padding: 0 8px 2px;
       }
 
       .global-nav-list {
@@ -317,7 +460,7 @@ const resolvedOgImageAlt = resolvedOg.ogImageAlt;
       }
 
       .global-nav-link:hover {
-        background: var(--surface);
+        background: var(--surface-muted);
         color: var(--sky-dark);
       }
 

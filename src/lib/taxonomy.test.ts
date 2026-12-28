@@ -39,13 +39,16 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(sm).toContain('.filter((t) => t.indexable)');
   });
 
-  it('BaseLayout has #0EA5E9 theme, toolbox logo, clean menu (links only, no duplicate search)', () => {
+  it('BaseLayout has #0EA5E9 theme, toolbox logo, overlay menu with search, home link & 分類 only', () => {
     const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
     expect(base).toContain('globalNavDrawer');
-    expect(base).not.toContain('globalSearchInput');
-    expect(base).not.toContain('globalSearchResults');
-    expect(base).toContain('/#favSection');
-    expect(base).toContain('/#recentSection');
+    expect(base).toContain('position: absolute;');
+    expect(base).toContain('globalSearchInput');
+    expect(base).toContain('globalSearchResults');
+    expect(base).toContain('<div class="global-nav-title">分類</div>');
+    expect(base).toContain('🏠</span>主頁');
+    expect(base).not.toContain('我的收藏');
+    expect(base).not.toContain('最近用過');
     expect(base).toContain('/category/');
     expect(base).toContain('#0EA5E9');
     expect(base).toContain('/icons/logo-toolbox.png');
@@ -62,12 +65,12 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(css).toContain('text-align: left');
   });
 
-  it('home page keeps intro copy without duplicating visible header title', () => {
+  it('home page shows visible 852Kit H1 above intro copy without duplicating full subtitle', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
     const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
     expect(base).toContain('<strong>852Kit</strong>');
     expect(base).toContain('<small>香港日常小工具</small>');
-    expect(home).toContain('<h1 class="sr-only">852Kit香港日常小工具</h1>');
+    expect(home).toContain('<h1>852Kit</h1>');
     expect(home).toContain('夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。');
   });
 
