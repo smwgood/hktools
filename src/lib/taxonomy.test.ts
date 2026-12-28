@@ -140,11 +140,10 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     }
   });
 
-  it('CalcSteps avoids duplicate 常見問題 blocks by merging into existing FAQ sections', () => {
+  it('CalcSteps avoids duplicate 常見問題 blocks by not rendering auto-appended calc-faq-inline', () => {
     const cs = readFileSync(resolve(process.cwd(), 'src/components/CalcSteps.astro'), 'utf8');
-    expect(cs).toContain('hasPageFaq');
-    expect(cs).toContain('data-has-page-faq');
-    expect(cs).toContain('calc-faq-merged');
+    expect(cs).not.toContain('data-has-page-faq');
+    expect(cs).not.toContain('id={`calcFaq-');
   });
 
   it('selected category tab and chip use #0EA5E9 blue bg with white text (not black)', () => {

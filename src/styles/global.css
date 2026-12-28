@@ -640,10 +640,36 @@ textarea:focus {
   color: var(--sky);
 }
 
-/* Alignment & readability rule: larger FAQ text, justify on desktop, left-align on mobile */
+/* Alignment & readability rule: unified +/− right-side icon, larger FAQ text, justify on desktop, left-align on mobile */
 details summary {
   font-size: 0.98rem;
   line-height: 1.4;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary::marker {
+  content: '';
+}
+
+details summary::after {
+  content: '＋';
+  font-size: 1rem;
+  color: var(--text-muted);
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+details[open] > summary::after {
+  content: '−';
 }
 
 details p {

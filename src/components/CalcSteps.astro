@@ -1,6 +1,4 @@
 ---
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { TOOLS } from '../data/tools';
 import { CALC_STEPS_META } from '../lib/calc-steps-meta';
 
@@ -17,9 +15,6 @@ const allowFoldShare =
   toolId !== 'whatsapp-link' &&
   toolId !== 'message-template-generator' &&
   toolId !== 'salary-percent';
-const toolPagePath = join(process.cwd(), 'src/pages/tools', `${toolId}.astro`);
-const hasPageFaq =
-  existsSync(toolPagePath) && readFileSync(toolPagePath, 'utf8').includes('常見問題');
 ---
 
 {meta && (
@@ -97,16 +92,6 @@ const hasPageFaq =
         </div>
       )}
     </section>
-
-    <details
-      class="calc-faq-inline"
-      id={`calcFaq-${meta.id}`}
-      data-has-page-faq={hasPageFaq ? '1' : '0'}
-      data-faq-q={meta.faqQuestion}
-    >
-      <summary>{hasPageFaq ? meta.faqQuestion : `常見問題：${meta.faqQuestion}`}</summary>
-      <p>{meta.faqAnswer}</p>
-    </details>
   </>
 )}
 
@@ -262,34 +247,6 @@ const hasPageFaq =
       });
 
       syncButtons(section);
-    });
-
-    // Merge inline CalcSteps FAQ item into the page's single 常見問題 section (avoid duplicate blocks)
-    document.querySelectorAll('.calc-faq-inline[data-has-page-faq="1"]').forEach(function (faqEl) {
-      if (faqEl.dataset.merged === '1') return;
-      faqEl.dataset.merged = '1';
-      var qText = (faqEl.getAttribute('data-faq-q') || '').trim();
-      var faqSection = null;
-      var headings = document.querySelectorAll('h2, h3');
-      for (var i = 0; i < headings.length; i++) {
-        if ((headings[i].textContent || '').trim() === '常見問題') {
-          faqSection = headings[i].closest('section') || headings[i].parentElement;
-          break;
-        }
-      }
-      if (!faqSection) return;
-      // Avoid duplicating if the page already has a matching question
-      var existing = faqSection.querySelectorAll('summary');
-      var normQ = qText.replace(/[？?！!，,。.\s]/g, '');
-      for (var j = 0; j < existing.length; j++) {
-        var normEx = (existing[j].textContent || '').replace(/[？?！!，,。.\s]/g, '');
-        if (normEx && normQ && (normEx.indexOf(normQ) !== -1 || normQ.indexOf(normEx) !== -1)) {
-          faqEl.remove();
-          return;
-        }
-      }
-      faqEl.classList.add('calc-faq-merged');
-      faqSection.appendChild(faqEl);
     });
   })();
 </script>
