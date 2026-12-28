@@ -45,10 +45,10 @@ export interface LayoutCheckResult {
 }
 
 export const ROOM_PRESETS: readonly RoomPreset[] = [
-  { id: 'prh-bed', label: '公屋細房', widthCm: 240, lengthCm: 270, note: '約70平方呎，起點假設請自行度尺' },
-  { id: 'hos-bed', label: '居屋睡房', widthCm: 270, lengthCm: 300, note: '約87平方呎，起點假設請自行度尺' },
-  { id: 'priv-bed', label: '私樓細房', widthCm: 210, lengthCm: 240, note: '約54平方呎，起點假設請自行度尺' },
-  { id: 'studio-liv', label: '開放式廳', widthCm: 320, lengthCm: 420, note: '約145平方呎，起點假設請自行度尺' },
+  { id: 'prh-bed', label: '公屋細房', widthCm: 240, lengthCm: 270, note: '約70平方呎，參考尺寸請自行度尺' },
+  { id: 'hos-bed', label: '居屋睡房', widthCm: 270, lengthCm: 300, note: '約87平方呎，參考尺寸請自行度尺' },
+  { id: 'priv-bed', label: '私樓細房', widthCm: 210, lengthCm: 240, note: '約54平方呎，參考尺寸請自行度尺' },
+  { id: 'studio-liv', label: '開放式廳', widthCm: 320, lengthCm: 420, note: '約145平方呎，參考尺寸請自行度尺' },
 ];
 
 export const FURNITURE_PRESETS: readonly FurniturePreset[] = [
@@ -73,6 +73,39 @@ export function rectsOverlap(a: PlacedItem, b: PlacedItem): boolean {
     a.yCm < b.yCm + b.hCm &&
     a.yCm + a.hCm > b.yCm
   );
+}
+
+export function findEmptySpot(
+  roomW: number,
+  roomH: number,
+  wCm: number,
+  hCm: number,
+  existing: PlacedItem[]
+): { xCm: number; yCm: number } {
+  const maxX = roomW - wCm;
+  const maxY = roomH - hCm;
+  if (maxX < 0 || maxY < 0) return { xCm: 0, yCm: 0 };
+  const step = 10;
+  for (let y = 0; y <= maxY; y += step) {
+    for (let x = 0; x <= maxX; x += step) {
+      const candidate: PlacedItem = { uid: '_cand', name: '', wCm, hCm, xCm: x, yCm: y, color: '' };
+      if (!existing.some((it) => rectsOverlap(candidate, it))) {
+        return { xCm: x, yCm: y };
+      }
+    }
+  }
+  return { xCm: 0, yCm: 0 };
+}
+
+export function clampItemsToRoom(items: PlacedItem[], roomW: number, roomH: number): PlacedItem[] {
+  return items.map((it) => {
+    if (it.wCm > roomW || it.hCm > roomH) return it;
+    return {
+      ...it,
+      xCm: Math.min(Math.max(0, it.xCm), Math.max(0, roomW - it.wCm)),
+      yCm: Math.min(Math.max(0, it.yCm), Math.max(0, roomH - it.hCm)),
+    };
+  });
 }
 
 export function rotateItem(item: PlacedItem, roomW: number, roomH: number): PlacedItem {

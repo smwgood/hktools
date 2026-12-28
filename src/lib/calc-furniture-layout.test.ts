@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cmToSqft, evaluateLayout, rotateItem, type PlacedItem } from './calc-furniture-layout';
+import { clampItemsToRoom, cmToSqft, evaluateLayout, findEmptySpot, rotateItem, type PlacedItem } from './calc-furniture-layout';
 
 describe('calcFurnitureLayout', () => {
   it('computes rounded integer sqft and clean ok status', () => {
@@ -43,5 +43,22 @@ describe('calcFurnitureLayout', () => {
     expect(rotated.hCm).toBe(100);
     expect(rotated.xCm + rotated.wCm).toBeLessThanOrEqual(240);
     expect(rotated.yCm + rotated.hCm).toBeLessThanOrEqual(270);
+  });
+
+  it('finds a non-overlapping spot for newly added furniture and clamps on shrink', () => {
+    const existing: PlacedItem[] = [
+      { uid: '1', name: '單人床', wCm: 90, hCm: 190, xCm: 0, yCm: 0, color: '#38bdf8' },
+    ];
+    const spot = findEmptySpot(240, 270, 120, 60, existing);
+    const placed: PlacedItem = { uid: '2', name: '衣櫃', wCm: 120, hCm: 60, xCm: spot.xCm, yCm: spot.yCm, color: '#34d399' };
+    expect(evaluateLayout(240, 270, [...existing, placed]).overlappingPairs).toHaveLength(0);
+
+    const clamped = clampItemsToRoom(
+      [{ uid: '2', name: '書枱', wCm: 100, hCm: 60, xCm: 140, yCm: 180, color: '#a78bfa' }],
+      200,
+      200
+    );
+    expect(clamped[0].xCm).toBe(100);
+    expect(clamped[0].yCm).toBe(140);
   });
 });
