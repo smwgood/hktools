@@ -50,7 +50,7 @@ describe('tau-ha-la relax hub & interlinking', () => {
 
   it('7-8. 泡泡完成狀態有下一步入口；震動開關預設關閉並防錯', () => {
     const bw = readPage('bubble-wrap.astro');
-    expect(bw).toContain('全部撳爆，唞一唞再重設');
+    expect(bw).toContain('全部撳爆，唞一唞再重新開始');
     expect(bw).toContain('href="/tools/breathing-guide/"');
     expect(bw).toContain('href="/tools/tau-ha-la/"');
     expect(bw).toContain('<input id="bwVibrate" type="checkbox" />');

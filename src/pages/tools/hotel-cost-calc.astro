@@ -6,7 +6,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 <ToolLayout
   toolId="hotel-cost-calc"
   relatedToolIds={['room-split-calc', 'trip-budget', 'world-clock', 'fx-calc']}
-  extraNote="本頁只計實際埋單總額(每房及全部房)，唔做每人分攤；如需多人夾錢請去「多人夾酒店房錢計數機」。預設10%/10%/50只屬試算例子，實際收費以訂房平台及酒店最終結算為準。"
+  extraNote="本頁只計實際埋單總額(每房及全部房)，唔做每人分攤；如需多人夾錢請去「多人夾酒店房錢計數機」。預設10%/10%/50只屬估算例子，實際收費以訂房平台及酒店最終結算為準。"
 >
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="hcPanel" aria-live="polite">
@@ -15,7 +15,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <p class="result-hero-sub" id="hcSub">每房總額HK$3,780.00｜平均每晚HK$1,260.00</p>
     <p class="hc-fx-line" id="hcFxLine" hidden></p>
     <p class="hc-formula-line" id="hcFormula">計稅基準=淨房費+服務費(房費加服務費計稅；固定地方稅/附加費唔再額外計稅)。</p>
-    <p class="hc-example-badge" id="hcExampleBadge">預設服務費10%、稅項10%、固定附加費50只係試算例子，無內置任何城市稅率、匯率或信用卡費率。</p>
+    <p class="hc-example-badge" id="hcExampleBadge">預設服務費10%、稅項10%、固定附加費50只係估算例子，無內置任何城市稅率、匯率或信用卡費率。</p>
 
     <div class="result-metrics">
       <div class="metric">
@@ -411,7 +411,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       );
       summaryParts.push(res.taxFormulaText);
       if (lines.length > 0) summaryParts.push(...lines);
-      summaryParts.push('註：預設10%/10%/50只屬試算例子，無內置城市稅率、匯率或信用卡費率；實際收費以訂房確認單為準。');
+      summaryParts.push('註：預設10%/10%/50只屬估算例子，無內置城市稅率、匯率或信用卡費率；實際收費以訂房確認單為準。');
       lastSummary = summaryParts.join('\n');
 
       // Sync calc steps
@@ -504,7 +504,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   </script>
 
   <DataSourceNote
-    text="預設服務費10%、稅項10%及固定附加費50只屬試算例子，本站無內置任何城市稅率、匯率或信用卡外幣手續費率(核查日期：2026年12月)。不同地區住宿稅及計稅基準各異，請自行輸入，實際金額以訂房平台及酒店最終結算為準。"
+    text="預設服務費10%、稅項10%及固定附加費50只屬估算例子，本站無內置任何城市稅率、匯率或信用卡外幣手續費率(核查日期：2026年12月)。不同地區住宿稅及計稅基準各異，請自行輸入，實際金額以訂房平台及酒店最終結算為準。"
   />
 </ToolLayout>
 

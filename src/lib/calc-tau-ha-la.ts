@@ -22,7 +22,7 @@ export const RELAX_HUB_CARDS: RelaxHubCard[] = [
     id: 'bubble-wrap',
     moodLabel: '想撳啲嘢',
     toolName: '撳泡泡紙',
-    desc: '30個易撳泡泡，撳完可以重設，預設靜音、無閃爍。',
+    desc: '30個易撳泡泡，撳完可以重新開始，預設靜音、無閃爍。',
     url: '/tools/bubble-wrap/',
     icon: '🔘',
   },

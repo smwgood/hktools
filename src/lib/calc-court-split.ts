@@ -359,7 +359,7 @@ export function buildCourtShareText(cleanSummary: string): string {
   if (!cleanSummary) return '';
   return buildResultShareText({
     icon: '🏸',
-    title: '打波場租與波錢分帳機',
+    title: '打波場租與波錢分賬機',
     resultText: cleanSummary,
     cta: '你都計吓打波夾幾錢：',
     slug: 'court-split',

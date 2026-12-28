@@ -250,7 +250,7 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'cha-chaan-teng-order',
-    title: '茶餐廳落單紙生成器',
+    title: '茶餐廳落單紙產生器',
     shortDesc: '揀飲品食物要求，即時生成落單紙縮寫、完整講法同意思解釋',
     seoTitle: '茶餐廳落單紙生成器｜凍檸茶飛沙走奶縮寫 | 852Kit',
     seoDesc: '茶餐廳落單紙同縮寫解釋。',
@@ -351,7 +351,7 @@ export const TOOLS: ToolItem[] = [
   },
   {
     id: 'court-split',
-    title: '打波場租與波錢分帳機',
+    title: '打波場租與波錢分賬機',
     shortDesc: '計齊場租波錢雜費，揀進位方式一鍵複製貼落群組追數',
     seoTitle: '打波場租與波錢分帳機｜場租波錢分帳 | 852Kit',
     seoDesc: '打波場租波錢點分。',
@@ -738,7 +738,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'bubble-wrap',
     title: '撳泡泡紙',
-    shortDesc: '手機單手易撳氣泡網格，清晰撳落去感覺及一鍵重設(預設靜音)',
+    shortDesc: '單手易撳氣泡網格，撳落去感覺清晰，一鍵重新開始',
     seoTitle: '撳泡泡紙｜撳泡泡紙舒壓 | 852Kit',
     seoDesc: '電子泡泡紙,撳吓舒壓。',
     category: 'relax',

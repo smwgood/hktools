@@ -102,7 +102,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
   },
   'court-split': {
     id: 'court-split',
-    title: '打波場租與波錢分帳機',
+    title: '打波場租與波錢分賬機',
     kind: 'dual',
     keyLine: '關鍵一步：總開支=場租+波錢+雜費；按人數均分或按實際參與時數比例分攤。',
     plainStatic: '先把場租、波錢同其他雜費加埋做「總開支」。全員均分就直接除人數；遲到早走就按各人實際打嘅時數比例除。進位之後如有差幾蚊，會寫明多收定少收由搞手處理。',
@@ -198,7 +198,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     plainStatic: '用你輸入嘅金額直接乘以預設或自訂匯率，計出目標貨幣大約係幾多。預設數字只係例子參考，實際找換請以銀行或找換店即時賣出價為準。',
     mathStatic: '已知條件：金額=10,000 JPY、匯率1 JPY=0.052 HKD\n公式：HKD金額=外幣金額×匯率\n代入數字：HKD=10,000×0.052\n逐步運算：10,000×0.052=520\n答案：$520 HKD',
     faqQuestion: '匯率換算計數機用嘅匯率點嚟？',
-    faqAnswer: '工具內置嘅係靜態例子匯率方便快速試算，並唔係即時外匯報價；你可以隨時改為銀行或找換店嘅實際匯率計算。',
+    faqAnswer: '工具內置嘅係靜態例子匯率方便快速估算，並唔係即時外匯報價；你可以隨時改為銀行或找換店嘅實際匯率計算。',
   },
   'feet-inch-calc': {
     id: 'feet-inch-calc',
@@ -343,11 +343,11 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
   },
   'cha-chaan-teng-order': {
     id: 'cha-chaan-teng-order',
-    title: '茶餐廳落單紙生成器',
+    title: '茶餐廳落單紙產生器',
     kind: 'how',
     keyLine: '運作方式：按你揀選嘅飲品食物選項，組合成香港常見茶餐廳縮寫同講法解釋。',
     plainStatic: '工具內置香港常見茶餐廳術語(例如飛沙走奶、茶走、少甜走冰)，根據你嘅點選即時砌出簡寫同完整白話解釋。唔同茶餐廳寫法略有差異，實際落單以店員理解為準。',
-    faqQuestion: '茶餐廳落單紙生成器點用？',
+    faqQuestion: '茶餐廳落單紙產生器點用？',
     faqAnswer: '工具將預先整理嘅香港常見茶餐廳用語按你嘅選項組合顯示，生成縮寫、完整講法同意思解釋，並非統一官方標準。',
   },
   'world-clock': {
@@ -365,7 +365,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     kind: 'how',
     keyLine: '運作方式：純本地套用預設情境範本，將你填寫嘅資料安全代入句子(無AI生成)。',
     plainStatic: '全部9個情境(客氣/堅定/最後通牒)嘅範本都預先寫好放喺程式內。你填寫嘅稱呼、金額或日期只喺瀏覽器本地套入範本(空白項目會自然省略)，唔使用AI亦唔會上傳任何內容。',
-    faqQuestion: '訊息範本生成器會唔會用AI或上傳內容？',
+    faqQuestion: '訊息範本產生器會唔會用AI或上傳內容？',
     faqAnswer: '唔會。所有範本預先寫好並喺你嘅瀏覽器本地替換欄位，文字經安全轉義處理，唔會上傳至伺服器。',
   },
   'decision-wheel': {
@@ -417,10 +417,10 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     id: 'bubble-wrap',
     title: '撳泡泡紙',
     kind: 'how',
-    keyLine: '運作方式：本地記錄30個氣泡嘅凹陷狀態，可隨時重設及開關音效(預設靜音)。',
+    keyLine: '運作方式：本地記錄30個氣泡嘅凹陷狀態，可隨時重新開始及開關音效(預設靜音)。',
     plainStatic: '每撳一個泡泡只會喺頁面本地切換已爆/未爆視覺狀態，若瀏覽器支援會輕微震動回饋，全部喺本地處理唔上傳任何資料。',
     faqQuestion: '撳泡泡紙點用？',
-    faqAnswer: '以純前端按鈕網格模擬30個氣泡，撳下即時更新凹陷外觀並支援一鍵重設，預設靜音。',
+    faqAnswer: '以純前端按鈕網格模擬30個氣泡，撳下即時更新凹陷外觀並支援一鍵重新開始，預設靜音。',
   },
   'tap-counter': {
     id: 'tap-counter',
@@ -429,7 +429,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     keyLine: '運作方式：每次撳掣加1並儲存喺本機localStorage，可隨時歸零或複製純文字摘要。',
     plainStatic: '只係一個輕量嘅本地計數按鈕，紀錄只放喺你自己嘅瀏覽器入面，無連網同步或上傳。',
     faqQuestion: '電子木魚/自訂計次器點用？',
-    faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重設。',
+    faqAnswer: '撳按鈕即把當前數值加1，並將標籤與次數存於本機localStorage，可隨時重新開始。',
   },
   'tree-planting-intervals': {
     id: 'tree-planting-intervals',

@@ -15,7 +15,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <span class="result-hero-label">已撳爆氣泡</span>
         <div class="result-hero-value" id="bwCount">0/30</div>
       </div>
-      <button id="bwResetBtn" type="button" class="btn btn-primary">一鍵重設</button>
+      <button id="bwResetBtn" type="button" class="btn btn-primary">一鍵重新開始</button>
     </div>
     <p class="result-hero-sub" id="bwSub">輕撳氣泡感受撳落去感覺，無閃爍</p>
     <div id="bwDoneLinks" class="bw-done-links" hidden>
@@ -88,7 +88,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     function updateSummary() {
       countEl.textContent = `${state.poppedCount}/${state.total}`;
       if (state.allPopped) {
-        subEl.textContent = '全部撳爆，唞一唞再重設';
+        subEl.textContent = '全部撳爆，唞一唞再重新開始';
         doneLinksEl.hidden = false;
       } else {
         subEl.textContent = '輕撳氣泡感受撳落去感覺，無閃爍';

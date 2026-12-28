@@ -86,7 +86,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </details>
     <details class="bf-faq-item">
       <summary>每碟/每件估值點嚟？</summary>
-      <p>工具無內置任何餐廳餐牌價錢；預設只係方便試算嘅例子數字。你可以按平時散叫差唔多食物嘅價錢自行調整，結果純屬趣味參考。</p>
+      <p>工具無內置任何餐廳餐牌價錢；預設只係方便估算嘅例子數字。你可以按平時散叫差唔多食物嘅價錢自行調整，結果純屬趣味參考。</p>
     </details>
     <details class="bf-faq-item">
       <summary>食唔夠100%代表蝕咗？</summary>
@@ -260,7 +260,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       });
 
       lastSummary = [
-        `放題/自助餐回本試算(${res.people}人)`,
+        `放題/自助餐回本估算(${res.people}人)`,
         `埋單總數(連${res.serviceChargePercent}%服務費)：${fmt(res.totalBill)}`,
         `已食總估值：${fmt(res.totalValue)}(回本進度${res.progressPercent}%)`,
         res.isBreakEven ? `已回本，超額+${fmt(res.diff)}` : `仲差${fmt(res.shortfall)}先回本`,

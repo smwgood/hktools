@@ -101,7 +101,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
     <p class="dw-empty-note" id="dwHistoryEmpty">暫未有抽選紀錄</p>
     <div class="dw-history-actions">
       <button id="dwClearHistBtn" type="button" class="btn" disabled>清除歷史</button>
-      <button id="dwResetAllBtn" type="button" class="btn">全部重設</button>
+      <button id="dwResetAllBtn" type="button" class="btn">全部重新開始</button>
     </div>
   </section>
 
@@ -632,7 +632,7 @@ import { WHEEL_PRESETS } from '../../lib/calc-decision-wheel';
       rotorEl.style.transition = 'none';
       rotorEl.style.transform = 'rotate(0deg)';
       loadPreset(currentPreset, true);
-      showToast('已全部重設');
+      showToast('已全部重新開始');
     });
 
     copyBtn.addEventListener('click', async () => {

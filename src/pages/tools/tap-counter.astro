@@ -18,7 +18,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
       <button id="tcMinusBtn" type="button" class="btn">-1</button>
       <button id="tcCopyBtn" type="button" class="btn">複製摘要</button>
       <button id="tcShareBtn" type="button" class="btn">↗ 分享結果</button>
-      <button id="tcResetBtn" type="button" class="btn">重設</button>
+      <button id="tcResetBtn" type="button" class="btn">重新開始</button>
     </div>
     <p class="result-hero-sub" style="margin-top: 8px;">計數只儲存於你瀏覽器LocalStorage，不會上傳伺服器</p>
   </section>
@@ -158,7 +158,7 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
       count = 0;
       save();
       render();
-      showToast('已重設計數');
+      showToast('已重新開始計數');
     });
 
     titleInput.addEventListener('input', () => {

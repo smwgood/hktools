@@ -18,7 +18,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     <!-- Undo Reset Bar (5-second window) -->
     <section class="sb-undo-bar" id="sbUndoBar" hidden aria-live="polite">
-      <span id="sbUndoText">已重設比分。</span>
+      <span id="sbUndoText">已重新開始比分。</span>
       <button type="button" class="sb-undo-btn" id="sbUndoBtn">↶ 復原</button>
     </section>
 
@@ -100,7 +100,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <section class="action-row">
       <button type="button" class="btn" id="sbSwapBtn">⇄ 交換場地</button>
       <button type="button" class="btn" id="sbServeBtn">● 換發球</button>
-      <button type="button" class="btn" id="sbResetBtn">↺ 重設</button>
+      <button type="button" class="btn" id="sbResetBtn">↺ 重新開始</button>
     </section>
 
     <!-- Copy / Share controls -->
@@ -152,7 +152,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
     <!-- HK Court Context (collapsed by default so simple board stays clean) -->
     <details class="card sb-court-helper" id="sbCourtHelper">
-      <summary class="sb-court-summary">🏟️ 康文署場租時限提醒/連動場租分帳</summary>
+      <summary class="sb-court-summary">🏟️ 康文署場租時限提醒/連動場租分賬</summary>
       <div class="sb-court-body form-stack">
         <div class="sb-court-block">
           <div class="sb-name-label-row">
@@ -166,7 +166,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <hr class="sb-court-divider" />
 
         <div class="sb-court-block">
-          <span class="sb-court-subhead">街場羽毛球場波錢連動去場租分帳</span>
+          <span class="sb-court-subhead">街場羽毛球場波錢連動去場租分賬</span>
           <div class="field-row-2">
             <div class="field">
               <label for="sbCourtRent">場租($，可選)</label>
@@ -178,7 +178,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             </div>
           </div>
           <a id="sbCourtSplitLink" href="/tools/court-split/" class="btn btn-block sb-split-link">
-            帶去場租分帳 →
+            帶去場租分賬 →
           </a>
           <p class="field-hint">場地時間同費用由你自填，場地時間同費用由你自行填寫。</p>
         </div>
@@ -194,7 +194,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         aria-expanded="false"
         aria-controls="sbAdvSection"
       >
-        ⚙ 進階設定(局數/籃球/排球/足球/全螢幕/常亮/歷史)
+        ⚙ 進階設定(局數/籃球/排球/足球/全屏/常亮/歷史)
       </button>
     </div>
 
@@ -224,7 +224,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <section class="card form-stack">
         <h2 class="sb-sec-title">場邊顯示與回饋</h2>
         <div class="sb-chip-row">
-          <button type="button" class="sb-chip" id="sbFullscreenBtn">⛶ 全螢幕</button>
+          <button type="button" class="sb-chip" id="sbFullscreenBtn">⛶ 全屏</button>
           <button type="button" class="sb-chip" id="sbBigTextBtn" aria-pressed="false">大字模式</button>
           <button type="button" class="sb-chip" id="sbWakeLockBtn" aria-pressed="false">螢幕常亮</button>
           <button type="button" class="sb-chip" id="sbSoundBtn" aria-pressed="false">音效(關)</button>
@@ -717,7 +717,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       undoBar.hidden = true;
       if (resetUndoTimer) window.clearTimeout(resetUndoTimer);
       render();
-      showToast('已復原重設前比分');
+      showToast('已復原重新開始前比分');
     });
 
     presetBtns.forEach((btn) => {
@@ -903,20 +903,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       advToggleBtn.setAttribute('aria-expanded', advancedOpen ? 'true' : 'false');
       advToggleBtn.textContent = advancedOpen
         ? '▴ 收起進階設定'
-        : '⚙ 進階設定(局數/籃球/排球/足球/全螢幕/常亮/歷史)';
+        : '⚙ 進階設定(局數/籃球/排球/足球/全屏/常亮/歷史)';
     });
 
     fullscreenBtn.addEventListener('click', async () => {
       try {
         if (!document.fullscreenElement) {
           await root.requestFullscreen();
-          fullscreenBtn.textContent = '退出全螢幕';
+          fullscreenBtn.textContent = '退出全屏';
         } else {
           await document.exitFullscreen();
-          fullscreenBtn.textContent = '⛶ 全螢幕';
+          fullscreenBtn.textContent = '⛶ 全屏';
         }
       } catch {
-        showToast('此瀏覽器唔支援全螢幕');
+        showToast('此瀏覽器唔支援全屏');
       }
     });
 
