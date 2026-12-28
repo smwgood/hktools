@@ -39,24 +39,24 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(sm).toContain('.filter((t) => t.indexable)');
   });
 
-  it('BaseLayout has sky-blue theme, global menu, and 100% local instant search', () => {
+  it('BaseLayout has #0EA5E9 theme, toolbox logo, global menu, and local instant search', () => {
     const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
     expect(base).toContain('globalNavDrawer');
     expect(base).toContain('globalSearchInput');
     expect(base).toContain('globalSearchResults');
     expect(base).toContain('/#favSection');
     expect(base).toContain('/#recentSection');
-    expect(base).toContain('#0284c7');
+    expect(base).toContain('#0EA5E9');
+    expect(base).toContain('/icons/logo-toolbox.png');
+    expect(base).toContain('/favicon.png');
     expect(base).not.toMatch(/fetch\(.*search/i);
   });
 
-  it('global.css uses unified sky-blue+white light mode, dark navy dark mode, orange accent', () => {
+  it('global.css uses unified #0EA5E9 blue+white palette', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
-    expect(css).toContain('--sky: #0284c7');
+    expect(css).toContain('--sky: #0EA5E9');
     expect(css).toContain('--header-bg: #ffffff');
-    expect(css).toContain('--header-text: #0369a1');
-    expect(css).toContain('--header-bg: #0f2342');
-    expect(css).toContain('--accent: #e06110');
+    expect(css).toContain('--accent: #0EA5E9');
     expect(css).toContain('text-align: justify');
     expect(css).toContain('text-align: left');
   });
@@ -93,11 +93,11 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(cs).toContain('calc-faq-merged');
   });
 
-  it('selected category tab and chip use high-contrast blue bg with orange text (not black)', () => {
+  it('selected category tab and chip use #0EA5E9 blue bg with white text (not black)', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
     const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
-    expect(css).toContain('--selected-bg: #0f2d52;');
-    expect(css).toContain('--selected-text: #ffb067;');
+    expect(css).toContain('--selected-bg: #0EA5E9;');
+    expect(css).toContain('--selected-text: #ffffff;');
     expect(home).toContain('background: var(--selected-bg);');
     expect(home).toContain('color: var(--selected-text);');
     expect(home).not.toMatch(/\.cat-tab\.active\s*\{[^}]*var\(--text\)/);

@@ -2,25 +2,25 @@
   "id": "https://www.852kit.com/",
   "name": "852Kit",
   "short_name": "852Kit",
-  "description": "852Kit係專為香港人而設嘅免費日常工具箱：夾錢、格價、換算與生活小幫手，無須登入、零廣告、即開即用，全面支援手機瀏覽。",
+  "description": "夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f6f8",
-  "theme_color": "#c8102e",
+  "background_color": "#f8fafc",
+  "theme_color": "#0EA5E9",
   "lang": "zh-HK",
   "icons": [
     {
-      "src": "/icons/icon-192.svg",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.svg",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
