@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="run-pace"
   pageTitle="跑步配速與完賽時間換算 | 852Kit"
-  pageDescription="輸入距離與時間或配速，即時互換平均配速(/km)與預計完賽時間，支援5K/10K/半馬/全馬、分段表(均速/負分段)及速度換算。"
+  pageDescription="輸入距離與時間或配速，即時互換平均配速(/km)與預計完賽時間，支援全馬/半馬/10K/5K、分段表(均速/負分段)及速度換算。"
   relatedToolIds={['team-balancer', 'scoreboard', 'court-split']}
 >
   <div class="rp-root">
@@ -28,20 +28,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       <div class="result-metrics" id="splitGrid">
         <div class="metric">
-          <span class="metric-label">5K 預計</span>
-          <span class="metric-value" id="split5k">25:00</span>
-        </div>
-        <div class="metric">
-          <span class="metric-label">10K 預計</span>
-          <span class="metric-value" id="split10k">50:00</span>
+          <span class="metric-label">全馬 42.2K</span>
+          <span class="metric-value" id="splitFull">3:30:59</span>
         </div>
         <div class="metric">
           <span class="metric-label">半馬 21.1K</span>
           <span class="metric-value" id="splitHalf">1:45:29</span>
         </div>
         <div class="metric">
-          <span class="metric-label">全馬 42.2K</span>
-          <span class="metric-value" id="splitFull">3:30:59</span>
+          <span class="metric-label">10K 預計</span>
+          <span class="metric-value" id="split10k">50:00</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">5K 預計</span>
+          <span class="metric-value" id="split5k">25:00</span>
         </div>
       </div>
 
@@ -67,10 +67,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         />
         <span class="rp-field-err" id="distErr" hidden></span>
         <div class="chip-row" aria-label="常用賽程快捷鍵">
-          <button type="button" class="chip" data-dist="5" aria-pressed="false">5K</button>
-          <button type="button" class="chip active" data-dist="10" aria-pressed="true">10K</button>
-          <button type="button" class="chip" data-dist="21.0975" aria-pressed="false">半馬 21.0975km</button>
           <button type="button" class="chip" data-dist="42.195" aria-pressed="false">全馬 42.195km</button>
+          <button type="button" class="chip" data-dist="21.0975" aria-pressed="false">半馬 21.0975km</button>
+          <button type="button" class="chip active" data-dist="10" aria-pressed="true">10K</button>
+          <button type="button" class="chip" data-dist="5" aria-pressed="false">5K</button>
         </div>
       </div>
 
@@ -116,8 +116,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="rp-hk-body form-stack">
         <div class="rp-hk-block">
           <div class="segmented" role="radiogroup" aria-label="渣馬分段距離參考">
-            <button type="button" class="seg-btn active" data-hk-race="half" aria-pressed="true">渣馬半馬分段參考</button>
-            <button type="button" class="seg-btn" data-hk-race="full" aria-pressed="false">渣馬全馬分段參考</button>
+            <button type="button" class="seg-btn active" data-hk-race="full" aria-pressed="true">渣馬全馬分段參考</button>
+            <button type="button" class="seg-btn" data-hk-race="half" aria-pressed="false">渣馬半馬分段參考</button>
           </div>
           <ul class="rp-hk-list" id="rpHkSplitList"></ul>
           <p class="rp-hint">路段里程只屬一般地形參考，唔寫死任何賽事日期，實際路線以大會當年公布為準。</p>
@@ -208,11 +208,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <h2>常見問題</h2>
       <details>
         <summary>點解用短距離配速推長距離會過分樂觀？</summary>
-        <p>本工具嘅賽程預計假設全程維持同一平均配速，並無計入後半程體能下降、補給停頓、天氣濕熱、風向或路線爬升。因此用5K或10K成績直接乘大推算半馬/全馬時間通常會偏樂觀，只適合作起手參考。</p>
+        <p>本工具嘅賽程預計假設全程維持同一平均配速，並無計入後半程體能下降、補給停頓、天氣濕熱、風向或路線爬升。因此用10K或5K成績直接乘大推算全馬/半馬時間通常會偏樂觀，只適合作起手參考。</p>
       </details>
       <details>
-        <summary>半馬同全馬嘅精確距離係幾多？</summary>
-        <p>國際標準半程馬拉松為21.0975公里(21.1K)，全程馬拉松為42.195公里(42.2K)。使用本工具快捷鍵時會以精確距離計算。</p>
+        <summary>全馬同半馬嘅精確距離係幾多？</summary>
+        <p>國際標準全程馬拉松為42.195公里(42.2K)，半程馬拉松為21.0975公里(21.1K)。使用本工具快捷鍵時會以精確距離計算。</p>
       </details>
       <details>
         <summary>配速(/km)同速度(km/h、min/mile、mph)點換算？</summary>
@@ -514,7 +514,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         { name: '西隧出入口及港島至維園(約8.2km)', km: 8.195, note: '末段斜路較明顯，量力而為' },
       ],
     };
-    let hkRaceMode: 'half' | 'full' = 'half';
+    let hkRaceMode: 'half' | 'full' = 'full';
     const hkRaceBtns = document.querySelectorAll<HTMLButtonElement>('[data-hk-race]');
     const hkSplitList = document.getElementById('rpHkSplitList');
 

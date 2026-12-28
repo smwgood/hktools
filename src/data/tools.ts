@@ -290,10 +290,10 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'run-pace',
     title: '跑步配速與完賽時間換算',
-    shortDesc: '已知配速計完賽時間，快速換算5K/10K/半馬/全馬',
+    shortDesc: '已知配速計完賽時間，快速換算全馬/半馬/10K/5K',
     category: 'sports',
     tags: ['跑步'],
-    keywords: ['配速', 'pace', '跑', '馬拉松', '10k', '半馬', '全馬', '完賽時間'],
+    keywords: ['配速', 'pace', '跑', '馬拉松', '全馬', '半馬', '10k', '5k', '完賽時間'],
     url: '/tools/run-pace/',
     icon: '🏃',
     featured: false,

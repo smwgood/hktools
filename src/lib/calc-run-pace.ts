@@ -321,7 +321,7 @@ export function buildRunPaceCopyText(res: RunPaceResult, mode: PaceCalcMode): st
 
   if (res.splits.length === 4) {
     lines.push(
-      `同配速預計：5K ${res.splits[0].formattedTime} / 10K ${res.splits[1].formattedTime} / 半馬 ${res.splits[2].formattedTime} / 全馬 ${res.splits[3].formattedTime}`
+      `同配速預計：全馬 ${res.splits[3].formattedTime} / 半馬 ${res.splits[2].formattedTime} / 10K ${res.splits[1].formattedTime} / 5K ${res.splits[0].formattedTime}`
     );
   }
 
