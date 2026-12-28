@@ -93,6 +93,16 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(cs).toContain('calc-faq-merged');
   });
 
+  it('selected category tab and chip use high-contrast blue bg with orange text (not black)', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    const home = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
+    expect(css).toContain('--selected-bg: #0f2d52;');
+    expect(css).toContain('--selected-text: #ffb067;');
+    expect(home).toContain('background: var(--selected-bg);');
+    expect(home).toContain('color: var(--selected-text);');
+    expect(home).not.toMatch(/\.cat-tab\.active\s*\{[^}]*var\(--text\)/);
+  });
+
   it('PageHeader reserves fixed 1-line title and 2-line subtitle heights', () => {
     const ph = readFileSync(resolve(process.cwd(), 'src/components/PageHeader.astro'), 'utf8');
     expect(ph).toContain('min-height: calc(1.28em * 1)');

@@ -23,6 +23,11 @@
   --accent-soft: #fff4ec;
   --accent-text: #b84804;
 
+  /* Selected tab/chip: high-contrast blue bg + orange text (AAA contrast) */
+  --selected-bg: #0f2d52;
+  --selected-border: #0284c7;
+  --selected-text: #ffb067;
+
   --ok-bg: #eef7fd;
   --ok-border: #7cc4ed;
   --ok-text: #075985;
@@ -65,6 +70,10 @@
   --accent-hover: #ff9c59;
   --accent-soft: rgba(255, 133, 51, 0.16);
   --accent-text: #ffa266;
+
+  --selected-bg: #153c6e;
+  --selected-border: #38bdf8;
+  --selected-text: #ffbe7d;
 
   --ok-bg: rgba(56, 189, 248, 0.14);
   --ok-border: #38bdf8;
@@ -477,9 +486,9 @@ textarea:focus {
 }
 
 .chip.active {
-  background: var(--sky);
-  border-color: var(--sky);
-  color: #fff;
+  background: var(--selected-bg);
+  border-color: var(--selected-border);
+  color: var(--selected-text);
 }
 
 .toggle-row {
