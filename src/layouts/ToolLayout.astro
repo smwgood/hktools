@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from './BaseLayout.astro';
-import { TOOLS, getRelatedTools } from '../data/tools';
+import { CATEGORY_MAP, TOOLS, getRelatedTools } from '../data/tools';
 import { buildToolShareText } from '../lib/share';
 import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
@@ -52,8 +52,8 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 ---
 
 <BaseLayout
-  title={pageTitle ?? `${tool.title} | 852Kit`}
-  description={pageDescription ?? tool.shortDesc}
+  title={tool.seoTitle ?? pageTitle ?? `${tool.title} | 852Kit`}
+  description={tool.seoDesc ?? pageDescription ?? tool.shortDesc}
   containerClass="tool-container"
   ogImage={ogImage}
   ogImageAlt={ogImageAlt}
@@ -86,7 +86,10 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 
   {tool.tags.length > 0 && (
     <div class="tool-tags-row" aria-label="工具標籤">
-      <a href={`/categories/${tool.category}/`} class="tool-tag-pill is-cat">分類頁</a>
+      <a href={`/categories/${tool.category}/`} class="tool-tag-pill is-cat">{CATEGORY_MAP[tool.category].label}</a>
+      {tool.secondaryCategory && (
+        <a href={`/categories/${tool.secondaryCategory}/`} class="tool-tag-pill is-cat">{CATEGORY_MAP[tool.secondaryCategory].label}</a>
+      )}
       {tool.tags.map((tag) => (
         <a href={`/tag/${getTagSlug(tag)}/`} class="tool-tag-pill">#{tag}</a>
       ))}

@@ -55,9 +55,9 @@ describe('site-wide data source audit', () => {
     expect(readToolPage('weight-converter')).toContain('https://www.elegislation.gov.hk/hk/cap68');
   });
 
-  it('privacy page stays synced with 2026年12月 audit date and keeps contact placeholder', () => {
+  it('privacy page stays synced with 2026年12月 audit date and contact email', () => {
     const privacy = readFileSync(resolve(process.cwd(), 'src/pages/privacy.astro'), 'utf8');
     expect(privacy).toContain('2026年12月');
-    expect(privacy).toContain('[請於正式發布前填入聯絡電郵]');
+    expect(privacy).toContain('852kit.hello@gmail.com');
   });
 });

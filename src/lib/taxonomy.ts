@@ -91,14 +91,14 @@ export function getCategoryPages(): CategoryPageMeta[] {
       ...cat,
       url: `/categories/${cat.id}/`,
       intro: extra.intro,
-      seoTitle: `${cat.label}工具 | 852Kit`,
+      seoTitle: cat.label.endsWith('工具') ? `${cat.label} | 852Kit` : `${cat.label}工具 | 852Kit`,
       seoDesc: extra.seoDesc,
     };
   });
 }
 
 export function getReadyToolsByCategory(catId: CategoryId): ToolItem[] {
-  return TOOLS.filter((t) => t.ready && t.category === catId);
+  return TOOLS.filter((t) => t.ready && (t.category === catId || t.secondaryCategory === catId));
 }
 
 export function getTagSlug(tagLabel: string): string {
