@@ -191,7 +191,7 @@ export function calcCakeByPeople(opts: {
   const specSummary = formatCakeSpecs(recommendedCakes);
   const servingRange = computeServingRange(totalGrams, occasion, opts.customGramsPerAdult);
   const suggestedSlices = Math.max(4, Math.round(totalGrams / gramsPerAdult));
-  const gramsPerSlice = Math.round(totalGrams / suggestedSlices);
+  const gramsPerSlice = Math.round(gramsPerAdult);
 
   const priceCheck = computeTotalPrice(totalLbs, opts.pricePerLb);
 
@@ -245,7 +245,7 @@ export function calcCakeByPounds(opts: {
   const servingRange = computeServingRange(totalGrams, occasion, opts.customGramsPerAdult);
   const spec = getCakeSpec(totalLbs);
   const suggestedSlices = Math.max(4, Math.round(totalGrams / gramsPerAdult));
-  const gramsPerSlice = Math.round(totalGrams / suggestedSlices);
+  const gramsPerSlice = Math.round(gramsPerAdult);
   const priceCheck = computeTotalPrice(totalLbs, opts.pricePerLb);
 
   return {

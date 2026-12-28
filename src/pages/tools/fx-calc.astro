@@ -54,6 +54,7 @@ import { CURRENCIES } from '../../lib/calc-fx';
       </button>
     </div>
     <div class="res-share-row" style="margin-top: 2px;">
+      <button type="button" class="btn btn-primary btn-sm" id="fxCopyBtn">📋 複製結果</button>
       <button type="button" class="res-share-btn" data-quick-share="fx-calc" data-quick-share-title="匯率換算與計數機" data-quick-share-selectors="#fxCurA option:checked,#fxValA,#fxCurB option:checked,#fxValB,#fxRateText">↗ 分享結果</button>
     </div>
 
@@ -397,6 +398,27 @@ import { CURRENCIES } from '../../lib/calc-fx';
       } else if (e.key === 'Backspace') handleKey('BS');
       else if (e.key === 'Escape') handleKey('C');
     });
+
+    const copyBtn = document.getElementById('fxCopyBtn') as HTMLButtonElement | null;
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const curAOpt = (document.getElementById('fxCurA') as HTMLSelectElement | null)?.selectedOptions?.[0]?.textContent?.trim() || '';
+        const curBOpt = (document.getElementById('fxCurB') as HTMLSelectElement | null)?.selectedOptions?.[0]?.textContent?.trim() || '';
+        const valA = (document.getElementById('fxValA') as HTMLInputElement | null)?.value?.trim() || '0';
+        const valB = (document.getElementById('fxValB') as HTMLInputElement | null)?.value?.trim() || '0';
+        const rateTxt = document.getElementById('fxRateText')?.textContent?.trim() || '';
+        const text = `${curAOpt} ${valA} = ${curBOpt} ${valB}\n${rateTxt}`;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {}
+        const toastEl = document.getElementById('toast');
+        if (toastEl) {
+          toastEl.textContent = '已複製換算結果';
+          toastEl.classList.add('show');
+          setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+      });
+    }
 
     loadSaved();
     syncRateEditor();

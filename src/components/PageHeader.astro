@@ -1,19 +1,21 @@
 ---
 import { splitTitleNoOrphan } from '../lib/title-wrap';
+import ToolIcon from './ToolIcon.astro';
 
 interface Props {
   title: string;
   subtitle: string;
   icon?: string;
+  toolId?: string;
 }
 
-const { title, subtitle, icon } = Astro.props;
+const { title, subtitle, icon, toolId } = Astro.props;
 const titleParts = splitTitleNoOrphan(title);
 ---
 
 <header class="kit-page-header">
   <h1 class="kit-page-title">
-    {icon && <span class="kit-page-icon" aria-hidden="true">{icon}</span>}
+    {icon && <span class="kit-page-icon" aria-hidden="true"><ToolIcon id={toolId} icon={icon} size={26} /></span>}
     <span class="kit-page-title-text">
       {titleParts.head}{titleParts.tail && <span class="title-keep">{titleParts.tail}</span>}
     </span>

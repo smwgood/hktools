@@ -82,7 +82,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     </div>
   )}
 
-  <PageHeader title={tool.title} subtitle={tool.shortDesc} icon={tool.icon} />
+  <PageHeader title={tool.title} subtitle={tool.shortDesc} icon={tool.icon} toolId={tool.id} />
 
   {tool.tags.length > 0 && (
     <div class="tool-tags-row" aria-label="工具標籤">
