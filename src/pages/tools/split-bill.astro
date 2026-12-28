@@ -6,7 +6,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   toolId="split-bill"
   pageTitle="AA制夾錢神器｜均分、逐項分攤與多人墊付結算 | 852Kit"
   pageDescription="香港聚餐AA制夾錢工具：支援簡單均分、逐項分攤(不飲酒/半份/免付)及多人墊付最少轉帳結算，純瀏覽器本地運算。"
-  disclaimer="所有分帳資料只喺你瀏覽器本地計算，唔會上載；收款備註預設唔儲存。計算結果僅供日常參考。"
+  disclaimer="所有分帳資料只喺你瀏覽器本地計算，唔會上傳；收款備註預設唔儲存。計算結果僅供日常參考。"
 >
   <!-- Mode Switcher -->
   <section class="card sb-card">
@@ -65,7 +65,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <div class="field">
-      <label for="eqPayerName">付款人姓名(選填，未填顯示「付款人」)</label>
+      <label for="eqPayerName">付款人姓名(可選，未填顯示「付款人」)</label>
       <input id="eqPayerName" type="text" maxlength="20" placeholder="例：阿明" />
     </div>
 
@@ -192,14 +192,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Optional Message Meta -->
   <details class="card sb-card sb-details">
-    <summary>訊息標題及收款備註(選填)</summary>
+    <summary>訊息標題及收款備註(可選)</summary>
     <div class="form-stack" style="margin-top:10px;">
       <div class="field">
         <label for="eventTitleInput">聚餐名稱/日期</label>
         <input id="eventTitleInput" type="text" maxlength="40" placeholder="例：星期五飯局夾錢" />
       </div>
       <div class="field">
-        <label for="payNoteInput">收款備註(FPS/PayMe資料，預設唔保存)</label>
+        <label for="payNoteInput">收款備註(FPS/PayMe資料，預設唔儲存)</label>
         <input id="payNoteInput" type="text" maxlength="80" placeholder="例：FPS 9123 4567" />
       </div>
       <label class="sb-check">

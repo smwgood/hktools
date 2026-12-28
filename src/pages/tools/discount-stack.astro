@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="discount-stack"
   relatedToolIds={['unit-price', 'volumetric-weight', 'split-bill']}
-  extraNote="所有情境預設均屬可修改試算例子，唔寫死任何商戶優惠。本頁只計總價同件均價，要比較不同容量(g/ml)單位價請去「超市單位格價」。"
+  extraNote="所有情境預設均屬可修改試算例子，唔代表任何商戶優惠。本頁只計總價同件均價，要比較不同容量(g/ml)單位價請去「超市單位格價」。"
 >
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel is-ok" id="dsPanel" aria-live="polite">
@@ -50,7 +50,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Simple inputs -->
   <section class="card form-stack">
     <div class="field">
-      <span class="ds-sub-label">常見情境快速填入(只屬例子，唔代表任何商戶)</span>
+      <span class="ds-sub-label">常用例子(只供參考，唔代表任何商戶)</span>
       <div class="ds-preset-row">
         <button type="button" class="ds-chip" data-preset="dept">百貨感謝日</button>
         <button type="button" class="ds-chip" data-preset="mall">商場滿額贈券</button>

@@ -22,7 +22,7 @@ export interface HotelCostInput {
   cancelPenaltyType?: CancelPenaltyType; // 取消罰金類型
   cancelPenaltyPercent?: number; // 總額百分比(%)
   prepaidAmount?: number; // 預付金額(原幣)
-  depositAmount?: number; // 押金授權(原幣，不計入總額)
+  depositAmount?: number; // 按金授權(原幣，不計入總額)
 }
 
 export interface HotelCostResult {

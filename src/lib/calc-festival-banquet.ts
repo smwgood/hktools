@@ -317,8 +317,8 @@ export function calcFestivalBanquet(input: BanquetInput): BanquetResult {
     dishItems.push({
       key: 'soup',
       label: '湯(老火湯/羹)',
-      amountText: `${fmtIntRange(t, t, '大窩')}｜約${fmtRange(t * 2.5 * mult, t * 3.2 * mult, '升')}`,
-      perTableNote: `每圍約1大窩(10–12碗)`,
+      amountText: `${fmtIntRange(t, t, '大煲')}｜約${fmtRange(t * 2.5 * mult, t * 3.2 * mult, '升')}`,
+      perTableNote: `每圍約1大煲(10–12碗)`,
       prepTip: '預計每人1–1.5碗',
     });
   }

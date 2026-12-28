@@ -88,7 +88,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
     </div>
     <div class="field">
-      <label for="rsDeposit">共用押金預授權(獨立記錄，不計入總額)</label>
+      <label for="rsDeposit">共用按金預授權(獨立記錄，不計入總額)</label>
       <input id="rsDeposit" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
     </div>
   </section>
@@ -169,8 +169,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="card rs-faq">
     <h2 class="rs-heading">常見問題</h2>
     <details class="rs-faq-item">
-      <summary>酒店押金預授權要點分攤？</summary>
-      <p>押金預授權通常退房後解凍/退還，屬於暫扣款項唔係消費，所以工具將佢獨立列出、唔計入房費總額；如果之後真係有扣款，再將實際扣款額補入總額分攤。</p>
+      <summary>酒店按金預授權要點分攤？</summary>
+      <p>按金預授權通常退房後解凍/退還，屬於暫扣款項唔係消費，所以工具將佢獨立列出、唔計入房費總額；如果之後真係有扣款，再將實際扣款額補入總額分攤。</p>
     </details>
     <details class="rs-faq-item">
       <summary>有人取消或早走點計？</summary>
@@ -185,7 +185,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <p>預設將非主要墊付者嘅應付金額向上進位至$1方便FPS/PayMe過數；差額會自動由墊付最多人(或第一位成員)吸收，令「總核對」永遠同實際總額一致。</p>
     </details>
     <details class="rs-faq-item">
-      <summary>收款資料(FPS/PayMe)會唔會上載或漏出去？</summary>
+      <summary>收款資料(FPS/PayMe)會唔會上傳或漏出去？</summary>
       <p>唔會。收款人、FPS、PayMe只儲存喺你部機嘅瀏覽器localStorage，唔會寫入網址、唔會放入「分享結果」文字、亦唔會傳送去GA4。你亦可以隨時撳「清除本機收款資料」。</p>
     </details>
   </section>
@@ -688,7 +688,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       }
 
       if (res.depositTotal > 0) {
-        depositNoteEl.textContent = `共用押金預授權：${fmt(res.depositTotal)}(退房後解凍/退還，獨立記錄未計入總額)`;
+        depositNoteEl.textContent = `共用按金預授權：${fmt(res.depositTotal)}(退房後解凍/退還，獨立記錄未計入總額)`;
         depositNoteEl.hidden = false;
       } else {
         depositNoteEl.hidden = true;

@@ -105,7 +105,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
       <!-- 1. Local QR Code -->
       <section class="card form-stack">
         <h2 class="wa-sec-title">本機QR Code</h2>
-        <p class="field-hint">純瀏覽器本地生成，QR內容只係上面嘅wa.me連結，唔會上載任何資料。</p>
+        <p class="field-hint">純瀏覽器本地生成，QR內容只係上面嘅wa.me連結，唔會上傳任何資料。</p>
         <div class="wa-qr-box" id="waQrBox">
           <canvas id="waQrCanvas" width="220" height="220" hidden></canvas>
           <p class="wa-qr-empty" id="waQrEmpty">輸入有效號碼後會即時生成QR Code</p>
@@ -161,7 +161,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
       <!-- 4. Custom templates (localStorage only) -->
       <section class="card form-stack">
         <h2 class="wa-sec-title">自訂範本管理</h2>
-        <p class="field-hint">自訂範本只存喺你自己裝置(localStorage)，唔會保存電話號碼或最近號碼。</p>
+        <p class="field-hint">自訂範本只存喺你自己裝置(localStorage)，唔會儲存電話號碼或最近號碼。</p>
         <div class="field-row-2">
           <input id="customTplName" type="text" maxlength="20" placeholder="範本名稱(可選)" aria-label="範本名稱" />
           <button type="button" class="btn" id="saveCustomTplBtn">儲存目前訊息</button>

@@ -110,7 +110,7 @@ export function calcMovingBoxes(input: MovingBoxInput): MovingBoxResult {
     };
   }
 
-  // 公開經驗系數：面積÷35 + 房數×4 + 人數×2，再乘雜物量倍率
+  // 公開經驗係數：面積÷35 + 房數×4 + 人數×2，再乘雜物量倍率
   const baseBoxes = (Math.ceil(area / 35) + rooms * 4 + people * 2) * clutterMult;
   const totalBoxes = Math.max(6, Math.round(baseBoxes));
 

@@ -123,7 +123,7 @@ export function getTagPages(): TagPageMeta[] {
       url: `/tag/${slug}/`,
       intro:
         TAG_INTROS[label] ??
-        `收錄與「${label}」相關嘅香港日常實用小工具，全部純前端運算，免登入即開即用。`,
+        `收錄與「${label}」相關嘅香港日常實用小工具，全部喺你部機計算，免登入即開即用。`,
       tools,
       indexable: tools.length >= 2,
     });

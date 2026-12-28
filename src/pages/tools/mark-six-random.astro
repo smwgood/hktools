@@ -10,7 +10,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   relatedToolIds={['decision-wheel']}
   disclaimer="只供娛樂。隨機篩選唔會提高任何一注嘅中獎機會；買多注會增加覆蓋組合，同時增加成本。未滿18歲唔可以投注。"
 >
-  <p class="ms-top-note">只供娛樂，使用瀏覽器安全隨機數生成；唔會儲存或上載任何號碼。未滿18歲唔可以投注。</p>
+  <p class="ms-top-note">只供娛樂，使用瀏覽器安全隨機數生成；唔會儲存或上傳任何號碼。未滿18歲唔可以投注。</p>
 
   <!-- 1. Mode Switcher (ABOVE Result Card) -->
   <div class="segmented" role="tablist" aria-label="生成模式" style="margin-bottom: 12px;">
@@ -215,11 +215,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       </div>
       <div class="field-row-2">
         <div class="field">
-          <label for="advSumMin">總和下限(選填)</label>
+          <label for="advSumMin">總和下限(可選)</label>
           <input id="advSumMin" type="number" inputmode="numeric" min="21" max="279" placeholder="例：100" />
         </div>
         <div class="field">
-          <label for="advSumMax">總和上限(選填)</label>
+          <label for="advSumMax">總和上限(可選)</label>
           <input id="advSumMax" type="number" inputmode="numeric" min="21" max="279" placeholder="例：200" />
         </div>
       </div>
@@ -246,8 +246,8 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <p>六合彩1至49號按固定規律分為17個紅波、16個藍波及16個綠波。自訂顏色配搭只係方便揀選喜歡嘅視覺分佈，唔會影響開彩結果。</p>
     </details>
     <details>
-      <summary>號碼會唔會被儲存或上載？</summary>
-      <p>唔會。所有號碼只保留喺你瀏覽器當前分頁，唔會寫入localStorage、唔會放入URL，亦唔會上載去任何伺服器。</p>
+      <summary>號碼會唔會被儲存或上傳？</summary>
+      <p>唔會。所有號碼只保留喺你瀏覽器當前分頁，唔會寫入localStorage、唔會放入URL，亦唔會上傳去任何伺服器。</p>
     </details>
   </section>
 

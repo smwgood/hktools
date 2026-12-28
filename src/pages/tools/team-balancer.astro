@@ -7,7 +7,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   pageTitle="波友隨機分隊器｜支援實力評級、GK位置平衡與WhatsApp名單清理 | 852Kit"
   pageDescription="貼上WhatsApp名單一撳隨機分2-4隊，預設簡單易用；展開進階設定支援1-5評級、GK/位置平衡、遲到後備請假清理、鎖定交換。"
   relatedToolIds={['scoreboard', 'court-split', 'split-bill']}
-  disclaimer="名單只喺瀏覽器本地處理，唔會上載；如撳「保存常用名單」，只會儲存於你裝置localStorage，可隨時清除。按你填嘅評級盡量平衡，唔保證每隊實力完全一樣。"
+  disclaimer="名單只喺瀏覽器本地處理，唔會上傳；如撳「儲存常用名單」，只會儲存於你裝置localStorage，可隨時清除。按你填嘅評級盡量平衡，唔保證每隊實力完全一樣。"
 >
   <div id="tbRoot" class="tb-root">
     <!-- Result Panel (PINNED ABOVE inputs) -->
@@ -47,7 +47,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="tb-head-row">
         <label for="playersInput" class="tb-label">球員名單 <span id="sampleBadge" class="tb-badge">範例</span></label>
         <div class="tb-mini-row adv-only">
-          <button type="button" class="tb-mini-btn" id="tbSaveRosterBtn">保存常用</button>
+          <button type="button" class="tb-mini-btn" id="tbSaveRosterBtn">儲存常用</button>
           <button type="button" class="tb-mini-btn" id="tbLoadRosterBtn">載入常用</button>
           <button type="button" class="tb-mini-btn" id="tbClearSavedBtn" hidden>清除已存</button>
         </div>
@@ -92,7 +92,7 @@ Kelvin</textarea>
       <div class="adv-only tb-sub-details" style="margin-top:0;">
         <div class="form-stack">
           <div class="field">
-            <label for="tbTitleInput">複製標題(選填)</label>
+            <label for="tbTitleInput">複製標題(可選)</label>
             <input id="tbTitleInput" type="text" maxlength="30" placeholder="今晚分隊" />
           </div>
           <div id="tbTeamNamesGrid" class="tb-names-grid"></div>
@@ -128,8 +128,8 @@ Kelvin</textarea>
         <p>「後備：」後面嘅人會獨立列喺後備區，你可以手動補入指定隊；「(遲到)」會保留為狀態標籤並顯示喺結果；「請假：/缺席：/唔嚟：」唔會被分入任何一隊。</p>
       </details>
       <details>
-        <summary>名單會唔會被儲存或上載？</summary>
-        <p>唔會上載，亦唔會放入URL。只有你明確撳「保存常用」，先會儲存在你目前瀏覽器嘅localStorage，隨時可以撳「清除已存」刪除。</p>
+        <summary>名單會唔會被儲存或上傳？</summary>
+        <p>唔會上傳，亦唔會放入URL。只有你明確撳「儲存常用」，先會儲存在你目前瀏覽器嘅localStorage，隨時可以撳「清除已存」刪除。</p>
       </details>
       <details>
         <summary>分隊係咪保證兩隊完全一樣勁？</summary>
@@ -665,9 +665,9 @@ Kelvin</textarea>
       try {
         localStorage.setItem(SAVED_KEY, playersInput.value);
         syncSavedButton();
-        showToast('已保存常用名單');
+        showToast('已儲存常用名單');
       } catch {
-        showToast('保存失敗');
+        showToast('儲存失敗');
       }
     });
 
@@ -675,7 +675,7 @@ Kelvin</textarea>
       try {
         const saved = localStorage.getItem(SAVED_KEY);
         if (!saved) {
-          showToast('暫未有保存嘅名單');
+          showToast('暫未有儲存嘅名單');
           return;
         }
         playersInput.value = saved;
@@ -687,11 +687,11 @@ Kelvin</textarea>
     });
 
     clearSavedBtn.addEventListener('click', () => {
-      if (!confirm('確定清除已保存嘅常用名單？')) return;
+      if (!confirm('確定清除已儲存嘅常用名單？')) return;
       try {
         localStorage.removeItem(SAVED_KEY);
         syncSavedButton();
-        showToast('已清除保存資料');
+        showToast('已清除儲存資料');
       } catch {}
     });
 

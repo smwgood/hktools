@@ -89,7 +89,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div class="field">
         <label for="hcFixedAmt">固定附加費/地方稅</label>
         <input id="hcFixedAmt" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
-        <p class="field-hint">請跟訂房確認單自填，例:住宿稅或渡假村費</p>
+        <p class="field-hint">請跟訂房確認單自填，例:住宿稅或度假村費</p>
       </div>
       <div class="field">
         <label for="hcFixedUnit">城市稅計費單位</label>
@@ -140,7 +140,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <!-- Advanced: Cancellation & Payment Split -->
   <details class="card hc-details">
-    <summary class="hc-summary">進階:取消條款及付款拆分(預付/到店再付/押金)</summary>
+    <summary class="hc-summary">進階:取消條款及付款拆分(預付/到店再付/按金)</summary>
     <div class="form-stack hc-details-body">
       <div class="field-row-2">
         <div class="field">
@@ -182,7 +182,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           <p class="field-hint">到店再付=總額減預付金額</p>
         </div>
         <div class="field">
-          <label for="hcDeposit">押金授權(原幣，不計入總額)</label>
+          <label for="hcDeposit">按金授權(原幣，不計入總額)</label>
           <input id="hcDeposit" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
           <p class="field-hint">退房後解凍/退還，獨立顯示</p>
         </div>
@@ -206,8 +206,8 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <p>可選「每房每晚」「每人每晚」或「每房每程」。揀「每人每晚」時會出現總住客人數欄。各城市稅率不同，請按訂房確認單自填。</p>
     </details>
     <details class="hc-faq-item">
-      <summary>取消條款同押金授權點計？</summary>
-      <p>填入免費取消截止日期同時間後，要分清「酒店當地時間」定「香港時間」。罰金可選首晚(全部房)或總額百分比；押金授權屬暫扣款項，獨立顯示唔計入埋單總額。</p>
+      <summary>取消條款同按金授權點計？</summary>
+      <p>填入免費取消截止日期同時間後，要分清「酒店當地時間」定「香港時間」。罰金可選首晚(全部房)或總額百分比；按金授權屬暫扣款項，獨立顯示唔計入埋單總額。</p>
     </details>
     <details class="hc-faq-item">
       <summary>外幣匯率同信用卡手續費點填？</summary>
@@ -384,7 +384,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         lines.push(`預付：${fmtOrig(res.prepaidAmount)}｜到店再付：${fmtOrig(res.payAtHotelAmount)}${warn}`);
       }
       if (res.depositAmount > 0) {
-        lines.push(`押金授權(獨立不計入總額)：${fmtOrig(res.depositAmount)}`);
+        lines.push(`按金授權(獨立不計入總額)：${fmtOrig(res.depositAmount)}`);
       }
       if (lines.length > 0) {
         extraSummaryEl.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');

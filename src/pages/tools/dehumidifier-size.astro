@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="dehumidifier-size"
   relatedToolIds={['ac-btu', 'power-estimator', 'paint-tile']}
-  extraNote="估算只供日常參考，唔寫死任何品牌、型號或價錢。開抽濕機時記得關好門窗，並定期倒水同清潔隔塵網/水箱。"
+  extraNote="估算只供日常參考，唔代表任何品牌、型號或價錢。開抽濕機時記得關好門窗，並定期倒水同清潔隔塵網/水箱。"
 >
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="dhPanel" aria-live="polite">
@@ -27,7 +27,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <span class="metric-value" id="dhVol">1,275 立方呎</span>
       </div>
       <div class="metric">
-        <span class="metric-label">樓底系數</span>
+        <span class="metric-label">樓底係數</span>
         <span class="metric-value" id="dhFactor">×1</span>
       </div>
     </div>
@@ -43,7 +43,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <!-- Simple inputs -->
   <section class="card form-stack">
     <div class="field">
-      <span class="dh-mini-label">快速填入(唔代表任何品牌規格)</span>
+      <span class="dh-mini-label">常用例子(唔代表任何品牌規格)</span>
       <div class="chip-row">
         <button type="button" class="chip active" data-preset="studio">劏房/細單位(150呎)</button>
         <button type="button" class="chip" data-preset="bedroom">睡房(100呎)</button>
@@ -203,12 +203,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         `提醒：開抽濕要關好門窗，定期倒水同清潔。`,
       ].join('\n');
 
-      const keyLine = `${res.areaSqft}呎×${res.baseRate}×樓底系數${res.ceilingFactor}${res.laundryBonusL ? `+乾衣${res.laundryBonusL}` : ''}=${res.rawLitersPerDay}L/日(建議${rangeText})。`;
-      const plain = `房間${res.areaSqft}平方呎，按「${humMeta.label}」每平方呎約${res.baseRate}L/日計，再按樓底${res.ceilingFt}呎(系數×${res.ceilingFactor})調整${res.laundryBonusL ? '，加埋室內乾衣緩衝3L/日' : ''}，得出基準約${res.rawLitersPerDay}L/日。建議揀${rangeText}、水箱${res.tankLabel}。`;
+      const keyLine = `${res.areaSqft}呎×${res.baseRate}×樓底係數${res.ceilingFactor}${res.laundryBonusL ? `+乾衣${res.laundryBonusL}` : ''}=${res.rawLitersPerDay}L/日(建議${rangeText})。`;
+      const plain = `房間${res.areaSqft}平方呎，按「${humMeta.label}」每平方呎約${res.baseRate}L/日計，再按樓底${res.ceilingFt}呎(係數×${res.ceilingFactor})調整${res.laundryBonusL ? '，加埋室內乾衣緩衝3L/日' : ''}，得出基準約${res.rawLitersPerDay}L/日。建議揀${rangeText}、水箱${res.tankLabel}。`;
       const math = [
         `已知條件：面積=${res.areaSqft}平方呎、樓底=${res.ceilingFt}呎、潮濕程度=${humMeta.label}(${res.baseRate}L/日/呎)${res.laundryBonusL ? '、室內乾衣=+3L/日' : ''}`,
-        '公式：樓底系數=樓底÷8.5；基準抽濕量=面積×系數×樓底系數+乾衣緩衝',
-        `代入數字：樓底系數=${res.ceilingFt}÷8.5≈${res.ceilingFactor}；基準=${res.areaSqft}×${res.baseRate}×${res.ceilingFactor}${res.laundryBonusL ? '+3' : ''}=${res.rawLitersPerDay}`,
+        '公式：樓底係數=樓底÷8.5；基準抽濕量=面積×係數×樓底係數+乾衣緩衝',
+        `代入數字：樓底係數=${res.ceilingFt}÷8.5≈${res.ceilingFactor}；基準=${res.areaSqft}×${res.baseRate}×${res.ceilingFactor}${res.laundryBonusL ? '+3' : ''}=${res.rawLitersPerDay}`,
         `答案：建議${rangeText}(水箱${res.tankLabel})`,
       ].join('\n');
       updateStepsText(keyLine, plain, math);

@@ -156,7 +156,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="sb-court-body form-stack">
         <div class="sb-court-block">
           <div class="sb-name-label-row">
-            <label for="sbCourtEnd">完場時間提醒(自填，唔寫死訂場規則)</label>
+            <label for="sbCourtEnd">完場時間提醒(自填，自行填寫)</label>
             <button type="button" class="sb-mini-btn" id="sbCourtClearBtn" hidden>清除</button>
           </div>
           <input id="sbCourtEnd" type="time" />
@@ -180,7 +180,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <a id="sbCourtSplitLink" href="/tools/court-split/" class="btn btn-block sb-split-link">
             帶去場租分帳 →
           </a>
-          <p class="field-hint">場地時間同費用由你自填，唔寫死康文署或街場收費及訂場規則。</p>
+          <p class="field-hint">場地時間同費用由你自填，場地時間同費用由你自行填寫。</p>
         </div>
       </div>
     </details>
@@ -257,15 +257,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </details>
       <details class="sb-faq-item">
         <summary>局數點計？點開下一局？</summary>
-        <p>當一方贏出一局後，加分掣會鎖定並顯示「下一局(自動換邊)」。按下後會保存該局比分、更新總局數並自動換邊。</p>
+        <p>當一方贏出一局後，加分掣會鎖定並顯示「下一局(自動換邊)」。按下後會儲存該局比分、更新總局數並自動換邊。</p>
       </details>
       <details class="sb-faq-item">
         <summary>暫時支援網球15/30/40計分嗎？</summary>
         <p>暫未支援網球game/set/tiebreak規則，以免介面過分複雜。網球可先用「自由計分」模式記錄。</p>
       </details>
       <details class="sb-faq-item">
-        <summary>比分同歷史紀錄會唔會上載？點清除？</summary>
-        <p>全部只儲存喺你本機瀏覽器(localStorage)，唔會上載或放入分享連結。你可以隨時喺「進階設定」按「清除全部歷史」，或清除瀏覽器網站資料。</p>
+        <summary>比分同歷史紀錄會唔會上傳？點清除？</summary>
+        <p>全部只儲存喺你本機瀏覽器(localStorage)，唔會上傳或放入分享連結。你可以隨時喺「進階設定」按「清除全部歷史」，或清除瀏覽器網站資料。</p>
       </details>
     </section>
   </div>

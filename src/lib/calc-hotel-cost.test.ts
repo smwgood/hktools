@@ -152,7 +152,7 @@ describe('calcHotelCost', () => {
     expect(res.perRoomTotalHkd).toBe(1187.52);
   });
 
-  it('取消罰金與付款拆分(預付/到店再付/押金獨立不入總額)', () => {
+  it('取消罰金與付款拆分(預付/到店再付/按金獨立不入總額)', () => {
     const firstNight = calcHotelCost({
       baseRatePerNight: 1000,
       nights: 3,

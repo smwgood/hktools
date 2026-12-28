@@ -218,7 +218,7 @@ export function calcAcBtu(input: AcBtuInput): AcBtuResult {
     ? '總負荷超過3匹(30,000 BTU/h)，大單位唔建議一部硬食，建議按區域分拆兩部或多部機。'
     : getNearThresholdNote(recommendedBtu, input.westFacing || input.topFloor, roomType === 'bedroom');
 
-  const keyLine = `參考値約${recommendedBtu.toLocaleString('en-HK')} BTU/h(約${kwRef} kW)→${suggestedHpLabel}。`;
+  const keyLine = `參考值約${recommendedBtu.toLocaleString('en-HK')} BTU/h(約${kwRef} kW)→${suggestedHpLabel}。`;
 
   const stepLines = [
     `1. 基準冷負荷：實用面積 ${roundedSqft} 平方呎 × ${BASE_BTU_PER_SQFT} BTU/h = ${baseBtu.toLocaleString('en-HK')} BTU/h。`,

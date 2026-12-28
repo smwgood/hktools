@@ -20,7 +20,7 @@ export interface RoomDefinition {
 export interface SharedExtras {
   breakfast: number; // 共用早餐(按成員總晚數分攤)
   taxes: number; // 共用稅費(按房費比例分攤)
-  deposit: number; // 共用押金預授權(獨立記錄，可選是否計入墊付)
+  deposit: number; // 共用按金預授權(獨立記錄，可選是否計入墊付)
 }
 
 export interface FxConfig {
@@ -88,7 +88,7 @@ export interface RoomSplitResult {
   extraBedTotal: number;
   sharedBreakfastTotal: number;
   sharedTaxTotal: number;
-  depositTotal: number; // 押金預授權(獨立顯示，不計入總額)
+  depositTotal: number; // 按金預授權(獨立顯示，不計入總額)
   totalUnits: number;
   roundingMode: RoundingMode;
   roundingDiff: number; // 進位總額減實際總額(例:+1表示進位多收$1)
@@ -274,7 +274,7 @@ export function calcRoomSplit(
 }
 
 /**
- * 多房 + 共用早餐/稅費/押金 + 加床固定費 + 墊付結算 + 進位差額 + 外幣換算
+ * 多房 + 共用早餐/稅費/按金 + 加床固定費 + 墊付結算 + 進位差額 + 外幣換算
  */
 export function calcMultiRoomSplit(input: MultiRoomInput): RoomSplitResult {
   const roundingMode: RoundingMode = input.roundingMode === 'round1' ? 'round1' : 'exact';
@@ -558,7 +558,7 @@ export function buildRoomSplitSummary(res: RoomSplitResult): string {
     lines.push(`⚠️請核對：已填墊付多過總額${fmt(res.paidDiff)}(總額${fmt(res.totalAmount)}，已填墊付${fmt(res.totalPaidAmount)})。`);
   }
   if (res.depositTotal > 0) {
-    lines.push(`註：押金預授權${fmt(res.depositTotal)}獨立記錄，未計入上述總額。`);
+    lines.push(`註：按金預授權${fmt(res.depositTotal)}獨立記錄，未計入上述總額。`);
   }
   return lines.join('\n');
 }

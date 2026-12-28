@@ -68,7 +68,7 @@ describe('calcRoomSplit', () => {
     expect(res.roundingDiff).toBeGreaterThan(0);
   });
 
-  it('多房分攤+共用早餐稅費押金(獨立)+加床固定費', () => {
+  it('多房分攤+共用早餐稅費按金(獨立)+加床固定費', () => {
     const res = calcMultiRoomSplit({
       rooms: [
         { id: 'r1', name: '海景大床房', totalAmount: 2000, nights: 2 },
