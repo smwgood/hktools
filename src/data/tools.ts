@@ -561,6 +561,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'salary-percent',
+    title: '加薪減薪百分比',
+    shortDesc: '舊新人工計加減百分比同金額，支援雙糧花紅攤分每月',
+    category: 'utils',
+    tags: ['快捷工具', '日常'],
+    keywords: ['加薪', '減薪', '人工', '百分比', '轉工', '加人工', '減人工', '年薪', '雙糧', '花紅', 'bonus', 'salary'],
+    url: '/tools/salary-percent/',
+    icon: '📈',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'mark-six-random',
     title: '六合彩隨機號碼',
     shortDesc: '單式、複式、膽拖及紅藍綠顏色配搭，一撳生成隨機號碼',

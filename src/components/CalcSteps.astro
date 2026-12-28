@@ -13,7 +13,10 @@ const meta = CALC_STEPS_META[toolId];
 const tool = TOOLS.find((t) => t.id === toolId);
 const toolTitle = tool?.title ?? toolId;
 const shareUrl = `https://www.852kit.com/tools/${toolId}/?utm_source=share&utm_medium=referral&utm_campaign=${toolId}`;
-const allowFoldShare = toolId !== 'whatsapp-link' && toolId !== 'message-template-generator';
+const allowFoldShare =
+  toolId !== 'whatsapp-link' &&
+  toolId !== 'message-template-generator' &&
+  toolId !== 'salary-percent';
 const toolPagePath = join(process.cwd(), 'src/pages/tools', `${toolId}.astro`);
 const hasPageFaq =
   existsSync(toolPagePath) && readFileSync(toolPagePath, 'utf8').includes('常見問題');

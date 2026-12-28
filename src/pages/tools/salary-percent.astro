@@ -1,0 +1,484 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="salary-percent"
+  relatedToolIds={['amount-in-words', 'lai-see-budget', 'discount-stack']}
+  extraNote="計算結果只按你輸入嘅數字運算，唔代表任何公司或行業人工標準，亦唔構成稅務、強積金或法律建議。分享結果唔會包含你嘅人工數字。"
+>
+  <!-- Mode tabs above result card -->
+  <div class="segmented sp-modes" role="tablist" aria-label="計算模式">
+    <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-mode="compare">
+      比舊新人工
+    </button>
+    <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="percent">
+      按%計新人工
+    </button>
+  </div>
+
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="spPanel" aria-live="polite">
+    <div class="result-hero-label" id="spLabel">加薪幅度</div>
+    <div class="result-hero-value" id="spPct">+5%</div>
+    <p class="result-hero-sub" id="spSub">每月多$1,000｜由$20,000加到$21,000</p>
+
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">每月差額</span>
+        <span class="metric-value" id="spDiffM">+$1,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">新月薪</span>
+        <span class="metric-value" id="spNewM">$21,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">新基本年薪(12個月)</span>
+        <span class="metric-value" id="spNewY">$252,000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">基本年薪差額</span>
+        <span class="metric-value" id="spDiffY">+$12,000</span>
+      </div>
+    </div>
+
+    <div class="sp-extras-res" id="spExtrasRes" hidden>
+      <div class="result-metrics sp-extras-metrics">
+        <div class="metric">
+          <span class="metric-label">平均月薪(連雙糧花紅)</span>
+          <span class="metric-value" id="spTotalAvgM">$21,000</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">總年薪(連雙糧花紅)</span>
+          <span class="metric-value" id="spTotalY">$252,000</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">總年薪差額(每年多/少)</span>
+          <span class="metric-value" id="spTotalDiffY">+$12,000</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">雙糧+花紅攤分每月</span>
+          <span class="metric-value" id="spBonusAvgM">$0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary btn-sm" id="spCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="spShareBtn">↗ 分享工具</button>
+    </div>
+  </section>
+
+  <!-- Simple inputs -->
+  <section class="card form-stack">
+    <div class="field">
+      <span class="sp-mini-label">情境例子(只屬示範，唔寫死任何公司人工)</span>
+      <div class="chip-row">
+        <button type="button" class="chip active" data-preset="raise">加薪例子(+5%)</button>
+        <button type="button" class="chip" data-preset="jobhop">轉工例子(+20%)</button>
+        <button type="button" class="chip" data-preset="cut">減薪例子(-10%)</button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="spOld">舊月薪($，港幣)</label>
+        <input id="spOld" type="number" inputmode="decimal" min="0" step="any" value="20000" placeholder="20000" />
+      </div>
+
+      <div class="field" id="spNewWrap">
+        <label for="spNew">新月薪($，港幣)</label>
+        <input id="spNew" type="number" inputmode="decimal" min="0" step="any" value="21000" placeholder="21000" />
+      </div>
+
+      <div class="field" id="spPctWrap" hidden>
+        <label for="spPctInput">加減幅度(%)</label>
+        <input id="spPctInput" type="number" inputmode="decimal" step="any" value="5" placeholder="例：5或-10" />
+      </div>
+    </div>
+    <p class="field-hint">所有資料只喺你部機計，唔會上傳Server；分享掣只會分享工具連結，唔會包人工數字。</p>
+  </section>
+
+  <!-- Advanced collapsed by default -->
+  <details class="card sp-adv">
+    <summary class="sp-adv-summary">進階：花紅/雙糧攤分每月(可選)</summary>
+    <div class="form-stack sp-adv-body">
+      <div class="field">
+        <label for="spDoublePay">雙糧(個月，一般0或1)</label>
+        <input id="spDoublePay" data-stepper="1" type="number" inputmode="numeric" min="0" max="6" step="1" value="0" />
+        <p class="field-hint">填1代表每年有1個月雙糧，會按舊/新月薪計入年薪並攤分至12個月。</p>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for="spOldBonus">舊年度花紅($)</label>
+          <input id="spOldBonus" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="spNewBonus">新年度花紅($)</label>
+          <input id="spNewBonus" type="number" inputmode="decimal" min="0" step="any" value="0" placeholder="0" />
+        </div>
+      </div>
+
+      <div class="sp-adv-note" id="spAdvBreakdown">暫未加入雙糧或花紅；填入後上面結果會即時顯示攤分金額同每年多/少幾多。</div>
+    </div>
+  </details>
+
+  <!-- Single FAQ section -->
+  <section class="card sp-faq">
+    <h2 class="sp-faq-title">常見問題</h2>
+    <details class="sp-faq-item">
+      <summary>加薪或減薪百分比點計？</summary>
+      <p>基本公式係「(新月薪−舊月薪)÷舊月薪×100%」。正數代表加薪，負數代表減薪；如果整數啱啱好，結果唔會顯示多餘小數位(例：+5%、-10%)。</p>
+    </details>
+    <details class="sp-faq-item">
+      <summary>加10%再減10%點解唔返原價/原本人工？</summary>
+      <p>因為兩次計算嘅基數唔同。例如$20,000加10%變成$22,000；再減10%係減去$22,000嘅10%(即$2,200)，結果變成$19,800，比原本少咗$200(淨少1%)。</p>
+    </details>
+    <details class="sp-faq-item">
+      <summary>雙糧同花紅點攤分返去每個月？</summary>
+      <p>將基本月薪×(12+雙糧個月)加埋年度花紅得出總年薪，再除以12就係平均月薪，方便比較兩份工(例如一份12個月有花紅、一份13個月無花紅)。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      SALARY_PRESETS,
+      calcSalaryPercent,
+      formatSalaryPercent,
+      type SalaryMode,
+    } from '../../lib/calc-salary-percent';
+    import { formatHkdAmount } from '../../lib/currency';
+    import { shareOrCopy } from '../../lib/share';
+
+    const TOOL_URL = 'https://www.852kit.com/tools/salary-percent/?utm_source=share&utm_medium=referral&utm_campaign=salary-percent';
+
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+
+    const panel = document.getElementById('spPanel')!;
+    const labelEl = document.getElementById('spLabel')!;
+    const pctEl = document.getElementById('spPct')!;
+    const subEl = document.getElementById('spSub')!;
+    const diffMEl = document.getElementById('spDiffM')!;
+    const newMEl = document.getElementById('spNewM')!;
+    const newYEl = document.getElementById('spNewY')!;
+    const diffYEl = document.getElementById('spDiffY')!;
+    const extrasResEl = document.getElementById('spExtrasRes')!;
+    const totalAvgMEl = document.getElementById('spTotalAvgM')!;
+    const totalYEl = document.getElementById('spTotalY')!;
+    const totalDiffYEl = document.getElementById('spTotalDiffY')!;
+    const bonusAvgMEl = document.getElementById('spBonusAvgM')!;
+    const advBreakdownEl = document.getElementById('spAdvBreakdown')!;
+
+    const copyBtn = document.getElementById('spCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('spShareBtn') as HTMLButtonElement;
+
+    const oldEl = document.getElementById('spOld') as HTMLInputElement;
+    const newWrap = document.getElementById('spNewWrap')!;
+    const newEl = document.getElementById('spNew') as HTMLInputElement;
+    const pctWrap = document.getElementById('spPctWrap')!;
+    const pctInputEl = document.getElementById('spPctInput') as HTMLInputElement;
+    const doublePayEl = document.getElementById('spDoublePay') as HTMLInputElement;
+    const oldBonusEl = document.getElementById('spOldBonus') as HTMLInputElement;
+    const newBonusEl = document.getElementById('spNewBonus') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    let mode: SalaryMode = 'compare';
+    let lastCopyText = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function fmtSigned(amount: number): string {
+      if (amount > 0) return `+${formatHkdAmount(amount)}`;
+      if (amount < 0) return `-${formatHkdAmount(Math.abs(amount))}`;
+      return '$0';
+    }
+
+    function parseNullable(raw: string): number | null {
+      const s = raw.trim();
+      if (!s) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function updateStepsText(plain: string, math: string, keyLine: string) {
+      const root = document.getElementById('calcSteps-salary-percent');
+      if (!root) return;
+      const keyEl = root.querySelector<HTMLElement>('[data-role="key"]');
+      const plainEl = root.querySelector<HTMLElement>('[data-role="plain"]');
+      const mathEl = root.querySelector<HTMLElement>('[data-role="math"]');
+      if (keyEl) keyEl.textContent = keyLine;
+      if (plainEl) plainEl.textContent = plain;
+      if (mathEl) mathEl.textContent = math;
+    }
+
+    function clearActivePreset() {
+      presetBtns.forEach((b) => b.classList.remove('active'));
+    }
+
+    function setMode(next: SalaryMode) {
+      if (mode === next) return;
+      // Preserve computed values seamlessly across modes
+      const cur = calcSalaryPercent({
+        mode,
+        oldMonthly: parseNullable(oldEl.value),
+        newMonthly: parseNullable(newEl.value),
+        changePct: parseNullable(pctInputEl.value),
+        doublePayMonths: parseNullable(doublePayEl.value) ?? 0,
+        oldBonus: parseNullable(oldBonusEl.value) ?? 0,
+        newBonus: parseNullable(newBonusEl.value) ?? 0,
+      });
+      mode = next;
+      modeBtns.forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      newWrap.hidden = mode !== 'compare';
+      pctWrap.hidden = mode !== 'percent';
+
+      if (cur.valid) {
+        if (mode === 'percent') {
+          const rounded = Math.round(cur.changePct * 100) / 100;
+          pctInputEl.value = String(Object.is(rounded, -0) ? 0 : rounded);
+        } else {
+          newEl.value = String(cur.newMonthly);
+        }
+      }
+      render();
+    }
+
+    function render() {
+      const res = calcSalaryPercent({
+        mode,
+        oldMonthly: parseNullable(oldEl.value),
+        newMonthly: parseNullable(newEl.value),
+        changePct: parseNullable(pctInputEl.value),
+        doublePayMonths: parseNullable(doublePayEl.value) ?? 0,
+        oldBonus: parseNullable(oldBonusEl.value) ?? 0,
+        newBonus: parseNullable(newBonusEl.value) ?? 0,
+      });
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        panel.classList.remove('is-ok');
+        labelEl.textContent = '請檢查輸入';
+        pctEl.textContent = '—';
+        subEl.textContent = res.error ?? '請輸入有效金額。';
+        diffMEl.textContent = '—';
+        newMEl.textContent = '—';
+        newYEl.textContent = '—';
+        diffYEl.textContent = '—';
+        extrasResEl.hidden = true;
+        copyBtn.disabled = true;
+        lastCopyText = '';
+        updateStepsText(
+          '請輸入大於0嘅舊月薪同有效嘅新月薪/加減幅度。',
+          '輸入無效，暫時未能計算。',
+          '輸入有效舊月薪同新月薪/加減幅度後即時計算。'
+        );
+        return;
+      }
+
+      copyBtn.disabled = false;
+      panel.classList.remove('is-warn');
+      panel.classList.toggle('is-ok', res.diffMonthly > 0);
+      panel.classList.toggle('is-warn', res.diffMonthly < 0);
+
+      const pctText = formatSalaryPercent(res.changePct);
+      const isRaise = res.diffMonthly > 0;
+      const isCut = res.diffMonthly < 0;
+
+      labelEl.textContent = isRaise ? '加薪幅度' : isCut ? '減薪幅度' : '人工無變動';
+      pctEl.textContent = pctText;
+      const verb = isRaise ? '多' : isCut ? '少' : '相差';
+      subEl.textContent = `每月${verb}${formatHkdAmount(Math.abs(res.diffMonthly))}｜由${formatHkdAmount(res.oldMonthly)}變${formatHkdAmount(res.newMonthly)}`;
+
+      diffMEl.textContent = fmtSigned(res.diffMonthly);
+      newMEl.textContent = formatHkdAmount(res.newMonthly);
+      newYEl.textContent = formatHkdAmount(res.newBaseAnnual);
+      diffYEl.textContent = fmtSigned(res.baseAnnualDiff);
+
+      extrasResEl.hidden = !res.hasExtras;
+      if (res.hasExtras) {
+        totalAvgMEl.textContent = formatHkdAmount(res.newTotalMonthlyAvg);
+        totalYEl.textContent = formatHkdAmount(res.newTotalAnnual);
+        totalDiffYEl.textContent = fmtSigned(res.totalAnnualDiff);
+        bonusAvgMEl.textContent = formatHkdAmount(res.doublePayMonthlyAvg + res.newBonusMonthlyAvg);
+        advBreakdownEl.textContent = `新雙糧攤分每月${formatHkdAmount(res.doublePayMonthlyAvg)}，新花紅攤分每月${formatHkdAmount(res.newBonusMonthlyAvg)}；總年薪由${formatHkdAmount(res.oldTotalAnnual)}變${formatHkdAmount(res.newTotalAnnual)}(${fmtSigned(res.totalAnnualDiff)}，即${formatSalaryPercent(res.totalChangePct)})。`;
+      } else {
+        advBreakdownEl.textContent = '暫未加入雙糧或花紅；填入後上面結果會即時顯示攤分金額同每年多/少幾多。';
+      }
+
+      const lines = [
+        `加薪減薪計算結果`,
+        `舊月薪：${formatHkdAmount(res.oldMonthly)}`,
+        `新月薪：${formatHkdAmount(res.newMonthly)}`,
+        `變動幅度：${pctText}(每月${fmtSigned(res.diffMonthly)})`,
+        `基本年薪差額(12個月)：${fmtSigned(res.baseAnnualDiff)}`,
+      ];
+      if (res.hasExtras) {
+        lines.push(`連雙糧花紅總年薪：${formatHkdAmount(res.newTotalAnnual)}(${fmtSigned(res.totalAnnualDiff)}，平均每月${formatHkdAmount(res.newTotalMonthlyAvg)})`);
+      }
+      lastCopyText = lines.join('\n');
+
+      const plain = isRaise || isCut
+        ? `先將新月薪${formatHkdAmount(res.newMonthly)}減舊月薪${formatHkdAmount(res.oldMonthly)}得出每月差額${fmtSigned(res.diffMonthly)}，再除以舊月薪${formatHkdAmount(res.oldMonthly)}乘100%，得出${pctText}。乘以12個月就係基本年薪差額${fmtSigned(res.baseAnnualDiff)}。`
+        : `新舊月薪同樣係${formatHkdAmount(res.oldMonthly)}，差額係$0(0%)。`;
+      const extraPlain = res.hasExtras
+        ? `連埋${res.doublePayMonths}個月雙糧同花紅，新總年薪係${formatHkdAmount(res.newTotalAnnual)}(平均每月${formatHkdAmount(res.newTotalMonthlyAvg)})，每年${res.totalAnnualDiff >= 0 ? '多' : '少'}${formatHkdAmount(Math.abs(res.totalAnnualDiff))}。`
+        : '';
+
+      const mathLines = [
+        `已知條件：舊月薪=${formatHkdAmount(res.oldMonthly)}、新月薪=${formatHkdAmount(res.newMonthly)}${res.hasExtras ? `、雙糧=${res.doublePayMonths}個月、舊花紅=${formatHkdAmount(res.oldBonus)}、新花紅=${formatHkdAmount(res.newBonus)}` : ''}`,
+        mode === 'compare'
+          ? '公式：變動百分比=(新月薪−舊月薪)÷舊月薪×100%；基本年薪差額=(新月薪−舊月薪)×12'
+          : '公式：新月薪=舊月薪×(1+百分比÷100)；基本年薪差額=(新月薪−舊月薪)×12',
+        `代入數字：(${res.newMonthly}−${res.oldMonthly})÷${res.oldMonthly}×100%=${pctText}；(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`,
+      ];
+      if (res.hasExtras) {
+        mathLines.push(`連雙糧花紅：(${res.newMonthly}×(12+${res.doublePayMonths})+${res.newBonus})−(${res.oldMonthly}×(12+${res.doublePayMonths})+${res.oldBonus})=${res.totalAnnualDiff}；新平均月薪=${res.newTotalAnnual}÷12=${res.newTotalMonthlyAvg}`);
+      }
+      mathLines.push(`答案：${pctText}(每月${fmtSigned(res.diffMonthly)}、每年${fmtSigned(res.hasExtras ? res.totalAnnualDiff : res.baseAnnualDiff)})`);
+
+      updateStepsText(
+        `${plain}${extraPlain}`,
+        mathLines.join('\n'),
+        `每月差額${fmtSigned(res.diffMonthly)}÷舊月薪${formatHkdAmount(res.oldMonthly)}=${pctText}。`
+      );
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.mode === 'percent' ? 'percent' : 'compare';
+        setMode(next);
+      });
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset as keyof typeof SALARY_PRESETS;
+        const preset = SALARY_PRESETS[key];
+        if (!preset) return;
+        presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        oldEl.value = String(preset.oldMonthly);
+        newEl.value = String(preset.newMonthly);
+        pctInputEl.value = String(preset.changePct);
+        render();
+      });
+    });
+
+    [oldEl, newEl, pctInputEl, doublePayEl, oldBonusEl, newBonusEl].forEach((el) => {
+      el.addEventListener('input', () => {
+        if (el === oldEl || el === newEl || el === pctInputEl) clearActivePreset();
+        render();
+      });
+      el.addEventListener('change', render);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopyText) return;
+      const ok = await shareOrCopy(lastCopyText, { copyOnly: true });
+      showToast(ok ? '已複製計算結果' : '複製失敗，請手動選取');
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      // Privacy: NEVER include salary numbers in shared link/text
+      const text = `加薪減薪百分比｜852Kit\n即時計加薪/轉工/減薪百分比、年薪差額同雙糧花紅攤分(只喺本機計算，唔會上傳)：\n${TOOL_URL}`;
+      const ok = await shareOrCopy(text);
+      showToast(ok ? '已分享/複製工具連結(不含人工數字)' : '未能分享，請手動複製網址');
+    });
+
+    render();
+  </script>
+</ToolLayout>
+
+<style>
+  .sp-modes {
+    margin-bottom: 12px;
+  }
+
+  .sp-extras-res {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--sky-border);
+  }
+
+  .sp-extras-metrics {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .sp-mini-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .sp-adv {
+    margin-top: 14px;
+  }
+
+  .sp-adv-summary {
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--text);
+  }
+
+  .sp-adv-body {
+    margin-top: 10px;
+  }
+
+  .sp-adv-note {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .sp-faq {
+    margin-top: 14px;
+  }
+
+  .sp-faq-title {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .sp-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .sp-faq-item:first-of-type {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  .sp-faq-item summary {
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .sp-faq-item p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+</style>
