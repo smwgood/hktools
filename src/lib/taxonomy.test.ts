@@ -67,6 +67,13 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     expect(home).toContain('夾錢、格價、打邊爐、利是、傢俬入𨋢，香港人日常用得著嘅工具。你入嘅資料只喺自己部機計，唔會上傳Server。');
   });
 
+  it('global.css uses local CJK font stack prioritizing JhengHei, PingFang HK, Noto Sans TC', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    expect(css).toContain("--font-body: 'Microsoft JhengHei', 'PingFang HK', 'Noto Sans TC'");
+    expect(css).toContain('--font-heading:');
+    expect(css).not.toMatch(/@font-face|fonts\.googleapis\.com/i);
+  });
+
   it('PageHeader reserves fixed 1-line title and 2-line subtitle heights', () => {
     const ph = readFileSync(resolve(process.cwd(), 'src/components/PageHeader.astro'), 'utf8');
     expect(ph).toContain('min-height: calc(1.28em * 1)');

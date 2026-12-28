@@ -30,6 +30,11 @@
   --warn-border: #eda472;
   --warn-text: #9a3412;
 
+  --font-body: 'Microsoft JhengHei', 'PingFang HK', 'Noto Sans TC', 'Source Han Sans TC',
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  --font-heading: 'Microsoft JhengHei', 'PingFang HK', 'Noto Sans TC', 'Source Han Sans TC',
+    'Heiti TC', -apple-system, BlinkMacSystemFont, sans-serif;
+
   --shadow-sm: 0 2px 8px rgba(2, 132, 199, 0.06);
   --shadow-md: 0 8px 22px rgba(2, 132, 199, 0.12);
   --radius: 14px;
@@ -88,8 +93,7 @@ body {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang HK', 'Noto Sans TC',
-    'Microsoft JhengHei', sans-serif;
+  font-family: var(--font-body);
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -97,6 +101,16 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+.brand-name strong,
+.kit-page-title,
+.result-hero-value {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  letter-spacing: 0.01em;
 }
 
 a {
