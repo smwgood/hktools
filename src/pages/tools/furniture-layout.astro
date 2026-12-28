@@ -1,0 +1,627 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout';
+---
+
+<ToolLayout
+  toolId="furniture-layout"
+  pageTitle="細單位傢俬擺位圖｜擺唔擺得落 | 852Kit"
+  pageDescription="入單位長闊拖傢俬入平面圖，睇擺唔擺得落，香港細單位即用。"
+  relatedToolIds={['furniture-lift-check', 'area-converter', 'paint-tile']}
+  disclaimer="平面圖只作粗略空間規劃參考，未計窗台、地台、喉管、踢腳線同門扇開合空間；請現場度尺核實。"
+>
+  <!-- 1. Result panel pinned at top (CalcSteps "點用" fold auto-moves right beneath!) -->
+  <section class="result-panel is-ok" id="flPanel" aria-live="polite">
+    <div class="result-hero-label" id="flHeroLabel">擺位檢查結果</div>
+    <div class="result-hero-value" id="flHeroValue">擺得落</div>
+    <p class="result-hero-sub" id="flHeroSub">房間240×270cm(約70平方呎)｜已放2件｜佔地約36%</p>
+
+    <ul class="fl-warn-list" id="flWarnList" hidden></ul>
+
+    <!-- Interactive touch-friendly floor plan canvas -->
+    <div class="fl-canvas-outer">
+      <div class="fl-room-dim-top" id="flDimTop">闊 240cm</div>
+      <div class="fl-canvas-row">
+        <div class="fl-canvas" id="flCanvas" aria-label="房間平面圖，可拖動傢俬擺位">
+          <div class="fl-room-tag fl-tag-win" id="flTagWin">窗台/冷氣位</div>
+          <div class="fl-room-tag fl-tag-door" id="flTagDoor">房門</div>
+          <div class="fl-items-layer" id="flItemsLayer"></div>
+        </div>
+      </div>
+      <div class="fl-room-dim-bot" id="flDimSide">長 270cm · 走廊通道建議最少留60cm</div>
+    </div>
+
+    <!-- Selected item actions -->
+    <div class="fl-sel-bar" id="flSelBar" hidden>
+      <span class="fl-sel-name" id="flSelName">已揀選：單人床</span>
+      <div class="fl-sel-btns">
+        <button type="button" class="btn btn-sm" id="flRotateBtn">↻ 旋轉90°</button>
+        <button type="button" class="btn btn-sm fl-del-btn" id="flDeleteBtn">刪除</button>
+      </div>
+    </div>
+
+    <div class="fl-actions">
+      <button type="button" class="btn btn-primary" id="flCopyBtn">📋 複製結果</button>
+      <button type="button" class="btn" id="flShareBtn">↗ 分享結果</button>
+    </div>
+    <p class="fl-lift-link-wrap">
+      買大件傢俬驚入唔到𨋢？<a href="/tools/furniture-lift-check/">用「傢俬入𨋢尺寸檢查」再核對 →</a>
+    </p>
+  </section>
+
+  <!-- 2. Simple default inputs -->
+  <section class="card form-stack">
+    <div class="field">
+      <span class="fl-field-label">香港單位預設(起點假設，請自行度尺)</span>
+      <div class="fl-chip-row">
+        {ROOM_PRESETS.map((r, idx) => (
+          <button
+            type="button"
+            class={`chip${idx === 0 ? ' active' : ''}`}
+            data-room-preset={r.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="flRoomW">房間闊度(cm)</label>
+        <input id="flRoomW" type="number" inputmode="numeric" min="50" max="1000" step="1" value="240" />
+      </div>
+      <div class="field">
+        <label for="flRoomH">房間長度(cm)</label>
+        <input id="flRoomH" type="number" inputmode="numeric" min="50" max="1000" step="1" value="270" />
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="fl-field-label">一撳加入常見傢俬</span>
+      <div class="fl-chip-row">
+        {FURNITURE_PRESETS.map((f) => (
+          <button type="button" class="chip" data-add-furn={f.id}>
+            ＋{f.label}({f.wCm}×{f.hCm})
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Custom furniture & room notes (collapsed advanced) -->
+  <details class="card fl-adv">
+    <summary class="fl-adv-summary">⚙ 進階設定(自訂傢俬尺寸/窗台地台冷氣標記)</summary>
+    <div class="form-stack" style="margin-top: 12px;">
+      <div class="field-row-3">
+        <div class="field">
+          <label for="flCustName">傢俬名</label>
+          <input id="flCustName" type="text" maxlength="12" placeholder="例：五斗櫃" />
+        </div>
+        <div class="field">
+          <label for="flCustW">闊(cm)</label>
+          <input id="flCustW" type="number" inputmode="numeric" min="10" max="500" step="1" placeholder="80" />
+        </div>
+        <div class="field">
+          <label for="flCustH">長/深(cm)</label>
+          <input id="flCustH" type="number" inputmode="numeric" min="10" max="500" step="1" placeholder="45" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="flAddCustBtn">加入自訂傢俬</button>
+
+      <label class="toggle-row" for="flShowWin">
+        <span>顯示「窗台/冷氣位」參考標記</span>
+        <input id="flShowWin" type="checkbox" checked />
+      </label>
+      <label class="toggle-row" for="flShowDoor">
+        <span>顯示「房門」參考標記</span>
+        <input id="flShowDoor" type="checkbox" checked />
+      </label>
+      <button type="button" class="btn btn-block" id="flClearAllBtn">清空全部傢俬</button>
+    </div>
+  </details>
+
+  <!-- 4. FAQ -->
+  <section class="card form-stack fl-faq">
+    <h2>常見問題</h2>
+    <details>
+      <summary>點解擺完傢俬仲要預留60cm通道？</summary>
+      <p>香港細單位空間緊湊，如果床邊同衣櫃門之間少過60cm，行路會逼同櫃門可能開唔晒。如果做地台床或掩門改趟門，可稍微節省開門位。</p>
+    </details>
+    <details>
+      <summary>窗台、地台同冷氣機位點處理？</summary>
+      <p>窗台同冷氣喉槽會影響擺床方向同衣櫃高度；建議量度「可用淨地板尺寸」(唔好連窗台深一齊計)，以免買完先發覺頂住。</p>
+    </details>
+    <details>
+      <summary>手機拖唔郁或者想微調點算？</summary>
+      <p>直接用手指按住平面圖入面嘅傢俬拖曳即可，拖動時唔會帶郁成頁；撳一下揀中傢俬後，下方會出現「旋轉90°」同「刪除」掣方便單手操作。</p>
+    </details>
+  </section>
+
+  <DataSourceNote text="單位呎數預設屬香港公屋/居屋/私樓常見粗略起點假設，非官方標準圖則；建議買傢俬或訂造櫃前現場實測淨尺寸及核對入𨋢尺寸(核查日期：2026年12月)。" />
+
+  <script>
+    import {
+      FURNITURE_PRESETS,
+      ROOM_PRESETS,
+      evaluateLayout,
+      rotateItem,
+      type PlacedItem,
+    } from '../../lib/calc-furniture-layout';
+    import { shareOrCopy } from '../../lib/share';
+
+    let roomW = 240;
+    let roomH = 270;
+    let nextId = 3;
+    let items: PlacedItem[] = [
+      { uid: 'f1', name: '單人床', wCm: 90, hCm: 190, xCm: 0, yCm: 0, color: '#38bdf8' },
+      { uid: 'f2', name: '書枱', wCm: 100, hCm: 60, xCm: 140, yCm: 0, color: '#a78bfa' },
+    ];
+    let selectedUid: string | null = 'f1';
+
+    const panel = document.getElementById('flPanel')!;
+    const heroValue = document.getElementById('flHeroValue')!;
+    const heroSub = document.getElementById('flHeroSub')!;
+    const warnList = document.getElementById('flWarnList')!;
+    const dimTop = document.getElementById('flDimTop')!;
+    const dimSide = document.getElementById('flDimSide')!;
+    const canvas = document.getElementById('flCanvas')!;
+    const itemsLayer = document.getElementById('flItemsLayer')!;
+    const tagWin = document.getElementById('flTagWin')!;
+    const tagDoor = document.getElementById('flTagDoor')!;
+    const selBar = document.getElementById('flSelBar')!;
+    const selName = document.getElementById('flSelName')!;
+    const rotateBtn = document.getElementById('flRotateBtn') as HTMLButtonElement;
+    const deleteBtn = document.getElementById('flDeleteBtn') as HTMLButtonElement;
+    const copyBtn = document.getElementById('flCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('flShareBtn') as HTMLButtonElement;
+    const roomWInput = document.getElementById('flRoomW') as HTMLInputElement;
+    const roomHInput = document.getElementById('flRoomH') as HTMLInputElement;
+    const custNameEl = document.getElementById('flCustName') as HTMLInputElement;
+    const custWEl = document.getElementById('flCustW') as HTMLInputElement;
+    const custHEl = document.getElementById('flCustH') as HTMLInputElement;
+    const addCustBtn = document.getElementById('flAddCustBtn') as HTMLButtonElement;
+    const showWinEl = document.getElementById('flShowWin') as HTMLInputElement;
+    const showDoorEl = document.getElementById('flShowDoor') as HTMLInputElement;
+    const clearAllBtn = document.getElementById('flClearAllBtn') as HTMLButtonElement;
+    const toastEl = document.getElementById('toast')!;
+
+    let lastShare = '';
+    let lastCopy = '';
+
+    function showToast(msg: string) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2000);
+    }
+
+    function renderCanvas() {
+      const safeW = Math.max(50, roomW);
+      const safeH = Math.max(50, roomH);
+      canvas.style.aspectRatio = `${safeW} / ${safeH}`;
+      dimTop.textContent = `闊 ${safeW}cm`;
+      dimSide.textContent = `長 ${safeH}cm · 走廊通道建議最少留60cm`;
+      tagWin.hidden = !showWinEl.checked;
+      tagDoor.hidden = !showDoorEl.checked;
+
+      itemsLayer.innerHTML = '';
+      items.forEach((it) => {
+        const el = document.createElement('div');
+        el.className = `fl-furn${it.uid === selectedUid ? ' is-selected' : ''}`;
+        el.style.left = `${(it.xCm / safeW) * 100}%`;
+        el.style.top = `${(it.yCm / safeH) * 100}%`;
+        el.style.width = `${(it.wCm / safeW) * 100}%`;
+        el.style.height = `${(it.hCm / safeH) * 100}%`;
+        el.style.background = it.color;
+        el.innerHTML = `<strong>${it.name}</strong><span>${it.wCm}×${it.hCm}</span>`;
+
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          selectedUid = it.uid;
+          syncSelBar();
+          document.querySelectorAll('.fl-furn').forEach((n) => n.classList.remove('is-selected'));
+          el.classList.add('is-selected');
+
+          const rect = canvas.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = it.xCm;
+          const origY = it.yCm;
+
+          el.setPointerCapture(e.pointerId);
+
+          const onMove = (ev: PointerEvent) => {
+            const dxPx = ev.clientX - startX;
+            const dyPx = ev.clientY - startY;
+            const dxCm = Math.round((dxPx / rect.width) * safeW);
+            const dyCm = Math.round((dyPx / rect.height) * safeH);
+            const maxX = Math.max(0, safeW - it.wCm);
+            const maxY = Math.max(0, safeH - it.hCm);
+            it.xCm = Math.min(maxX, Math.max(0, origX + dxCm));
+            it.yCm = Math.min(maxY, Math.max(0, origY + dyCm));
+            el.style.left = `${(it.xCm / safeW) * 100}%`;
+            el.style.top = `${(it.yCm / safeH) * 100}%`;
+            updateStatus();
+          };
+
+          const onUp = () => {
+            el.removeEventListener('pointermove', onMove);
+            el.removeEventListener('pointerup', onUp);
+            el.removeEventListener('pointercancel', onUp);
+          };
+
+          el.addEventListener('pointermove', onMove);
+          el.addEventListener('pointerup', onUp);
+          el.addEventListener('pointercancel', onUp);
+        });
+
+        itemsLayer.appendChild(el);
+      });
+    }
+
+    function syncSelBar() {
+      const sel = items.find((i) => i.uid === selectedUid);
+      if (sel) {
+        selBar.hidden = false;
+        selName.textContent = `已揀選：${sel.name}(${sel.wCm}×${sel.hCm}cm)`;
+      } else {
+        selBar.hidden = true;
+      }
+    }
+
+    function updateStatus() {
+      const res = evaluateLayout(roomW, roomH, items);
+      panel.classList.toggle('is-ok', res.fitStatus === 'ok');
+      panel.classList.toggle('is-error', res.fitStatus === 'error');
+      panel.classList.toggle('is-warn', res.fitStatus === 'warn');
+      heroValue.textContent = res.headline;
+      heroSub.textContent = res.subline;
+
+      warnList.innerHTML = '';
+      if (res.warnings.length > 0) {
+        res.warnings.forEach((w) => {
+          const li = document.createElement('li');
+          li.textContent = w;
+          warnList.appendChild(li);
+        });
+        warnList.hidden = false;
+      } else {
+        warnList.hidden = true;
+      }
+
+      copyBtn.disabled = !res.validRoom;
+      shareBtn.disabled = !res.validRoom;
+      lastShare = res.shareText;
+      lastCopy = [
+        `【細單位傢俬擺位圖】${roomW}×${roomH}cm(約${res.areaSqft}平方呎)`,
+        `結果：${res.headline}｜已放${items.length}件｜佔地約${res.coveragePct}%`,
+        ...items.map((it) => `• ${it.name}：${it.wCm}×${it.hCm}cm`),
+        ...(res.warnings.length > 0 ? ['提示：' + res.warnings.join(' ')] : []),
+        '買大件傢俬前記得核對入𨋢尺寸。',
+      ].join('\n');
+
+      (window as any).kitCalcSteps?.update('furniture-layout', {
+        keyLine: `${roomW}×${roomH}cm(約${res.areaSqft}呎)：${res.headline}，佔地約${res.coveragePct}%`,
+        plain: `1. 先揀單位預設或輸入房間淨長闊(cm)。\n2. 撳預設掣或自訂加入傢俬，喺平面圖用手指/滑鼠拖曳擺位。\n3. 撳傢俬後可旋轉90°或刪除；系統即時檢查擺唔落、撞位、超出邊界同佔地比例。\n提示：未計窗台、地台、喉管同門扇開合位，買前請實測。`,
+      });
+    }
+
+    function renderAll() {
+      renderCanvas();
+      syncSelBar();
+      updateStatus();
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-room-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = ROOM_PRESETS.find((r) => r.id === btn.dataset.roomPreset);
+        if (!preset) return;
+        roomW = preset.widthCm;
+        roomH = preset.lengthCm;
+        roomWInput.value = String(roomW);
+        roomHInput.value = String(roomH);
+        document.querySelectorAll<HTMLButtonElement>('[data-room-preset]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-add-furn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = FURNITURE_PRESETS.find((f) => f.id === btn.dataset.addFurn);
+        if (!preset) return;
+        const uid = `f${nextId++}`;
+        const item: PlacedItem = {
+          uid,
+          name: preset.label,
+          wCm: preset.wCm,
+          hCm: preset.hCm,
+          xCm: 0,
+          yCm: Math.max(0, Math.min(roomH - preset.hCm, 20 * (items.length % 5))),
+          color: preset.color,
+        };
+        items.push(item);
+        selectedUid = uid;
+        renderAll();
+      });
+    });
+
+    addCustBtn.addEventListener('click', () => {
+      const name = custNameEl.value.trim() || '自訂傢俬';
+      const w = Math.round(Number(custWEl.value));
+      const h = Math.round(Number(custHEl.value));
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w < 10 || h < 10) {
+        showToast('請填有效長闊(最少10cm)');
+        return;
+      }
+      const uid = `f${nextId++}`;
+      items.push({ uid, name, wCm: w, hCm: h, xCm: 0, yCm: 0, color: '#f472b6' });
+      selectedUid = uid;
+      custNameEl.value = '';
+      custWEl.value = '';
+      custHEl.value = '';
+      renderAll();
+    });
+
+    rotateBtn.addEventListener('click', () => {
+      const idx = items.findIndex((i) => i.uid === selectedUid);
+      if (idx === -1) return;
+      items[idx] = rotateItem(items[idx], roomW, roomH);
+      renderAll();
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      if (!selectedUid) return;
+      items = items.filter((i) => i.uid !== selectedUid);
+      selectedUid = items[0]?.uid ?? null;
+      renderAll();
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      items = [];
+      selectedUid = null;
+      renderAll();
+      showToast('已清空全部傢俬');
+    });
+
+    [roomWInput, roomHInput].forEach((el) => {
+      el.addEventListener('input', () => {
+        roomW = Math.round(Number(roomWInput.value) || 0);
+        roomH = Math.round(Number(roomHInput.value) || 0);
+        renderAll();
+      });
+    });
+
+    [showWinEl, showDoorEl].forEach((el) => el.addEventListener('change', renderCanvas));
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const out = await shareOrCopy(lastShare);
+      if (out === 'copied') showToast('已複製分享文字');
+    });
+
+    renderAll();
+  </script>
+</ToolLayout>
+
+<style>
+  .fl-warn-list {
+    margin: 8px 0 0;
+    padding: 8px 12px 8px 26px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--text);
+    font-size: 0.86rem;
+    text-align: left;
+  }
+
+  .fl-canvas-outer {
+    margin-top: 12px;
+  }
+
+  .fl-room-dim-top,
+  .fl-room-dim-bot {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    margin: 4px 0;
+  }
+
+  .fl-canvas-row {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+
+  .fl-canvas {
+    position: relative;
+    width: 100%;
+    max-height: 360px;
+    aspect-ratio: 240 / 270;
+    background: var(--surface);
+    background-image:
+      linear-gradient(to right, rgba(14, 165, 233, 0.1) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(14, 165, 233, 0.1) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .fl-items-layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fl-room-tag {
+    position: absolute;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #fff;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .fl-tag-win {
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .fl-tag-door {
+    bottom: 4px;
+    right: 6px;
+  }
+
+  .fl-sel-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .fl-sel-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .fl-sel-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .fl-del-btn {
+    color: #dc2626;
+  }
+
+  .fl-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .fl-lift-link-wrap {
+    margin: 10px 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .fl-lift-link-wrap a {
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .fl-field-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .fl-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .fl-adv {
+    margin-top: 12px;
+  }
+
+  .fl-adv-summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+    list-style: none;
+  }
+
+  .fl-faq {
+    margin-top: 14px;
+  }
+
+  .fl-faq h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .fl-faq details {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .fl-faq p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+</style>
+
+<style is:global>
+  .fl-furn {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border-radius: 6px;
+    color: #0f172a;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    border: 1.5px solid rgba(15, 23, 42, 0.35);
+    box-sizing: border-box;
+    overflow: hidden;
+    z-index: 3;
+  }
+
+  .fl-furn:active {
+    cursor: grabbing;
+  }
+
+  .fl-furn.is-selected {
+    border: 2.5px solid #0f172a;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.55);
+    z-index: 4;
+  }
+
+  .fl-furn strong {
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .fl-furn span {
+    font-size: 10px;
+    opacity: 0.85;
+  }
+</style>

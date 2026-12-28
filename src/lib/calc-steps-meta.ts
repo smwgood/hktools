@@ -468,6 +468,15 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '演唱會場館規則點確認？',
     faqAnswer: '各場館同主辦單位規定各有不同，請以門票條款同最新官方公告為準。',
   },
+  'furniture-layout': {
+    id: 'furniture-layout',
+    title: '細單位傢俬擺位圖',
+    kind: 'how',
+    keyLine: '輸入房間淨長闊(cm)，拖放傢俬入平面圖即時檢查擺唔擺得落、撞位同佔地比例。',
+    plainStatic: '1. 揀香港單位預設或輸入房間淨闊度同長度(cm)。\n2. 一撳加入常見傢俬或喺進階設定自訂尺寸，再用手指或滑鼠拖動擺位。\n3. 撳中傢俬後可旋轉90°或刪除；走廊通道建議最少預留60cm。',
+    faqQuestion: '擺位圖點避免買錯傢俬？',
+    faqAnswer: '請量度扣除窗台、踢腳線同喉槽後嘅淨地板尺寸，並配合「傢俬入𨋢尺寸檢查」再核對。',
+  },
   'buffet-calc': {
     id: 'buffet-calc',
     title: '放題/自助餐回本計算',
