@@ -1,0 +1,343 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  toolId="dehumidifier-size"
+  relatedToolIds={['ac-btu', 'power-estimator', 'paint-tile']}
+  extraNote="估算只供日常參考，唔寫死任何品牌、型號或價錢。開抽濕機時記得關好門窗，並定期倒水同清潔隔塵網/水箱。"
+>
+  <!-- Result pinned ABOVE inputs -->
+  <section class="result-panel" id="dhPanel" aria-live="polite">
+    <div class="result-hero-label">建議抽濕量(參考範圍)</div>
+    <div class="result-hero-value" id="dhRange">16–20 L/日</div>
+    <p class="result-hero-sub" id="dhSub">估算基準約16.5L/日｜建議水箱約3至4.5L</p>
+
+    <div class="result-metrics">
+      <div class="metric">
+        <span class="metric-label">估算參考值</span>
+        <span class="metric-value" id="dhRaw">16.5 L/日</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">建議水箱大小</span>
+        <span class="metric-value" id="dhTank">約3至4.5L</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">房間體積(約)</span>
+        <span class="metric-value" id="dhVol">1,275 立方呎</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">樓底系數</span>
+        <span class="metric-value" id="dhFactor">×1</span>
+      </div>
+    </div>
+
+    <p class="dh-tip" id="dhTankNote">平衡體積同倒水頻率，適合劏房/客廳長時間開。</p>
+
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary btn-sm" id="dhCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="dhShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- Simple inputs -->
+  <section class="card form-stack">
+    <div class="field">
+      <span class="dh-mini-label">香港家居情境快速填入(唔代表任何品牌規格)</span>
+      <div class="chip-row">
+        <button type="button" class="chip active" data-preset="studio">劏房/細單位(150呎)</button>
+        <button type="button" class="chip" data-preset="bedroom">睡房(100呎)</button>
+        <button type="button" class="chip" data-preset="living">客廳(220呎)</button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field">
+        <label for="dhArea">房間實用面積(平方呎)</label>
+        <input id="dhArea" type="number" inputmode="decimal" min="1" step="any" value="150" placeholder="例：150" />
+      </div>
+      <div class="field">
+        <label for="dhCeiling">樓底高度(呎)</label>
+        <input id="dhCeiling" type="number" inputmode="decimal" min="5" max="25" step="0.5" value="8.5" placeholder="例：8.5" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>潮濕程度</label>
+      <div class="segmented" role="radiogroup" aria-label="潮濕程度">
+        <button type="button" class="seg-btn" data-hum="normal" aria-pressed="false">一般</button>
+        <button type="button" class="seg-btn active" data-hum="humid" aria-pressed="true">潮濕</button>
+        <button type="button" class="seg-btn" data-hum="very_humid" aria-pressed="false">極潮(回南天)</button>
+      </div>
+    </div>
+
+    <label class="toggle-row">
+      <span>成日室內乾衣(額外加約3L/日緩衝)</span>
+      <input id="dhLaundry" type="checkbox" />
+    </label>
+
+    <div class="dh-remind">
+      <strong>日常使用提醒</strong>
+      <ul>
+        <li>開抽濕機時記得<strong>關好門窗</strong>，否則室外濕氣不斷湧入會越抽越吃力。</li>
+        <li><strong>定期倒水同清潔</strong>水箱、隔塵網，減少異味同積水滋生霉菌。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Single FAQ section -->
+  <section class="card dh-faq">
+    <h2 class="dh-faq-title">常見問題</h2>
+    <details class="dh-faq-item">
+      <summary>香港回南天點揀抽濕機容量？</summary>
+      <p>回南天牆身同地磚容易出水，建議直接睇「極潮(回南天)」估算結果，並揀水箱至少3L以上嘅機款，減少一日倒幾次水嘅麻煩；如同時要室內乾衣，可勾選乾衣緩衝。</p>
+    </details>
+    <details class="dh-faq-item">
+      <summary>點解廠商標示抽濕量同實際用有分別？</summary>
+      <p>唔同測試標準(例如溫度同相對濕度條件)得出嘅L/日數字會相差幾大，揀機時應留意能源標籤或同一測試條件嘅數據做比較。本工具只做日常估算參考。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      DEHUMIDIFIER_PRESETS,
+      HUMIDITY_META,
+      calcDehumidifierSize,
+      type HumidityLevel,
+    } from '../../lib/calc-dehumidifier';
+    import { buildResultShareText, shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('dhPanel')!;
+    const rangeEl = document.getElementById('dhRange')!;
+    const subEl = document.getElementById('dhSub')!;
+    const rawEl = document.getElementById('dhRaw')!;
+    const tankEl = document.getElementById('dhTank')!;
+    const volEl = document.getElementById('dhVol')!;
+    const factorEl = document.getElementById('dhFactor')!;
+    const tankNoteEl = document.getElementById('dhTankNote')!;
+    const copyBtn = document.getElementById('dhCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('dhShareBtn') as HTMLButtonElement;
+
+    const areaEl = document.getElementById('dhArea') as HTMLInputElement;
+    const ceilingEl = document.getElementById('dhCeiling') as HTMLInputElement;
+    const laundryEl = document.getElementById('dhLaundry') as HTMLInputElement;
+    const humBtns = document.querySelectorAll<HTMLButtonElement>('[data-hum]');
+    const presetBtns = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+    const toast = document.getElementById('toast')!;
+
+    let humidity: HumidityLevel = 'humid';
+    let lastSummary = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function parseNullable(raw: string): number | null {
+      const s = raw.trim();
+      if (!s) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function updateStepsText(keyLine: string, plain: string, math: string) {
+      const root = document.getElementById('calcSteps-dehumidifier-size');
+      if (!root) return;
+      const k = root.querySelector<HTMLElement>('[data-role="key"]');
+      const p = root.querySelector<HTMLElement>('[data-role="plain"]');
+      const m = root.querySelector<HTMLElement>('[data-role="math"]');
+      if (k) k.textContent = keyLine;
+      if (p) p.textContent = plain;
+      if (m) m.textContent = math;
+    }
+
+    function render() {
+      const res = calcDehumidifierSize({
+        areaSqft: parseNullable(areaEl.value),
+        ceilingFt: parseNullable(ceilingEl.value),
+        humidity,
+        laundryDry: laundryEl.checked,
+      });
+
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        rangeEl.textContent = '—';
+        subEl.textContent = res.error ?? '請輸入有效數值。';
+        rawEl.textContent = '—';
+        tankEl.textContent = '—';
+        volEl.textContent = '—';
+        factorEl.textContent = '—';
+        tankNoteEl.textContent = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        lastSummary = '';
+        updateStepsText(
+          '輸入有效房間面積同樓底高度後即時計算。',
+          '請輸入大於0嘅房間實用面積同0至25呎嘅樓底高度。',
+          '輸入無效，暫時未能計算。'
+        );
+        return;
+      }
+
+      panel.classList.remove('is-warn');
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      const humMeta = HUMIDITY_META[res.humidity];
+      const rangeText = `${res.suggestedMinL}–${res.suggestedMaxL} L/日`;
+      rangeEl.textContent = rangeText;
+      subEl.textContent = `估算基準約${res.rawLitersPerDay}L/日｜建議水箱${res.tankLabel}`;
+      rawEl.textContent = `${res.rawLitersPerDay} L/日`;
+      tankEl.textContent = res.tankLabel;
+      volEl.textContent = `${res.volumeCuFt.toLocaleString('en-HK')} 立方呎`;
+      factorEl.textContent = `×${res.ceilingFactor}`;
+      tankNoteEl.textContent = res.tankNote;
+
+      lastSummary = [
+        `抽濕機容量估算(僅供參考)`,
+        `房間面積：${res.areaSqft}平方呎｜樓底：${res.ceilingFt}呎`,
+        `潮濕程度：${humMeta.label}${res.laundryBonusL > 0 ? '+室內乾衣' : ''}`,
+        `建議抽濕量：${rangeText}(基準約${res.rawLitersPerDay}L/日)`,
+        `建議水箱：${res.tankLabel}`,
+        `提醒：開抽濕要關好門窗，定期倒水同清潔。`,
+      ].join('\n');
+
+      const keyLine = `${res.areaSqft}呎×${res.baseRate}×樓底系數${res.ceilingFactor}${res.laundryBonusL ? `+乾衣${res.laundryBonusL}` : ''}=${res.rawLitersPerDay}L/日(建議${rangeText})。`;
+      const plain = `房間${res.areaSqft}平方呎，按「${humMeta.label}」每平方呎約${res.baseRate}L/日計，再按樓底${res.ceilingFt}呎(系數×${res.ceilingFactor})調整${res.laundryBonusL ? '，加埋室內乾衣緩衝3L/日' : ''}，得出基準約${res.rawLitersPerDay}L/日。建議揀${rangeText}、水箱${res.tankLabel}。`;
+      const math = [
+        `已知條件：面積=${res.areaSqft}平方呎、樓底=${res.ceilingFt}呎、潮濕程度=${humMeta.label}(${res.baseRate}L/日/呎)${res.laundryBonusL ? '、室內乾衣=+3L/日' : ''}`,
+        '公式：樓底系數=樓底÷8.5；基準抽濕量=面積×系數×樓底系數+乾衣緩衝',
+        `代入數字：樓底系數=${res.ceilingFt}÷8.5≈${res.ceilingFactor}；基準=${res.areaSqft}×${res.baseRate}×${res.ceilingFactor}${res.laundryBonusL ? '+3' : ''}=${res.rawLitersPerDay}`,
+        `答案：建議${rangeText}(水箱${res.tankLabel})`,
+      ].join('\n');
+      updateStepsText(keyLine, plain, math);
+    }
+
+    humBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        humidity = (btn.dataset.hum as HumidityLevel) || 'humid';
+        humBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        presetBtns.forEach((p) => p.classList.remove('active'));
+        render();
+      });
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset as keyof typeof DEHUMIDIFIER_PRESETS;
+        const p = DEHUMIDIFIER_PRESETS[key];
+        if (!p) return;
+        presetBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        areaEl.value = String(p.areaSqft);
+        ceilingEl.value = String(p.ceilingFt);
+        humidity = p.humidity;
+        humBtns.forEach((b) => {
+          const active = b.dataset.hum === humidity;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        render();
+      });
+    });
+
+    [areaEl, ceilingEl].forEach((el) => {
+      el.addEventListener('input', () => {
+        presetBtns.forEach((p) => p.classList.remove('active'));
+        render();
+      });
+    });
+    laundryEl.addEventListener('change', render);
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const ok = await shareOrCopy(lastSummary, { copyOnly: true });
+      showToast(ok ? '已複製估算結果' : '複製失敗，請手動選取');
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastSummary) return;
+      const text = buildResultShareText('抽濕機容量估算', 'dehumidifier-size', lastSummary);
+      const ok = await shareOrCopy(text);
+      showToast(ok ? '已分享/複製結果' : '未能分享，請手動複製');
+    });
+
+    render();
+  </script>
+</ToolLayout>
+
+<style>
+  .dh-mini-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .dh-tip {
+    margin: 10px 0 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .dh-remind {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+    border: 1px solid var(--sky-border);
+    text-align: left;
+    font-size: 0.9rem;
+  }
+
+  .dh-remind strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--accent-text);
+  }
+
+  .dh-remind ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--text);
+  }
+
+  .dh-faq {
+    margin-top: 14px;
+  }
+
+  .dh-faq-title {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .dh-faq-item {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .dh-faq-item:first-of-type {
+    border-top: 0;
+    padding-top: 2px;
+  }
+
+  .dh-faq-item summary {
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .dh-faq-item p {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+  }
+</style>

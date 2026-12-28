@@ -470,6 +470,16 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     faqQuestion: '加10%再減10%點解唔返原本人工？',
     faqAnswer: '因為基數唔同；加10%後基數變大，再減10%會少咗原本嘅1%。',
   },
+  'dehumidifier-size': {
+    id: 'dehumidifier-size',
+    title: '抽濕機容量估算',
+    kind: 'dual',
+    keyLine: '150呎×0.11×樓底系數1=16.5L/日(建議16–20 L/日)。',
+    plainStatic: '房間實用面積乘以對應潮濕程度嘅每呎抽濕參考值，再按樓底高度調整(基準8.5呎)，如有室內乾衣額外加約3L/日緩衝。',
+    mathStatic: '已知條件：面積=150平方呎、樓底=8.5呎、潮濕程度=潮濕(0.11L/日/呎)\n公式：樓底系數=樓底÷8.5；基準抽濕量=面積×系數×樓底系數+乾衣緩衝\n代入數字：150×0.11×(8.5÷8.5)=16.5\n答案：建議16–20 L/日(水箱約3至4.5L)',
+    faqQuestion: '開抽濕機使唔使關窗？',
+    faqAnswer: '要關好門窗，避免室外濕氣不斷入屋令抽濕機長期滿負荷運作；亦要定期倒水同清潔隔塵網。',
+  },
   'skincare-calc': {
     id: 'skincare-calc',
     title: '護膚品開封到期與每ml成本',

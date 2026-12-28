@@ -324,6 +324,18 @@ export const TOOLS: ToolItem[] = [
     ready: true,
   },
   {
+    id: 'dehumidifier-size',
+    title: '抽濕機容量估算',
+    shortDesc: '按房間呎數、樓底同潮濕程度，估算每日抽濕量同水箱',
+    category: 'home',
+    tags: ['搬屋裝修', '日常'],
+    keywords: ['抽濕機', '抽濕量', '回南天', '劏房', '水箱', '潮濕', '防霉', '乾衣', 'L/日'],
+    url: '/tools/dehumidifier-size/',
+    icon: '💧',
+    featured: false,
+    ready: true,
+  },
+  {
     id: 'recipe-scaler',
     title: '食譜份量縮放機',
     shortDesc: '自動識別整數、小數與分數(如1/2)，按人份比例縮放清單',
