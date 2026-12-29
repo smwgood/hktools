@@ -615,7 +615,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         csDs.update('discount-stack', {
           keyLine: `次序${res.orderLabel}(滿減按${res.thresholdBaseLabel}計)：收銀實付${fmt(res.finalPrice)}。`,
           plain: `由折前總額${fmt(res.grossSubtotal)}開始，按「${res.orderLabel}」逐歩計算：\n${plainTrace || '(未有額外折扣)'}\n收銀實付${fmt(res.finalPrice)}。`,
-          math: `折前總額=${res.grossSubtotal}\n${mathTrace}\n商品折實=${res.goodsFinalPrice}；運費實付=${res.shippingPayable}\n收銀實付=${res.finalPrice}；預計回贈=${res.estimatedRebate}(不扣入實付)`,
+          math: `已知條件：原價總額=${res.grossSubtotal}\n公式：收銀實付=商品折實+運費實付(回贈不扣入實付)\n運算：${mathTrace}\n小計：商品折實=${res.goodsFinalPrice}；運費實付=${res.shippingPayable}\n結果：收銀實付=${res.finalPrice}\n備註：預計回贈=${res.estimatedRebate}(不扣入實付)`,
         });
       }
 

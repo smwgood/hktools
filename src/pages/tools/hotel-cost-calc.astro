@@ -425,7 +425,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         csHc.update('hotel-cost-calc', {
           keyLine: `關鍵一步：淨房費${fmtOrig(res.baseSubtotal)}+服務費${fmtOrig(res.serviceFeeTotal)}+稅${fmtOrig(res.taxTotal)}+固定費${fmtOrig(res.fixedFeeTotal)}=${fmtOrig(res.grandTotal)}。`,
           plain: `${res.rooms}間房住${res.nights}晚，每晚${fmtOrig(rate)}，淨房費${fmtOrig(res.baseSubtotal)}。${res.taxFormulaText}加上地方稅(${getFixedFeeUnitLabel(res.fixedFeeUnit)})${fmtOrig(res.fixedFeeTotal)}，全部房總額${fmtOrig(res.grandTotal)}，每房總額${fmtOrig(res.perRoomTotal)}。${fxStep}`,
-          math: `已知條件：每晚=${fmtOrig(rate)}、房數=${res.rooms}、晚數=${res.nights}\n淨房費=${fmtOrig(rate)}×${res.rooms}×${res.nights}=${fmtOrig(res.baseSubtotal)}\n服務費=${res.serviceIncluded ? '0(已包)' : fmtOrig(res.serviceFeeTotal)}\n計稅基準=${fmtOrig(res.taxBaseAmount)}；稅項=${res.taxIncluded ? '0(已包)' : fmtOrig(res.taxTotal)}\n固定附加費(${getFixedFeeUnitLabel(res.fixedFeeUnit)})=${fmtOrig(res.fixedFeeTotal)}\n全部房總額=${fmtOrig(res.grandTotal)}；每房總額=${fmtOrig(res.perRoomTotal)}${fxStep}`,
+          math: `已知條件：每晚=${fmtOrig(rate)}、房數=${res.rooms}、晚數=${res.nights}\n公式：全部房總額=淨房費+服務費+稅項+固定附加費\n代入：淨房費=${fmtOrig(rate)}×${res.rooms}×${res.nights}\n運算：小計=${fmtOrig(res.baseSubtotal)}；服務費=${res.serviceIncluded ? '0(已包)' : fmtOrig(res.serviceFeeTotal)}；計稅基準=${fmtOrig(res.taxBaseAmount)}；稅項=${res.taxIncluded ? '0(已包)' : fmtOrig(res.taxTotal)}；固定附加費(${getFixedFeeUnitLabel(res.fixedFeeUnit)})=${fmtOrig(res.fixedFeeTotal)}\n結果：全部房${fmtOrig(res.grandTotal)}；每房${fmtOrig(res.perRoomTotal)}${fxStep}`,
         });
       }
     }

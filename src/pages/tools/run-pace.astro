@@ -487,14 +487,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           cs.update('run-pace', {
             keyLine: `關鍵一步：${res.formattedTime}(${res.totalSeconds}秒)÷${dStr}=${res.formattedPace}/km(${res.speedKmh.toFixed(2)}km/h)。`,
             plain: `距離${dStr}、總時間${res.formattedTime}(即${res.totalSeconds}秒)。將總秒數除返距離得出每公里配速${res.formattedPace}/km，換算平均時速係${res.speedKmh.toFixed(2)}km/h。`,
-            math: `已知條件：距離=${dStr}、總時間=${res.formattedTime}(${res.totalSeconds}秒)\n公式：配速(秒/km)=總秒數÷距離；時速(km/h)=3,600÷配速秒數\n代入數字：配速=${res.totalSeconds}÷${dNum}\n逐步運算：配速≈${Math.round(res.paceSecondsPerKm)}秒/km(${res.formattedPace}/km)；時速=${res.speedKmh.toFixed(2)}km/h\n答案：${res.formattedPace} /km (${res.speedKmh.toFixed(2)} km/h)`,
+            math: `已知條件：距離=${dStr}、總時間=${res.formattedTime}(${res.totalSeconds}秒)\n公式：配速(秒/km)=總秒數÷距離；時速(km/h)=3,600÷配速秒數\n代入：配速=${res.totalSeconds}÷${dNum}\n運算：配速≈${Math.round(res.paceSecondsPerKm)}秒/km(${res.formattedPace}/km)；時速=${res.speedKmh.toFixed(2)}km/h\n結果：${res.formattedPace}/km(${res.speedKmh.toFixed(2)}km/h)`,
           });
         } else {
           const pSec = Math.round(res.paceSecondsPerKm);
           cs.update('run-pace', {
             keyLine: `關鍵一步：配速${res.formattedPace}/km(${pSec}秒)×${dStr}=${res.formattedTime}(${res.speedKmh.toFixed(2)}km/h)。`,
             plain: `目標配速${res.formattedPace}/km(即每公里${pSec}秒)，乘返距離${dStr}得出預計總秒數${res.totalSeconds}秒，即係${res.formattedTime}(平均時速${res.speedKmh.toFixed(2)}km/h)。`,
-            math: `已知條件：目標配速=${res.formattedPace}/km(${pSec}秒/km)、距離=${dStr}\n公式：總秒數=配速秒數×距離；時速(km/h)=3,600÷配速秒數\n代入數字：總秒數=${pSec}×${dNum}\n逐步運算：${pSec}×${dNum}≈${res.totalSeconds}秒(${res.formattedTime})；時速=${res.speedKmh.toFixed(2)}km/h\n答案：預計完賽時間 ${res.formattedTime}`,
+            math: `已知條件：目標配速=${res.formattedPace}/km(${pSec}秒/km)、距離=${dStr}\n公式：總秒數=配速秒數×距離；時速(km/h)=3,600÷配速秒數\n代入：總秒數=${pSec}×${dNum}\n運算：${pSec}×${dNum}≈${res.totalSeconds}秒(${res.formattedTime})；時速=${res.speedKmh.toFixed(2)}km/h\n結果：預計完賽時間${res.formattedTime}`,
           });
         }
       }

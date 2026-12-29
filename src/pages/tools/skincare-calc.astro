@@ -215,7 +215,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         (window as any).kitCalcSteps?.update('skincare-calc', {
           keyLine: `${res.openDateUk}加${res.paoMonths}個月=${res.expiryDateUk}。`,
           plain: `開封日期${res.openDateUk}向後數${res.paoMonths}個月(月底自動夾齊)，預計到期日係${res.expiryDateUk}；${subEl.textContent}。`,
-          math: `已知條件：開封=${res.openDateUk}、PAO=${res.paoMonths}個月\n規則：到期日=開封日+PAO月數(月底夾齊)\n答案：${res.expiryDateUk}`,
+          math: `已知條件：開封=${res.openDateUk}、PAO=${res.paoMonths}個月\n公式：到期日=開封日+PAO月數(月底自動夾齊)\n運算：${res.openDateUk}+${res.paoMonths}個月\n結果：${res.expiryDateUk}`,
         });
       } else if (mode === 'cost') {
         const res = calcCostPerMlCompare(
@@ -259,7 +259,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         (window as any).kitCalcSteps?.update('skincare-calc', {
           keyLine: `${nA}$${res.aPerMl}/ml vs ${nB}$${res.bPerMl}/ml(${heroEl.textContent})。`,
           plain: `${nA}：$${priceAEl.value}÷${mlAEl.value}ml=$${res.aPerMl}/ml(每30ml${formatHkdAmount(res.aPer30Ml)})。\n${nB}：$${priceBEl.value}÷${mlBEl.value}ml=$${res.bPerMl}/ml(每30ml${formatHkdAmount(res.bPer30Ml)})。`,
-          math: `單價=價錢÷容量\n${nA}=${priceAEl.value}÷${mlAEl.value}=${res.aPerMl}\n${nB}=${priceBEl.value}÷${mlBEl.value}=${res.bPerMl}\n相差=${res.diffPercent}%`,
+          math: `已知條件：${nA}=${priceAEl.value}/${mlAEl.value}ml、${nB}=${priceBEl.value}/${mlBEl.value}ml\n公式：每ml成本=價錢÷容量\n代入運算：${nA}=${priceAEl.value}÷${mlAEl.value}=${res.aPerMl}；${nB}=${priceBEl.value}÷${mlBEl.value}=${res.bPerMl}\n結果：相差${res.diffPercent}%`,
         });
       } else {
         metricsEl.hidden = true;
@@ -289,7 +289,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         (window as any).kitCalcSteps?.update('skincare-calc', {
           keyLine: `${volMlEl.value}ml÷${dailyMlEl.value}ml/日=約${res.daysLast}日。`,
           plain: `總容量${volMlEl.value}ml除以每日用量${dailyMlEl.value}ml，大約可用${res.daysLast}日(約${res.approxMonths}個月)${res.restockDateUk ? `，補貨參考日${res.restockDateUk}` : ''}。`,
-          math: `可用日數=floor(${volMlEl.value}÷${dailyMlEl.value})=${res.daysLast}日`,
+          math: `已知條件：容量=${volMlEl.value}ml、每日用量=${dailyMlEl.value}ml\n公式：可用日數=向下取整(容量÷每日用量)\n代入：${volMlEl.value}÷${dailyMlEl.value}\n結果：${res.daysLast}日`,
         });
       }
     }

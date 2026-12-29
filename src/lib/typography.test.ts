@@ -70,10 +70,13 @@ describe('site-wide Chinese typography rules', () => {
           violations.push(`${rel}: "${word}"`);
         }
       }
-      // Check 使費 outside internal search keywords lines
+      // Check 使費 and 分攤 outside internal search keywords lines
       const withoutKeywords = cleaned.split(/\r?\n/).filter((l) => !/^\s*keywords\s*:/.test(l)).join('\n');
       if (withoutKeywords.includes('使費')) {
         violations.push(`${rel}: "使費"`);
+      }
+      if (withoutKeywords.includes('分攤')) {
+        violations.push(`${rel}: "分攤"`);
       }
     }
 

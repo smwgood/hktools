@@ -447,7 +447,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
         (window as any).kitCalcSteps?.update('power-estimator', {
           keyLine: `本期${currEl.value}−上期${prevEl.value}=${res.usedKwh}度→${formatHkdAmount(res.estimatedCost)}。`,
           plain: `本期度數(${currEl.value})減上期(${prevEl.value})得${res.usedKwh}度(kWh)，乘${formatHkdAmount(rate)}/度估算${formatHkdAmount(res.estimatedCost)}(${res.rateLabel})。`,
-          math: `用電=${currEl.value}−${prevEl.value}=${res.usedKwh}kWh\n金額=${res.usedKwh}×${rate}=${formatHkdAmount(res.estimatedCost)}`,
+          math: `已知條件：本期讀數=${currEl.value}、上期讀數=${prevEl.value}、單價=${rate}/度\n公式：用電度數=本期−上期；估算金額=用電度數×單價\n代入運算：${currEl.value}−${prevEl.value}=${res.usedKwh}度；${res.usedKwh}×${rate}\n結果：${formatHkdAmount(res.estimatedCost)}`,
         });
       }
     }

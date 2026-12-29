@@ -387,7 +387,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}÷${res.players}位=${pp}/位(差額${df})。`,
             plain: `場租${formatCourtMoney(res.courtFeeCents, rounding)}+波錢${formatCourtMoney(res.ballFeeCents, rounding)}+雜費${formatCourtMoney(res.extraFeeCents, rounding)}=總開支${t}，除${res.players}位得每人${pp}。${res.diffNote}。`,
-            math: `已知條件：場租=${formatCourtMoney(res.courtFeeCents, rounding)}、波錢=${formatCourtMoney(res.ballFeeCents, rounding)}、雜費=${formatCourtMoney(res.extraFeeCents, rounding)}、人數=${res.players}\n公式：總開支=場租+波錢+雜費；每人=進位(總開支÷人數)\n代入數字：總開支=${res.totalCents / 100}；每人=${res.totalCents / 100}÷${res.players}\n逐步運算：收回=${formatCourtMoney(res.collectedTotalCents, rounding)}；差額=${df}\n答案：${pp}/位`,
+            math: `已知條件：場租=${formatCourtMoney(res.courtFeeCents, rounding)}、波錢=${formatCourtMoney(res.ballFeeCents, rounding)}、雜費=${formatCourtMoney(res.extraFeeCents, rounding)}、人數=${res.players}人\n公式：總開支=場租+波錢+雜費；每人應攤分=進位(總開支÷人數)\n代入：總開支=${res.totalCents / 100}；每人=${res.totalCents / 100}÷${res.players}\n運算：收回=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n結果：每人${pp}(未付款者畀付款人${pp})`,
           });
         }
       } else {
@@ -467,7 +467,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例攤分(差額${df})。`,
             plain: `總開支${t}除以總參與時數${res.sumPlayerHours}小時，再乘每人實際打波時數。總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
-            math: `已知條件：總開支=${t}、參與人數=${res.players.length}、總參與時數=${res.sumPlayerHours}小時\n公式：個人應夾=進位(總開支×個人時數÷總參與時數)\n逐步運算：收回總額=${formatCourtMoney(res.collectedTotalCents, rounding)}；差額=${df}\n答案：見上方逐人明細`,
+            math: `已知條件：總開支=${t}、參與人數=${res.players.length}人、總參與時數=${res.sumPlayerHours}小時\n公式：個人應攤分=進位(總開支×個人時數÷總參與時數)\n運算：${res.players.map((p) => `${p.name}應攤分=${formatCourtMoney(p.shareCents, rounding)}`).join('；')}\n核對：收回總額=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n結果：各人按上方金額畀付款人`,
           });
         }
       }

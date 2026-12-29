@@ -859,7 +859,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           csEq.update('split-bill', {
             keyLine: `關鍵一步：賬單總額${billTot}÷${res.people}人=${per}/人(${df})。`,
             plain: `賬單小計${formatHkd(subP.value!, eqF2)}套用折扣及服務費(${svc})後總額${billTot}，除返${res.people}人，每人份額${per}(${df})。`,
-            math: `已知條件：小計=${formatHkd(subP.value!, eqF2)}、服務費=${svc}、人數=${res.people}人\n公式：總額=小計−折扣+服務費；每人=進位(總額÷人數)\n逐步運算：總額=${billTot}；${billTot}÷${res.people}=${per}(${df})\n答案：${per}/人`,
+            math: `已知條件：小計=${formatHkd(subP.value!, eqF2)}、服務費=${svc}、人數=${res.people}人\n公式：總額=小計−折扣+服務費；每人應攤分=進位(總額÷人數)\n代入：總額=${billTot}；每人=${billTot}÷${res.people}\n運算：尾數差額=${df}\n結果：每人${per}(其他人畀付款人${per})`,
           });
         }
       } else if (mode === 'itemized') {
@@ -903,7 +903,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           csIt.update('split-bill', {
             keyLine: `關鍵一步：按每人實點項目小計，再按比例攤分折扣與服務費(應付總額${totStr})。`,
             plain: `逐項攤分模式：先按每項食物邊個食(及比重)拆出個人小計，再按小計比例攤分折扣與服務費。賬單總額${totStr}，其他人合共轉賬畀${res.payerName}：${othersStr}。`,
-            math: `已知條件：人數=${res.people.length}人、賬單總額=${totStr}\n公式：個人應付=進位(個人項目小計+個人比例服務費−個人比例折扣)\n逐步運算：${res.people.map((p) => `${p.name}=${formatHkd(p.finalPayableCents, itF2)}`).join('；')}\n答案：總額 ${totStr}`,
+            math: `已知條件：人數=${res.people.length}人、賬單總額=${totStr}\n公式：個人應攤分=進位(個人項目小計+個人比例服務費−個人比例折扣)\n運算：${res.people.map((p) => `${p.name}應攤分=${formatHkd(p.finalPayableCents, itF2)}`).join('；')}\n結果：其他人合共轉賬畀${res.payerName}${othersStr}`,
           });
         }
       } else {
@@ -932,10 +932,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const txSummary = res.transfers.length === 0
             ? '已結清，無須轉賬'
             : res.transfers.map((t) => `${t.fromName}→${t.toName}${formatHkd(t.amountCents)}`).join('；');
+          const balanceLines = res.balances.map((b) => {
+            const netSign = b.netCents > 0 ? `+${formatHkd(b.netCents)}(應收)` : b.netCents < 0 ? `−${formatHkd(Math.abs(b.netCents))}(應畀)` : '$0(已平)';
+            return `${b.name}：已付${formatHkd(b.paidCents)}−應攤分${formatHkd(b.owedCents)}=${netSign}`;
+          }).join('；');
           csMp.update('split-bill', {
             keyLine: `關鍵一步：總開支${totStr}，每位「已幫手畀住先−應攤分」得出淨額，配對最少${res.transfers.length}筆轉賬。`,
             plain: `多人幫手畀住先結算：先計出每人夾幾多同已經幫大家墊咗幾多，相減得出淨應收/應付，再用最少轉賬次數(${res.transfers.length}筆)一次過清數：${txSummary}。`,
-            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：個人淨額=已幫手畀住先總額−應攤分總額\n逐步運算：最少轉賬=${res.transfers.length}筆；${txSummary}\n答案：開支總額 ${totStr}`,
+            math: `已知條件：開支總額=${totStr}、參與人數=${participants.length}人\n公式：淨額=已付−應攤分(正數=應收、負數=應畀)\n運算：${balanceLines}\n核對：淨額總和=0\n結果：${txSummary}`,
           });
         }
       }

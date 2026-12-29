@@ -452,7 +452,7 @@ import { BAGGAGE_PRESETS, SUITCASE_INCH_PRESETS } from '../../lib/calc-baggage-c
         (window as any).kitCalcSteps?.update('baggage-check', {
           keyLine: `三邊和${res.sumCm}cm(上限${maxSum > 0 ? maxSum + 'cm' : '不限'})｜重量${wtVal}kg｜${presetName}`,
           plain: `預設：${presetName}。\n長${lVal}+闊${wVal}+高${hVal}=${res.sumCm}cm；重量${wtVal}kg。\n${res.passed ? '目前符合限制。' : `超出項目：${res.issues.join('、')}。`}`,
-          math: `已知條件：長=${lVal}cm、闊=${wVal}cm、高=${hVal}cm、重=${wtVal}kg\n公式：三邊和=長+闊+高；餘量=上限−實際\n代入：${lVal}+${wVal}+${hVal}=${res.sumCm}cm\n結果：${res.passed ? '符合' : `超標(${res.issues.length}項)`}`,
+          math: `已知條件：長=${lVal}cm、闊=${wVal}cm、高=${hVal}cm、重=${wtVal}kg\n公式：三邊和=長+闊+高；餘量=上限−實際\n代入：${lVal}+${wVal}+${hVal}\n運算：三邊和=${res.sumCm}cm\n結果：${res.passed ? '符合' : `超標(${res.issues.length}項)`}`,
         });
       } else if (activeTab === 'trip') {
         const res = calcTripWeight({
@@ -502,7 +502,7 @@ import { BAGGAGE_PRESETS, SUITCASE_INCH_PRESETS } from '../../lib/calc-baggage-c
         (window as any).kitCalcSteps?.update('baggage-check', {
           keyLine: `去程${res.outboundTotalKg}kg＋手信${reserveKgEl.value || 0}kg=${res.returnTotalKg}kg。`,
           plain: `空喼${emptyKgEl.value || 0}kg＋出發物品${outKgEl.value || 0}kg=${res.outboundTotalKg}kg。\n再加預留手信${reserveKgEl.value || 0}kg，回程總重${res.returnTotalKg}kg。\n對比上限${tripMaxKgEl.value}kg：${res.needExtraKg > 0 ? `預計超出${res.needExtraKg}kg` : `仍剩${res.returnRemainKg}kg`}。`,
-          math: `回程總重=空喼+出發物+手信=${emptyKgEl.value || 0}+${outKgEl.value || 0}+${reserveKgEl.value || 0}=${res.returnTotalKg}kg`,
+          math: `已知條件：空喼=${emptyKgEl.value || 0}kg、出發物=${outKgEl.value || 0}kg、預留手信=${reserveKgEl.value || 0}kg\n公式：回程總重=空喼+出發物+手信\n代入：${emptyKgEl.value || 0}+${outKgEl.value || 0}+${reserveKgEl.value || 0}\n結果：${res.returnTotalKg}kg`,
         });
       } else {
         const res = checkMultiBags(
@@ -554,7 +554,7 @@ import { BAGGAGE_PRESETS, SUITCASE_INCH_PRESETS } from '../../lib/calc-baggage-c
         (window as any).kitCalcSteps?.update('baggage-check', {
           keyLine: `多件共${res.totalPieces}件、合計${res.totalWeightKg}kg｜${heroEl.textContent}`,
           plain: `分開檢查單件上限同合計總重：單件${res.allItemsPassed ? '全部合格' : '有超標項目'}；合計重量${res.totalPassed ? '合格' : '超重'}。`,
-          math: `合計總重=Σ(單件重×件數)=${res.totalWeightKg}kg`,
+          math: `已知條件：各件重量與件數見上方清單\n公式：合計總重=Σ(單件重×件數)\n結果：${res.totalWeightKg}kg`,
         });
       }
     }
