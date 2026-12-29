@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CATEGORIES, TOOLS } from '../data/tools';
-import { CALC_STEPS_META } from './calc-steps-meta';
-import { FIXED_TOOL_ORDER, orderToolsHotPlusNewest } from './tool-order';
+import { CALC_STEPS_META } from '../lib/calc-steps-meta';
+import { LOCKED_TOOL_ORDER, orderToolsHotPlusNewest } from '../lib/tool-order';
 
 /**
  * 嚴格例外清單(只准以下4項，禁止自創其他例外)：
@@ -12,12 +12,12 @@ import { FIXED_TOOL_ORDER, orderToolsHotPlusNewest } from './tool-order';
  * - whatsapp-link: 私隱例外(唔包電話號碼，只保留頁底分享工具；摺疊左複製說明、右分享工具)
  * - tau-ha-la: 分流頁(無結果框，保留置中分享掣)
  */
-const TOOL_EXCEPTIONS: Record<string, string> = {
-  'salary-percent': '私隱例外(結果框右分享連結唔包人工；摺疊只有複製)',
-  'message-template-generator': '私隱例外(唔包用戶文字；摺疊左複製說明、右分享工具)',
-  'whatsapp-link': '私隱例外(唔包電話號碼；摺疊左複製說明、右分享工具)',
-  'tau-ha-la': '分流頁(無結果框，保留置中分享掣)',
-};
+const ALLOWED_EXCEPTIONS = new Set([
+  'salary-percent',
+  'message-template-generator',
+  'whatsapp-link',
+  'tau-ha-la',
+]);
 
 const PRIVACY_NO_RESULT_SHARE = new Set([
   'message-template-generator',
@@ -25,9 +25,62 @@ const PRIVACY_NO_RESULT_SHARE = new Set([
   'tau-ha-la',
 ]);
 
-const LEGACY_REDIRECT_PAGES = new Set(['text-helper']);
-const VALID_CAT_IDS = new Set(CATEGORIES.map((c) => c.id));
+const RETIRED_TOOL_PAGES = new Set(['text-helper']);
+const VALID_CATEGORIES = new Set(CATEGORIES.map((c) => c.id));
 const VALID_FOLD_KINDS = new Set(['dual', 'plain', 'how']);
+
+const EXPECTED_LOCKED_ORDER: readonly string[] = [
+  'split-bill',
+  'furniture-lift-check',
+  'weight-converter',
+  'hotel-cost-calc',
+  'run-pace',
+  'team-balancer',
+  'festival-banquet',
+  'wedding-banquet',
+  'salary-percent',
+  'moving-box-calc',
+  'amount-in-words',
+  'discount-stack',
+  'baggage-check',
+  'scoreboard',
+  'furniture-layout',
+  'buffet-calc',
+  'decision-wheel',
+  'shoot-the-dragon-gate',
+  'breathing-guide',
+  'tap-counter',
+  'lunar-calendar',
+  'lai-see-budget',
+  'mens-size',
+  'feet-inch-calc',
+  'message-template-generator',
+  'recipe-scaler',
+  'ring-size',
+  'court-split',
+  'area-converter',
+  'hotpot-planner',
+  'whatsapp-link',
+  'mark-six-random',
+  'paint-tile',
+  'trip-budget',
+  'cha-chaan-teng-order',
+  'tau-ha-la',
+  'dehumidifier-size',
+  'tree-planting-intervals',
+  'ac-btu',
+  'bubble-wrap',
+  'room-split-calc',
+  'unit-price',
+  'skincare-calc',
+  'womens-size',
+  'hk-food-calories',
+  'power-estimator',
+  'world-clock',
+  'cake-size',
+  'fx-calc',
+  'volumetric-weight',
+];
 
 describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools)', () => {
   it('ToolLayout enforces unified #0EA5E9 Copy (left) + white blue-bordered Share (right) 44px 10px radius', () => {
@@ -208,79 +261,79 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     }
   });
 
-  it('auto-discovers every tool page in src/pages/tools/ and enforces full registry fields + fold kind', () => {
+  it('auto-discovers all src/pages/tools/*.astro files and enforces 1:1 parity with TOOLS registry & required fields', () => {
     const toolsDir = resolve(process.cwd(), 'src/pages/tools');
     const diskSlugs = readdirSync(toolsDir)
       .filter((f) => f.endsWith('.astro'))
-      .map((f) => f.replace(/\.astro$/, ''))
-      .filter((slug) => !LEGACY_REDIRECT_PAGES.has(slug))
+      .map((f) => f.slice(0, -6))
+      .filter((s) => !RETIRED_TOOL_PAGES.has(s))
       .sort();
+    const readySlugs = TOOLS.filter((t) => t.ready).map((t) => t.id).sort();
 
-    const readyTools = TOOLS.filter((t) => t.ready);
-    const registrySlugs = readyTools.map((t) => t.id).sort();
+    expect(diskSlugs, 'Unregistered .astro page or missing .astro page vs TOOLS registry').toEqual(readySlugs);
 
-    expect(diskSlugs, 'Every tool .astro page must be registered in TOOLS with ready: true').toEqual(registrySlugs);
+    const seenIds = new Set<string>();
+    for (const tool of TOOLS) {
+      expect(seenIds.has(tool.id), `Duplicate tool id: ${tool.id}`).toBe(false);
+      seenIds.add(tool.id);
 
-    const incomplete: string[] = [];
-    for (const tool of readyTools) {
-      if (!tool.title?.trim()) incomplete.push(`${tool.id}: missing title`);
-      if (!tool.shortDesc?.trim()) incomplete.push(`${tool.id}: missing shortDesc`);
-      if (!VALID_CAT_IDS.has(tool.category)) incomplete.push(`${tool.id}: invalid category ${tool.category}`);
-      if (tool.secondaryCategory && (!VALID_CAT_IDS.has(tool.secondaryCategory) || tool.secondaryCategory === tool.category)) {
-        incomplete.push(`${tool.id}: invalid secondaryCategory ${tool.secondaryCategory}`);
+      expect(tool.title.trim().length, `${tool.id} missing title`).toBeGreaterThan(0);
+      expect(tool.shortDesc.trim().length, `${tool.id} missing shortDesc`).toBeGreaterThan(0);
+      expect(VALID_CATEGORIES.has(tool.category), `${tool.id} invalid category: ${tool.category}`).toBe(true);
+      if (tool.secondaryCategory) {
+        expect(VALID_CATEGORIES.has(tool.secondaryCategory), `${tool.id} invalid secondaryCategory`).toBe(true);
       }
-      if (!Array.isArray(tool.tags) || tool.tags.length === 0) incomplete.push(`${tool.id}: missing tags`);
-      if (!tool.seoTitle?.trim()) incomplete.push(`${tool.id}: missing seoTitle`);
-      if (!tool.seoDesc?.trim()) incomplete.push(`${tool.id}: missing seoDesc`);
+      expect(tool.tags.length, `${tool.id} must have >=1 tag`).toBeGreaterThanOrEqual(1);
+      expect(tool.seoTitle, `${tool.id} seoTitle must include 852Kit`).toContain('852Kit');
+      expect(tool.seoDesc.trim().length, `${tool.id} missing seoDesc`).toBeGreaterThan(0);
+      expect(tool.url, `${tool.id} invalid url`).toBe(`/tools/${tool.id}/`);
+      expect(Number.isInteger(tool.orderIndex) && tool.orderIndex >= 1, `${tool.id} invalid orderIndex`).toBe(true);
+      expect(VALID_FOLD_KINDS.has(tool.foldKind), `${tool.id} invalid foldKind: ${tool.foldKind}`).toBe(true);
+
       const meta = CALC_STEPS_META[tool.id];
-      if (!meta || !VALID_FOLD_KINDS.has(meta.kind)) {
-        incomplete.push(`${tool.id}: missing/invalid CALC_STEPS_META kind`);
+      expect(meta, `${tool.id} missing CALC_STEPS_META entry`).toBeTruthy();
+      expect(tool.foldKind, `${tool.id} foldKind mismatch vs CALC_STEPS_META`).toBe(meta.kind);
+
+      if (ALLOWED_EXCEPTIONS.has(tool.id)) {
+        expect(tool.exception && tool.exception.trim().length > 0, `${tool.id} must declare exception reason`).toBe(true);
+      } else {
+        expect(tool.exception, `${tool.id} is not in ALLOWED_EXCEPTIONS`).toBeUndefined();
       }
-      const src = readFileSync(resolve(toolsDir, `${tool.id}.astro`), 'utf8');
-      if (tool.id !== 'tau-ha-la' && !src.includes('ToolLayout')) {
-        incomplete.push(`${tool.id}: must use shared ToolLayout component`);
-      }
-    }
-    expect(incomplete, `Registry/component audit failures:\n${incomplete.join('\n')}`).toEqual([]);
-  });
-
-  it('enforces exact locked 50-tool order and inserts future new tools at position 3', () => {
-    const readyTools = TOOLS.filter((t) => t.ready);
-    expect(FIXED_TOOL_ORDER.length).toBe(50);
-    expect(new Set(FIXED_TOOL_ORDER).size).toBe(50);
-
-    const orderedIds = orderToolsHotPlusNewest(readyTools).map((t) => t.id);
-    expect(orderedIds).toEqual(FIXED_TOOL_ORDER);
-
-    // Future new tool must automatically land at index 2 (3rd slot), pushing old tools down
-    const mockNew = {
-      ...readyTools[0],
-      id: 'future-demo-tool',
-      title: '未來測試新工具',
-      url: '/tools/future-demo-tool/',
-    };
-    const withNew = orderToolsHotPlusNewest([...readyTools, mockNew]).map((t) => t.id);
-    expect(withNew[0]).toBe('split-bill');
-    expect(withNew[1]).toBe('furniture-lift-check');
-    expect(withNew[2]).toBe('future-demo-tool');
-    expect(withNew[3]).toBe('weight-converter');
-  });
-
-  it('locks exception registry strictly to the 4 approved tools with documented reasons', () => {
-    const keys = Object.keys(TOOL_EXCEPTIONS).sort();
-    expect(keys).toEqual([
-      'message-template-generator',
-      'salary-percent',
-      'tau-ha-la',
-      'whatsapp-link',
-    ]);
-    for (const [slug, reason] of Object.entries(TOOL_EXCEPTIONS)) {
-      expect(reason.trim().length, `Exception ${slug} must state a reason`).toBeGreaterThan(4);
     }
   });
 
-  it('package.json build script enforces vitest gate before astro build', () => {
+  it('enforces exact locked 50-tool order, category relative order, and #3 insertion rule for future new tools', () => {
+    expect(LOCKED_TOOL_ORDER).toEqual(EXPECTED_LOCKED_ORDER);
+    const orderedIds = orderToolsHotPlusNewest(TOOLS).map((t) => t.id);
+    expect(orderedIds).toEqual(EXPECTED_LOCKED_ORDER);
+
+    // Every tool's registry orderIndex matches its 1-based locked position
+    for (const tool of TOOLS) {
+      expect(tool.orderIndex, `${tool.id} orderIndex out of sync`).toBe(EXPECTED_LOCKED_ORDER.indexOf(tool.id) + 1);
+    }
+
+    // Category filtering preserves exact relative locked order
+    for (const cat of CATEGORIES) {
+      const catTools = TOOLS.filter((t) => t.ready && t.category === cat.id);
+      const actualCatOrder = orderToolsHotPlusNewest(catTools).map((t) => t.id);
+      const expectedCatOrder = EXPECTED_LOCKED_ORDER.filter((id) => catTools.some((t) => t.id === id));
+      expect(actualCatOrder, `Category ${cat.id} order mismatch`).toEqual(expectedCatOrder);
+    }
+
+    // Future new tool not in LOCKED_TOOL_ORDER automatically inserts at position #3 (index 2)
+    const withNew = [
+      ...TOOLS,
+      { id: 'future-demo-tool', ready: true } as (typeof TOOLS)[number],
+    ];
+    const nextOrder = orderToolsHotPlusNewest(withNew).map((t) => t.id);
+    expect(nextOrder[0]).toBe('split-bill');
+    expect(nextOrder[1]).toBe('furniture-lift-check');
+    expect(nextOrder[2]).toBe('future-demo-tool');
+    expect(nextOrder[3]).toBe('weight-converter');
+  });
+
+  it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {
     const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.scripts.build).toBe('vitest run && astro build');
+    expect(pkg.scripts.build).toBe('npm test && astro build');
   });
 });

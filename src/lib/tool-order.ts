@@ -1,11 +1,11 @@
 import type { ToolItem } from '../data/tools';
 
 /**
- * 固定工具次序(50款已定死，禁止隨機重排；對外介面唔公開標示「熱門」字眼)。
- * 頂2款：split-bill、furniture-lift-check。
- * 未來新增工具(未列入此表)會自動插到第3位，舊工具順次後移。
+ * 全站定死工具次序(共50款；頂2款唔公開標示「熱門」)。
+ * - 以後新增未列喺呢份清單嘅工具，會自動插喺第3位(頂2款之後)，舊工具順延。
+ * - 唔准再隨機排序。
  */
-export const FIXED_TOOL_ORDER: readonly string[] = [
+export const LOCKED_TOOL_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
   'weight-converter',
@@ -58,46 +58,42 @@ export const FIXED_TOOL_ORDER: readonly string[] = [
   'volumetric-weight',
 ];
 
-export const DEFAULT_HOT_TOOL_IDS: readonly string[] = FIXED_TOOL_ORDER.slice(0, 2);
+export const DEFAULT_HOT_TOOL_IDS: readonly string[] = LOCKED_TOOL_ORDER.slice(0, 2);
 
 /**
- * 按 FIXED_TOOL_ORDER 嚴格排序：
- * 1) 頂2款(split-bill、furniture-lift-check)固定置頂。
- * 2) 未列入 FIXED_TOOL_ORDER 嘅新工具自動排第3位起(較遲加入陣列者行先)。
- * 3) 其餘舊工具按 FIXED_TOOL_ORDER 逐位排列。
+ * 按定死次序排列工具清單：
+ * - 頂2款固定係 LOCKED_TOOL_ORDER[0..1](split-bill、furniture-lift-check)
+ * - 若有新增且未入 LOCKED_TOOL_ORDER 嘅工具，自動排喺第3位開始，舊工具順延
+ * - 分類篩選亦保持同一相對次序
  */
-export function orderToolsHotPlusNewest(
-  tools: ToolItem[],
-  fixedOrder: readonly string[] = FIXED_TOOL_ORDER,
-  pinnedCount = 2
-): ToolItem[] {
-  const toolIndexMap = new Map<string, number>();
-  tools.forEach((t, idx) => toolIndexMap.set(t.id, idx));
+export function orderToolsHotPlusNewest<T extends Pick<ToolItem, 'id' | 'ready'>>(
+  tools: T[],
+  lockedOrder: readonly string[] = LOCKED_TOOL_ORDER,
+  pinnedTopCount = 2
+): T[] {
+  const rankMap = new Map<string, number>();
+  lockedOrder.forEach((id, idx) => rankMap.set(id, idx));
 
-  const fixedIndexMap = new Map<string, number>();
-  fixedOrder.forEach((id, idx) => fixedIndexMap.set(id, idx));
-
-  const pinnedIds = fixedOrder.slice(0, pinnedCount);
-  const pinned: ToolItem[] = [];
+  const readyOrAll = tools;
+  const topIds = lockedOrder.slice(0, pinnedTopCount);
+  const top: T[] = [];
   const seen = new Set<string>();
 
-  for (const id of pinnedIds) {
-    const found = tools.find((t) => t.id === id);
+  for (const id of topIds) {
+    const found = readyOrAll.find((t) => t.id === id);
     if (found && !seen.has(found.id)) {
-      pinned.push(found);
+      top.push(found);
       seen.add(found.id);
     }
   }
 
-  const newTools = tools
-    .filter((t) => !seen.has(t.id) && !fixedIndexMap.has(t.id))
-    .sort((a, b) => (toolIndexMap.get(b.id) ?? 0) - (toolIndexMap.get(a.id) ?? 0));
-
+  // New tools not yet in LOCKED_TOOL_ORDER go right after top 2 (position #3 onward)
+  const newTools = readyOrAll.filter((t) => !seen.has(t.id) && !rankMap.has(t.id));
   newTools.forEach((t) => seen.add(t.id));
 
-  const fixedRest = tools
+  const rest = readyOrAll
     .filter((t) => !seen.has(t.id))
-    .sort((a, b) => (fixedIndexMap.get(a.id) ?? Infinity) - (fixedIndexMap.get(b.id) ?? Infinity));
+    .sort((a, b) => (rankMap.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rankMap.get(b.id) ?? Number.MAX_SAFE_INTEGER));
 
-  return [...pinned, ...newTools, ...fixedRest];
+  return [...top, ...newTools, ...rest];
 }

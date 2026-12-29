@@ -11,8 +11,8 @@ export interface ToolItem {
   title: string;
   cardTitle?: string;
   shortDesc: string;
-  seoTitle?: string;
-  seoDesc?: string;
+  seoTitle: string;
+  seoDesc: string;
   category: CategoryId;
   secondaryCategory?: CategoryId;
   tags: string[];
@@ -21,6 +21,9 @@ export interface ToolItem {
   icon: string;
   featured: boolean;
   ready?: boolean;
+  orderIndex: number;
+  foldKind: 'dual' | 'plain' | 'how';
+  exception?: string;
 }
 
 export const CATEGORIES: CategoryMeta[] = [
@@ -87,6 +90,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🧾',
     featured: true,
     ready: true,
+    orderIndex: 1,
+    foldKind: 'dual',
   },
   {
     id: 'team-balancer',
@@ -102,6 +107,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🎲',
     featured: true,
     ready: true,
+    orderIndex: 6,
+    foldKind: 'how',
   },
   {
     id: 'unit-price',
@@ -117,6 +124,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🏷️',
     featured: true,
     ready: true,
+    orderIndex: 42,
+    foldKind: 'dual',
   },
   {
     id: 'area-converter',
@@ -132,6 +141,8 @@ export const TOOLS: ToolItem[] = [
     icon: '📐',
     featured: true,
     ready: true,
+    orderIndex: 29,
+    foldKind: 'dual',
   },
   {
     id: 'whatsapp-link',
@@ -146,6 +157,9 @@ export const TOOLS: ToolItem[] = [
     icon: '💬',
     featured: true,
     ready: true,
+    orderIndex: 31,
+    foldKind: 'how',
+    exception: '私隱例外:唔包電話號碼,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
   {
     id: 'weight-converter',
@@ -161,6 +175,8 @@ export const TOOLS: ToolItem[] = [
     icon: '⚖️',
     featured: true,
     ready: true,
+    orderIndex: 3,
+    foldKind: 'dual',
   },
   {
     id: 'scoreboard',
@@ -175,6 +191,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🏆',
     featured: true,
     ready: true,
+    orderIndex: 14,
+    foldKind: 'how',
   },
   {
     id: 'wedding-banquet',
@@ -189,6 +207,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🥂',
     featured: false,
     ready: true,
+    orderIndex: 8,
+    foldKind: 'dual',
   },
   {
     id: 'furniture-layout',
@@ -203,6 +223,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🪑',
     featured: false,
     ready: true,
+    orderIndex: 15,
+    foldKind: 'how',
   },
   {
     id: 'amount-in-words',
@@ -217,6 +239,8 @@ export const TOOLS: ToolItem[] = [
     icon: '✍️',
     featured: true,
     ready: true,
+    orderIndex: 11,
+    foldKind: 'dual',
   },
   {
     id: 'hotpot-planner',
@@ -232,6 +256,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🍲',
     featured: true,
     ready: true,
+    orderIndex: 30,
+    foldKind: 'dual',
   },
   {
     id: 'festival-banquet',
@@ -246,6 +272,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🦞',
     featured: false,
     ready: true,
+    orderIndex: 7,
+    foldKind: 'dual',
   },
   {
     id: 'buffet-calc',
@@ -261,6 +289,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🍣',
     featured: false,
     ready: true,
+    orderIndex: 16,
+    foldKind: 'dual',
   },
   {
     id: 'cake-size',
@@ -275,6 +305,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🎂',
     featured: false,
     ready: true,
+    orderIndex: 48,
+    foldKind: 'dual',
   },
   {
     id: 'cha-chaan-teng-order',
@@ -290,6 +322,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🍋',
     featured: false,
     ready: true,
+    orderIndex: 35,
+    foldKind: 'how',
   },
   {
     id: 'hk-food-calories',
@@ -304,6 +338,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🍜',
     featured: false,
     ready: true,
+    orderIndex: 45,
+    foldKind: 'dual',
   },
   {
     id: 'volumetric-weight',
@@ -319,6 +355,8 @@ export const TOOLS: ToolItem[] = [
     icon: '📦',
     featured: true,
     ready: true,
+    orderIndex: 50,
+    foldKind: 'dual',
   },
   {
     id: 'ring-size',
@@ -333,6 +371,8 @@ export const TOOLS: ToolItem[] = [
     icon: '💍',
     featured: false,
     ready: true,
+    orderIndex: 27,
+    foldKind: 'dual',
   },
   {
     id: 'mens-size',
@@ -348,6 +388,8 @@ export const TOOLS: ToolItem[] = [
     icon: '👕',
     featured: false,
     ready: true,
+    orderIndex: 23,
+    foldKind: 'dual',
   },
   {
     id: 'womens-size',
@@ -362,6 +404,8 @@ export const TOOLS: ToolItem[] = [
     icon: '👗',
     featured: false,
     ready: true,
+    orderIndex: 44,
+    foldKind: 'dual',
   },
   {
     id: 'run-pace',
@@ -376,6 +420,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🏃',
     featured: false,
     ready: true,
+    orderIndex: 5,
+    foldKind: 'dual',
   },
   {
     id: 'court-split',
@@ -391,6 +437,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🏸',
     featured: false,
     ready: true,
+    orderIndex: 28,
+    foldKind: 'dual',
   },
   {
     id: 'ac-btu',
@@ -405,6 +453,8 @@ export const TOOLS: ToolItem[] = [
     icon: '❄️',
     featured: false,
     ready: true,
+    orderIndex: 39,
+    foldKind: 'dual',
   },
   {
     id: 'dehumidifier-size',
@@ -419,6 +469,8 @@ export const TOOLS: ToolItem[] = [
     icon: '💧',
     featured: false,
     ready: true,
+    orderIndex: 37,
+    foldKind: 'dual',
   },
   {
     id: 'recipe-scaler',
@@ -433,6 +485,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🍳',
     featured: false,
     ready: true,
+    orderIndex: 26,
+    foldKind: 'dual',
   },
   {
     id: 'world-clock',
@@ -448,6 +502,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🕒',
     featured: false,
     ready: true,
+    orderIndex: 47,
+    foldKind: 'how',
   },
   {
     id: 'paint-tile',
@@ -463,6 +519,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🎨',
     featured: false,
     ready: true,
+    orderIndex: 33,
+    foldKind: 'dual',
   },
   {
     id: 'baggage-check',
@@ -477,6 +535,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🧳',
     featured: false,
     ready: true,
+    orderIndex: 13,
+    foldKind: 'dual',
   },
   {
     id: 'power-estimator',
@@ -493,6 +553,8 @@ export const TOOLS: ToolItem[] = [
     icon: '⚡',
     featured: false,
     ready: true,
+    orderIndex: 46,
+    foldKind: 'dual',
   },
   {
     id: 'trip-budget',
@@ -508,6 +570,8 @@ export const TOOLS: ToolItem[] = [
     icon: '💰',
     featured: false,
     ready: true,
+    orderIndex: 34,
+    foldKind: 'dual',
   },
   {
     id: 'moving-box-calc',
@@ -523,6 +587,8 @@ export const TOOLS: ToolItem[] = [
     icon: '📦',
     featured: false,
     ready: true,
+    orderIndex: 10,
+    foldKind: 'dual',
   },
   {
     id: 'hotel-cost-calc',
@@ -539,6 +605,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🏨',
     featured: false,
     ready: true,
+    orderIndex: 4,
+    foldKind: 'dual',
   },
   {
     id: 'room-split-calc',
@@ -554,6 +622,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🛏️',
     featured: false,
     ready: true,
+    orderIndex: 41,
+    foldKind: 'dual',
   },
   {
     id: 'discount-stack',
@@ -569,6 +639,8 @@ export const TOOLS: ToolItem[] = [
     icon: '💸',
     featured: false,
     ready: true,
+    orderIndex: 12,
+    foldKind: 'dual',
   },
   {
     id: 'skincare-calc',
@@ -584,6 +656,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🧴',
     featured: false,
     ready: true,
+    orderIndex: 43,
+    foldKind: 'dual',
   },
   {
     id: 'fx-calc',
@@ -599,6 +673,8 @@ export const TOOLS: ToolItem[] = [
     icon: '💱',
     featured: false,
     ready: true,
+    orderIndex: 49,
+    foldKind: 'dual',
   },
   {
     id: 'feet-inch-calc',
@@ -614,6 +690,8 @@ export const TOOLS: ToolItem[] = [
     icon: '📏',
     featured: false,
     ready: true,
+    orderIndex: 24,
+    foldKind: 'dual',
   },
   {
     id: 'furniture-lift-check',
@@ -629,6 +707,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🛗',
     featured: false,
     ready: true,
+    orderIndex: 2,
+    foldKind: 'dual',
   },
   {
     id: 'message-template-generator',
@@ -644,6 +724,9 @@ export const TOOLS: ToolItem[] = [
     icon: '✉️',
     featured: false,
     ready: true,
+    orderIndex: 25,
+    foldKind: 'how',
+    exception: '私隱例外:唔包用戶文字,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
   {
     id: 'decision-wheel',
@@ -659,6 +742,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🎡',
     featured: false,
     ready: true,
+    orderIndex: 17,
+    foldKind: 'how',
   },
   {
     id: 'lunar-calendar',
@@ -674,6 +759,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🗓️',
     featured: false,
     ready: true,
+    orderIndex: 21,
+    foldKind: 'how',
   },
   {
     id: 'tree-planting-intervals',
@@ -690,6 +777,8 @@ export const TOOLS: ToolItem[] = [
     icon: '📅',
     featured: false,
     ready: true,
+    orderIndex: 38,
+    foldKind: 'dual',
   },
   {
     id: 'lai-see-budget',
@@ -705,6 +794,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🧧',
     featured: false,
     ready: true,
+    orderIndex: 22,
+    foldKind: 'dual',
   },
   {
     id: 'salary-percent',
@@ -719,6 +810,9 @@ export const TOOLS: ToolItem[] = [
     icon: '📈',
     featured: false,
     ready: true,
+    orderIndex: 9,
+    foldKind: 'dual',
+    exception: '私隱例外:結果框右掣分享連結唔包人工,摺疊內只保留複製',
   },
   {
     id: 'mark-six-random',
@@ -734,6 +828,8 @@ export const TOOLS: ToolItem[] = [
     icon: '⚪',
     featured: false,
     ready: true,
+    orderIndex: 32,
+    foldKind: 'how',
   },
   {
     id: 'tau-ha-la',
@@ -748,6 +844,9 @@ export const TOOLS: ToolItem[] = [
     icon: '🌿',
     featured: false,
     ready: true,
+    orderIndex: 36,
+    foldKind: 'how',
+    exception: '分流頁例外:無結果框,保留置中分享掣',
   },
   {
     id: 'breathing-guide',
@@ -762,6 +861,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🫧',
     featured: false,
     ready: true,
+    orderIndex: 19,
+    foldKind: 'how',
   },
   {
     id: 'bubble-wrap',
@@ -776,6 +877,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🔘',
     featured: false,
     ready: true,
+    orderIndex: 40,
+    foldKind: 'how',
   },
   {
     id: 'tap-counter',
@@ -791,6 +894,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🪵',
     featured: false,
     ready: true,
+    orderIndex: 20,
+    foldKind: 'how',
   },
   {
     id: 'shoot-the-dragon-gate',
@@ -805,6 +910,8 @@ export const TOOLS: ToolItem[] = [
     icon: '🃏',
     featured: false,
     ready: true,
+    orderIndex: 18,
+    foldKind: 'dual',
   },
 ];
 
