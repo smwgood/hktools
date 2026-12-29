@@ -889,7 +889,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
               `  4. 尾數處理(${roundRuleLabel})：${exactPerNote}→${per}(${tailHandler})\n\n` +
               `核對：\n` +
               `  • 收回總額=${per}×${res.people}=${collected}\n` +
-              `  • 付款人${res.payerName}份額=${per}\n` +
+              `  • ${res.payerName === '付款人' ? '付款人' : `付款人(${res.payerName})`}份額=${per}\n` +
               `  • 尾數差額=${collected}−${billTot}=${df}\n` +
               `  • 其他人轉賬=${collected}−${per}=${per}×(${res.people}−1)=${formatHkd(othersCents, eqF2)}\n\n` +
               `結果：未付款者每人轉賬畀${res.payerName}${per}(合共${formatHkd(res.othersTotalTransferCents, eqF2)})`,
