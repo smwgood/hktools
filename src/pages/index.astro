@@ -5,6 +5,10 @@ import ToolIcon from '../components/ToolIcon.astro';
 import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
 import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
 import { getTagSlug } from '../lib/taxonomy';
+import { orderToolsHotPlusNewest } from '../lib/tool-order';
+
+const INITIAL_SHOW_COUNT = 10;
+const orderedTools = orderToolsHotPlusNewest(TOOLS);
 
 const shortCatLabelMap: Record<string, string> = {
   food: '飲食',
@@ -119,11 +123,10 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     </div>
 
     <div id="toolGrid" class="tool-grid">
-      {TOOLS.map((tool) => {
+      {orderedTools.map((tool, idx) => {
         const searchBlob = [tool.title, tool.shortDesc, ...tool.tags, ...tool.keywords]
           .join(' ')
           .toLowerCase();
-        const titleParts = splitTitleNoOrphan(tool.title);
         return (
           <div
             class="tool-card-wrap"
@@ -132,12 +135,21 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
             data-tags={tool.tags.join(',')}
             data-search={searchBlob}
             data-ready={tool.ready ? 'true' : 'false'}
+            hidden={idx >= INITIAL_SHOW_COUNT}
           >
             <ToolCard tool={tool} showFav={Boolean(tool.ready)} />
           </div>
         );
       })}
     </div>
+
+    {orderedTools.length > INITIAL_SHOW_COUNT && (
+      <div class="more-tools-wrap" id="moreToolsWrap">
+        <button type="button" id="moreToolsBtn" class="more-tools-btn" aria-expanded="false">
+          更多工具(顯示全部{orderedTools.length}款) ▼
+        </button>
+      </div>
+    )}
 
     <p id="emptyState" class="empty-state" hidden>搵唔到符合條件嘅工具，試下轉其他關鍵字或清除篩選。</p>
   </section>
@@ -202,7 +214,15 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
         }, 2200);
       }
 
-      var state = { cat: 'all', tag: '', query: '' };
+      var state = { cat: 'all', tag: '', query: '', expanded: false };
+      var moreWrap = document.getElementById('moreToolsWrap');
+      var moreBtn = document.getElementById('moreToolsBtn');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', function () {
+          state.expanded = !state.expanded;
+          applyFilters();
+        });
+      }
       var toolById = {};
       toolsMeta.forEach(function (t) {
         toolById[t.id] = t;
@@ -332,6 +352,9 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       function applyFilters() {
         var q = state.query.trim().toLowerCase();
         var visible = 0;
+        var matchedTotal = 0;
+        var isSearching = q !== '' || state.tag !== '';
+        var limit = (isSearching || state.expanded) ? Infinity : 10;
 
         wraps.forEach(function (el) {
           var cat = el.getAttribute('data-cat');
@@ -342,15 +365,29 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
           var matchTag = !state.tag || tags.indexOf(state.tag) !== -1;
           var matchQuery = !q || search.indexOf(q) !== -1;
 
-          var show = matchCat && matchTag && matchQuery;
+          var matched = matchCat && matchTag && matchQuery;
+          if (matched) matchedTotal++;
+          var show = matched && visible < limit;
           el.hidden = !show;
           if (show) visible++;
         });
 
+        if (moreWrap && moreBtn) {
+          if (isSearching || matchedTotal <= 10) {
+            moreWrap.hidden = true;
+          } else {
+            moreWrap.hidden = false;
+            moreBtn.setAttribute('aria-expanded', state.expanded ? 'true' : 'false');
+            moreBtn.textContent = state.expanded
+              ? '收起 ▲'
+              : '更多工具(顯示全部' + matchedTotal + '款) ▼';
+          }
+        }
+
         var hasFilter = state.cat !== 'all' || state.tag !== '' || q !== '';
         clearBtn.hidden = !hasFilter;
-        emptyState.hidden = visible > 0;
-        listTitle.textContent = hasFilter ? '符合條件嘅工具 (' + visible + ')' : '全部工具';
+        emptyState.hidden = matchedTotal > 0;
+        listTitle.textContent = hasFilter ? '符合條件嘅工具 (' + matchedTotal + ')' : '全部工具';
         renderPersonalSections();
       }
 

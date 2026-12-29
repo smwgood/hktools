@@ -881,7 +881,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             plain: `賬單小計${subStr}套用折扣${discStr}及服務費${svcStr}(按${svcBaseLabel}計)後總額${billTot}，除返${res.people}人，每人份額${per}。\n\n尾數處理：${roundRuleLabel}，${tailHandler}。`,
             math:
               `已知條件：小計=${subStr}、折扣=${discStr}、服務費率=${adj.serviceRate}%、計費基數=${svcBaseLabel}(${svcBaseStr})、人數=${res.people}人、尾數規則=${roundRuleLabel}\n\n` +
-              `公式：服務費=計費基數×服務費率；賬單總額=小計−折扣+服務費；每人應攤分=進位(賬單總額÷人數)\n\n` +
+              `公式：服務費=計費基數×服務費率；賬單總額=小計−折扣+服務費；每人應攤分=進位(賬單總額÷人數)；其他人轉賬=每人份額×(人數−1)=收回總額−付款人份額\n\n` +
               `代入與逐步運算：\n` +
               `  1. 服務費(額外收費)=${svcBaseStr}×${adj.serviceRate}%=${svcStr}\n` +
               `  2. 賬單總額推導=${subStr}−${discStr}+${svcStr}=${billTot}\n` +
@@ -889,8 +889,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
               `  4. 尾數處理(${roundRuleLabel})：${exactPerNote}→${per}(${tailHandler})\n\n` +
               `核對：\n` +
               `  • 收回總額=${per}×${res.people}=${collected}\n` +
+              `  • 付款人${res.payerName}份額=${per}\n` +
               `  • 尾數差額=${collected}−${billTot}=${df}\n` +
-              `  • 其他人轉賬=${per}×(${res.people}−1)=${formatHkd(othersCents, eqF2)}\n\n` +
+              `  • 其他人轉賬=${collected}−${per}=${per}×(${res.people}−1)=${formatHkd(othersCents, eqF2)}\n\n` +
               `結果：未付款者每人轉賬畀${res.payerName}${per}(合共${formatHkd(res.othersTotalTransferCents, eqF2)})`,
           });
         }

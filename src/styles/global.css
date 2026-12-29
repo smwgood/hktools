@@ -781,3 +781,27 @@ details p {
   white-space: nowrap;
   border: 0;
 }
+
+.more-tools-wrap {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.more-tools-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid #0EA5E9;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.more-tools-btn:hover {
+  background: #f0f9ff;
+  color: #0284c7;
+}

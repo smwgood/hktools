@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import ToolCard from '../../components/ToolCard.astro';
 import { getCategoryPages, getReadyToolsByCategory, type CategoryPageMeta } from '../../lib/taxonomy';
+import { orderToolsHotPlusNewest } from '../../lib/tool-order';
 
 export function getStaticPaths() {
   return getCategoryPages().map((cat) => ({
@@ -16,7 +17,8 @@ interface Props {
 }
 
 const { cat } = Astro.props;
-const tools = getReadyToolsByCategory(cat.id);
+const INITIAL_SHOW = 10;
+const tools = orderToolsHotPlusNewest(getReadyToolsByCategory(cat.id));
 const allCats = getCategoryPages();
 ---
 
@@ -30,12 +32,38 @@ const allCats = getCategoryPages();
   <p class="tax-count">共收錄{tools.length}款工具，全部喺你部機計算，唔會上傳資料。</p>
 
   <section class="tax-list-section" aria-label={`${cat.label}工具清單`}>
-    <div class="tool-grid">
-      {tools.map((tool) => (
-        <ToolCard tool={tool} />
+    <div class="tool-grid" id="catToolGrid">
+      {tools.map((tool, idx) => (
+        <div class="cat-tool-wrap" hidden={idx >= INITIAL_SHOW}>
+          <ToolCard tool={tool} />
+        </div>
       ))}
     </div>
+    {tools.length > INITIAL_SHOW && (
+      <div class="more-tools-wrap">
+        <button type="button" id="catMoreBtn" class="more-tools-btn" aria-expanded="false">
+          更多工具(顯示全部{tools.length}款) ▼
+        </button>
+      </div>
+    )}
   </section>
+
+  <script is:inline>
+    (function () {
+      var btn = document.getElementById('catMoreBtn');
+      if (!btn) return;
+      var items = document.querySelectorAll('#catToolGrid .cat-tool-wrap');
+      var expanded = false;
+      btn.addEventListener('click', function () {
+        expanded = !expanded;
+        items.forEach(function (el, idx) {
+          el.hidden = !expanded && idx >= 10;
+        });
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        btn.textContent = expanded ? '收起 ▲' : '更多工具(顯示全部' + items.length + '款) ▼';
+      });
+    })();
+  </script>
 
   <section class="tax-other-section" aria-label="其他分類">
     <h2 class="section-title">瀏覽其他分類</h2>

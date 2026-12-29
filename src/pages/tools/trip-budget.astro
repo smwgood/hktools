@@ -455,16 +455,22 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       copyBtn.disabled = !lastCopyText;
       shareBtn.disabled = !lastShareText;
 
+      const remDaysUsed = parseInt(remDaysEl.value, 10) || inputData.days;
       (window as any).kitCalcSteps?.update('trip-budget', {
-        keyLine: `每日可用(${scopeTag})=(${formatTripHkd(inputData.totalBudget)}-${formatTripHkd(fixedCost)})÷${inputData.days}=${formatTripHkd(res.dailyBudget)}`,
+        keyLine: `每日可用(${scopeTag})=(${formatTripHkd(inputData.totalBudget)}−${formatTripHkd(fixedCost)})÷${inputData.days}=${formatTripHkd(res.dailyBudget)}`,
         plain:
           `總預算${formatTripHkd(inputData.totalBudget)}減固定開支${formatTripHkd(fixedCost)}=可動用${formatTripHkd(res.availableTotal)}。\n` +
           `按${scopeTag}除${inputData.days}日=每日${formatTripHkd(res.dailyBudget)}。\n` +
           `已紀錄洗費${formatTripHkd(res.spentTotal)}，剩餘${formatTripHkd(res.remainingTotal)}。`,
         math:
-          `可動用=${inputData.totalBudget}-${fixedCost}=${res.availableTotal}\n` +
-          `每日可用=${res.availableTotal}÷${inputData.days}÷${res.divisor}=${res.dailyBudget}\n` +
-          `剩餘每日=${res.remainingTotal}÷${parseInt(remDaysEl.value, 10) || inputData.days}÷${res.divisor}=${res.remainingDailyBudget}`,
+          `已知條件：總預算=${formatTripHkd(inputData.totalBudget)}、固定開支=${formatTripHkd(fixedCost)}、日數=${inputData.days}日、已用=${formatTripHkd(res.spentTotal)}、計算口徑=${scopeTag}(除數${res.divisor})\n\n` +
+          `公式：可動用=總預算−固定開支；每日可用=可動用÷日數÷除數；剩餘每日=剩餘預算÷剩餘日數÷除數\n\n` +
+          `代入與運算：\n` +
+          `  1. 可動用=${formatTripHkd(inputData.totalBudget)}−${formatTripHkd(fixedCost)}=${formatTripHkd(res.availableTotal)}\n` +
+          `  2. 每日可用=${formatTripHkd(res.availableTotal)}÷${inputData.days}÷${res.divisor}=${formatTripHkd(res.dailyBudget)}\n` +
+          `  3. 剩餘總額=${formatTripHkd(res.availableTotal)}−${formatTripHkd(res.spentTotal)}=${formatTripHkd(res.remainingTotal)}\n` +
+          `  4. 剩餘每日=${formatTripHkd(res.remainingTotal)}÷${remDaysUsed}÷${res.divisor}=${formatTripHkd(res.remainingDailyBudget)}\n\n` +
+          `結果：每日可用${formatTripHkd(res.dailyBudget)}；剩餘每日${formatTripHkd(res.remainingDailyBudget)}`,
       });
 
       save();

@@ -276,7 +276,8 @@ export function calcWeddingBanquet(input: WeddingBanquetInput): WeddingBanquetRe
   const heroValue = `${totalTables}圍`;
   const subline = `每圍${perTable}人｜飲酒${drinkerPct}%(${drinkerCount}人)｜唔飲酒${nonDrinkerPct}%(${nonDrinkerCount}人)`;
 
-  const keyLine = `${sessionLabel}${totalTables}圍(${totalGuests}人)，紅白酒共${fmtRange(wineTotalRange, '支')}、啤酒${fmtRange(beerRange, '罐/支')}、汽水${fmtRange(sodaRange, '罐')}、回禮${favorText}。`;
+  const wineLabel = includeToast ? '紅白酒連敬酒共' : '紅白酒共';
+  const keyLine = `${sessionLabel}${totalTables}圍(${totalGuests}人)，${wineLabel}${fmtRange(wineTotalRange, '支')}、啤酒${fmtRange(beerRange, '罐/支')}、汽水${fmtRange(sodaRange, '罐')}、回禮${favorText}。`;
 
   const plainStepsLines = [
     `1. 圍數同人數：${mode === 'by-tables' ? `${totalTables}圍 × 每圍${perTable}人 = ${totalGuests}人` : `${totalGuests}人 ÷ 每圍${perTable}人，向上取整 = ${totalTables}圍`}(含主家席${headTables}圍、賓客席${guestTables}圍)。`,
@@ -288,7 +289,8 @@ export function calcWeddingBanquet(input: WeddingBanquetInput): WeddingBanquetRe
     includeToast
       ? `7. 敬酒用酒：按${totalTables}圍估算額外${fmtRange(toastRange, '支')}。`
       : '7. 敬酒用酒：已關閉額外計算。',
-    `8. 回禮/餅卡：${favorNote}→建議${favorText}。`,
+    `8. ${wineLabel}：下限${redRange.min}+${whiteRange.min}${includeToast ? `+${toastRange.min}` : ''}=${wineTotalRange.min}支；上限${redRange.max}+${whiteRange.max}${includeToast ? `+${toastRange.max}` : ''}=${wineTotalRange.max}支。`,
+    `9. 回禮/餅卡：${favorNote}→建議${favorText}。`,
   ];
 
   if (corkagePrice > 0) {

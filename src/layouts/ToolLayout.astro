@@ -40,7 +40,7 @@ const relatedTools = relatedToolIds
   ? relatedToolIds
       .map((id) => TOOLS.find((t) => t.id === id && t.ready))
       .filter((t): t is NonNullable<typeof t> => Boolean(t))
-  : getRelatedTools(tool, 3);
+  : getRelatedTools(tool, 4);
 
 const toolShareText = buildToolShareText(tool);
 const candidateOgPath = getToolOgImagePath(tool.id);
@@ -491,99 +491,148 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     transform: none;
   }
 
-  .res-share-row {
-    margin-top: 12px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    align-items: stretch;
+  /* Site-wide unified Copy (left #0EA5E9 white) & Share (right white bg blue border #0EA5E9) button rows */
+  .res-share-row,
+  .ck-btn-row,
+  .cs-btn-row,
+  .pp-btn-row,
+  .ms-btn-row,
+  .rs-btn-row,
+  .rp-btn-row,
+  .vw-btn-row,
+  .ws-btn-row,
+  .hc-action-row,
+  .sb-btn-row,
+  .lc-btn-row,
+  .tb-btn-row {
+    margin-top: 12px !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-items: stretch !important;
   }
 
-  .res-share-row > .btn,
-  .res-share-row > .res-share-btn,
-  .res-share-row > button {
+  .res-share-row > button,
+  .ck-btn-row > button,
+  .cs-btn-row > button,
+  .pp-btn-row > button,
+  .ms-btn-row > button,
+  .rs-btn-row > button,
+  .rp-btn-row > button,
+  .vw-btn-row > button,
+  .ws-btn-row > button,
+  .hc-action-row > button,
+  .sb-btn-row > button,
+  .lc-btn-row > button,
+  .tb-btn-row > button {
     appearance: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     gap: 6px;
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    height: 44px;
-    padding: 0 12px;
-    margin: 0;
-    border-radius: 10px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    white-space: nowrap;
-    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
     cursor: pointer;
   }
 
   /* Left button: 複製結果 — solid sky blue #0EA5E9, white text */
-  .res-share-row > button:first-child:not(:only-child) {
-    background: #0EA5E9;
-    border: 1px solid #0EA5E9;
-    color: #ffffff;
-  }
-
-  .res-share-row > button:first-child:not(:only-child):hover:not(:disabled) {
-    background: #0284c7;
-    border-color: #0284c7;
-    color: #ffffff;
+  .res-share-row > button:first-child:not(:only-child),
+  .ck-btn-row > button:first-child:not(:only-child),
+  .cs-btn-row > button:first-child:not(:only-child),
+  .pp-btn-row > button:first-child:not(:only-child),
+  .ms-btn-row > button:first-child:not(:only-child),
+  .rs-btn-row > button:first-child:not(:only-child),
+  .rp-btn-row > button:first-child:not(:only-child),
+  .vw-btn-row > button:first-child:not(:only-child),
+  .ws-btn-row > button:first-child:not(:only-child),
+  .hc-action-row > button:first-child:not(:only-child),
+  .sb-btn-row > button:first-child:not(:only-child),
+  .lc-btn-row > button:first-child:not(:only-child),
+  .tb-btn-row > button:first-child:not(:only-child) {
+    background: #0EA5E9 !important;
+    border: 1px solid #0EA5E9 !important;
+    color: #ffffff !important;
   }
 
   /* Right button (or sole share button): 分享結果 — white bg, dark text, sky blue border #0EA5E9 */
   .res-share-row > button:nth-child(2),
-  .res-share-row > button:only-child {
-    background: #ffffff;
-    border: 1px solid #0EA5E9;
-    color: var(--text);
+  .res-share-row > button:only-child,
+  .ck-btn-row > button:nth-child(2),
+  .ck-btn-row > button:only-child,
+  .cs-btn-row > button:nth-child(2),
+  .cs-btn-row > button:only-child,
+  .pp-btn-row > button:nth-child(2),
+  .pp-btn-row > button:only-child,
+  .ms-btn-row > button:nth-child(2),
+  .ms-btn-row > button:only-child,
+  .rs-btn-row > button:nth-child(2),
+  .rs-btn-row > button:only-child,
+  .rp-btn-row > button:nth-child(2),
+  .rp-btn-row > button:only-child,
+  .vw-btn-row > button:nth-child(2),
+  .vw-btn-row > button:only-child,
+  .ws-btn-row > button:nth-child(2),
+  .ws-btn-row > button:only-child,
+  .hc-action-row > button:nth-child(2),
+  .hc-action-row > button:only-child,
+  .sb-btn-row > button:nth-child(2),
+  .sb-btn-row > button:only-child,
+  .lc-btn-row > button:nth-child(2),
+  .lc-btn-row > button:only-child,
+  .tb-btn-row > button:nth-child(2),
+  .tb-btn-row > button:only-child,
+  .result-panel .btn-secondary {
+    background: #ffffff !important;
+    border: 1px solid #0EA5E9 !important;
+    border-radius: 10px !important;
+    color: var(--text) !important;
   }
 
-  .res-share-row > button:nth-child(2):hover:not(:disabled),
-  .res-share-row > button:only-child:hover:not(:disabled) {
-    background: #f0f9ff;
-    border-color: #0284c7;
-    color: #0284c7;
-  }
-
-  .res-share-row > button:only-child {
+  .res-share-row > button:only-child,
+  .ck-btn-row > button:only-child,
+  .cs-btn-row > button:only-child,
+  .pp-btn-row > button:only-child,
+  .ms-btn-row > button:only-child,
+  .rs-btn-row > button:only-child,
+  .rp-btn-row > button:only-child,
+  .vw-btn-row > button:only-child,
+  .ws-btn-row > button:only-child,
+  .hc-action-row > button:only-child,
+  .sb-btn-row > button:only-child,
+  .lc-btn-row > button:only-child,
+  .tb-btn-row > button:only-child {
     grid-column: 1 / -1;
   }
 
-  .res-share-btn {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 10px;
-    border: 1px solid #0EA5E9;
-    background: #ffffff;
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .res-share-btn:hover:not(:disabled) {
-    background: #f0f9ff;
-    border-color: #0284c7;
-    color: #0284c7;
-  }
-
   .res-share-btn:disabled,
-  .res-share-row > button:disabled {
-    opacity: 0.45;
-    border-color: var(--border);
-    background: var(--surface-muted);
-    color: var(--text-muted);
-    cursor: not-allowed;
+  .res-share-row > button:disabled,
+  .ck-btn-row > button:disabled,
+  .cs-btn-row > button:disabled,
+  .pp-btn-row > button:disabled,
+  .ms-btn-row > button:disabled,
+  .rs-btn-row > button:disabled,
+  .rp-btn-row > button:disabled,
+  .vw-btn-row > button:disabled,
+  .ws-btn-row > button:disabled,
+  .hc-action-row > button:disabled,
+  .sb-btn-row > button:disabled,
+  .lc-btn-row > button:disabled,
+  .tb-btn-row > button:disabled,
+  .result-panel .btn-secondary:disabled {
+    opacity: 0.45 !important;
+    border-color: var(--border) !important;
+    background: var(--surface-muted) !important;
+    color: var(--text-muted) !important;
+    cursor: not-allowed !important;
   }
 
   .kit-stepper {
