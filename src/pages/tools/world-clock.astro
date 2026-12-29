@@ -39,9 +39,12 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
         </div>
       </div>
     </div>
-    <div class="wc-hero-actions">
-      <button type="button" class="btn" id="wcHourFmtBtn" aria-pressed="false">24小時制</button>
-      <button type="button" class="btn btn-primary" id="wcShareBtn">↗ 分享結果</button>
+    <div class="wc-hero-fmt-row" style="margin-top:8px;">
+      <button type="button" class="btn btn-block" id="wcHourFmtBtn" aria-pressed="false">24小時制</button>
+    </div>
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary" data-quick-copy="world-clock" data-quick-copy-title="多地時差" data-quick-copy-selectors="#wcModeLabel,#wcHkTime,#wcHkDate">📋 複製</button>
+      <button type="button" class="res-share-btn" id="wcShareBtn">↗ 分享結果</button>
     </div>
   </section>
 

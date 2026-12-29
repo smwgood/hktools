@@ -40,10 +40,12 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
         <div class="aw-output-text aw-en-text" id="awEnOut">Hong Kong Dollars One Thousand Two Hundred Thirty-four and Cents Fifty-six Only</div>
       </div>
 
-      <div class="aw-single-actions-grid">
+      <div class="aw-single-actions-grid" style="margin-bottom:8px;">
         <button type="button" class="aw-mini-copy" id="copyZhBtn">複製中文</button>
         <button type="button" class="aw-mini-copy" id="copyEnBtn">複製英文</button>
-        <button type="button" class="btn-primary" id="copyBothBtn">📋 複製雙行</button>
+      </div>
+      <div class="res-share-row">
+        <button type="button" class="btn-primary" id="copyBothBtn">📋 複製完整結果</button>
         <button type="button" class="btn-secondary" id="shareSingleBtn">↗ 分享結果</button>
       </div>
     </section>
@@ -56,7 +58,7 @@ const moreCurrencies = AMOUNT_CURRENCIES.filter((c) => !c.isPrimary);
       <p class="aw-batch-total-zh" id="awBatchTotalZh">港幣壹萬柒仟零陸拾元正</p>
       <p class="aw-batch-total-en" id="awBatchTotalEn">Hong Kong Dollars Seventeen Thousand Sixty Only</p>
       <p class="aw-error" id="awBatchErrorMsg" role="alert" hidden></p>
-      <div class="aw-batch-actions">
+      <div class="res-share-row">
         <button type="button" class="btn-primary" id="copyBatchBtn">📋 複製清單</button>
         <button type="button" class="btn-secondary" id="shareBatchBtn">↗ 分享結果</button>
       </div>

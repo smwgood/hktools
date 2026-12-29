@@ -11,10 +11,8 @@ const meta = CALC_STEPS_META[toolId];
 const tool = TOOLS.find((t) => t.id === toolId);
 const toolTitle = tool?.title ?? toolId;
 const shareUrl = `https://www.852kit.com/tools/${toolId}/?utm_source=share&utm_medium=referral&utm_campaign=${toolId}`;
-const allowFoldShare =
-  toolId !== 'whatsapp-link' &&
-  toolId !== 'message-template-generator' &&
-  toolId !== 'salary-percent';
+const isPrivacyHow = toolId === 'whatsapp-link' || toolId === 'message-template-generator';
+const allowFoldShare = !isPrivacyHow && toolId !== 'salary-percent';
 ---
 
 {meta && (
@@ -82,11 +80,14 @@ const allowFoldShare =
             <summary>點用</summary>
             <div class="calc-fold-body">
               <div class="calc-fold-text" data-role="plain" data-raw={meta.plainStatic}>{meta.plainStatic}</div>
-              {allowFoldShare && (
-                <div class="calc-fold-actions">
-                  <button type="button" class="calc-share-btn" data-share-role="how">↗ 分享</button>
-                </div>
-              )}
+              <div class="calc-fold-actions">
+                <button type="button" class="calc-copy-btn" data-copy-role="how">{isPrivacyHow ? '📋 複製說明' : '📋 複製'}</button>
+                {isPrivacyHow ? (
+                  <button type="button" class="calc-share-btn" data-share-role="tool-only">↗ 分享工具</button>
+                ) : (
+                  <button type="button" class="calc-share-btn" data-share-role="how">↗ 分享點用</button>
+                )}
+              </div>
             </div>
           </details>
         </div>
@@ -396,28 +397,33 @@ const allowFoldShare =
       section.querySelectorAll('[data-copy-role]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var role = btn.getAttribute('data-copy-role');
-          var target = section.querySelector('[data-role="' + role + '"]');
+          var target = section.querySelector('[data-role="' + (role === 'math' ? 'math' : 'plain') + '"]');
           var body = getRawText(target);
           if (!body || body === '—') return;
-          var label = role === 'math' ? '數學步驟' : '點計出嚟';
+          var label = role === 'math' ? '數學步驟' : role === 'how' ? '點用說明' : '點計出嚟';
           var full = '【' + label + '】\n' + body;
           copyFallback(full, '已複製' + label);
         });
       });
 
-      // Share buttons (step text + tool UTM URL, NO duplicate url field)
+      // Share buttons (step text + tool UTM URL, NO duplicate url field; tool-only shares tool link without user input)
       section.querySelectorAll('[data-share-role]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var role = btn.getAttribute('data-share-role');
-          var target = section.querySelector('[data-role="' + (role === 'math' ? 'math' : 'plain') + '"]');
-          var body = getRawText(target);
-          if (!body || body === '—') return;
-          var label = role === 'math' ? '數學步驟' : role === 'how' ? '點用' : '點計出嚟';
-          var full =
-            '【' + toolTitle + '・' + label + '】\n' +
-            body +
-            '\n\n' +
-            toolTitle + '｜852Kit：' + shareUrl;
+          var full = '';
+          if (role === 'tool-only') {
+            full = toolTitle + '｜852Kit：' + shareUrl;
+          } else {
+            var target = section.querySelector('[data-role="' + (role === 'math' ? 'math' : 'plain') + '"]');
+            var body = getRawText(target);
+            if (!body || body === '—') return;
+            var label = role === 'math' ? '數學步驟' : role === 'how' ? '點用' : '點計出嚟';
+            full =
+              '【' + toolTitle + '・' + label + '】\n' +
+              body +
+              '\n\n' +
+              toolTitle + '｜852Kit：' + shareUrl;
+          }
           if (navigator.share) {
             navigator.share({ text: full }).catch(function (err) {
               if (err && err.name === 'AbortError') return;

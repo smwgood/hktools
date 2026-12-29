@@ -24,6 +24,10 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           <span class="metric-value" id="wMetricLb">1.333磅 / 21.33安士</span>
         </div>
       </div>
+      <div class="res-share-row">
+        <button type="button" class="btn-primary" id="wcCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="wcShareBtn">↗ 分享結果</button>
+      </div>
     </section>
 
     <!-- Simple default converter -->
@@ -199,10 +203,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <summary>換算結果預覽</summary>
         <pre class="wc-preview-pre" id="wcPreviewText"></pre>
       </details>
-      <div class="wc-share-actions">
-        <button type="button" class="btn-primary" id="wcCopyBtn">📋 複製結果</button>
-        <button type="button" class="btn-secondary" id="wcShareBtn">↗ 分享結果</button>
-      </div>
       <div class="wc-toast" id="wcToast" aria-live="polite" hidden></div>
     </section>
 

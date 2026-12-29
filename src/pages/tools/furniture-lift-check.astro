@@ -33,18 +33,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
       <div class="flc-margins" id="flcMargins" hidden></div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-        <button id="flcCopyBtn" type="button" class="btn btn-primary btn-block" disabled>
-          📋 複製結果
-        </button>
-        <button id="flcShareBtn" type="button" class="btn btn-block" disabled>
-          ↗ 分享結果
-        </button>
-      </div>
-
       <p class="flc-scope-note">
         註：不使用對角線長度計算；走廊轉角同斜入角度未有計算在內。
       </p>
+    </div>
+
+    <div class="res-share-row">
+      <button id="flcCopyBtn" type="button" class="btn btn-primary" disabled>📋 複製結果</button>
+      <button id="flcShareBtn" type="button" class="res-share-btn" disabled>↗ 分享結果</button>
     </div>
   </section>
 

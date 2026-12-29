@@ -30,10 +30,10 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <div class="field">
       <span class="fi-mini-label">常用家居例子(例子尺寸，非統一標準)</span>
       <div class="fi-preset-row">
-        <button type="button" class="fi-chip" data-cm="152">雙人床152cm</button>
-        <button type="button" class="fi-chip" data-cm="60">衣櫃深60cm</button>
-        <button type="button" class="fi-chip" data-cm="76">房門闊76cm</button>
-        <button type="button" class="fi-chip" data-cm="260">樓底高260cm</button>
+        <button type="button" class="fi-chip" data-cm="152" aria-pressed="false">雙人床152cm</button>
+        <button type="button" class="fi-chip" data-cm="60" aria-pressed="false">衣櫃深60cm</button>
+        <button type="button" class="fi-chip" data-cm="76" aria-pressed="false">房門闊76cm</button>
+        <button type="button" class="fi-chip" data-cm="260" aria-pressed="false">樓底高260cm</button>
       </div>
     </div>
 
@@ -303,21 +303,37 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       copyMasterBtn.disabled = !msg;
     }
 
+    const presetChips = document.querySelectorAll<HTMLButtonElement>('[data-cm]');
+    function syncPresetChips(matchCm?: number | null) {
+      presetChips.forEach((b) => {
+        const active = matchCm !== null && matchCm !== undefined && Math.abs(Number(b.dataset.cm) - matchCm) < 0.01;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
     mmEl.addEventListener('input', () => {
       lastSource = 'mm';
-      renderConvertResult(mmToFeetInch(Number(mmEl.value), getPrecision()), 'mm');
+      const v = Number(mmEl.value);
+      syncPresetChips(Number.isFinite(v) ? v / 10 : null);
+      renderConvertResult(mmToFeetInch(v, getPrecision()), 'mm');
     });
     cmEl.addEventListener('input', () => {
       lastSource = 'cm';
-      renderConvertResult(cmToFeetInch(Number(cmEl.value), getPrecision()), 'cm');
+      const v = Number(cmEl.value);
+      syncPresetChips(Number.isFinite(v) ? v : null);
+      renderConvertResult(cmToFeetInch(v, getPrecision()), 'cm');
     });
     mEl.addEventListener('input', () => {
       lastSource = 'm';
-      renderConvertResult(mToFeetInch(Number(mEl.value), getPrecision()), 'm');
+      const v = Number(mEl.value);
+      syncPresetChips(Number.isFinite(v) ? v * 100 : null);
+      renderConvertResult(mToFeetInch(v, getPrecision()), 'm');
     });
     [ftEl, inEl].forEach((el) =>
       el.addEventListener('input', () => {
         lastSource = 'fi';
+        syncPresetChips(null);
         renderConvertResult(feetInchToCm(Number(ftEl.value) || 0, inEl.value, getPrecision()), 'fi');
       }),
     );
@@ -328,10 +344,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       updateMaster();
     });
 
-    document.querySelectorAll<HTMLButtonElement>('[data-cm]').forEach((btn) => {
+    presetChips.forEach((btn) => {
       btn.addEventListener('click', () => {
         const cmVal = Number(btn.dataset.cm);
         lastSource = 'cm';
+        syncPresetChips(cmVal);
         renderConvertResult(cmToFeetInch(cmVal, getPrecision()), 'none');
       });
     });
@@ -427,15 +444,21 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   }
   .fi-chip {
     appearance: none;
-    border: 1px solid var(--border);
-    background: var(--surface-muted);
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
     color: var(--text);
     border-radius: 999px;
-    padding: 6px 10px;
-    font-size: 0.8rem;
+    padding: 6px 12px;
+    font-size: 0.82rem;
     font-weight: 600;
     min-height: 36px;
     cursor: pointer;
+  }
+  .fi-chip.active,
+  .fi-chip[aria-pressed='true'] {
+    background: #0EA5E9;
+    border-color: #0EA5E9;
+    color: #ffffff;
   }
   .fi-pane {
     display: flex;

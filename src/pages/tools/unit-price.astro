@@ -16,6 +16,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="up-notice is-warn" id="upWasteWarning" hidden></div>
 
       <div class="result-metrics" id="upMetricsGrid"></div>
+      <div class="res-share-row">
+        <button type="button" class="btn-primary" id="upCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="upShareBtn">↗ 分享結果</button>
+      </div>
     </section>
 
     <!-- Product Cards -->
@@ -347,10 +351,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <summary>格價結果預覽</summary>
         <pre class="up-preview-pre" id="upPreviewText"></pre>
       </details>
-      <div class="up-share-actions">
-        <button type="button" class="btn-primary" id="upCopyBtn">📋 複製結果</button>
-        <button type="button" class="btn-secondary" id="upShareBtn">↗ 分享結果</button>
-      </div>
       <div class="up-toast" id="upToast" aria-live="polite" hidden></div>
     </section>
 

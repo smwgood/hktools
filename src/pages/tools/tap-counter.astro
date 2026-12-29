@@ -14,11 +14,13 @@ import { TAP_PRESETS } from '../../lib/calc-tap-counter';
     <div class="result-hero-label" id="tcTitleDisplay">今日忍住唔鬧人</div>
     <div class="tc-count-val" id="tcCount">0</div>
     <button id="tcTapBtn" type="button" class="tc-big-btn">撳一下+1</button>
-    <div class="tc-mini-actions">
+    <div class="tc-mini-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <button id="tcMinusBtn" type="button" class="btn">-1</button>
-      <button id="tcCopyBtn" type="button" class="btn">複製摘要</button>
-      <button id="tcShareBtn" type="button" class="btn">↗ 分享結果</button>
       <button id="tcResetBtn" type="button" class="btn">重新開始</button>
+    </div>
+    <div class="res-share-row">
+      <button id="tcCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
+      <button id="tcShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
     </div>
     <p class="result-hero-sub" style="margin-top: 8px;">計數只儲存於你嘅瀏覽器本機空間，不會上傳伺服器</p>
   </section>

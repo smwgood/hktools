@@ -20,6 +20,10 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
           <span class="metric-value" id="lenHeroSub">3.937呎 · 1.2m</span>
         </div>
       </div>
+      <div class="res-share-row">
+        <button type="button" class="btn-primary" id="acCopyBtn">📋 複製結果</button>
+        <button type="button" class="btn-secondary" id="acShareBtn">↗ 分享結果</button>
+      </div>
     </section>
 
     <!-- Area conversion (Simple) -->
@@ -282,10 +286,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         <summary>換算結果預覽</summary>
         <pre class="ac-preview-pre" id="acPreviewText"></pre>
       </details>
-      <div class="ac-share-actions">
-        <button type="button" class="btn-primary" id="acCopyBtn">📋 複製結果</button>
-        <button type="button" class="btn-secondary" id="acShareBtn">↗ 分享結果</button>
-      </div>
       <div class="ac-toast" id="acToast" aria-live="polite" hidden></div>
     </section>
 

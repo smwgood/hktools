@@ -27,9 +27,11 @@
   - 日期、文字、下拉揀選欄唔受影響。
 - 計算結果置於輸入框上方，配合輸入即時更新(`input`/`change`)。
 - **複製與分享掣統一規範**(共用`ToolLayout.astro``.res-share-row`同`.share-tool-row`)：
-  - 每個結果框內並排兩粒等高等闊掣(`grid-template-columns: repeat(2, minmax(0, 1fr))`、`44px`高、`10px`圓角，唔准跌落下一行或分離)：左「複製結果」實心天藍`#0EA5E9`白字；右「分享結果」白底深字**藍描邊`#0EA5E9`**(停用時先轉灰，唔好平日灰色似hang機)。
+  - **結果框雙掣**：每個結果框頂部、輸入欄之前，框內底部並排兩粒等高等闊掣(`grid-template-columns: repeat(2, minmax(0, 1fr))`、`44px`高、`10px`圓角，唔准跌落下一行或分離)：左「複製結果」實心天藍`#0EA5E9`白字；右「分享結果」白底深字**藍描邊`#0EA5E9`**(停用時先轉灰，唔好平日灰色似hang機)；其他功能掣另放一行。
+  - **摺疊內雙掣**(`CalcSteps.astro``.calc-fold-actions`)：「點計出嚟？」「數學步驟」「點用」摺疊內容最底必須左「複製」實心天藍`#0EA5E9`白字、右白底深字藍描邊`#0EA5E9`分享掣(`40px`高、`10px`圓角)；`message-template-generator`同`whatsapp-link`左「複製說明」、右「分享工具」(唔包用戶文字/電話)；`salary-percent`摺疊內只保留「複製」(唔包人工)。
+  - **預設/例子/場景膠囊掣統一**：已選一律藍底`#0EA5E9`白字(`class="active"`/`aria-pressed="true"`)，未選白底深字淺藍灰描邊；手改輸入唔再符合例子時自動取消已選狀態。
   - 「分享呢款工具」放頁底「相關工具」正上方，白底深字描邊膠囊(`border-radius: 999px`)靠右對齊，唔准喺結果框內重複。
-  - 私隱例外保留：`whatsapp-link`、`message-template-generator`、`salary-percent`位置同顏色統一，但分享內容唔包人工、電話或用戶輸入文字(`salary-percent`右掣標「分享連結」)。
+  - 私隱/分流例外只限4款：`salary-percent`(結果框右掣「分享連結」、摺疊無分享)、`message-template-generator`、`whatsapp-link`(無結果分享、只保留頁底分享工具)、`tau-ha-la`(分流頁無結果框)。
 - **合作夥伴(Affiliate)連結規則**：
   - 每次必須核對`aid=150974`及對應`tag=<tool-id>`參數結構，填錯即停；加`target="_blank" rel="sponsored nofollow noopener noreferrer"`。
   - **統一位置**：放喺「點計出嚟？」摺疊內(`[data-fold="plain"] .calc-fold-body`)、複製/分享掣正下方明顯橫條；唔放喺摺疊外或「數學步驟」下面。

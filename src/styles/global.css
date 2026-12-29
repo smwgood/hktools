@@ -805,3 +805,26 @@ details p {
   background: #f0f9ff;
   color: #0284c7;
 }
+
+/* Unified preset / example / scenario pill active state */
+.chip,
+.tc-preset-btn,
+.dw-preset-btn,
+.fi-chip {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+
+.chip.active,
+.chip[aria-pressed='true'],
+.tc-preset-btn.active,
+.tc-preset-btn[aria-pressed='true'],
+.dw-preset-btn.active,
+.dw-preset-btn[aria-pressed='true'],
+.fi-chip.active,
+.fi-chip[aria-pressed='true'] {
+  background: #0EA5E9 !important;
+  border-color: #0EA5E9 !important;
+  color: #ffffff !important;
+}
