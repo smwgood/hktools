@@ -934,7 +934,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             : res.transfers.map((t) => `${t.fromName}→${t.toName}${formatHkd(t.amountCents)}`).join('；');
           const balanceLines = res.balances.map((b) => {
             const netSign = b.netCents > 0 ? `+${formatHkd(b.netCents)}(應收)` : b.netCents < 0 ? `−${formatHkd(Math.abs(b.netCents))}(應畀)` : '$0(已平)';
-            return `${b.name}：已付${formatHkd(b.paidCents)}−應攤分${formatHkd(b.owedCents)}=${netSign}`;
+            return `${b.name}：已付${formatHkd(b.paidCents)}−應攤分${formatHkd(b.shareCents)}=${netSign}`;
           }).join('；');
           csMp.update('split-bill', {
             keyLine: `關鍵一步：總開支${totStr}，每位「已幫手畀住先−應攤分」得出淨額，配對最少${res.transfers.length}筆轉賬。`,
