@@ -574,39 +574,85 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
   const fixed2 = res.roundingMode === 'exact';
   const fmt = (n: number) => formatOrigAmount(n, res.fxEnabled ? res.currencyCode : 'HKD', fixed2);
   const isMulti = res.roomBreakdowns.length > 1 || (res.roomBreakdowns[0] && res.roomBreakdowns[0].roomId !== '__single__');
+  const roundLabel = res.roundingMode === 'round1' ? '向上進位至$1' : '精確至仙(不進位)';
+  const nonZeroCount = res.shares.filter((s) => Math.abs(s.netAmount) > 0.005).length;
+
+  const paidLines = res.shares.map((s) => `  • ${s.name}已付=${fmt(s.paidAmount)}`).join('\n');
+  const paidSumExpr = res.shares.map((s) => fmt(s.paidAmount)).join('+');
+  const paidTotal = Number(res.shares.reduce((sum, s) => sum + s.paidAmount, 0).toFixed(2));
+  const netLines = res.shares.map((s) => {
+    const tag = s.netAmount > 0.005 ? '應收' : s.netAmount < -0.005 ? '應畀' : '已平';
+    const sign = s.netAmount > 0.005 ? `+${fmt(s.netAmount)}` : s.netAmount < -0.005 ? `−${fmt(Math.abs(s.netAmount))}` : fmt(0);
+    return `  • ${s.name}：已付${fmt(s.paidAmount)}−應攤分${fmt(s.shareAmount)}=${sign}(${tag})`;
+  }).join('\n');
+
+  const rem: Record<string, number> = {};
+  res.shares.forEach((s) => { rem[s.id] = s.netAmount; });
+  const pairLines = res.transfers.length === 0
+    ? '  • 全部人已結清或未輸入已付，無須配對'
+    : res.transfers.map((t, idx) => {
+        const bf = rem[t.fromId] ?? 0;
+        const bt = rem[t.toId] ?? 0;
+        rem[t.fromId] = Number((bf + t.amount).toFixed(2));
+        rem[t.toId] = Number((bt - t.amount).toFixed(2));
+        return `  ${idx + 1}. ${t.fromName}→${t.toName}${fmt(t.amount)}(${t.fromName}餘欠${fmt(Math.abs(bf))}→${fmt(Math.abs(rem[t.fromId]))}；${t.toName}餘收${fmt(Math.max(0, bt))}→${fmt(Math.max(0, rem[t.toId]))})`;
+      }).join('\n');
+  const proofNote = nonZeroCount === 0
+    ? '非零淨額人數=0，無須轉賬。'
+    : `非零淨額人數n=${nonZeroCount}人，每筆最少結清1人，故最多只需n−1=${nonZeroCount - 1}筆(今次實配${res.transfers.length}筆)。`;
+  const txSummary = res.transfers.length === 0
+    ? '暫無轉賬建議'
+    : res.transfers.map((t) => `${t.fromName}→${t.toName}${fmt(t.amount)}`).join('；');
 
   if (!isMulti) {
+    const unitSumExpr = res.shares.map((s) => `${s.nights}×${s.weight}`).join('+');
+    const totalUnits = Number(res.totalUnits.toFixed(2));
+    const perUnit = totalUnits > 0 ? Number((res.roomOnlyTotal / totalUnits).toFixed(2)) : 0;
     const sharePlainLines = res.shares.map(
       (s) => `${s.name}：${s.nights}晚×${s.weight}=${Number(s.units.toFixed(2))}人晚 → ${fmt(s.shareAmount)}`,
     );
     const shareMathLines = res.shares.map(
-      (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.exactShareAmount}`,
+      (s) => `  • ${s.name}=${res.roomOnlyTotal}×(${Number(s.units.toFixed(2))}÷${totalUnits})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.exactShareAmount}→${fmt(s.shareAmount)}`,
     );
+    const finalSumExpr = res.shares.map((s) => fmt(s.shareAmount)).join('+');
     return {
-      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×比重」攤分。`,
+      keyLine: `總額${fmt(res.totalAmount)}÷${totalUnits}總人晚，各人按「晚數×比重」攤分。`,
       plain:
-        `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
+        `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${totalUnits}個「人晚」單位。\n\n` +
         sharePlainLines.join('\n') +
-        `\n總核對：${fmt(res.sumCheck)}。`,
+        `\n\n尾數處理：${roundLabel}。\n總核對：${fmt(res.sumCheck)}。`,
       math:
-        `總人晚=Σ(晚數×比重)=${Number(res.totalUnits.toFixed(2))}\n` +
-        shareMathLines.join('\n') +
-        `\nΣ精確應付=${res.exactSumCheck}；總核對=${res.sumCheck}`,
+        `已知條件：房費總額=${fmt(res.roomOnlyTotal)}、人數=${res.shares.length}人、尾數規則=${roundLabel}\n\n` +
+        `公式：總人晚=Σ(晚數×比重)；每單位房費=房費÷總人晚；應攤分=進位(房費×個人人晚÷總人晚+額外項目)；淨額=已付−應攤分\n\n` +
+        `1. 總人晚逐人加總：${unitSumExpr}=${totalUnits}人晚(每單位約${fmt(perUnit)})\n\n` +
+        `2. 個人應攤分與尾數處理：\n${shareMathLines.join('\n')}\n\n` +
+        `3. 已付彙總：\n${paidLines}\n  • Σ已付=${paidSumExpr}=${fmt(paidTotal)}\n\n` +
+        `4. 各人淨額：\n${netLines}\n\n` +
+        `5. 轉賬配對規則與餘額遞減：\n  • 規則：最高應畀配最高應收，金額=min(餘欠,餘收)\n${pairLines}\n  • 最少筆數證明：${proofNote}\n\n` +
+        `核對：Σ精確應付=${res.exactSumCheck}；Σ最終應付=${finalSumExpr}=${fmt(res.sumCheck)}${res.roundingMode === 'round1' && res.roundingDiff > 0 ? `(進位差額${res.roundingDiff}由${res.roundingAbsorberName}吸收)` : ''}\n\n` +
+        `結果：${txSummary}`,
     };
   }
 
   const plainParts: string[] = ['多房模式按每間房獨立攤分(每房成員只攤分該房房費)：'];
-  const mathParts: string[] = [];
+  const mathParts: string[] = [
+    `已知條件：房間數=${res.roomBreakdowns.length}間、總人數=${res.shares.length}人、尾數規則=${roundLabel}`,
+    '',
+    `公式：該房總人晚=Σ該房成員(晚數×比重)；個人房費=該房房費×(個人人晚÷該房總人晚)；淨額=已付−應攤分`,
+    '',
+  ];
 
   res.roomBreakdowns.forEach((rb) => {
+    const rbUnitExpr = rb.allocations.map((a) => `${a.nights}×${a.weight}`).join('+');
     plainParts.push(`•${rb.roomName}(${fmt(rb.roomTotal)}，${rb.roomUnits}人晚)：`);
-    mathParts.push(`【${rb.roomName}】房費=${rb.roomTotal}，該房總人晚=${rb.roomUnits}`);
+    mathParts.push(`【${rb.roomName}】房費=${rb.roomTotal}，該房總人晚=${rbUnitExpr}=${rb.roomUnits}`);
     rb.allocations.forEach((a) => {
       plainParts.push(`  - ${a.memberName}：${a.nights}晚×${a.weight}=${a.units}人晚 → ${fmt(a.amount)}`);
-      mathParts.push(`  ${a.memberName}=${rb.roomTotal}×(${a.units}÷${rb.roomUnits})=${a.amount}`);
+      mathParts.push(`  • ${a.memberName}=${rb.roomTotal}×(${a.units}÷${rb.roomUnits})=${a.amount}`);
     });
     const sumExpr = rb.allocations.map((a) => a.amount).join('+');
     mathParts.push(`  小計核對：${sumExpr}=${rb.subtotalCheck}`);
+    mathParts.push('');
   });
 
   if (res.extraBedTotal > 0 || res.sharedBreakfastTotal > 0 || res.sharedTaxTotal > 0) {
@@ -615,15 +661,25 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
     if (res.sharedBreakfastTotal > 0) extras.push(`共用早餐${fmt(res.sharedBreakfastTotal)}(按晚數分)`);
     if (res.sharedTaxTotal > 0) extras.push(`共用稅費${fmt(res.sharedTaxTotal)}(按房費比例分)`);
     plainParts.push(`•另加：${extras.join('、')}`);
-    mathParts.push(`另加：加床=${res.extraBedTotal}+早餐=${res.sharedBreakfastTotal}+稅費=${res.sharedTaxTotal}`);
+    mathParts.push(`另加(額外收費)：加床=${res.extraBedTotal}+早餐=${res.sharedBreakfastTotal}+稅費=${res.sharedTaxTotal}`);
+    mathParts.push('');
   }
 
   const memberSum = res.shares.map((s) => s.exactShareAmount).join('+');
+  const finalSum = res.shares.map((s) => fmt(s.shareAmount)).join('+');
   plainParts.push(`總核對：${fmt(res.sumCheck)}。`);
-  mathParts.push(`總核對：${memberSum}=${res.exactSumCheck}`);
+  mathParts.push(`已付彙總：\n${paidLines}\n  • Σ已付=${paidSumExpr}=${fmt(paidTotal)}`);
+  mathParts.push('');
+  mathParts.push(`各人淨額：\n${netLines}`);
+  mathParts.push('');
+  mathParts.push(`轉賬配對規則與餘額遞減：\n  • 規則：最高應畀配最高應收，金額=min(餘欠,餘收)\n${pairLines}\n  • 最少筆數證明：${proofNote}`);
+  mathParts.push('');
+  mathParts.push(`核對：Σ精確應付=${memberSum}=${res.exactSumCheck}；Σ最終應付=${finalSum}=${fmt(res.sumCheck)}`);
   if (res.roundingMode === 'round1' && res.roundingDiff > 0) {
-    mathParts.push(`進位至$1差額${res.roundingDiff}由${res.roundingAbsorberName}吸收，Σ最終應付=${res.sumCheck}`);
+    mathParts.push(`尾數處理：進位至$1差額${res.roundingDiff}由${res.roundingAbsorberName}吸收`);
   }
+  mathParts.push('');
+  mathParts.push(`結果：${txSummary}`);
 
   return {
     keyLine: `逐房獨立攤分(共${res.roomBreakdowns.length}間房)，總額核對${fmt(res.sumCheck)}。`,

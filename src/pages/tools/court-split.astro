@@ -388,19 +388,23 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const bStr = formatCourtMoney(res.ballFeeCents, rounding);
           const eStr = formatCourtMoney(res.extraFeeCents, rounding);
           const exactPer = formatCourtMoney(Math.round(res.totalCents / res.players), true);
+          const exactNote = res.totalCents % res.players === 0 ? exactPer : `約${exactPer}`;
           const colStr = formatCourtMoney(res.collectedTotalCents, rounding);
+          const tailNote = res.diffCents === 0 ? '無尾數差額($0)' : `${res.diffCents > 0 ? '多收' : '少收'}${formatCourtMoney(Math.abs(res.diffCents), rounding)}`;
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}÷${res.players}位=${pp}/位(差額${df})。`,
-            plain: `場租${cStr}+波錢${bStr}+雜費${eStr}=總開支${t}，除${res.players}位得每人${pp}。${res.diffNote}。`,
+            plain: `場租${cStr}+波錢${bStr}+雜費${eStr}=總開支${t}，除${res.players}位得每人${pp}。\n\n尾數處理：${res.diffNote}。`,
             math:
-              `已知條件：場租=${cStr}、波錢=${bStr}、雜費=${eStr}、人數=${res.players}人\n` +
-              `公式：總開支=場租+波錢+雜費；每人應攤分=進位(總開支÷人數)\n` +
-              `代入：總開支=${cStr}+${bStr}+${eStr}\n` +
+              `已知條件：場租=${cStr}、波錢(額外收費)=${bStr}、雜費(額外收費)=${eStr}、人數=${res.players}人\n\n` +
+              `公式：總開支=場租+波錢+雜費；每人應攤分=進位(總開支÷人數)\n\n` +
+              `代入：總開支=${cStr}+${bStr}+${eStr}\n\n` +
               `運算：\n` +
-              `  1. 總開支=${t}\n` +
-              `  2. 精確每人=${t}÷${res.players}=${exactPer}\n` +
-              `  3. 進位後每人=${pp}\n` +
-              `核對：${pp}×${res.players}=${colStr}；尾數差額=${df}\n` +
+              `  1. 總開支推導=${cStr}+${bStr}+${eStr}=${t}\n` +
+              `  2. 精確每人=${t}÷${res.players}=${exactNote}\n` +
+              `  3. 尾數處理：${exactNote}→${pp}(${tailNote})\n\n` +
+              `核對：\n` +
+              `  • 收回總額=${pp}×${res.players}=${colStr}\n` +
+              `  • 尾數差額=${colStr}−${t}=${tailNote}\n\n` +
               `結果：未付款者每人轉賬畀付款人${pp}`,
           });
         }
@@ -478,17 +482,31 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         if (cs) {
           const t = formatCourtMoney(res.totalCents, rounding);
           const df = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
+          const cStr = formatCourtMoney(res.courtFeeCents, rounding);
+          const bStr = formatCourtMoney(res.ballFeeCents, rounding);
+          const eStr = formatCourtMoney(res.extraFeeCents, rounding);
+          const hSumExpr = res.players.map((p) => String(p.hours)).join('+');
+          const perHrCents = res.sumPlayerHours > 0 ? Math.round(res.totalCents / res.sumPlayerHours) : 0;
+          const perHrStr = `${res.sumPlayerHours > 0 && res.totalCents % res.sumPlayerHours !== 0 ? '約' : ''}${formatCourtMoney(perHrCents, true)}`;
           const pLines = res.players
-            .map((p) => `  • ${p.name}(${p.hours}小時)：${t}×(${p.hours}÷${res.sumPlayerHours})→${formatCourtMoney(p.amountCents, rounding)}`)
+            .map((p) => {
+              const rawCents = res.sumPlayerHours > 0 ? Math.round((res.totalCents * p.hours) / res.sumPlayerHours) : 0;
+              return `  • ${p.name}(${p.hours}小時)：${p.hours}×${perHrStr}=約${formatCourtMoney(rawCents, true)}→${formatCourtMoney(p.amountCents, rounding)}`;
+            })
             .join('\n');
+          const sumExpr = res.players.map((p) => formatCourtMoney(p.amountCents, rounding)).join('+');
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例攤分(差額${df})。`,
-            plain: `總開支${t}除以總參與時數${res.sumPlayerHours}小時，再乘每人實際打波時數。總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
+            plain: `總開支${t}(場租${cStr}+波錢${bStr}+雜費${eStr})除以總參與時數${res.sumPlayerHours}小時，每小時${perHrStr}，再乘每人實際打波時數。\n\n總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
             math:
-              `已知條件：總開支=${t}、參與人數=${res.players.length}人、總參與時數=${res.sumPlayerHours}小時\n` +
-              `公式：個人應攤分=進位(總開支×個人時數÷總參與時數)\n` +
-              `逐項代入與運算：\n${pLines}\n` +
-              `核對：收回總額=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n` +
+              `已知條件：場租=${cStr}、波錢=${bStr}、雜費=${eStr}、參與人數=${res.players.length}人\n\n` +
+              `公式：總時數=Σ各人時數；每小時單價=總開支÷總時數；個人應攤分=進位(個人時數×每小時單價)\n\n` +
+              `代入與運算：\n` +
+              `  1. 總開支推導=${cStr}+${bStr}+${eStr}=${t}\n` +
+              `  2. 總時數逐人加總=${hSumExpr}=${res.sumPlayerHours}小時\n` +
+              `  3. 每小時單價=${t}÷${res.sumPlayerHours}=${perHrStr}\n\n` +
+              `逐人代入與尾數處理：\n${pLines}\n\n` +
+              `核對：${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n\n` +
               `結果：各人按上方應攤分金額轉賬畀付款人`,
           });
         }

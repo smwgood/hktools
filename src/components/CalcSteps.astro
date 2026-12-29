@@ -34,7 +34,7 @@ const allowFoldShare =
           <details class="calc-fold" data-fold="plain">
             <summary>點計出嚟？</summary>
             <div class="calc-fold-body">
-              <pre class="calc-fold-text" data-role="plain">{meta.plainStatic}</pre>
+              <div class="calc-fold-text" data-role="plain" data-raw={meta.plainStatic}>{meta.plainStatic}</div>
               <div class="calc-fold-actions">
                 <button type="button" class="calc-copy-btn" data-copy-role="plain">📋 複製</button>
                 {allowFoldShare && (
@@ -47,7 +47,7 @@ const allowFoldShare =
           <details class="calc-fold" data-fold="math">
             <summary>數學步驟</summary>
             <div class="calc-fold-body">
-              <pre class="calc-fold-text calc-fold-math" data-role="math">{meta.mathStatic}</pre>
+              <div class="calc-fold-text calc-fold-math" data-role="math" data-raw={meta.mathStatic}>{meta.mathStatic}</div>
               <div class="calc-fold-actions">
                 <button type="button" class="calc-copy-btn" data-copy-role="math">📋 複製</button>
                 {allowFoldShare && (
@@ -64,7 +64,7 @@ const allowFoldShare =
           <details class="calc-fold" data-fold="plain">
             <summary>點計出嚟？</summary>
             <div class="calc-fold-body">
-              <pre class="calc-fold-text" data-role="plain">{meta.plainStatic}</pre>
+              <div class="calc-fold-text" data-role="plain" data-raw={meta.plainStatic}>{meta.plainStatic}</div>
               <div class="calc-fold-actions">
                 <button type="button" class="calc-copy-btn" data-copy-role="plain">📋 複製</button>
                 {allowFoldShare && (
@@ -81,7 +81,7 @@ const allowFoldShare =
           <details class="calc-fold" data-fold="how">
             <summary>點用</summary>
             <div class="calc-fold-body">
-              <pre class="calc-fold-text" data-role="plain">{meta.plainStatic}</pre>
+              <div class="calc-fold-text" data-role="plain" data-raw={meta.plainStatic}>{meta.plainStatic}</div>
               {allowFoldShare && (
                 <div class="calc-fold-actions">
                   <button type="button" class="calc-share-btn" data-share-role="how">↗ 分享</button>
@@ -126,6 +126,105 @@ const allowFoldShare =
       }
     }
 
+    var SECTION_RE = /^((?:已知條件|已知|公式|計算公式|代入與逐步運算|逐項代入與運算|代入|逐步運算|運算|推導|步驟|單位換算\/四捨五入|單位換算|四捨五入|進位規則|進位|尾數處理|核對\/備註|核對|驗算|備註|結果(?:\([^)]*\))?|最終答案|結論)(?:：|:))(.*)$/;
+    var NUMBERED_HEADER_RE = /^(\d+\.\s*[^：:\n]{1,22}(?:：|:))(.*)$/;
+    var BRACKET_HEADER_RE = /^(【[^】]+】)(.*)$/;
+    var SUB_ITEM_RE = /^(?:\s*[•·\-]\s*|\s+\d+\.\s+)/;
+
+    function normalizeTextForCopy(raw) {
+      var lines = String(raw || '').split('\n');
+      var out = [];
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var trimmed = line.trim();
+        if (!trimmed) {
+          if (out.length && out[out.length - 1] !== '') out.push('');
+          continue;
+        }
+        var isHead = SECTION_RE.test(trimmed) || NUMBERED_HEADER_RE.test(trimmed) || BRACKET_HEADER_RE.test(trimmed);
+        if (isHead && out.length && out[out.length - 1] !== '') {
+          out.push('');
+        }
+        out.push(line);
+      }
+      return out.join('\n').trim();
+    }
+
+    function renderFormattedSteps(el, raw) {
+      if (!el) return;
+      var text = String(raw || '');
+      el.dataset.raw = normalizeTextForCopy(text);
+      el.textContent = '';
+
+      var trimmedAll = text.trim();
+      if (!trimmedAll || trimmedAll === '—') {
+        el.textContent = trimmedAll || '—';
+        return;
+      }
+
+      var lines = text.split('\n');
+      var inSectionLines = 0;
+      var renderedAny = false;
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var trimmed = line.trim();
+        if (!trimmed) {
+          // Explicit blank line resets group counter and adds full break
+          if (renderedAny) {
+            var spacer = document.createElement('div');
+            spacer.className = 'calc-step-gap';
+            el.appendChild(spacer);
+          }
+          inSectionLines = 0;
+          continue;
+        }
+
+        var row = document.createElement('div');
+        row.className = 'calc-step-line';
+
+        var secMatch = trimmed.match(SECTION_RE);
+        var numMatch = !secMatch && line === line.trimStart() ? trimmed.match(NUMBERED_HEADER_RE) : null;
+        var brkMatch = !secMatch && !numMatch ? trimmed.match(BRACKET_HEADER_RE) : null;
+
+        if (secMatch || numMatch || brkMatch) {
+          var m = secMatch || numMatch || brkMatch;
+          row.classList.add('calc-step-section-head');
+          if (renderedAny) row.classList.add('has-gap-lg');
+          var strong = document.createElement('strong');
+          strong.textContent = m[1];
+          row.appendChild(strong);
+          if (m[2]) {
+            row.appendChild(document.createTextNode(m[2]));
+          }
+          inSectionLines = 0;
+        } else {
+          var isSub = SUB_ITEM_RE.test(line);
+          if (isSub) {
+            row.classList.add('calc-step-sub');
+            if (inSectionLines > 0) row.classList.add('has-gap-sm');
+          } else {
+            if (inSectionLines > 0 && inSectionLines % 4 === 0) {
+              row.classList.add('has-gap-sm');
+            }
+          }
+          row.textContent = line;
+          inSectionLines++;
+        }
+
+        el.appendChild(row);
+        renderedAny = true;
+      }
+    }
+
+    function getRawText(el) {
+      if (!el) return '';
+      if (typeof el.dataset.raw === 'string' && el.dataset.raw.length > 0) {
+        return el.dataset.raw.trim();
+      }
+      return (el.textContent || '').trim();
+    }
+
     function syncButtons(root) {
       var plainEl = root.querySelector('[data-role="plain"]');
       var mathEl = root.querySelector('[data-role="math"]');
@@ -133,7 +232,7 @@ const allowFoldShare =
       root.querySelectorAll('[data-copy-role], [data-share-role]').forEach(function (btn) {
         var role = btn.getAttribute('data-copy-role') || btn.getAttribute('data-share-role');
         var target = role === 'math' ? mathEl : plainEl;
-        var txt = target ? (target.textContent || '').trim() : '';
+        var txt = getRawText(target);
         btn.disabled = isEmpty || !txt || txt === '—';
       });
     }
@@ -148,8 +247,8 @@ const allowFoldShare =
           var plainEl = root.querySelector('[data-role="plain"]');
           var mathEl = root.querySelector('[data-role="math"]');
           if (keyEl && typeof payload.keyLine === 'string') keyEl.textContent = payload.keyLine;
-          if (plainEl && typeof payload.plain === 'string') plainEl.textContent = payload.plain;
-          if (mathEl && typeof payload.math === 'string') mathEl.textContent = payload.math;
+          if (plainEl && typeof payload.plain === 'string') renderFormattedSteps(plainEl, payload.plain);
+          if (mathEl && typeof payload.math === 'string') renderFormattedSteps(mathEl, payload.math);
           syncButtons(root);
         },
         clear: function (toolId, msg) {
@@ -161,8 +260,8 @@ const allowFoldShare =
           var plainEl = root.querySelector('[data-role="plain"]');
           var mathEl = root.querySelector('[data-role="math"]');
           if (keyEl) keyEl.textContent = text;
-          if (plainEl) plainEl.textContent = text;
-          if (mathEl) mathEl.textContent = text;
+          if (plainEl) renderFormattedSteps(plainEl, text);
+          if (mathEl) renderFormattedSteps(mathEl, text);
           syncButtons(root);
         },
         placeAfter: function (toolId, el) {
@@ -209,12 +308,18 @@ const allowFoldShare =
         placeSection(toolId);
       }
 
+      // Format initial SSR text with section gaps, group gaps, and bold headings
+      var initPlain = section.querySelector('[data-role="plain"]');
+      var initMath = section.querySelector('[data-role="math"]');
+      if (initPlain) renderFormattedSteps(initPlain, initPlain.getAttribute('data-raw') || initPlain.textContent || '');
+      if (initMath) renderFormattedSteps(initMath, initMath.getAttribute('data-raw') || initMath.textContent || '');
+
       // Copy buttons (clean text, NO link)
       section.querySelectorAll('[data-copy-role]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var role = btn.getAttribute('data-copy-role');
           var target = section.querySelector('[data-role="' + role + '"]');
-          var body = target ? (target.textContent || '').trim() : '';
+          var body = getRawText(target);
           if (!body || body === '—') return;
           var label = role === 'math' ? '數學步驟' : '點計出嚟';
           var full = '【' + label + '】\n' + body;
@@ -227,7 +332,7 @@ const allowFoldShare =
         btn.addEventListener('click', function () {
           var role = btn.getAttribute('data-share-role');
           var target = section.querySelector('[data-role="' + (role === 'math' ? 'math' : 'plain') + '"]');
-          var body = target ? (target.textContent || '').trim() : '';
+          var body = getRawText(target);
           if (!body || body === '—') return;
           var label = role === 'math' ? '數學步驟' : role === 'how' ? '點用' : '點計出嚟';
           var full =
@@ -328,10 +433,30 @@ const allowFoldShare =
     margin: 0;
     font-family: inherit;
     font-size: 0.86rem;
-    line-height: 1.6;
-    white-space: pre-wrap;
+    line-height: 1.65;
     word-break: break-word;
     color: var(--text);
+  }
+
+  .calc-step-line {
+    white-space: pre-wrap;
+  }
+
+  .calc-step-section-head strong {
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .calc-step-section-head.has-gap-lg {
+    margin-top: 0.95em;
+  }
+
+  .calc-step-line.has-gap-sm {
+    margin-top: 0.42em;
+  }
+
+  .calc-step-gap {
+    height: 0.65em;
   }
 
   .calc-fold-math {
@@ -340,7 +465,7 @@ const allowFoldShare =
     background: var(--surface-muted);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 10px;
+    padding: 12px;
   }
 
   .calc-fold-actions {

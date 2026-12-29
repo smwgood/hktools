@@ -174,10 +174,11 @@ describe('calcRoomSplit', () => {
     expect(res.roomBreakdowns[0].subtotalCheck).toBe(2000);
     expect(res.roomBreakdowns[1].subtotalCheck).toBe(1600);
     const steps = buildCalcStepsContent(res);
-    expect(steps.math).toContain('【海景大床房】房費=2000，該房總人晚=5');
-    expect(steps.math).toContain('【雙床房】房費=1600，該房總人晚=1');
+    expect(steps.math).toContain('【海景大床房】房費=2000，該房總人晚=3×1+2×1=5');
+    expect(steps.math).toContain('【雙床房】房費=1600，該房總人晚=2×0.5=1');
     expect(steps.math).toContain('小計核對：1200+800=2000');
-    expect(steps.math).toContain('總核對：1200+800+1600=3600');
+    expect(steps.math).toContain('最少筆數證明：');
+    expect(steps.math).toContain('核對：Σ精確應付=1200+800+1600=3600');
     // 成員A晚數(3)同海景大床房(2)唔一致必須警告
     expect(res.nightMismatchWarnings.length).toBe(1);
     expect(res.nightMismatchWarnings[0]).toContain('成員A');
