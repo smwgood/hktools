@@ -810,7 +810,20 @@ details p {
 .chip,
 .tc-preset-btn,
 .dw-preset-btn,
-.fi-chip {
+.fi-chip,
+.sk-chip,
+.ds-chip,
+.mtg-sc-btn,
+.fb-chip-btn,
+[data-dg-preset],
+[data-mb-preset],
+[data-pe-preset],
+[data-inch-preset],
+[data-wc-preset],
+[data-ratio],
+[data-ac-preset],
+[data-lb],
+[data-pao] {
   background: #ffffff;
   border-color: #cbd5e1;
   color: var(--text);
@@ -823,7 +836,33 @@ details p {
 .dw-preset-btn.active,
 .dw-preset-btn[aria-pressed='true'],
 .fi-chip.active,
-.fi-chip[aria-pressed='true'] {
+.fi-chip[aria-pressed='true'],
+.sk-chip.active,
+.sk-chip[aria-pressed='true'],
+.ds-chip.active,
+.ds-chip[aria-pressed='true'],
+.mtg-sc-btn.active,
+.mtg-sc-btn[aria-pressed='true'],
+.fb-chip-btn.active,
+.fb-chip-btn[aria-pressed='true'],
+[data-dg-preset].active,
+[data-dg-preset][aria-pressed='true'],
+[data-mb-preset].active,
+[data-mb-preset][aria-pressed='true'],
+[data-pe-preset].active,
+[data-pe-preset][aria-pressed='true'],
+[data-inch-preset].active,
+[data-inch-preset][aria-pressed='true'],
+[data-wc-preset].active,
+[data-wc-preset][aria-pressed='true'],
+[data-ratio].active,
+[data-ratio][aria-pressed='true'],
+[data-ac-preset].active,
+[data-ac-preset][aria-pressed='true'],
+[data-lb].active,
+[data-lb][aria-pressed='true'],
+[data-pao].active,
+[data-pao][aria-pressed='true'] {
   background: #0EA5E9 !important;
   border-color: #0EA5E9 !important;
   color: #ffffff !important;

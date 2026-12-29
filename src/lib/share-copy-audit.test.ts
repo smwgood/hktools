@@ -133,4 +133,53 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(css).toContain('.tc-preset-btn.active');
     expect(css).toContain('background: #0EA5E9 !important;');
   });
+
+  it('fx-calc dual buttons are inside .fx-pair, scoreboard .sb-share-row precedes .action-row, and disabled state is gray', () => {
+    const fx = readFileSync(resolve(process.cwd(), 'src/pages/tools/fx-calc.astro'), 'utf8');
+    const fxPairStart = fx.indexOf('<div class="fx-pair">');
+    const fxRateStart = fx.indexOf('<div class="fx-rate-strip">');
+    const fxSharePos = fx.indexOf('fx-in-box-share');
+    expect(fxPairStart).toBeGreaterThan(-1);
+    expect(fxSharePos).toBeGreaterThan(fxPairStart);
+    expect(fxSharePos).toBeLessThan(fxRateStart);
+
+    const sb = readFileSync(resolve(process.cwd(), 'src/pages/tools/scoreboard.astro'), 'utf8');
+    const shareRowPos = sb.indexOf('class="sb-share-row"');
+    const actionRowPos = sb.indexOf('class="action-row"');
+    expect(shareRowPos).toBeGreaterThan(-1);
+    expect(actionRowPos).toBeGreaterThan(-1);
+    expect(shareRowPos).toBeLessThan(actionRowPos);
+
+    const layout = readFileSync(resolve(process.cwd(), 'src/layouts/ToolLayout.astro'), 'utf8');
+    expect(layout).toContain('background: var(--surface-muted) !important;');
+    expect(layout).toContain('filter: grayscale(100%) !important;');
+  });
+
+  it('all 13 named preset/example/scenario tools are wired into ToolLayout active/#0EA5E9 aria-pressed controller', () => {
+    const layout = readFileSync(resolve(process.cwd(), 'src/layouts/ToolLayout.astro'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/global.css'), 'utf8');
+    const required: Array<[string, string]> = [
+      ['shoot-the-dragon-gate', '[data-dg-preset]'],
+      ['tap-counter', '.tc-preset-btn'],
+      ['message-template-generator', '.mtg-sc-btn'],
+      ['skincare-calc', '[data-pao]'],
+      ['discount-stack', '.ds-chip'],
+      ['moving-box-calc', '[data-mb-preset]'],
+      ['power-estimator', '[data-pe-preset]'],
+      ['baggage-check', '[data-inch-preset]'],
+      ['world-clock', '[data-wc-preset]'],
+      ['recipe-scaler', '[data-ratio]'],
+      ['ac-btu', '[data-ac-preset]'],
+      ['cake-size', '[data-lb]'],
+      ['festival-banquet', '.fb-chip-btn'],
+    ];
+
+    for (const [slug, sel] of required) {
+      expect(layout, `ToolLayout missing preset selector ${sel} for ${slug}`).toContain(`'${sel}'`);
+      expect(css, `global.css missing active rule for ${sel}`).toContain(`${sel}.active`);
+      const page = readFileSync(resolve(process.cwd(), 'src/pages/tools', `${slug}.astro`), 'utf8');
+      const token = sel.startsWith('[') ? sel.slice(1, -1) : sel.slice(1);
+      expect(page, `${slug}.astro missing selector token ${token}`).toContain(token);
+    }
+  });
 });

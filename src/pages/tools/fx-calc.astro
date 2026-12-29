@@ -44,6 +44,11 @@ import { CURRENCIES } from '../../lib/calc-fx';
         <div class="fx-expr" id="fxExprB" aria-live="polite"></div>
         <div class="fx-amount" id="fxValB">520</div>
       </div>
+
+      <div class="res-share-row fx-in-box-share" style="margin-top: 4px;">
+        <button type="button" class="btn btn-primary btn-sm" id="fxCopyBtn">📋 複製結果</button>
+        <button type="button" class="res-share-btn" data-quick-share="fx-calc" data-quick-share-title="匯率換算與計數機" data-quick-share-selectors="#fxCurA option:checked,#fxValA,#fxCurB option:checked,#fxValB,#fxRateText">↗ 分享結果</button>
+      </div>
     </div>
 
     <!-- Inline editable exchange rate strip -->
@@ -52,10 +57,6 @@ import { CURRENCIES } from '../../lib/calc-fx';
       <button type="button" class="fx-rate-edit-btn" id="fxRateEditBtn" aria-expanded="false">
         自訂匯率
       </button>
-    </div>
-    <div class="res-share-row" style="margin-top: 2px;">
-      <button type="button" class="btn btn-primary btn-sm" id="fxCopyBtn">📋 複製結果</button>
-      <button type="button" class="res-share-btn" data-quick-share="fx-calc" data-quick-share-title="匯率換算與計數機" data-quick-share-selectors="#fxCurA option:checked,#fxValA,#fxCurB option:checked,#fxValB,#fxRateText">↗ 分享結果</button>
     </div>
 
     <div class="fx-rate-editor" id="fxRateEditor" hidden>

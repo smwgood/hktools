@@ -263,6 +263,61 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     }
     (window as any).kitEnhanceSteppers = enhanceSteppers;
     enhanceSteppers(document);
+
+    // Shared preset / example / scenario chip active state controller (solid #0EA5E9 white text)
+    const PRESET_CHIP_SELECTORS = [
+      '[data-dg-preset]',
+      '.tc-preset-btn',
+      '.mtg-sc-btn',
+      '[data-pao]',
+      '.ds-chip',
+      '[data-mb-preset]',
+      '[data-pe-preset]',
+      '[data-inch-preset]',
+      '[data-wc-preset]',
+      '[data-ratio]',
+      '[data-ac-preset]',
+      '[data-lb]',
+      '.fb-chip-btn',
+    ];
+
+    function enhancePresetChips() {
+      const selector = PRESET_CHIP_SELECTORS.join(',');
+      const allChips = Array.from(document.querySelectorAll<HTMLButtonElement>(selector));
+      if (allChips.length === 0) return;
+
+      allChips.forEach((btn) => {
+        if (!btn.hasAttribute('aria-pressed')) {
+          btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
+        }
+        btn.addEventListener('click', () => {
+          const group = btn.closest('.card, .form-stack, .mtg-scenario-grid, [role="radiogroup"], [role="group"]') || btn.parentElement;
+          const siblings = group
+            ? Array.from(group.querySelectorAll<HTMLButtonElement>(selector))
+            : [btn];
+          siblings.forEach((s) => {
+            const isTarget = s === btn;
+            s.classList.toggle('active', isTarget);
+            s.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
+          });
+        });
+      });
+
+      const watchedInputs = Array.from(document.querySelectorAll<HTMLInputElement>('main input[type="number"], main input[type="text"]'));
+      watchedInputs.forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          if (!e.isTrusted) return;
+          const card = inp.closest('.card, .form-stack');
+          if (!card) return;
+          card.querySelectorAll<HTMLButtonElement>(selector).forEach((s) => {
+            if (s.classList.contains('mtg-sc-btn') || s.classList.contains('fb-chip-btn')) return;
+            s.classList.remove('active');
+            s.setAttribute('aria-pressed', 'false');
+          });
+        });
+      });
+    }
+    enhancePresetChips();
   </script>
 
   <script is:inline define:vars={{ currentToolId: tool.id }}>
@@ -643,6 +698,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 
   .res-share-btn:disabled,
   .res-share-row > button:disabled,
+  .res-share-row > button:first-child:not(:only-child):disabled,
   .ck-btn-row > button:disabled,
   .cs-btn-row > button:disabled,
   .pp-btn-row > button:disabled,
@@ -655,11 +711,13 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
   .sb-btn-row > button:disabled,
   .lc-btn-row > button:disabled,
   .tb-btn-row > button:disabled,
+  .result-panel .btn-primary:disabled,
   .result-panel .btn-secondary:disabled {
-    opacity: 0.45 !important;
-    border-color: var(--border) !important;
+    opacity: 0.55 !important;
+    border: 1px solid var(--border) !important;
     background: var(--surface-muted) !important;
     color: var(--text-muted) !important;
+    filter: grayscale(100%) !important;
     cursor: not-allowed !important;
   }
 

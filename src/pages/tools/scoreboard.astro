@@ -96,6 +96,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
     </section>
 
+    <!-- Copy / Share controls directly below scores -->
+    <section class="sb-share-row">
+      <button type="button" class="btn btn-primary btn-block" id="sbCopyBtn">📋 複製比分</button>
+      <button type="button" class="btn btn-block" id="sbShareBtn">↗ 分享結果</button>
+    </section>
+
     <!-- Quick controls -->
     <section class="action-row">
       <button type="button" class="btn" id="sbSwapBtn">⇄ 交換場地</button>
@@ -106,12 +112,6 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <polyline points="3 3 3 8 8 8" />
         </svg>重新開始
       </button>
-    </section>
-
-    <!-- Copy / Share controls -->
-    <section class="sb-share-row">
-      <button type="button" class="btn btn-primary btn-block" id="sbCopyBtn">📋 複製比分</button>
-      <button type="button" class="btn btn-block" id="sbShareBtn">↗ 分享結果</button>
     </section>
 
     <!-- Simple mode & team names (names follow left/right screen order!) -->
