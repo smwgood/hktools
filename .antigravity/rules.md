@@ -102,3 +102,11 @@
   - 換算：列原單位、公式、目標單位。
   - 成本：分項小計、附加費、折扣、總額。
 - 跟足全站排版規則(半形斜線`/`、半形括弧`()`、數字前後無空格、整數無小數位、港幣格式、香港用字)；「分享數學步驟」連工具連結，加薪工具唔包人工數字。
+
+## 6.新增工具強制清單(Deploy Gate)
+- **共用組件硬規定**：必須使用`ToolLayout.astro`、`PageHeader.astro`、`ToolCard.astro`、`CalcSteps.astro`、`.res-share-row`同`enhancePresetChips()`；**唔准自創複製/分享掣、唔准改標準顏色(`#0EA5E9`白字/白底`#0EA5E9`描邊)或尺寸(`44px`/`40px`、`10px`圓角)、唔准自創膠囊掣已選樣式**。
+- **例外登記**：只准列入`share-copy-audit.test.ts`內`TOOL_EXCEPTIONS`並寫明原因，目前只限4款(`salary-percent`、`message-template-generator`、`whatsapp-link`、`tau-ha-la`)，唔准靜雞雞偏離。
+- **工具登記表必填**：新增工具必須於`src/data/tools.ts`填齊`id`、`title`、`shortDesc`、`category`(及可選`secondaryCategory`)、`tags`、`keywords`、`seoTitle`、`seoDesc`、`url`、`icon`、`ready: true`，並於`src/lib/calc-steps-meta.ts`登記`kind`(`dual`/`plain`/`how`)。相關工具(4–6款)、OG圖、sitemap、分類頁、tag頁全部跟登記表自動生成。
+- **定死工具次序**：50款已定死於`src/lib/tool-order.ts`嘅`FIXED_TOOL_ORDER`(頂2款`split-bill`、`furniture-lift-check`唔公開寫熱門)；未來新增工具自動排第3位，舊工具順次後移。首頁同分類頁一律先顯示10款加「更多」，撳完分類返全部回復同一首10。
+- **強制部署閘門**：`package.json`嘅`build`腳本為`vitest run && astro build`；本機同Cloudflare共用同一閘門。任何工具唔符合審計測試(`share-copy-audit.test.ts`會自動掃描`src/pages/tools/*.astro`，唔靠寫死名單)、用字排版(`typography.test.ts`)或次序檢查，**build即時失敗，唔准commit、唔准部署、唔准寫完成**。
+- **回報要求**：逐項回報改動、測試數、build頁數、SW cache新舊版本、commit hash、正式站`390×844`及桌面驗收結果；自動化環境如無驗收剪貼簿寫入內容，必須講明「剪貼簿未驗證」。
