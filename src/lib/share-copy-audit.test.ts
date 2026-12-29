@@ -352,9 +352,17 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(rs).toContain('res.transfers.length >= 2');
 
     const lb = readFileSync(resolve(process.cwd(), 'src/pages/tools/lai-see-budget.astro'), 'utf8');
-    expect(lb).toContain('groupLinesMath.length >= 2');
+    expect(lb).toContain('subtotalList.length >= 2');
+    expect(lb).not.toContain("groupLinesMath.join('+')");
 
     const cs = readFileSync(resolve(process.cwd(), 'src/pages/tools/court-split.astro'), 'utf8');
     expect(cs).toContain('res.players.length >= 2');
+  });
+
+  it('prevents chained "A=B+C=D+E=F" equals inside lai-see-budget and other tool math templates', () => {
+    const lb = readFileSync(resolve(process.cwd(), 'src/pages/tools/lai-see-budget.astro'), 'utf8');
+    expect(lb).toContain('const subtotalList = activeGroups.map((ev) => String(ev.subtotal));');
+    expect(lb).toContain("`總預算=${subtotalList.join('+')}=${res.totalBudget}`");
+    expect(lb).not.toMatch(/groupLinesMath\.join\(\s*['"]\+['"]\s*\)/);
   });
 });

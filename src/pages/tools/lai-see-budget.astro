@@ -600,9 +600,13 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const modeTag = ev.packetsPerPerson === 2 ? '雙封×2' : '單封×1';
           return `• ${ev.name}：${ev.people}人(${modeTag}=${ev.packets}封)×${formatHkdAmount(ev.amount)}=${formatHkdAmount(ev.subtotal)}`;
         });
-      const groupLinesMath = res.groups
-        .filter((ev) => ev.packets > 0)
-        .map((ev) => `${ev.people}×${ev.packetsPerPerson}×${ev.amount}=${ev.subtotal}`);
+      const activeGroups = res.groups.filter((ev) => ev.packets > 0);
+      const groupLinesMath = activeGroups
+        .map((ev) => `  • ${ev.name}：${ev.people}×${ev.packetsPerPerson}×${ev.amount}=${ev.subtotal}`);
+      const subtotalList = activeGroups.map((ev) => String(ev.subtotal));
+      const totalBudgetLine = subtotalList.length >= 2
+        ? `總預算=${subtotalList.join('+')}=${res.totalBudget}`
+        : `總預算=${res.totalBudget}`;
       const notesLine = DENOMINATIONS.filter((d) => res.notes.needed[d] > 0)
         .map((d) => `${formatHkdAmount(d)}×${res.notes.needed[d]}張`)
         .join('、');
@@ -615,9 +619,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           (notesLine ? `\n建議鈔票面額：${notesLine}。` : ''),
         math:
           `總封數=Σ(人數×單/雙封)${res.reservePackets > 0 ? '+後備' : ''}=${res.totalPackets}\n` +
-          (groupLinesMath.length >= 2
-            ? `總預算=${groupLinesMath.join('+')}=${res.totalBudget}`
-            : `總預算=${res.totalBudget}`),
+          (groupLinesMath.length > 0 ? `${groupLinesMath.join('\n')}\n` : '') +
+          totalBudgetLine,
       });
     }
 
