@@ -179,10 +179,19 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <script is:inline>
     (function () {
-      var aff = document.getElementById('ckKlookAff');
-      var steps = document.getElementById('calcSteps-cake-size');
-      if (aff && steps && steps.parentNode) {
-        steps.parentNode.insertBefore(aff, steps.nextSibling);
+      function placeAff() {
+        var aff = document.getElementById('ckKlookAff');
+        var steps = document.getElementById('calcSteps-cake-size');
+        if (aff && steps && steps.parentNode && steps.nextSibling !== aff) {
+          steps.parentNode.insertBefore(aff, steps.nextSibling);
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          setTimeout(placeAff, 0);
+        });
+      } else {
+        setTimeout(placeAff, 0);
       }
     })();
   </script>
