@@ -983,10 +983,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
                 parts.push('$0');
               }
             });
-            const expr = parts.length > 0 ? `${parts.join('+')}=` : '';
+            const expr = parts.length >= 2 ? `${parts.join('+')}=` : '';
             return `  • ${p.name}小計=${expr}${formatHkd(p.itemSubtotalCents, itF2)}`;
           }).join('\n');
-          const personSubSumExpr = res.people.map((p) => formatHkd(p.itemSubtotalCents, itF2)).join('+');
+          const personSubSumExpr = res.people.length >= 2
+            ? `${res.people.map((p) => formatHkd(p.itemSubtotalCents, itF2)).join('+')}=${subSumStr}`
+            : subSumStr;
           const personLines = res.people.map((p) => {
             const ratioTxt = subSumCents > 0 ? `(${formatHkd(p.itemSubtotalCents, itF2)}÷${subSumStr})` : '0';
             const preRoundCents = p.itemSubtotalCents - p.discountCents + p.serviceChargeCents;
@@ -1006,9 +1008,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const payLines = payersNonZero
             .map((p) => `${p.name}→${res.payerName}${formatHkd(p.finalPayableCents, itF2)}`)
             .join('；') || '無須轉賬';
-          const othersSumExpr = payersNonZero.length > 0
+          const othersSumExpr = payersNonZero.length >= 2
             ? `${payersNonZero.map((p) => formatHkd(p.finalPayableCents, itF2)).join('+')}=${othersStr}`
-            : '$0';
+            : payersNonZero.length === 1
+              ? othersStr
+              : '$0';
           csIt.update('split-bill', {
             keyLine: `關鍵一步：按每人實點項目小計，再按比例攤分折扣與服務費(應付總額${totStr})。`,
             plain: `逐項攤分推導：\n  • 先按每項邊個食(及比重，未參與計$0)拆出個人小計。\n  • 再按小計比例攤分折扣${discTotalStr}與服務費${svcTotalStr}(按${itSvcBaseLabel}計)。\n\n結論：賬單總額${totStr}，其他人合共轉賬畀${res.payerName}${othersSumExpr}。`,
@@ -1017,7 +1021,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
               `公式：總比重=Σ各人比重；每份=項目金額÷總比重；個人小計=Σ(比重×每份)；個人折扣/服務費=總額×(個人小計÷小計總和)；最終應付=進位(個人小計−個人折扣+個人服務費)\n\n` +
               `1. 賬單總額推導：\n  • 服務費=${formatHkd(itSvcBaseCents, itF2)}×${adj.serviceRate}%=${svcTotalStr}\n  • 賬單總額=${subSumStr}−${discTotalStr}+${svcTotalStr}=${totStr}\n\n` +
               `2. 逐項總比重與每份運算：\n${itemLines}\n\n` +
-              `3. 個人小計加總：\n${personSubBreakdown}\n  • Σ個人小計=${personSubSumExpr}=${subSumStr}\n\n` +
+              `3. 個人小計加總：\n${personSubBreakdown}\n  • Σ個人小計=${personSubSumExpr}\n\n` +
               `4. 個人折扣、服務費攤分與最終額代入：\n${personLines}\n\n` +
               `核對：${sumPeopleExpr}=${formatHkd(sumPeopleCents, itF2)}(對照賬單總額${totStr}，${itDiffTxt})\n\n` +
               `結果：${payLines}(合共轉賬=${othersSumExpr})`,
@@ -1046,7 +1050,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         const csMp = (window as any).kitCalcSteps;
         if (csMp) {
           const totStr = formatHkd(res.totalExpenseCents);
-          const expSumExpr = expenses.map((ex) => formatHkd(ex.amountCents)).join('+');
+          const expSumExpr = expenses.length >= 2
+            ? `${expenses.map((ex) => formatHkd(ex.amountCents)).join('+')}=${totStr}`
+            : totStr;
           const shareSumExpr = res.balances.map((b) => formatHkd(b.shareCents)).join('+');
           const shareSumCents = res.balances.reduce((s, b) => s + b.shareCents, 0);
           const txSummary = res.transfers.length === 0
@@ -1074,7 +1080,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const paidSumCents = res.balances.reduce((s, b) => s + b.paidCents, 0);
           const paidLines = res.balances.map((b) => {
             const paidItems = expenses.filter((ex) => ex.payerId === b.id).map((ex) => formatHkd(ex.amountCents));
-            const expr = paidItems.length > 0 ? `${paidItems.join('+')}=` : '';
+            const expr = paidItems.length >= 2 ? `${paidItems.join('+')}=` : '';
             return `  • ${b.name}已付=${expr}${formatHkd(b.paidCents)}`;
           }).join('\n');
           const shareLines = res.balances.map((b) => {
@@ -1089,7 +1095,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
                 sItems.push('$0');
               }
             });
-            const expr = sItems.length > 0 ? `${sItems.join('+')}=` : '';
+            const expr = sItems.length >= 2 ? `${sItems.join('+')}=` : '';
             return `  • ${b.name}應攤分=${expr}${formatHkd(b.shareCents)}`;
           }).join('\n');
           const balanceLines = res.balances.map((b) => {
@@ -1102,9 +1108,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const netSum = res.balances.reduce((s, b) => s + b.netCents, 0);
           const nonZeroCount = res.balances.filter((b) => b.netCents !== 0).length;
           const totalTxCents = res.transfers.reduce((s, t) => s + t.amountCents, 0);
-          const totalTxSumExpr = res.transfers.length > 0
+          const totalTxSumExpr = res.transfers.length >= 2
             ? `${res.transfers.map((t) => formatHkd(t.amountCents)).join('+')}=${formatHkd(totalTxCents)}`
-            : '$0';
+            : res.transfers.length === 1
+              ? formatHkd(totalTxCents)
+              : '$0';
           // Step-by-step transfer pairing trace
           const rem: Record<string, number> = {};
           res.balances.forEach((b) => { rem[b.id] = b.netCents; });
@@ -1130,7 +1138,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             math:
               `已知條件：開支筆數=${expenses.length}筆、參與人數=${participants.length}人、非零淨額人數=${nonZeroCount}人\n\n` +
               `公式：開支總和=Σ每筆金額；總比重=Σ各人比重；淨額=已付−應攤分(正數=應收、負數=應畀)\n\n` +
-              `1. 開支總和：${expSumExpr}=${totStr}\n\n` +
+              `1. 開支總和：${expSumExpr}\n\n` +
               `2. 逐項總比重與應攤分：\n${expLines}\n\n` +
               `3. 已付彙總：\n${paidLines}\n  • Σ已付=${paidSumExpr}=${formatHkd(paidSumCents)}\n\n` +
               `4. 應攤分加總：\n${shareLines}\n  • Σ應攤分=${shareSumExpr}=${formatHkd(shareSumCents)}\n\n` +

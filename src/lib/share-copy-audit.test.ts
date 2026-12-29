@@ -336,4 +336,25 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'));
     expect(pkg.scripts.build).toBe('npm test && astro build');
   });
+
+  it('prevents single-item duplicate "=A=A" sum expressions across math step templates', () => {
+    const sb = readFileSync(resolve(process.cwd(), 'src/pages/tools/split-bill.astro'), 'utf8');
+    expect(sb).toContain('paidItems.length >= 2');
+    expect(sb).toContain('sItems.length >= 2');
+    expect(sb).toContain('parts.length >= 2');
+    expect(sb).toContain('payersNonZero.length >= 2');
+    expect(sb).toContain('res.transfers.length >= 2');
+    expect(sb).toContain('expenses.length >= 2');
+    expect(sb).not.toContain("paidItems.length > 0 ? `${paidItems.join('+')}=`");
+    expect(sb).not.toContain("sItems.length > 0 ? `${sItems.join('+')}=`");
+
+    const rs = readFileSync(resolve(process.cwd(), 'src/lib/calc-room-split.ts'), 'utf8');
+    expect(rs).toContain('res.transfers.length >= 2');
+
+    const lb = readFileSync(resolve(process.cwd(), 'src/pages/tools/lai-see-budget.astro'), 'utf8');
+    expect(lb).toContain('groupLinesMath.length >= 2');
+
+    const cs = readFileSync(resolve(process.cwd(), 'src/pages/tools/court-split.astro'), 'utf8');
+    expect(cs).toContain('res.players.length >= 2');
+  });
 });

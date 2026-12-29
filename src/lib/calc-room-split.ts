@@ -589,9 +589,11 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
   const rem: Record<string, number> = {};
   res.shares.forEach((s) => { rem[s.id] = s.netAmount; });
   const txTotal = Number(res.transfers.reduce((sum, t) => sum + t.amount, 0).toFixed(2));
-  const txTotalExpr = res.transfers.length > 0
+  const txTotalExpr = res.transfers.length >= 2
     ? `${res.transfers.map((t) => fmt(t.amount)).join('+')}=${fmt(txTotal)}`
-    : fmt(0);
+    : res.transfers.length === 1
+      ? fmt(txTotal)
+      : fmt(0);
   const netSumExpr = res.shares
     .map((s) => (s.netAmount >= 0 ? `+${fmt(s.netAmount)}` : `−${fmt(Math.abs(s.netAmount))}`))
     .join('');

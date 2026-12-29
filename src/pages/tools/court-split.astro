@@ -488,6 +488,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const hSumExpr = res.players.map((p) => String(p.hours)).join('+');
           const perHrCents = res.sumPlayerHours > 0 ? Math.round(res.totalCents / res.sumPlayerHours) : 0;
           const perHrStr = `${res.sumPlayerHours > 0 && res.totalCents % res.sumPlayerHours !== 0 ? '約' : ''}${formatCourtMoney(perHrCents, true)}`;
+          const hSumLine = res.players.length >= 2 ? `${hSumExpr}=${res.sumPlayerHours}小時` : `${res.sumPlayerHours}小時`;
           const pLines = res.players
             .map((p) => {
               const rawCents = res.sumPlayerHours > 0 ? Math.round((res.totalCents * p.hours) / res.sumPlayerHours) : 0;
@@ -495,15 +496,18 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
             })
             .join('\n');
           const sumExpr = res.players.map((p) => formatCourtMoney(p.amountCents, rounding)).join('+');
+          const collectedLine = res.players.length >= 2
+            ? `${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}`
+            : formatCourtMoney(res.collectedTotalCents, rounding);
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例攤分(差額${df})。`,
-            plain: `按時數比例推導：\n  • 總開支=${cStr}+${bStr}+${eStr}=${t}\n  • 總參與時數=${hSumExpr}=${res.sumPlayerHours}小時(每小時${perHrStr})\n  • 再乘每人實際打波時數。\n\n結論：合共收回${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
+            plain: `按時數比例推導：\n  • 總開支=${cStr}+${bStr}+${eStr}=${t}\n  • 總參與時數=${hSumLine}(每小時${perHrStr})\n  • 再乘每人實際打波時數。\n\n結論：合共收回${collectedLine}，${res.diffNote}。`,
             math:
               `已知條件：場租=${cStr}、波錢=${bStr}、雜費=${eStr}、參與人數=${res.players.length}人\n\n` +
               `公式：總時數=Σ各人時數；每小時單價=總開支÷總時數；個人應攤分=進位(個人時數×每小時單價)\n\n` +
               `代入與運算：\n` +
               `  1. 總開支推導=${cStr}+${bStr}+${eStr}=${t}\n` +
-              `  2. 總時數逐人加總=${hSumExpr}=${res.sumPlayerHours}小時\n` +
+              `  2. 總時數逐人加總=${hSumLine}\n` +
               `  3. 每小時單價=${t}÷${res.sumPlayerHours}=${perHrStr}\n\n` +
               `逐人代入與尾數處理：\n${pLines}\n\n` +
               `核對：${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n\n` +

@@ -615,7 +615,9 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           (notesLine ? `\n建議鈔票面額：${notesLine}。` : ''),
         math:
           `總封數=Σ(人數×單/雙封)${res.reservePackets > 0 ? '+後備' : ''}=${res.totalPackets}\n` +
-          `總預算=${groupLinesMath.join('+') || '0'}=${res.totalBudget}`,
+          (groupLinesMath.length >= 2
+            ? `總預算=${groupLinesMath.join('+')}=${res.totalBudget}`
+            : `總預算=${res.totalBudget}`),
       });
     }
 
