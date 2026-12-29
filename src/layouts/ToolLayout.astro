@@ -153,6 +153,34 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
       });
     }
 
+    document.querySelectorAll<HTMLButtonElement>('[data-quick-copy]').forEach((cBtn) => {
+      cBtn.addEventListener('click', async () => {
+        const title = cBtn.dataset.quickCopyTitle ?? '';
+        const selectors = (cBtn.dataset.quickCopySelectors ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const lines = selectors
+          .map((sel) => (document.querySelector(sel)?.textContent ?? '').trim())
+          .filter((t) => t && t !== '—' && t !== '--');
+        if (lines.length === 0) {
+          showToastMsg('請先取得有效結果');
+          return;
+        }
+        const copyText = title ? `【${title}】\n${lines.join('\n')}` : lines.join('\n');
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(copyText);
+            showToastMsg('已複製結果');
+          } else {
+            showToastMsg('複製失敗，請手動選取');
+          }
+        } catch {
+          showToastMsg('複製失敗，請手動選取');
+        }
+      });
+    });
+
     document.querySelectorAll<HTMLButtonElement>('[data-quick-share]').forEach((qBtn) => {
       qBtn.addEventListener('click', async () => {
         const slug = qBtn.dataset.quickShare ?? '';
