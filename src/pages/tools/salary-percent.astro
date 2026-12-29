@@ -203,6 +203,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     function updateStepsText(plain: string, math: string, keyLine: string) {
+      const api = (window as any).kitCalcSteps;
+      if (api && typeof api.update === 'function') {
+        api.update('salary-percent', { keyLine, plain, math });
+        return;
+      }
       const root = document.getElementById('calcSteps-salary-percent');
       if (!root) return;
       const keyEl = root.querySelector<HTMLElement>('[data-role="key"]');

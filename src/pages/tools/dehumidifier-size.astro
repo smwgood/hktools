@@ -142,6 +142,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     }
 
     function updateStepsText(keyLine: string, plain: string, math: string) {
+      const api = (window as any).kitCalcSteps;
+      if (api && typeof api.update === 'function') {
+        api.update('dehumidifier-size', { keyLine, plain, math });
+        return;
+      }
       const root = document.getElementById('calcSteps-dehumidifier-size');
       if (!root) return;
       const k = root.querySelector<HTMLElement>('[data-role="key"]');
