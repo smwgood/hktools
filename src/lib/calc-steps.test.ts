@@ -66,12 +66,12 @@ describe('CALC_STEPS_META site-wide coverage & tone', () => {
     }
   });
 
-  it('estimation tools are plain-only and non-calc tools are how-only', () => {
-    expect(CALC_STEPS_META['cake-size'].kind).toBe('plain');
-    expect(CALC_STEPS_META['hotpot-planner'].kind).toBe('plain');
-    expect(CALC_STEPS_META['mens-size'].kind).toBe('plain');
-    expect(CALC_STEPS_META['womens-size'].kind).toBe('plain');
-    expect(CALC_STEPS_META['ring-size'].kind).toBe('plain');
+  it('estimation tools also provide textbook math steps and non-calc tools are how-only', () => {
+    expect(CALC_STEPS_META['cake-size'].kind).toBe('dual');
+    expect(CALC_STEPS_META['hotpot-planner'].kind).toBe('dual');
+    expect(CALC_STEPS_META['mens-size'].kind).toBe('dual');
+    expect(CALC_STEPS_META['womens-size'].kind).toBe('dual');
+    expect(CALC_STEPS_META['ring-size'].kind).toBe('dual');
     expect(CALC_STEPS_META['mark-six-random'].kind).toBe('how');
     expect(CALC_STEPS_META['decision-wheel'].kind).toBe('how');
     expect(CALC_STEPS_META['tau-ha-la'].kind).toBe('how');
