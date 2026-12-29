@@ -131,8 +131,43 @@ const allowFoldShare =
     var BRACKET_HEADER_RE = /^(【[^】]+】)(.*)$/;
     var SUB_ITEM_RE = /^(?:\s*[•·\-]\s*|\s+\d+\.\s+)/;
 
+    function expandLongLines(raw) {
+      var inputLines = String(raw || '').split('\n');
+      var expanded = [];
+      for (var i = 0; i < inputLines.length; i++) {
+        var line = inputLines[i];
+        var trimmed = line.trim();
+        if (!trimmed) {
+          expanded.push('');
+          continue;
+        }
+        var leadMatch = line.match(/^(\s*)/);
+        var lead = leadMatch ? leadMatch[1] : '';
+        var isHead = SECTION_RE.test(trimmed) || NUMBERED_HEADER_RE.test(trimmed) || BRACKET_HEADER_RE.test(trimmed);
+        // Auto-wrap very long lines containing multiple semicolon clauses so no walls of compressed text
+        if (!isHead && trimmed.length > 58 && trimmed.indexOf('；') !== -1) {
+          var parts = trimmed.split('；');
+          if (parts.length >= 2) {
+            for (var p = 0; p < parts.length; p++) {
+              var part = parts[p].trim();
+              if (!part) continue;
+              if (p === 0) {
+                expanded.push(lead + part);
+              } else {
+                var subLead = SUB_ITEM_RE.test(line) ? lead + '  ' : lead + '  ';
+                expanded.push(subLead + part);
+              }
+            }
+            continue;
+          }
+        }
+        expanded.push(line);
+      }
+      return expanded;
+    }
+
     function normalizeTextForCopy(raw) {
-      var lines = String(raw || '').split('\n');
+      var lines = expandLongLines(raw);
       var out = [];
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i];
@@ -162,7 +197,7 @@ const allowFoldShare =
         return;
       }
 
-      var lines = text.split('\n');
+      var lines = expandLongLines(text);
       var inSectionLines = 0;
       var renderedAny = false;
 
@@ -203,10 +238,9 @@ const allowFoldShare =
           if (isSub) {
             row.classList.add('calc-step-sub');
             if (inSectionLines > 0) row.classList.add('has-gap-sm');
-          } else {
-            if (inSectionLines > 0 && inSectionLines % 4 === 0) {
-              row.classList.add('has-gap-sm');
-            }
+          } else if (inSectionLines > 0) {
+            // Every sub-step line gets clean breathing room
+            row.classList.add('has-gap-xs');
           }
           row.textContent = line;
           inSectionLines++;
@@ -452,7 +486,11 @@ const allowFoldShare =
   }
 
   .calc-step-line.has-gap-sm {
-    margin-top: 0.42em;
+    margin-top: 0.52em;
+  }
+
+  .calc-step-line.has-gap-xs {
+    margin-top: 0.28em;
   }
 
   .calc-step-gap {

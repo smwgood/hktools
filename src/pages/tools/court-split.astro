@@ -497,7 +497,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const sumExpr = res.players.map((p) => formatCourtMoney(p.amountCents, rounding)).join('+');
           cs.update('court-split', {
             keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例攤分(差額${df})。`,
-            plain: `總開支${t}(場租${cStr}+波錢${bStr}+雜費${eStr})除以總參與時數${res.sumPlayerHours}小時，每小時${perHrStr}，再乘每人實際打波時數。\n\n總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
+            plain: `按時數比例推導：\n  • 總開支=${cStr}+${bStr}+${eStr}=${t}\n  • 總參與時數=${hSumExpr}=${res.sumPlayerHours}小時(每小時${perHrStr})\n  • 再乘每人實際打波時數。\n\n結論：合共收回${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
             math:
               `已知條件：場租=${cStr}、波錢=${bStr}、雜費=${eStr}、參與人數=${res.players.length}人\n\n` +
               `公式：總時數=Σ各人時數；每小時單價=總開支÷總時數；個人應攤分=進位(個人時數×每小時單價)\n\n` +
@@ -507,7 +507,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
               `  3. 每小時單價=${t}÷${res.sumPlayerHours}=${perHrStr}\n\n` +
               `逐人代入與尾數處理：\n${pLines}\n\n` +
               `核對：${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)}；尾數差額=${df}\n\n` +
-              `結果：各人按上方應攤分金額轉賬畀付款人`,
+              `結果：各人按上方應攤分金額轉賬畀付款人(合共收回=${sumExpr}=${formatCourtMoney(res.collectedTotalCents, rounding)})`,
           });
         }
       }

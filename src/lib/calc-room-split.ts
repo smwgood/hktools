@@ -588,6 +588,14 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
 
   const rem: Record<string, number> = {};
   res.shares.forEach((s) => { rem[s.id] = s.netAmount; });
+  const txTotal = Number(res.transfers.reduce((sum, t) => sum + t.amount, 0).toFixed(2));
+  const txTotalExpr = res.transfers.length > 0
+    ? `${res.transfers.map((t) => fmt(t.amount)).join('+')}=${fmt(txTotal)}`
+    : fmt(0);
+  const netSumExpr = res.shares
+    .map((s) => (s.netAmount >= 0 ? `+${fmt(s.netAmount)}` : `−${fmt(Math.abs(s.netAmount))}`))
+    .join('');
+  const netTotalVal = Number(res.shares.reduce((sum, s) => sum + s.netAmount, 0).toFixed(2));
   const pairLines = res.transfers.length === 0
     ? '  • 全部人已結清或未輸入已付，無須配對'
     : res.transfers.map((t, idx) => {
@@ -595,14 +603,18 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
         const bt = rem[t.toId] ?? 0;
         rem[t.fromId] = Number((bf + t.amount).toFixed(2));
         rem[t.toId] = Number((bt - t.amount).toFixed(2));
-        return `  ${idx + 1}. ${t.fromName}→${t.toName}${fmt(t.amount)}(${t.fromName}餘欠${fmt(Math.abs(bf))}→${fmt(Math.abs(rem[t.fromId]))}；${t.toName}餘收${fmt(Math.max(0, bt))}→${fmt(Math.max(0, rem[t.toId]))})`;
+        return (
+          `  ${idx + 1}. ${t.fromName}→${t.toName}${fmt(t.amount)}\n` +
+          `     ${t.fromName}餘欠：${fmt(Math.abs(bf))}−${fmt(t.amount)}=${fmt(Math.abs(rem[t.fromId]))}\n` +
+          `     ${t.toName}餘收：${fmt(Math.max(0, bt))}−${fmt(t.amount)}=${fmt(Math.max(0, rem[t.toId]))}`
+        );
       }).join('\n');
   const proofNote = nonZeroCount === 0
     ? '非零淨額人數=0，無須轉賬。'
     : `非零淨額人數n=${nonZeroCount}人，每筆最少結清1人，故最多只需n−1=${nonZeroCount - 1}筆(今次實配${res.transfers.length}筆)。`;
   const txSummary = res.transfers.length === 0
     ? '暫無轉賬建議'
-    : res.transfers.map((t) => `${t.fromName}→${t.toName}${fmt(t.amount)}`).join('；');
+    : `${res.transfers.map((t) => `${t.fromName}→${t.toName}${fmt(t.amount)}`).join('；')}(合共轉賬=${txTotalExpr})`;
 
   if (!isMulti) {
     const unitSumExpr = res.shares.map((s) => `${s.nights}×${s.weight}`).join('+');
@@ -629,7 +641,7 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
         `3. 已付彙總：\n${paidLines}\n  • Σ已付=${paidSumExpr}=${fmt(paidTotal)}\n\n` +
         `4. 各人淨額：\n${netLines}\n\n` +
         `5. 轉賬配對規則與餘額遞減：\n  • 規則：最高應畀配最高應收，金額=min(餘欠,餘收)\n${pairLines}\n  • 最少筆數證明：${proofNote}\n\n` +
-        `核對：Σ精確應付=${res.exactSumCheck}；Σ最終應付=${finalSumExpr}=${fmt(res.sumCheck)}${res.roundingMode === 'round1' && res.roundingDiff > 0 ? `(進位差額${res.roundingDiff}由${res.roundingAbsorberName}吸收)` : ''}\n\n` +
+        `核對：Σ精確應付=${res.exactSumCheck}；Σ最終應付=${finalSumExpr}=${fmt(res.sumCheck)}；淨額總和=${netSumExpr}=${fmt(netTotalVal)}${res.roundingMode === 'round1' && res.roundingDiff > 0 ? `(進位差額${res.roundingDiff}由${res.roundingAbsorberName}吸收)` : ''}\n\n` +
         `結果：${txSummary}`,
     };
   }
@@ -674,7 +686,7 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
   mathParts.push('');
   mathParts.push(`轉賬配對規則與餘額遞減：\n  • 規則：最高應畀配最高應收，金額=min(餘欠,餘收)\n${pairLines}\n  • 最少筆數證明：${proofNote}`);
   mathParts.push('');
-  mathParts.push(`核對：Σ精確應付=${memberSum}=${res.exactSumCheck}；Σ最終應付=${finalSum}=${fmt(res.sumCheck)}`);
+  mathParts.push(`核對：Σ精確應付=${memberSum}=${res.exactSumCheck}；Σ最終應付=${finalSum}=${fmt(res.sumCheck)}；淨額總和=${netSumExpr}=${fmt(netTotalVal)}`);
   if (res.roundingMode === 'round1' && res.roundingDiff > 0) {
     mathParts.push(`尾數處理：進位至$1差額${res.roundingDiff}由${res.roundingAbsorberName}吸收`);
   }
