@@ -33,7 +33,7 @@
 - **合作夥伴(Affiliate)連結規則**：
   - 每次必須核對`aid=150974`及對應`tag=<tool-id>`參數結構，填錯即停；加`target="_blank" rel="sponsored nofollow noopener noreferrer"`。
   - **統一位置**：放喺「點計出嚟？」摺疊內(`[data-fold="plain"] .calc-fold-body`)、複製/分享掣正下方明顯橫條；唔放喺摺疊外或「數學步驟」下面。
-  - 連結隔籬附短披露(`(含合作夥伴連結)`)，頁底附完整合作推廣聲明(`extraNote`)。
+  - 短披露直接寫入句子(例：`要買蛋糕嗎？歡迎前往合作夥伴Klook選購。`，唔加多餘括號)，頁底附完整合作推廣聲明(`extraNote`)。
 - **首頁與分類頁排序規則**：
   - 預設先顯示10款，其餘保留於HTML內透過「更多」掣展開(唔跳頁，利於SEO)。
   - 排序為「2款熱門(launch有GA4前手揀`split-bill`、`furniture-lift-check`，對外唔公開寫熱門)+其餘最新優先」(去重順延補齊10款)。

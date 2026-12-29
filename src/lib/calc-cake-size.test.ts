@@ -136,9 +136,9 @@ describe('copy & share text format', () => {
     expect(src).toContain('tag=cake-size');
     expect(src).toContain('rel="sponsored nofollow noopener noreferrer"');
     expect(src).toContain('target="_blank"');
-    expect(src).toContain('要買蛋糕嗎？歡迎前往');
+    expect(src).toContain('要買蛋糕嗎？歡迎前往合作夥伴');
     expect(src).toContain('Klook選購');
-    expect(src).toContain('(含合作夥伴連結)');
+    expect(src).not.toContain('(含合作夥伴連結)');
     expect(src).toContain('合作推廣聲明：');
   });
 });

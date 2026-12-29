@@ -394,6 +394,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
       catTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           state.cat = tab.getAttribute('data-cat') || 'all';
+          state.expanded = false;
           catTabs.forEach(function (t) {
             var active = t === tab;
             t.classList.toggle('active', active);
