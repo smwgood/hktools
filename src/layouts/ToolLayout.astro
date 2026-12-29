@@ -436,19 +436,19 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     align-items: center;
     gap: 6px;
     min-height: 40px;
-    padding: 0 12px;
+    padding: 0 14px;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-muted);
-    font-size: 0.84rem;
-    font-weight: 600;
+    background: #ffffff;
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
     cursor: pointer;
   }
 
   .share-tool-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: #0EA5E9;
+    color: #0EA5E9;
   }
 
   .related-section {
@@ -492,10 +492,64 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
   }
 
   .res-share-row {
-    margin-top: 10px;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .res-share-row > .btn,
+  .res-share-row > .res-share-btn,
+  .res-share-row > button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  /* Left button: 複製結果 — solid sky blue #0EA5E9, white text */
+  .res-share-row > button:first-child:not(:only-child) {
+    background: #0EA5E9;
+    border: 1px solid #0EA5E9;
+    color: #ffffff;
+  }
+
+  .res-share-row > button:first-child:not(:only-child):hover:not(:disabled) {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+  }
+
+  /* Right button (or sole share button): 分享結果 — white bg, dark text, border */
+  .res-share-row > button:nth-child(2),
+  .res-share-row > button:only-child {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .res-share-row > button:nth-child(2):hover:not(:disabled),
+  .res-share-row > button:only-child:hover:not(:disabled) {
+    border-color: #0EA5E9;
+    color: #0EA5E9;
+  }
+
+  .res-share-row > button:only-child {
+    grid-column: 1 / -1;
   }
 
   .res-share-btn {
@@ -503,21 +557,22 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    min-height: 38px;
+    gap: 6px;
+    min-height: 44px;
     padding: 0 12px;
-    border-radius: 999px;
+    border-radius: 10px;
     border: 1px solid var(--border);
-    background: var(--surface);
+    background: #ffffff;
     color: var(--text);
-    font-size: 0.84rem;
-    font-weight: 600;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
   }
 
   .res-share-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: #0EA5E9;
+    color: #0EA5E9;
   }
 
   .res-share-btn:disabled {
