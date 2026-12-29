@@ -15,7 +15,9 @@ export const BTC_MAX_PHRASE_LENGTH = 80;
 export const DEFAULT_QUICK_PHRASES: readonly string[] = [
   '唔該，我聽唔到，請寫低俾我睇。',
   '唔該借借。',
-  '有落，唔該。',
+  '唔該去呢個地址。',
+  '唔該，呢度停車。',
+  '唔該，呢個站點去？',
   '我想食呢個，唔該。',
   '唔該埋單。',
   '我唔舒服，想睇醫生。',

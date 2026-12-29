@@ -11,11 +11,13 @@ import {
 } from './calc-big-text-card';
 
 describe('calc-big-text-card', () => {
-  it('contains all 9 required HK quick phrases', () => {
+  it('contains exact 11 required HK quick phrases in order and excludes unsafe transit phrases', () => {
     expect(DEFAULT_QUICK_PHRASES).toEqual([
       '唔該，我聽唔到，請寫低俾我睇。',
       '唔該借借。',
-      '有落，唔該。',
+      '唔該去呢個地址。',
+      '唔該，呢度停車。',
+      '唔該，呢個站點去？',
       '我想食呢個，唔該。',
       '唔該埋單。',
       '我唔舒服，想睇醫生。',
@@ -23,6 +25,11 @@ describe('calc-big-text-card', () => {
       '唔該幫我打電話俾屋企人。',
       '多謝你。',
     ]);
+    expect(DEFAULT_QUICK_PHRASES).toHaveLength(11);
+    const joined = DEFAULT_QUICK_PHRASES.join('\n');
+    expect(joined).not.toContain('有落，唔該');
+    expect(joined).not.toContain('小巴有落');
+    expect(joined).not.toContain('呢度落車');
   });
 
   it('clamps font size cleanly within bounds', () => {
