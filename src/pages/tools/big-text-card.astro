@@ -1,0 +1,674 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
+---
+
+<ToolLayout
+  toolId="big-text-card"
+  relatedToolIds={['message-template-generator', 'whatsapp-link', 'cha-chaan-teng-order', 'amount-in-words']}
+  extraNote="你輸入嘅文字同自訂常用句只儲存喺你部機嘅瀏覽器本機空間，唔會上傳、唔會放入網址，亦唔會傳送至GA4。常用句只作日常溝通，並非醫療建議；緊急情況請即刻打999。"
+>
+  <!-- 1. Pinned single-column large display result box ABOVE inputs -->
+  <section class="result-panel btc-panel is-light" id="btcPanel" aria-live="polite">
+    <div class="btc-display" id="btcDisplay" style="font-size: 44px;">唔該，我聽唔到，請寫低俾我睇。</div>
+
+    <div class="btc-ctrl-row">
+      <button type="button" class="btn btn-primary btc-fs-btn" id="btcFsBtn">⛶ 全屏顯示</button>
+      <button type="button" class="btn btc-clear-btn" id="btcClearBtn">清除</button>
+    </div>
+
+    <div class="btc-tool-share-row">
+      <button type="button" class="res-share-btn btc-share-tool-btn" id="btcShareToolBtn">↗ 分享工具</button>
+    </div>
+  </section>
+
+  <!-- 2. Simple inputs BELOW result box -->
+  <section class="card form-stack">
+    <div class="field">
+      <label for="btcInput">輸入要顯示嘅大字(即時更新)</label>
+      <textarea
+        id="btcInput"
+        rows="3"
+        placeholder="喺呢度打字，上面即刻變大字俾人睇…"
+      >唔該，我聽唔到，請寫低俾我睇。</textarea>
+    </div>
+
+    <div class="btc-adjust-grid">
+      <div class="field">
+        <span class="btc-mini-label">字體大小</span>
+        <div class="btc-size-row">
+          <button type="button" class="btn btc-size-btn" id="btcDecBtn" aria-label="縮細字體">A−</button>
+          <span class="btc-size-val" id="btcSizeVal">44px</span>
+          <button type="button" class="btn btc-size-btn" id="btcIncBtn" aria-label="放大字體">A＋</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="btc-mini-label">對比色</span>
+        <div class="chip-row" role="group" aria-label="對比色">
+          <button type="button" class="chip active" data-btc-theme="light" aria-pressed="true">白底黑字</button>
+          <button type="button" class="chip" data-btc-theme="dark" aria-pressed="false">黑底白字</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="btc-landscape-hint">💡 撳「全屏顯示」後將部手機打橫，字可以更大更清楚。</p>
+
+    <div class="btc-phrase-section">
+      <span class="btc-mini-label">香港常用句(一撳即顯示)</span>
+      <div class="chip-row btc-phrase-row" id="btcPresetRow">
+        {DEFAULT_QUICK_PHRASES.map((phrase, idx) => (
+          <button
+            type="button"
+            class={`chip btc-phrase-chip${idx === 0 ? ' active' : ''}`}
+            data-btc-phrase={phrase}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {phrase}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="btc-custom-section">
+      <span class="btc-mini-label">我嘅自訂常用句(只存本機)</span>
+      <div class="btc-add-row">
+        <input id="btcNewPhrase" type="text" maxlength="80" placeholder="加一句自己成日用嘅句子…" />
+        <button type="button" class="btn btn-primary btc-add-btn" id="btcAddBtn">加入</button>
+      </div>
+      <p class="btc-custom-err" id="btcCustomErr" role="alert" hidden></p>
+      <div class="btc-custom-list" id="btcCustomList"></div>
+    </div>
+  </section>
+
+  <!-- 3. FAQ -->
+  <section class="card form-stack btc-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>緊急情況點算？</summary>
+      <p>如果遇到嚴重唔舒服、意外或危急情況，請即刻致電999求助，唔好單靠文字卡延誤時間。呢度嘅常用句只作一般日常溝通用途，唔係醫療建議。</p>
+    </details>
+    <details>
+      <summary>我打嘅字同自訂常用句會唔會上傳？</summary>
+      <p>唔會。所有輸入文字只喺你部機顯示，自訂常用句亦只儲存喺瀏覽器本機空間(localStorage)，唔會上傳伺服器、唔會放入分享連結，亦唔會傳送去GA4。</p>
+    </details>
+    <details>
+      <summary>點樣退出全屏顯示？</summary>
+      <p>全屏顯示期間，撳螢幕上任何大字位置、左上角「返回」掣，或者電腦鍵盤按Escape掣就可以即時退出。</p>
+    </details>
+    <details>
+      <summary>可唔可以分享條工具連結俾屋企人或朋友？</summary>
+      <p>可以。撳「分享工具」掣只會複製或分享大字溝通卡嘅工具網址，絕對唔會包含你打過嘅任何私人文字。</p>
+    </details>
+  </section>
+
+  <DataSourceNote text="純瀏覽器本地顯示工具，自訂常用句只儲存於你裝置嘅瀏覽器本機空間。常用句只作一般溝通，唔構成任何醫療建議；緊急情況請打999。" />
+
+  <!-- Fullscreen high-contrast overlay -->
+  <div class="btc-fs-overlay is-light" id="btcFsOverlay" role="dialog" aria-modal="true" aria-label="大字全屏顯示" hidden>
+    <div class="btc-fs-bar">
+      <button type="button" class="btc-fs-ctrl" id="btcFsExitBtn">← 返回</button>
+      <div class="btc-fs-tools">
+        <button type="button" class="btc-fs-ctrl" id="btcFsDecBtn" aria-label="縮細字體">A−</button>
+        <button type="button" class="btc-fs-ctrl" id="btcFsIncBtn" aria-label="放大字體">A＋</button>
+        <button type="button" class="btc-fs-ctrl" id="btcFsThemeBtn">黑底白字</button>
+      </div>
+    </div>
+    <button type="button" class="btc-fs-canvas" id="btcFsCanvas" aria-label="撳任何位置退出全屏">
+      <span id="btcFsText">唔該，我聽唔到，請寫低俾我睇。</span>
+    </button>
+    <div class="btc-fs-tip">打橫部手機字更大｜撳任何位置或「返回」退出</div>
+  </div>
+
+  <script>
+    import {
+      BTC_FONT_STEP,
+      BTC_STORAGE_KEY,
+      addCustomPhrase,
+      clampFontSize,
+      getBigTextToolShareText,
+      parseStoredPhrases,
+      removeCustomPhrase,
+      type ContrastTheme,
+    } from '../../lib/calc-big-text-card';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('btcPanel')!;
+    const displayEl = document.getElementById('btcDisplay')!;
+    const inputEl = document.getElementById('btcInput') as HTMLTextAreaElement;
+    const clearBtn = document.getElementById('btcClearBtn') as HTMLButtonElement;
+    const fsBtn = document.getElementById('btcFsBtn') as HTMLButtonElement;
+    const shareToolBtn = document.getElementById('btcShareToolBtn') as HTMLButtonElement;
+
+    const decBtn = document.getElementById('btcDecBtn') as HTMLButtonElement;
+    const incBtn = document.getElementById('btcIncBtn') as HTMLButtonElement;
+    const sizeValEl = document.getElementById('btcSizeVal')!;
+    const themeBtns = document.querySelectorAll<HTMLButtonElement>('[data-btc-theme]');
+
+    const newPhraseEl = document.getElementById('btcNewPhrase') as HTMLInputElement;
+    const addBtn = document.getElementById('btcAddBtn') as HTMLButtonElement;
+    const customErrEl = document.getElementById('btcCustomErr')!;
+    const customListEl = document.getElementById('btcCustomList')!;
+
+    const fsOverlay = document.getElementById('btcFsOverlay')!;
+    const fsTextEl = document.getElementById('btcFsText')!;
+    const fsExitBtn = document.getElementById('btcFsExitBtn') as HTMLButtonElement;
+    const fsDecBtn = document.getElementById('btcFsDecBtn') as HTMLButtonElement;
+    const fsIncBtn = document.getElementById('btcFsIncBtn') as HTMLButtonElement;
+    const fsThemeBtn = document.getElementById('btcFsThemeBtn') as HTMLButtonElement;
+    const fsCanvas = document.getElementById('btcFsCanvas') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let fontSize = 44;
+    let theme: ContrastTheme = 'light';
+    let customPhrases: string[] = [];
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function loadCustomPhrases(): string[] {
+      try {
+        return parseStoredPhrases(localStorage.getItem(BTC_STORAGE_KEY));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomPhrases() {
+      try {
+        localStorage.setItem(BTC_STORAGE_KEY, JSON.stringify(customPhrases));
+      } catch {}
+    }
+
+    function syncPhraseHighlight() {
+      const cur = inputEl.value.trim();
+      document.querySelectorAll<HTMLButtonElement>('[data-btc-phrase]').forEach((btn) => {
+        const match = cur.length > 0 && btn.dataset.btcPhrase === cur;
+        btn.classList.toggle('active', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
+
+    function renderDisplay() {
+      const text = inputEl.value.trim();
+      const shown = text || '請喺下面輸入文字或撳常用句';
+      displayEl.textContent = shown;
+      displayEl.classList.toggle('is-empty', !text);
+      displayEl.style.fontSize = `${fontSize}px`;
+      sizeValEl.textContent = `${fontSize}px`;
+
+      fsTextEl.textContent = shown;
+      fsTextEl.style.fontSize = `${Math.max(fontSize + 12, 48)}px`;
+
+      panel.classList.toggle('is-dark', theme === 'dark');
+      panel.classList.toggle('is-light', theme === 'light');
+      fsOverlay.classList.toggle('is-dark', theme === 'dark');
+      fsOverlay.classList.toggle('is-light', theme === 'light');
+      fsThemeBtn.textContent = theme === 'dark' ? '白底黑字' : '黑底白字';
+
+      themeBtns.forEach((b) => {
+        const active = b.dataset.btcTheme === theme;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      syncPhraseHighlight();
+    }
+
+    function renderCustomList() {
+      customListEl.innerHTML = '';
+      if (customPhrases.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'btc-empty-hint';
+        empty.textContent = '未有自訂常用句，加入後只存於你呢部機。';
+        customListEl.appendChild(empty);
+        return;
+      }
+      customPhrases.forEach((phrase, idx) => {
+        const row = document.createElement('div');
+        row.className = 'btc-custom-item';
+
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'chip btc-phrase-chip btc-custom-pick';
+        pickBtn.dataset.btcPhrase = phrase;
+        pickBtn.textContent = phrase;
+        pickBtn.addEventListener('click', () => {
+          inputEl.value = phrase;
+          renderDisplay();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btc-del-btn';
+        delBtn.setAttribute('aria-label', `刪除「${phrase}」`);
+        delBtn.textContent = '刪除';
+        delBtn.addEventListener('click', () => {
+          customPhrases = removeCustomPhrase(customPhrases, idx);
+          saveCustomPhrases();
+          renderCustomList();
+          syncPhraseHighlight();
+          showToast('已刪除自訂常用句');
+        });
+
+        row.append(pickBtn, delBtn);
+        customListEl.appendChild(row);
+      });
+      syncPhraseHighlight();
+    }
+
+    function enterFullscreen() {
+      fsOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      renderDisplay();
+    }
+
+    function exitFullscreen() {
+      fsOverlay.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    inputEl.addEventListener('input', renderDisplay);
+
+    clearBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      renderDisplay();
+      inputEl.focus({ preventScroll: true });
+    });
+
+    decBtn.addEventListener('click', () => {
+      fontSize = clampFontSize(fontSize, -BTC_FONT_STEP);
+      renderDisplay();
+    });
+    incBtn.addEventListener('click', () => {
+      fontSize = clampFontSize(fontSize, BTC_FONT_STEP);
+      renderDisplay();
+    });
+    fsDecBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fontSize = clampFontSize(fontSize, -BTC_FONT_STEP);
+      renderDisplay();
+    });
+    fsIncBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fontSize = clampFontSize(fontSize, BTC_FONT_STEP);
+      renderDisplay();
+    });
+
+    themeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        theme = btn.dataset.btcTheme === 'dark' ? 'dark' : 'light';
+        renderDisplay();
+      });
+    });
+
+    fsThemeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      theme = theme === 'dark' ? 'light' : 'dark';
+      renderDisplay();
+    });
+
+    fsBtn.addEventListener('click', enterFullscreen);
+    fsExitBtn.addEventListener('click', exitFullscreen);
+    fsCanvas.addEventListener('click', exitFullscreen);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !fsOverlay.hidden) {
+        exitFullscreen();
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('#btcPresetRow [data-btc-phrase]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        inputEl.value = btn.dataset.btcPhrase || '';
+        renderDisplay();
+      });
+    });
+
+    addBtn.addEventListener('click', () => {
+      const res = addCustomPhrase(customPhrases, newPhraseEl.value);
+      if (!res.added) {
+        customErrEl.textContent = res.error || '未能加入常用句';
+        customErrEl.hidden = false;
+        return;
+      }
+      customErrEl.hidden = true;
+      customPhrases = res.list;
+      saveCustomPhrases();
+      newPhraseEl.value = '';
+      renderCustomList();
+      showToast('已加入本機常用句');
+    });
+
+    newPhraseEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addBtn.click();
+      }
+    });
+
+    shareToolBtn.addEventListener('click', async () => {
+      const out = await shareOrCopy(getBigTextToolShareText());
+      if (out === 'copied') showToast('已複製工具連結(不含你嘅文字)');
+    });
+
+    customPhrases = loadCustomPhrases();
+    renderCustomList();
+    renderDisplay();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .btc-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    padding: 18px 14px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btc-panel.is-light {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .btc-panel.is-dark {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: #334155 !important;
+  }
+
+  .btc-display {
+    min-height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 800;
+    line-height: 1.28;
+    word-break: break-word;
+    padding: 8px 4px;
+  }
+
+  .btc-display.is-empty {
+    font-size: 1.05rem !important;
+    font-weight: 600;
+    opacity: 0.55;
+  }
+
+  .btc-ctrl-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  .btc-fs-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    background: #0EA5E9;
+    border: 1px solid #0EA5E9;
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .btc-clear-btn {
+    min-height: 44px;
+    min-width: 76px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-weight: 700;
+  }
+
+  .btc-tool-share-row {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .btc-share-tool-btn {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: #ffffff !important;
+    border: 1px solid #0EA5E9 !important;
+    color: #0f172a !important;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btc-mini-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .btc-adjust-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 420px) {
+    .btc-adjust-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .btc-size-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btc-size-btn {
+    min-height: 44px;
+    min-width: 56px;
+    padding: 0 12px;
+    font-weight: 800;
+  }
+
+  .btc-size-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btc-landscape-hint {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .btc-phrase-row {
+    gap: 8px;
+  }
+
+  .btc-phrase-chip {
+    text-align: left;
+    white-space: normal;
+    line-height: 1.35;
+    padding: 8px 12px;
+    min-height: 42px;
+  }
+
+  .btc-add-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btc-add-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .btc-add-btn {
+    min-height: 46px;
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+
+  .btc-custom-err {
+    margin: 6px 0 0;
+    font-size: 0.84rem;
+    color: #b91c1c;
+    font-weight: 600;
+  }
+
+  .btc-custom-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .btc-custom-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btc-custom-pick {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .btc-del-btn {
+    appearance: none;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btc-empty-hint {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .btc-faq-card {
+    margin-top: 14px;
+  }
+
+  .btc-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .btc-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .btc-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .btc-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .btc-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  /* Fullscreen overlay */
+  .btc-fs-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .btc-fs-overlay.is-light {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .btc-fs-overlay.is-dark {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  .btc-fs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    z-index: 2;
+  }
+
+  .btc-fs-tools {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btc-fs-ctrl {
+    appearance: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1.5px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btc-fs-canvas {
+    appearance: none;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px 10px;
+    font-weight: 900;
+    line-height: 1.24;
+    word-break: break-word;
+    cursor: pointer;
+  }
+
+  .btc-fs-tip {
+    text-align: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    opacity: 0.7;
+    padding-bottom: 4px;
+  }
+</style>

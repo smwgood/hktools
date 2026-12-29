@@ -832,6 +832,8 @@ details p {
 [data-mj-win],
 [data-mj-fanzi],
 [data-mj-flower],
+[data-btc-theme],
+[data-btc-phrase],
 [data-pao] {
   background: #ffffff;
   border-color: #cbd5e1;
@@ -888,6 +890,10 @@ details p {
 [data-mj-fanzi][aria-pressed='true'],
 [data-mj-flower].active,
 [data-mj-flower][aria-pressed='true'],
+[data-btc-theme].active,
+[data-btc-theme][aria-pressed='true'],
+[data-btc-phrase].active,
+[data-btc-phrase][aria-pressed='true'],
 [data-pao].active,
 [data-pao][aria-pressed='true'] {
   background: #0EA5E9 !important;

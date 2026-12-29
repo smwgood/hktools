@@ -11,7 +11,7 @@ const meta = CALC_STEPS_META[toolId];
 const tool = TOOLS.find((t) => t.id === toolId);
 const toolTitle = tool?.title ?? toolId;
 const shareUrl = `https://www.852kit.com/tools/${toolId}/?utm_source=share&utm_medium=referral&utm_campaign=${toolId}`;
-const isPrivacyHow = toolId === 'whatsapp-link' || toolId === 'message-template-generator';
+const isPrivacyHow = toolId === 'whatsapp-link' || toolId === 'message-template-generator' || toolId === 'big-text-card';
 const allowFoldShare = !isPrivacyHow && toolId !== 'salary-percent';
 ---
 

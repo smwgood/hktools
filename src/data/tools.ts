@@ -77,6 +77,23 @@ export const SIGNATURE_TOOL_IDS: string[] = [
 
 export const TOOLS: ToolItem[] = [
   {
+    id: 'big-text-card',
+    title: '大字溝通卡',
+    shortDesc: '打字變大字全屏俾人睇，聽唔到講唔到都溝通到',
+    seoTitle: '大字溝通卡｜打字變大字俾人睇 | 852Kit',
+    seoDesc: '打字即變大字全屏，茶餐廳落單、搭車、覆診常用句一撳顯示，文字只存本機。',
+    category: 'utils',
+    tags: ['大字溝通', '無障礙'],
+    keywords: ['大字', '大字報', '溝通卡', '全屏', '聽唔到', '講唔到', '無障礙', '長者', '覆診', '落單', '有落', '白底黑字', '黑底白字'],
+    url: '/tools/big-text-card/',
+    icon: '💬',
+    featured: false,
+    ready: true,
+    orderIndex: 3,
+    foldKind: 'how',
+    exception: '用戶自己文字唔入分享，結果框只設分享工具，唔設分享結果。',
+  },
+  {
     id: 'mahjong-faan',
     title: '麻雀計番點計',
     shortDesc: '揀食糊牌型即計幾多番，邊家畀幾多一目了然',
@@ -89,7 +106,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🀄',
     featured: false,
     ready: true,
-    orderIndex: 3,
+    orderIndex: 4,
     foldKind: 'dual',
   },
   {
@@ -123,7 +140,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🎲',
     featured: true,
     ready: true,
-    orderIndex: 7,
+    orderIndex: 8,
     foldKind: 'how',
   },
   {
@@ -140,7 +157,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🏷️',
     featured: true,
     ready: true,
-    orderIndex: 43,
+    orderIndex: 44,
     foldKind: 'dual',
   },
   {
@@ -157,7 +174,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📐',
     featured: true,
     ready: true,
-    orderIndex: 30,
+    orderIndex: 31,
     foldKind: 'dual',
   },
   {
@@ -173,7 +190,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💬',
     featured: true,
     ready: true,
-    orderIndex: 32,
+    orderIndex: 33,
     foldKind: 'how',
     exception: '私隱例外:唔包電話號碼,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
@@ -191,7 +208,7 @@ export const TOOLS: ToolItem[] = [
     icon: '⚖️',
     featured: true,
     ready: true,
-    orderIndex: 4,
+    orderIndex: 5,
     foldKind: 'dual',
   },
   {
@@ -207,7 +224,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🏆',
     featured: true,
     ready: true,
-    orderIndex: 15,
+    orderIndex: 16,
     foldKind: 'how',
   },
   {
@@ -223,7 +240,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🥂',
     featured: false,
     ready: true,
-    orderIndex: 9,
+    orderIndex: 10,
     foldKind: 'dual',
   },
   {
@@ -239,7 +256,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🪑',
     featured: false,
     ready: true,
-    orderIndex: 16,
+    orderIndex: 17,
     foldKind: 'how',
   },
   {
@@ -255,7 +272,7 @@ export const TOOLS: ToolItem[] = [
     icon: '✍️',
     featured: true,
     ready: true,
-    orderIndex: 12,
+    orderIndex: 13,
     foldKind: 'dual',
   },
   {
@@ -272,7 +289,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🍲',
     featured: true,
     ready: true,
-    orderIndex: 31,
+    orderIndex: 32,
     foldKind: 'dual',
   },
   {
@@ -288,7 +305,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🦞',
     featured: false,
     ready: true,
-    orderIndex: 8,
+    orderIndex: 9,
     foldKind: 'dual',
   },
   {
@@ -305,7 +322,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🍣',
     featured: false,
     ready: true,
-    orderIndex: 17,
+    orderIndex: 18,
     foldKind: 'dual',
   },
   {
@@ -321,7 +338,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🎂',
     featured: false,
     ready: true,
-    orderIndex: 49,
+    orderIndex: 50,
     foldKind: 'dual',
   },
   {
@@ -338,7 +355,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🍋',
     featured: false,
     ready: true,
-    orderIndex: 36,
+    orderIndex: 37,
     foldKind: 'how',
   },
   {
@@ -354,7 +371,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🍜',
     featured: false,
     ready: true,
-    orderIndex: 46,
+    orderIndex: 47,
     foldKind: 'dual',
   },
   {
@@ -371,7 +388,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📦',
     featured: true,
     ready: true,
-    orderIndex: 51,
+    orderIndex: 52,
     foldKind: 'dual',
   },
   {
@@ -387,7 +404,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💍',
     featured: false,
     ready: true,
-    orderIndex: 28,
+    orderIndex: 29,
     foldKind: 'dual',
   },
   {
@@ -404,7 +421,7 @@ export const TOOLS: ToolItem[] = [
     icon: '👕',
     featured: false,
     ready: true,
-    orderIndex: 24,
+    orderIndex: 25,
     foldKind: 'dual',
   },
   {
@@ -420,7 +437,7 @@ export const TOOLS: ToolItem[] = [
     icon: '👗',
     featured: false,
     ready: true,
-    orderIndex: 45,
+    orderIndex: 46,
     foldKind: 'dual',
   },
   {
@@ -436,7 +453,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🏃',
     featured: false,
     ready: true,
-    orderIndex: 6,
+    orderIndex: 7,
     foldKind: 'dual',
   },
   {
@@ -453,7 +470,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🏸',
     featured: false,
     ready: true,
-    orderIndex: 29,
+    orderIndex: 30,
     foldKind: 'dual',
   },
   {
@@ -469,7 +486,7 @@ export const TOOLS: ToolItem[] = [
     icon: '❄️',
     featured: false,
     ready: true,
-    orderIndex: 40,
+    orderIndex: 41,
     foldKind: 'dual',
   },
   {
@@ -485,7 +502,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💧',
     featured: false,
     ready: true,
-    orderIndex: 38,
+    orderIndex: 39,
     foldKind: 'dual',
   },
   {
@@ -501,7 +518,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🍳',
     featured: false,
     ready: true,
-    orderIndex: 27,
+    orderIndex: 28,
     foldKind: 'dual',
   },
   {
@@ -518,7 +535,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🕒',
     featured: false,
     ready: true,
-    orderIndex: 48,
+    orderIndex: 49,
     foldKind: 'how',
   },
   {
@@ -535,7 +552,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🎨',
     featured: false,
     ready: true,
-    orderIndex: 34,
+    orderIndex: 35,
     foldKind: 'dual',
   },
   {
@@ -551,7 +568,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🧳',
     featured: false,
     ready: true,
-    orderIndex: 14,
+    orderIndex: 15,
     foldKind: 'dual',
   },
   {
@@ -569,7 +586,7 @@ export const TOOLS: ToolItem[] = [
     icon: '⚡',
     featured: false,
     ready: true,
-    orderIndex: 47,
+    orderIndex: 48,
     foldKind: 'dual',
   },
   {
@@ -586,7 +603,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💰',
     featured: false,
     ready: true,
-    orderIndex: 35,
+    orderIndex: 36,
     foldKind: 'dual',
   },
   {
@@ -603,7 +620,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📦',
     featured: false,
     ready: true,
-    orderIndex: 11,
+    orderIndex: 12,
     foldKind: 'dual',
   },
   {
@@ -621,7 +638,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🏨',
     featured: false,
     ready: true,
-    orderIndex: 5,
+    orderIndex: 6,
     foldKind: 'dual',
   },
   {
@@ -638,7 +655,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🛏️',
     featured: false,
     ready: true,
-    orderIndex: 42,
+    orderIndex: 43,
     foldKind: 'dual',
   },
   {
@@ -655,7 +672,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💸',
     featured: false,
     ready: true,
-    orderIndex: 13,
+    orderIndex: 14,
     foldKind: 'dual',
   },
   {
@@ -672,7 +689,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🧴',
     featured: false,
     ready: true,
-    orderIndex: 44,
+    orderIndex: 45,
     foldKind: 'dual',
   },
   {
@@ -689,7 +706,7 @@ export const TOOLS: ToolItem[] = [
     icon: '💱',
     featured: false,
     ready: true,
-    orderIndex: 50,
+    orderIndex: 51,
     foldKind: 'dual',
   },
   {
@@ -706,7 +723,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📏',
     featured: false,
     ready: true,
-    orderIndex: 25,
+    orderIndex: 26,
     foldKind: 'dual',
   },
   {
@@ -740,7 +757,7 @@ export const TOOLS: ToolItem[] = [
     icon: '✉️',
     featured: false,
     ready: true,
-    orderIndex: 26,
+    orderIndex: 27,
     foldKind: 'how',
     exception: '私隱例外:唔包用戶文字,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
@@ -758,7 +775,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🎡',
     featured: false,
     ready: true,
-    orderIndex: 18,
+    orderIndex: 19,
     foldKind: 'how',
   },
   {
@@ -775,7 +792,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🗓️',
     featured: false,
     ready: true,
-    orderIndex: 22,
+    orderIndex: 23,
     foldKind: 'how',
   },
   {
@@ -793,7 +810,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📅',
     featured: false,
     ready: true,
-    orderIndex: 39,
+    orderIndex: 40,
     foldKind: 'dual',
   },
   {
@@ -810,7 +827,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🧧',
     featured: false,
     ready: true,
-    orderIndex: 23,
+    orderIndex: 24,
     foldKind: 'dual',
   },
   {
@@ -826,7 +843,7 @@ export const TOOLS: ToolItem[] = [
     icon: '📈',
     featured: false,
     ready: true,
-    orderIndex: 10,
+    orderIndex: 11,
     foldKind: 'dual',
     exception: '私隱例外:結果框右掣分享連結唔包人工,摺疊內只保留複製',
   },
@@ -844,7 +861,7 @@ export const TOOLS: ToolItem[] = [
     icon: '⚪',
     featured: false,
     ready: true,
-    orderIndex: 33,
+    orderIndex: 34,
     foldKind: 'how',
   },
   {
@@ -860,7 +877,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🌿',
     featured: false,
     ready: true,
-    orderIndex: 37,
+    orderIndex: 38,
     foldKind: 'how',
     exception: '分流頁例外:無結果框,保留置中分享掣',
   },
@@ -877,7 +894,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🫧',
     featured: false,
     ready: true,
-    orderIndex: 20,
+    orderIndex: 21,
     foldKind: 'how',
   },
   {
@@ -893,7 +910,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🔘',
     featured: false,
     ready: true,
-    orderIndex: 41,
+    orderIndex: 42,
     foldKind: 'how',
   },
   {
@@ -910,7 +927,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🪵',
     featured: false,
     ready: true,
-    orderIndex: 21,
+    orderIndex: 22,
     foldKind: 'how',
   },
   {
@@ -926,7 +943,7 @@ export const TOOLS: ToolItem[] = [
     icon: '🃏',
     featured: false,
     ready: true,
-    orderIndex: 19,
+    orderIndex: 20,
     foldKind: 'dual',
   },
 ];

@@ -16,12 +16,14 @@ const ALLOWED_EXCEPTIONS = new Set([
   'salary-percent',
   'message-template-generator',
   'whatsapp-link',
+  'big-text-card',
   'tau-ha-la',
 ]);
 
 const PRIVACY_NO_RESULT_SHARE = new Set([
   'message-template-generator',
   'whatsapp-link',
+  'big-text-card',
   'tau-ha-la',
 ]);
 
@@ -32,6 +34,7 @@ const VALID_FOLD_KINDS = new Set(['dual', 'plain', 'how']);
 const EXPECTED_LOCKED_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
+  'big-text-card',
   'mahjong-faan',
   'weight-converter',
   'hotel-cost-calc',
@@ -254,6 +257,8 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
       ['mahjong-faan', '[data-mj-win]'],
       ['mahjong-faan', '[data-mj-fanzi]'],
       ['mahjong-faan', '[data-mj-flower]'],
+      ['big-text-card', '[data-btc-theme]'],
+      ['big-text-card', '[data-btc-phrase]'],
       ['festival-banquet', '.fb-chip-btn'],
     ];
 
@@ -334,7 +339,7 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(nextOrder[0]).toBe('split-bill');
     expect(nextOrder[1]).toBe('furniture-lift-check');
     expect(nextOrder[2]).toBe('future-demo-tool');
-    expect(nextOrder[3]).toBe('mahjong-faan');
+    expect(nextOrder[3]).toBe('big-text-card');
   });
 
   it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {

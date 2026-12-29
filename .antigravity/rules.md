@@ -108,6 +108,6 @@
 1. **只准用共用組件**：套用`ToolLayout.astro`(單欄、結果框置頂輸入前、`.res-share-row`左複製`#0EA5E9`白字右分享白底`#0EA5E9`描邊、`44px`高、`10px`圓角、停用灰階)、`CalcSteps.astro`(摺疊內左複製右分享`40px`高)、共用`enhancePresetChips()`膠囊掣控制器(已選`#0EA5E9`白字＋`aria-pressed="true"`)、共用`data-stepper="1"`加減掣。**嚴禁**工具頁自創複製分享掣、自改標準顏色、自寫膠囊掣已選色。
 2. **填齊工具登記表(`src/data/tools.ts`)**：必填`id`(slug)、`title`、`shortDesc`、`category`、`secondaryCategory`(如有)、`tags`、`keywords`、`seoTitle`(含`852Kit`)、`seoDesc`、`url`、`orderIndex`、`foldKind`(`dual`/`plain`/`how`)、`exception`(如屬例外必須寫明原因，否則唔准填)。
 3. **定死工具次序(`src/lib/tool-order.ts`)**：頂2款固定`split-bill`、`furniture-lift-check`(唔公開寫熱門)；新工具一律排**第3位**，舊工具順延，唔准隨機排序。首頁同分類頁先顯示10款加「更多」展開。
-4. **自動同步與例外管制**：相關工具4至6款、OG圖、sitemap、分類頁/tag頁自動跟登記表生成；例外清單只准`salary-percent`、`message-template-generator`、`whatsapp-link`、`tau-ha-la`4款，唔准靜雞雞偏離。
+4. **自動同步與例外管制**：相關工具4至6款、OG圖、sitemap、分類頁/tag頁自動跟登記表生成；例外清單只准`salary-percent`、`message-template-generator`、`whatsapp-link`、`big-text-card`、`tau-ha-la`5款，唔准靜雞雞偏離。
 5. **強制測試閘門**：`package.json`嘅`build`已改為`npm test && astro build`(本機同Cloudflare共用同一閘門)。`share-copy-audit.test.ts`自動掃描`src/pages/tools/*.astro`全部檔案，任何漏登記、漏欄位、次序錯、缺掣、用錯色、禁用詞都會測試失敗並阻止build/deploy。
 6. **回報與驗收要求**：逐項回報改動、測試結果、build結果、SW`CACHE_NAME`新舊版本、commit hash同正式站驗收結果(手機`390×844`及桌面無溢出無console error)；剪貼簿未驗證必須明確講明。

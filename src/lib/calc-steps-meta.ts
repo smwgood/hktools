@@ -39,6 +39,15 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'big-text-card': {
+    id: 'big-text-card',
+    title: '大字溝通卡',
+    kind: 'how',
+    keyLine: '用法：喺下面打字或者撳常用句，上面即時顯示大字；撳「全屏顯示」可切換黑白高對比同調校字體大小。',
+    plainStatic: '專為需要即時用大字溝通嘅場合設計(例如聽唔到、講唔到、環境嘈吵或覆診落單)。打字即時放大，撳「全屏顯示」會成個畫面只顯示大字；自訂常用句只儲存喺你部機瀏覽器，絕不上傳。',
+    faqQuestion: '大字溝通卡點用？',
+    faqAnswer: '直接喺輸入框打字或撳預設常用句即可放大顯示；撳「全屏顯示」後可切換白底黑字/黑底白字同調校字體大小，撳畫面任何位置或「返回」退出。',
+  },
   'mahjong-faan': {
     id: 'mahjong-faan',
     title: '麻雀計番點計',
