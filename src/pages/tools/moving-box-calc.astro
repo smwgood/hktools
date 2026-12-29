@@ -283,10 +283,25 @@ import { BOX_SIZE_TABLE, CLUTTER_META, UNIT_PRESETS, type ClutterLevel } from '.
       shareBtn.disabled = false;
       copyQuoteBtn.disabled = false;
 
+      const areaVal = area || 0;
+      const roomsVal = rooms || 0;
+      const peopleVal = people || 0;
+      const bigVal = Math.max(0, bigItems || 0);
+      const ceilArea = Math.ceil(areaVal / 35);
+      const rawBase = (ceilArea + roomsVal * 4 + peopleVal * 2) * res.clutterMult;
       (window as any).kitCalcSteps?.update('moving-box-calc', {
-        keyLine: `(⌈${area || 0}÷35⌉+${rooms || 0}×4+${people || 0}×2)×${res.clutterMult}→約${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes})`,
-        plain: `按實用${area || 0}平方呎、${rooms || 0}房、${people || 0}人、${bigItems || 0}件大型傢俬估算：約需大箱${res.largeBoxes}個、中箱${res.mediumBoxes}個、細箱${res.smallBoxes}個(共${res.totalBoxes}個，±20%範圍${res.lowBoxes}–${res.highBoxes}個)同封箱膠紙約${res.tapeRolls}卷。`,
-        math: `基礎箱數=⌈面積÷35⌉+房數×4+人數×2\n乘雜物倍率=${res.clutterMult}\n總數≈${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes}個)\n倉型評分=${res.totalBoxes}+${Math.max(0, bigItems || 0)}×3=${res.storageScore}`,
+        keyLine: `(向上取整(${areaVal}÷35)+${roomsVal}×4+${peopleVal}×2)×${res.clutterMult}→約${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes})`,
+        plain: `按實用${areaVal}平方呎、${roomsVal}房、${peopleVal}人、${bigVal}件大型傢俬估算：約需大箱${res.largeBoxes}個、中箱${res.mediumBoxes}個、細箱${res.smallBoxes}個(共${res.totalBoxes}個，±20%範圍${res.lowBoxes}–${res.highBoxes}個)同封箱膠紙約${res.tapeRolls}卷。`,
+        math:
+          `已知條件：實用面積=${areaVal}平方呎、房數=${roomsVal}房、人數=${peopleVal}人、雜物倍率=${res.clutterMult}、大型傢俬=${bigVal}件\n\n` +
+          `公式：基準箱數=(向上取整(面積÷35)+房數×4+人數×2)×雜物倍率；總箱數=max(6,四捨五入(基準箱數))；範圍=向下取整(總箱數×0.8)至向上取整(總箱數×1.2)；膠紙卷數=max(2,向上取整(總箱數÷8))\n\n` +
+          `代入與運算：\n` +
+          `  1. 向上取整(${areaVal}÷35)=${ceilArea}\n` +
+          `  2. 基準箱數=(${ceilArea}+${roomsVal * 4}+${peopleVal * 2})×${res.clutterMult}=${Math.round(rawBase * 100) / 100}\n` +
+          `  3. 拆分配比(40%/30%/30%)：大箱${res.largeBoxes}+中箱${res.mediumBoxes}+細箱${res.smallBoxes}=${res.totalBoxes}個\n` +
+          `  4. 倉型評分=${res.totalBoxes}+${bigVal}×3=${res.storageScore}；膠紙卷數=max(2,向上取整(${res.totalBoxes}÷8))=${res.tapeRolls}卷\n\n` +
+          `估算假設與範圍：大/中/細箱按40%/30%/30%拆分配比(確保中箱唔多過大箱)，範圍含±20%緩衝\n\n` +
+          `答案：共${res.totalBoxes}個(範圍${res.lowBoxes}–${res.highBoxes}個)；大${res.largeBoxes}/中${res.mediumBoxes}/細${res.smallBoxes}個`,
       });
     }
 
