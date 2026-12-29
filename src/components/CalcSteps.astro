@@ -131,6 +131,27 @@ const allowFoldShare =
     var BRACKET_HEADER_RE = /^(【[^】]+】)(.*)$/;
     var SUB_ITEM_RE = /^(?:\s*[•·\-]\s*|\s+\d+\.\s+)/;
 
+    function splitTopLevel(str, delim) {
+      var parts = [];
+      var buf = '';
+      var depth = 0;
+      for (var i = 0; i < str.length; i++) {
+        var ch = str.charAt(i);
+        if (ch === '(' || ch === '\uFF08') depth++;
+        else if ((ch === ')' || ch === '\uFF09') && depth > 0) depth--;
+        if (ch === delim && depth === 0) {
+          var t = buf.trim();
+          if (t) parts.push(t);
+          buf = '';
+        } else {
+          buf += ch;
+        }
+      }
+      var last = buf.trim();
+      if (last) parts.push(last);
+      return parts;
+    }
+
     function expandLongLines(raw) {
       var inputLines = String(raw || '').split('\n');
       var expanded = [];
@@ -143,19 +164,35 @@ const allowFoldShare =
         }
         var leadMatch = line.match(/^(\s*)/);
         var lead = leadMatch ? leadMatch[1] : '';
-        var isHead = SECTION_RE.test(trimmed) || NUMBERED_HEADER_RE.test(trimmed) || BRACKET_HEADER_RE.test(trimmed);
-        // Auto-wrap very long lines containing multiple semicolon clauses so no walls of compressed text
-        if (!isHead && trimmed.length > 58 && trimmed.indexOf('；') !== -1) {
-          var parts = trimmed.split('；');
+        var secMatch = trimmed.match(SECTION_RE);
+        if (secMatch && secMatch[2]) {
+          var head = secMatch[1];
+          var rest = secMatch[2].trim();
+          var isKnown = /^已知(?:條件)?[：:]$/.test(head);
+          var semiParts = splitTopLevel(rest, '；');
+          var parts = semiParts.length >= 2
+            ? semiParts
+            : (isKnown ? splitTopLevel(rest, '、') : semiParts);
           if (parts.length >= 2) {
-            for (var p = 0; p < parts.length; p++) {
-              var part = parts[p].trim();
-              if (!part) continue;
+            expanded.push(lead + head);
+            for (var k = 0; k < parts.length; k++) {
+              expanded.push(lead + '  • ' + parts[k]);
+            }
+            continue;
+          }
+        }
+        var isHead = !!secMatch || NUMBERED_HEADER_RE.test(trimmed) || BRACKET_HEADER_RE.test(trimmed);
+        // Split ANY non-heading line with top-level semicolons so nested items stay on separate lines
+        if (!isHead && trimmed.indexOf('；') !== -1) {
+          var inlineParts = splitTopLevel(trimmed, '；');
+          if (inlineParts.length >= 2) {
+            var isSubLine = SUB_ITEM_RE.test(line);
+            for (var p = 0; p < inlineParts.length; p++) {
+              var part = inlineParts[p];
               if (p === 0) {
                 expanded.push(lead + part);
               } else {
-                var subLead = SUB_ITEM_RE.test(line) ? lead + '  ' : lead + '  ';
-                expanded.push(subLead + part);
+                expanded.push(lead + (isSubLine ? '  ' : '') + part);
               }
             }
             continue;
