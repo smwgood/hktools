@@ -5,17 +5,17 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="room-split-calc"
   relatedToolIds={['hotel-cost-calc', 'trip-budget', 'split-bill', 'world-clock']}
-  extraNote="本頁只做多人分攤同追數結算，唔計酒店稅費總額；未連稅請先去「酒店住宿連稅與服務費計數機」。收款資料只存本機瀏覽器，唔入分享連結，唔傳GA4。"
+  extraNote="本頁只做多人攤分同追數結算，唔計酒店稅費總額；未連稅請先去「酒店住宿連稅與服務費計數機」。收款資料只存本機瀏覽器，唔入分享連結，唔傳GA4。"
 >
   <!-- Mode switch ABOVE result card -->
-  <div class="rs-mode-bar" role="tablist" aria-label="分攤模式">
+  <div class="rs-mode-bar" role="tablist" aria-label="攤分模式">
     <button type="button" class="rs-mode-btn is-active" data-mode="single" role="tab" aria-selected="true">單房(預設)</button>
     <button type="button" class="rs-mode-btn" data-mode="multi" role="tab" aria-selected="false">多房/共用開支</button>
   </div>
 
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="rsPanel" aria-live="polite">
-    <div class="result-hero-label" id="rsLabel">分攤結果(總核對$3,000)</div>
+    <div class="result-hero-label" id="rsLabel">攤分結果(總核對$3,000)</div>
     <p class="rs-round-note" id="rsRoundNote"></p>
     <div id="rsPaidAlert" class="rs-warn-banner" hidden></div>
     <div id="rsMismatchAlert" class="rs-warn-banner is-info" hidden></div>
@@ -76,7 +76,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <button id="rsAddRoomBtn" type="button" class="btn btn-block">＋新增房間</button>
 
     <hr class="rs-divider" />
-    <h3 class="rs-subheading">共用項目(分開分攤)</h3>
+    <h3 class="rs-subheading">共用項目(分開攤分)</h3>
     <div class="field-row-2">
       <div class="field">
         <label for="rsBreakfast">共用早餐(按晚數分)</label>
@@ -169,8 +169,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <section class="card rs-faq">
     <h2 class="rs-heading">常見問題</h2>
     <details class="rs-faq-item">
-      <summary>酒店按金預授權要點分攤？</summary>
-      <p>按金預授權通常退房後解凍/退還，屬於暫扣款項唔係消費，所以工具將佢獨立列出、唔計入房費總額；如果之後真係有扣款，再將實際扣款額補入總額分攤。</p>
+      <summary>酒店按金預授權要點攤分？</summary>
+      <p>按金預授權通常退房後解凍/退還，屬於暫扣款項唔係消費，所以工具將佢獨立列出、唔計入房費總額；如果之後真係有扣款，再將實際扣款額補入總額攤分。</p>
     </details>
     <details class="rs-faq-item">
       <summary>有人取消或早走點計？</summary>
@@ -598,7 +598,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         mismatchAlertEl.hidden = true;
       }
 
-      labelEl.textContent = `分攤結果(總核對${fmt(res.sumCheck)})`;
+      labelEl.textContent = `攤分結果(總核對${fmt(res.sumCheck)})`;
       if (res.roundingMode === 'round1' && !res.fxEnabled) {
         roundNoteEl.textContent =
           res.roundingDiff > 0

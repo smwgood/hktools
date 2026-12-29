@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="court-split"
   pageTitle="打波場租與波錢分賬機 | 852Kit"
-  pageDescription="計齊場租、波錢、雜費同尾數進位，支援全員均分與遲到早走按時數比例分攤，附訊息預覽一鍵複製貼落群組。"
+  pageDescription="計齊場租、波錢、雜費同尾數進位，支援全員均分與遲到早走按時數比例攤分，附訊息預覽一鍵複製貼落群組。"
   relatedToolIds={['team-balancer', 'scoreboard', 'split-bill']}
 >
   <div class="cs-root">
@@ -142,7 +142,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <h2>常見問題</h2>
       <details>
         <summary>「遲到早走」按時數比例點計？</summary>
-        <p>會將總開支按各人實際參與時數加權分攤：個人應夾=總開支x(個人時數÷全員總參與時數)。例如總開支$300、阿明打2小時、阿強打1小時(總參與3小時)，阿明夾$200、阿強夾$100。全員時數相同時結果同「全員均分」一樣。</p>
+        <p>會將總開支按各人實際參與時數加權攤分：個人應夾=總開支x(個人時數÷全員總參與時數)。例如總開支$300、阿明打2小時、阿強打1小時(總參與3小時)，阿明夾$200、阿強夾$100。全員時數相同時結果同「全員均分」一樣。</p>
       </details>
       <details>
         <summary>波錢(羽毛球/網球等)點入？</summary>
@@ -413,7 +413,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           isValid = false;
           lastSummary = '';
           panel.classList.add('is-error');
-          heroLabel.textContent = '按時數比例分攤';
+          heroLabel.textContent = '按時數比例攤分';
           perPlayerEl.textContent = '—';
           diffNoteEl.textContent = '修正輸入後即時顯示結果';
           errorBanner.textContent = res.error || '請輸入有效數值';
@@ -435,7 +435,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         shareBtn.disabled = false;
 
         panel.classList.add(res.diffCents === 0 ? 'is-ok' : 'is-warn');
-        heroLabel.textContent = `按時數分攤 · 共${res.players.length}位`;
+        heroLabel.textContent = `按時數攤分 · 共${res.players.length}位`;
         perPlayerEl.textContent = formatCourtMoney(res.totalCents, rounding);
         diffNoteEl.textContent = res.diffNote;
         totalEl.textContent = formatCourtMoney(res.totalCents, rounding);
@@ -465,7 +465,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           const t = formatCourtMoney(res.totalCents, rounding);
           const df = `${res.diffCents > 0 ? '+' : ''}${formatCourtMoney(res.diffCents, rounding)}`;
           cs.update('court-split', {
-            keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例分攤(差額${df})。`,
+            keyLine: `關鍵一步：總開支${t}按總參與${res.sumPlayerHours}小時比例攤分(差額${df})。`,
             plain: `總開支${t}除以總參與時數${res.sumPlayerHours}小時，再乘每人實際打波時數。總共收回${formatCourtMoney(res.collectedTotalCents, rounding)}，${res.diffNote}。`,
             math: `已知條件：總開支=${t}、參與人數=${res.players.length}、總參與時數=${res.sumPlayerHours}小時\n公式：個人應夾=進位(總開支×個人時數÷總參與時數)\n逐步運算：收回總額=${formatCourtMoney(res.collectedTotalCents, rounding)}；差額=${df}\n答案：見上方逐人明細`,
           });

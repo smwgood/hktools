@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { clampItemsToRoom, cmToSqft, evaluateLayout, findEmptySpot, rotateItem, type PlacedItem } from './calc-furniture-layout';
+import {
+  clampItemsToRoom,
+  cmToSqft,
+  computeUnionCoveragePct,
+  decodeLayoutParam,
+  encodeLayoutParam,
+  evaluateLayout,
+  findEmptySpot,
+  rotateItem,
+  type PlacedItem,
+} from './calc-furniture-layout';
 
 describe('calcFurnitureLayout', () => {
   it('computes rounded integer sqft and clean ok status', () => {
@@ -60,5 +70,24 @@ describe('calcFurnitureLayout', () => {
     );
     expect(clamped[0].xCm).toBe(100);
     expect(clamped[0].yCm).toBe(140);
+  });
+
+  it('does not double-count overlapping furniture coverage and encodes/decodes layout', () => {
+    const sameSpot: PlacedItem[] = [
+      { uid: '1', name: '單人床', wCm: 100, hCm: 100, xCm: 0, yCm: 0, color: '#38bdf8' },
+      { uid: '2', name: '衣櫃', wCm: 100, hCm: 100, xCm: 0, yCm: 0, color: '#34d399' },
+    ];
+    // 100x100 inside 200x200 => 25%, NOT 50%
+    expect(computeUnionCoveragePct(200, 200, sameSpot)).toBe(25);
+    expect(evaluateLayout(200, 200, sameSpot).coveragePct).toBe(25);
+
+    const encoded = encodeLayoutParam(240, 270, sameSpot);
+    const decoded = decodeLayoutParam(encoded);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.roomW).toBe(240);
+    expect(decoded!.roomH).toBe(270);
+    expect(decoded!.items).toHaveLength(2);
+    expect(decoded!.items[0].name).toBe('單人床');
+    expect(decodeLayoutParam('9999x270|')).toBeNull();
   });
 });

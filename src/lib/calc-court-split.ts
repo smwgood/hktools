@@ -208,7 +208,7 @@ export function calcCourtSplit(input: CourtSplitInput): CourtSplitResult {
 }
 
 /**
- * 遲到早走模式：按各人實際參與時數比例分攤總開支
+ * 遲到早走模式：按各人實際參與時數比例攤分總開支
  * 參與時數必須介乎 0 至總時數之間
  */
 export function calcProratedCourtSplit(opts: {

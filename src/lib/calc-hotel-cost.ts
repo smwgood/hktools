@@ -133,7 +133,7 @@ export function getTaxBaseFormulaText(
 /**
  * 酒店住宿連稅與服務費計數機
  * 以毫子(cents)整數計算，避開JS浮點數誤差
- * 注意：只計實付總額(每房/全部房)，唔做每人分攤。
+ * 注意：只計實付總額(每房/全部房)，唔做每人攤分。
  */
 export function calcHotelCost(input: HotelCostInput): HotelCostResult {
   const rate = nonNeg(input.baseRatePerNight);

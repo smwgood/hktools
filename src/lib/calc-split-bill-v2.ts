@@ -415,7 +415,7 @@ export function calcItemizedSplitV2(opts: {
       return Number.isFinite(w) && w > 0 ? w : 0;
     });
     if (ws.reduce((a, b) => a + b, 0) <= 0) {
-      return { ...empty, error: `項目「${item.name || '未命名'}」未有揀選分攤者或全部比重為0。` };
+      return { ...empty, error: `項目「${item.name || '未命名'}」未有揀選攤分者或全部比重為0。` };
     }
     const alloc = allocateByWeights(item.amountCents, ws);
     pIds.forEach((id, idx) => {
@@ -543,7 +543,7 @@ export function calcMultiPayerV2(opts: {
       return Number.isFinite(w) && w > 0 ? w : 0;
     });
     if (ws.reduce((a, b) => a + b, 0) <= 0) {
-      return { ...empty, error: `開支「${exp.name || '未命名'}」未有揀選分攤者或全部比重為0。` };
+      return { ...empty, error: `開支「${exp.name || '未命名'}」未有揀選攤分者或全部比重為0。` };
     }
     paid.set(exp.payerId, (paid.get(exp.payerId) ?? 0) + exp.amountCents);
     const alloc = allocateByWeights(exp.amountCents, ws);
@@ -656,7 +656,7 @@ export function buildItemizedPreview(
 ): string {
   const f2 = opts?.rounding === 'exact';
   const fmt = (c: number) => formatHkd(c, f2);
-  const heading = opts?.eventTitle?.trim() || '逐項分攤夾錢明細';
+  const heading = opts?.eventTitle?.trim() || '逐項攤分夾錢明細';
   const lines = [`【${heading}】`, `總額：${fmt(res.billTotalCents)}`];
   for (const p of res.people) {
     if (p.isPayer) {

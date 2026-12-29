@@ -230,7 +230,7 @@ describe('calcHotelCost', () => {
   it('hotel-cost-calc與room-split-calc互相連結且無hotel-split死連結', () => {
     const hc = readFileSync(resolve(process.cwd(), 'src/pages/tools/hotel-cost-calc.astro'), 'utf8');
     const rs = readFileSync(resolve(process.cwd(), 'src/pages/tools/room-split-calc.astro'), 'utf8');
-    expect(hc).toContain('多人夾錢？把總額帶去分攤');
+    expect(hc).toContain('多人夾錢？把總額帶去攤分');
     expect(hc).toContain('/tools/room-split-calc/');
     expect(hc).toContain("splitLink.href = `/tools/room-split-calc/?total=");
     expect(hc).not.toContain('hotel-split');

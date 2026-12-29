@@ -14,8 +14,8 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
   <!-- 1. Result panel pinned at top (CalcSteps "點用" fold auto-moves right beneath!) -->
   <section class="result-panel is-ok" id="flPanel" aria-live="polite">
     <div class="result-hero-label" id="flHeroLabel">擺位檢查結果</div>
-    <div class="result-hero-value" id="flHeroValue">擺得落</div>
-    <p class="result-hero-sub" id="flHeroSub">房間240×270cm(約70平方呎)｜已放2件｜佔地約36%</p>
+    <div class="result-hero-value" id="flHeroValue" style="font-size:1.35rem;">平面尺寸擺得落(未計通道/房門)</div>
+    <p class="result-hero-sub" id="flHeroSub">房間240×270cm(約70平方呎)｜已放2件｜淨佔地約36%</p>
 
     <ul class="fl-warn-list" id="flWarnList" hidden></ul>
 
@@ -44,9 +44,12 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
             <polyline points="21 3 21 8 16 8" />
           </svg>旋轉90°
         </button>
+        <button type="button" class="btn btn-sm" id="flUndoBtn" disabled>↶ 復原</button>
         <button type="button" class="btn btn-sm fl-del-btn" id="flDeleteBtn">刪除</button>
       </div>
     </div>
+    <div class="fl-item-list" id="flItemList" aria-label="已放傢俬清單"></div>
+    <p class="field-hint" style="margin:6px 0 0;text-align:center;">提示：揀中傢俬後可用鍵盤方向鍵微調1cm(Shift+方向鍵10cm)。</p>
 
     <div class="fl-actions">
       <button type="button" class="btn btn-primary" id="flCopyBtn">📋 複製結果</button>
@@ -152,8 +155,13 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
   <script>
     import {
       FURNITURE_PRESETS,
+      MAX_ITEM_CM,
+      MAX_ROOM_CM,
+      MIN_ITEM_CM,
+      MIN_ROOM_CM,
       ROOM_PRESETS,
       clampItemsToRoom,
+      decodeLayoutParam,
       evaluateLayout,
       findEmptySpot,
       rotateItem,
@@ -169,6 +177,13 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       { uid: 'f2', name: '書枱', wCm: 100, hCm: 60, xCm: 130, yCm: 10, color: '#a78bfa' },
     ];
     let selectedUid: string | null = 'f1';
+    const undoStack: PlacedItem[][] = [];
+
+    function pushUndo() {
+      undoStack.push(items.map((it) => ({ ...it })));
+      if (undoStack.length > 20) undoStack.shift();
+      undoBtn.disabled = undoStack.length === 0;
+    }
 
     const panel = document.getElementById('flPanel')!;
     const heroValue = document.getElementById('flHeroValue')!;
@@ -183,7 +198,9 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
     const selBar = document.getElementById('flSelBar')!;
     const selName = document.getElementById('flSelName')!;
     const rotateBtn = document.getElementById('flRotateBtn') as HTMLButtonElement;
+    const undoBtn = document.getElementById('flUndoBtn') as HTMLButtonElement;
     const deleteBtn = document.getElementById('flDeleteBtn') as HTMLButtonElement;
+    const itemListEl = document.getElementById('flItemList')!;
     const copyBtn = document.getElementById('flCopyBtn') as HTMLButtonElement;
     const shareBtn = document.getElementById('flShareBtn') as HTMLButtonElement;
     const roomWInput = document.getElementById('flRoomW') as HTMLInputElement;
@@ -220,6 +237,9 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
         const isTooBig = it.wCm > safeW || it.hCm > safeH;
         const el = document.createElement('div');
         el.className = `fl-furn${it.uid === selectedUid ? ' is-selected' : ''}${isTooBig ? ' is-toobig' : ''}`;
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', `${it.name} ${it.wCm}乘${it.hCm}厘米`);
         el.style.left = `${(it.xCm / safeW) * 100}%`;
         el.style.top = `${(it.yCm / safeH) * 100}%`;
         el.style.width = `${Math.min(100, (it.wCm / safeW) * 100)}%`;
@@ -267,6 +287,29 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
           el.addEventListener('pointermove', onMove);
           el.addEventListener('pointerup', onUp);
           el.addEventListener('pointercancel', onUp);
+        });
+
+        el.addEventListener('keydown', (e) => {
+          const step = e.shiftKey ? 10 : 1;
+          let dx = 0;
+          let dy = 0;
+          if (e.key === 'ArrowLeft') dx = -step;
+          else if (e.key === 'ArrowRight') dx = step;
+          else if (e.key === 'ArrowUp') dy = -step;
+          else if (e.key === 'ArrowDown') dy = step;
+          else return;
+          e.preventDefault();
+          pushUndo();
+          selectedUid = it.uid;
+          const maxX = Math.max(0, safeW - it.wCm);
+          const maxY = Math.max(0, safeH - it.hCm);
+          it.xCm = Math.min(maxX, Math.max(0, it.xCm + dx));
+          it.yCm = Math.min(maxY, Math.max(0, it.yCm + dy));
+          el.style.left = `${(it.xCm / safeW) * 100}%`;
+          el.style.top = `${(it.yCm / safeH) * 100}%`;
+          syncSelBar();
+          renderItemList();
+          updateStatus();
         });
 
         itemsLayer.appendChild(el);
@@ -320,9 +363,28 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       });
     }
 
+    function renderItemList() {
+      itemListEl.innerHTML = '';
+      items.forEach((it) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `fl-list-chip${it.uid === selectedUid ? ' is-active' : ''}`;
+        btn.textContent = `${it.name}(${it.wCm}×${it.hCm})`;
+        btn.setAttribute('aria-pressed', it.uid === selectedUid ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          selectedUid = it.uid;
+          renderCanvas();
+          syncSelBar();
+          renderItemList();
+        });
+        itemListEl.appendChild(btn);
+      });
+    }
+
     function renderAll() {
       renderCanvas();
       syncSelBar();
+      renderItemList();
       updateStatus();
     }
 
@@ -368,10 +430,18 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       const name = custNameEl.value.trim() || '自訂傢俬';
       const w = Math.round(Number(custWEl.value));
       const h = Math.round(Number(custHEl.value));
-      if (!Number.isFinite(w) || !Number.isFinite(h) || w < 10 || h < 10) {
-        showToast('請填有效長闊(最少10cm)');
+      if (
+        !Number.isFinite(w) ||
+        !Number.isFinite(h) ||
+        w < MIN_ITEM_CM ||
+        h < MIN_ITEM_CM ||
+        w > MAX_ITEM_CM ||
+        h > MAX_ITEM_CM
+      ) {
+        showToast(`請填有效長闊(${MIN_ITEM_CM}–${MAX_ITEM_CM}cm)`);
         return;
       }
+      pushUndo();
       const uid = `f${nextId++}`;
       const spot = findEmptySpot(roomW, roomH, w, h, items);
       items.push({ uid, name, wCm: w, hCm: h, xCm: spot.xCm, yCm: spot.yCm, color: '#f472b6' });
@@ -385,22 +455,36 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
     rotateBtn.addEventListener('click', () => {
       const idx = items.findIndex((i) => i.uid === selectedUid);
       if (idx === -1) return;
+      pushUndo();
       items[idx] = rotateItem(items[idx], roomW, roomH);
       renderAll();
     });
 
+    undoBtn.addEventListener('click', () => {
+      const prev = undoStack.pop();
+      if (!prev) return;
+      items = prev;
+      selectedUid = items[0]?.uid ?? null;
+      undoBtn.disabled = undoStack.length === 0;
+      renderAll();
+      showToast('已復原上一步');
+    });
+
     deleteBtn.addEventListener('click', () => {
       if (!selectedUid) return;
+      pushUndo();
       items = items.filter((i) => i.uid !== selectedUid);
       selectedUid = items[0]?.uid ?? null;
       renderAll();
     });
 
     clearAllBtn.addEventListener('click', () => {
+      if (items.length === 0) return;
+      pushUndo();
       items = [];
       selectedUid = null;
       renderAll();
-      showToast('已清空全部傢俬');
+      showToast('已清空全部傢俬(可撳復原)');
     });
 
     [roomWInput, roomHInput].forEach((el) => {
@@ -411,7 +495,7 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
           b.classList.remove('active');
           b.setAttribute('aria-pressed', 'false');
         });
-        if (roomW >= 50 && roomH >= 50) {
+        if (roomW >= MIN_ROOM_CM && roomH >= MIN_ROOM_CM && roomW <= MAX_ROOM_CM && roomH <= MAX_ROOM_CM) {
           items = clampItemsToRoom(items, roomW, roomH);
         }
         renderAll();
@@ -435,6 +519,25 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       const out = await shareOrCopy(lastShare);
       if (out === 'copied') showToast('已複製分享文字');
     });
+
+    // Restore shared layout from URL query param (?layout=...)
+    const layoutParam = new URLSearchParams(window.location.search).get('layout');
+    if (layoutParam) {
+      const decoded = decodeLayoutParam(layoutParam);
+      if (decoded) {
+        roomW = decoded.roomW;
+        roomH = decoded.roomH;
+        roomWInput.value = String(roomW);
+        roomHInput.value = String(roomH);
+        items = clampItemsToRoom(decoded.items, roomW, roomH);
+        selectedUid = items[0]?.uid ?? null;
+        nextId = items.length + 1;
+        document.querySelectorAll<HTMLButtonElement>('[data-room-preset]').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+      }
+    }
 
     renderAll();
   </script>
@@ -645,6 +748,32 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
   .fl-furn.is-toobig {
     border: 2.5px dashed #dc2626;
     color: #991b1b;
+  }
+
+  .fl-item-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    justify-content: center;
+  }
+
+  .fl-list-chip {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fl-list-chip.is-active {
+    background: var(--selected-bg);
+    border-color: var(--selected-bg);
+    color: var(--selected-text);
   }
 
   .fl-furn strong {

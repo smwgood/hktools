@@ -6,7 +6,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 <ToolLayout
   toolId="hotel-cost-calc"
   relatedToolIds={['room-split-calc', 'trip-budget', 'world-clock', 'fx-calc']}
-  extraNote="本頁只計實際埋單總額(每房及全部房)，唔做每人分攤；如需多人夾錢請去「多人夾酒店房錢計數機」。預設10%/10%/50只屬估算例子，實際收費以訂房平台及酒店最終結算為準。"
+  extraNote="本頁只計實際埋單總額(每房及全部房)，唔做每人攤分；如需多人夾錢請去「多人夾酒店房錢計數機」。預設10%/10%/50只屬估算例子，實際收費以訂房平台及酒店最終結算為準。"
 >
   <!-- Result pinned ABOVE inputs -->
   <section class="result-panel" id="hcPanel" aria-live="polite">
@@ -41,7 +41,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <div class="hc-action-row">
       <button type="button" class="btn btn-primary btn-sm" id="hcCopyBtn">📋 複製結果</button>
       <button type="button" class="btn btn-sm" id="hcShareBtn">↗ 分享結果</button>
-      <a class="hc-split-link" id="hcSplitLink" href="/tools/room-split-calc/">多人夾錢？把總額帶去分攤 →</a>
+      <a class="hc-split-link" id="hcSplitLink" href="/tools/room-split-calc/">多人夾錢？把總額帶去攤分 →</a>
     </div>
   </section>
 
@@ -215,7 +215,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     </details>
     <details class="hc-faq-item">
       <summary>多人夾房錢應該去邊頁計？</summary>
-      <p>本頁只計實際埋單總額(每房及全部房)，唔做每人分攤。計完可以撳結果區「多人夾錢？把總額帶去分攤」直接帶總額去<a href="/tools/room-split-calc/">多人夾酒店房錢計數機</a>。</p>
+      <p>本頁只計實際埋單總額(每房及全部房)，唔做每人攤分。計完可以撳結果區「多人夾錢？把總額帶去攤分」直接帶總額去<a href="/tools/room-split-calc/">多人夾酒店房錢計數機</a>。</p>
     </details>
   </section>
 

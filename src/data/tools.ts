@@ -543,7 +543,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'room-split-calc',
     title: '多人夾酒店房錢計數機',
-    shortDesc: '按每人入住晚數x比重比例公平分攤，一鍵複製夾錢明細',
+    shortDesc: '按每人入住晚數x比重比例公平攤分，一鍵複製夾錢明細',
     seoTitle: '多人夾酒店房錢計數機｜多人夾房墊付結算 | 852Kit',
     seoDesc: '多人夾酒店房錢點分。',
     category: 'travel',

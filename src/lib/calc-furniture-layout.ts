@@ -44,6 +44,11 @@ export interface LayoutCheckResult {
   shareText: string;
 }
 
+export const MIN_ROOM_CM = 50;
+export const MAX_ROOM_CM = 1000;
+export const MIN_ITEM_CM = 10;
+export const MAX_ITEM_CM = 500;
+
 export const ROOM_PRESETS: readonly RoomPreset[] = [
   { id: 'prh-bed', label: '公屋細房', widthCm: 240, lengthCm: 270, note: '約70平方呎，參考尺寸請自行度尺' },
   { id: 'hos-bed', label: '居屋睡房', widthCm: 270, lengthCm: 300, note: '約87平方呎，參考尺寸請自行度尺' },
@@ -122,12 +127,131 @@ export function rotateItem(item: PlacedItem, roomW: number, roomH: number): Plac
   };
 }
 
+export function computeUnionCoveragePct(roomW: number, roomH: number, items: PlacedItem[]): number {
+  if (!Number.isFinite(roomW) || !Number.isFinite(roomH) || roomW <= 0 || roomH <= 0 || items.length === 0) {
+    return 0;
+  }
+  const clipped = items
+    .map((it) => ({
+      x1: Math.max(0, it.xCm),
+      y1: Math.max(0, it.yCm),
+      x2: Math.min(roomW, it.xCm + Math.max(0, it.wCm)),
+      y2: Math.min(roomH, it.yCm + Math.max(0, it.hCm)),
+    }))
+    .filter((r) => r.x2 > r.x1 && r.y2 > r.y1);
+
+  if (clipped.length === 0) return 0;
+
+  const xs = Array.from(new Set(clipped.flatMap((r) => [r.x1, r.x2]))).sort((a, b) => a - b);
+  let unionArea = 0;
+
+  for (let i = 0; i < xs.length - 1; i++) {
+    const x1 = xs[i];
+    const x2 = xs[i + 1];
+    const width = x2 - x1;
+    if (width <= 0) continue;
+
+    const ys = clipped
+      .filter((r) => r.x1 <= x1 && r.x2 >= x2)
+      .map((r) => [r.y1, r.y2] as [number, number])
+      .sort((a, b) => a[0] - b[0]);
+
+    let mergedHeight = 0;
+    let curStart = -1;
+    let curEnd = -1;
+    for (const [y1, y2] of ys) {
+      if (y1 > curEnd) {
+        if (curEnd > curStart) mergedHeight += curEnd - curStart;
+        curStart = y1;
+        curEnd = y2;
+      } else if (y2 > curEnd) {
+        curEnd = y2;
+      }
+    }
+    if (curEnd > curStart) mergedHeight += curEnd - curStart;
+    unionArea += width * mergedHeight;
+  }
+
+  return Math.min(100, Math.round((unionArea / (roomW * roomH)) * 100));
+}
+
+const DEFAULT_COLORS = ['#38bdf8', '#a78bfa', '#34d399', '#fb923c', '#facc15', '#f472b6'];
+
+export function encodeLayoutParam(roomW: number, roomH: number, items: PlacedItem[]): string {
+  const safeW = Math.round(roomW);
+  const safeH = Math.round(roomH);
+  const parts = items.slice(0, 30).map((it) => {
+    const safeName = it.name.replace(/[,:|_]/g, '').slice(0, 12) || '傢俬';
+    return `${safeName}:${Math.round(it.wCm)}:${Math.round(it.hCm)}:${Math.round(it.xCm)}:${Math.round(it.yCm)}`;
+  });
+  return `${safeW}x${safeH}|${parts.join(',')}`;
+}
+
+export function decodeLayoutParam(
+  raw: string
+): { roomW: number; roomH: number; items: PlacedItem[] } | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const [sizePart, itemsPart = ''] = raw.split('|');
+  const m = /^(\d+)x(\d+)$/.exec(sizePart || '');
+  if (!m) return null;
+  const roomW = Number(m[1]);
+  const roomH = Number(m[2]);
+  if (roomW < MIN_ROOM_CM || roomW > MAX_ROOM_CM || roomH < MIN_ROOM_CM || roomH > MAX_ROOM_CM) {
+    return null;
+  }
+  const items: PlacedItem[] = [];
+  if (itemsPart.trim()) {
+    const chunks = itemsPart.split(',').slice(0, 30);
+    chunks.forEach((chunk, idx) => {
+      const cols = chunk.split(':');
+      if (cols.length !== 5) return;
+      const name = cols[0].trim().slice(0, 12) || '傢俬';
+      const wCm = Number(cols[1]);
+      const hCm = Number(cols[2]);
+      const xCm = Number(cols[3]);
+      const yCm = Number(cols[4]);
+      if (
+        !Number.isFinite(wCm) ||
+        !Number.isFinite(hCm) ||
+        !Number.isFinite(xCm) ||
+        !Number.isFinite(yCm) ||
+        wCm < MIN_ITEM_CM ||
+        wCm > MAX_ITEM_CM ||
+        hCm < MIN_ITEM_CM ||
+        hCm > MAX_ITEM_CM
+      ) {
+        return;
+      }
+      const color =
+        FURNITURE_PRESETS.find((p) => p.label === name)?.color ??
+        DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+      items.push({
+        uid: `u${idx + 1}`,
+        name,
+        wCm: Math.round(wCm),
+        hCm: Math.round(hCm),
+        xCm: Math.max(0, Math.round(xCm)),
+        yCm: Math.max(0, Math.round(yCm)),
+        color,
+      });
+    });
+  }
+  return { roomW, roomH, items };
+}
+
 export function evaluateLayout(
   roomW: number,
   roomH: number,
   items: PlacedItem[]
 ): LayoutCheckResult {
-  if (!Number.isFinite(roomW) || !Number.isFinite(roomH) || roomW < 50 || roomH < 50) {
+  if (
+    !Number.isFinite(roomW) ||
+    !Number.isFinite(roomH) ||
+    roomW < MIN_ROOM_CM ||
+    roomH < MIN_ROOM_CM ||
+    roomW > MAX_ROOM_CM ||
+    roomH > MAX_ROOM_CM
+  ) {
     return {
       validRoom: false,
       areaSqft: 0,
@@ -137,16 +261,14 @@ export function evaluateLayout(
       tooBigNames: [],
       fitStatus: 'error',
       headline: '請輸入有效房間長闊',
-      subline: '長同闊最少50cm',
-      warnings: ['長同闊必須大於或等於50cm。'],
+      subline: `長同闊須介乎${MIN_ROOM_CM}至${MAX_ROOM_CM}cm`,
+      warnings: [`長同闊必須介乎${MIN_ROOM_CM}至${MAX_ROOM_CM}cm。`],
       shareText: '',
     };
   }
 
   const areaSqft = cmToSqft(roomW, roomH);
-  const roomArea = roomW * roomH;
-  const itemsArea = items.reduce((sum, it) => sum + Math.max(0, it.wCm) * Math.max(0, it.hCm), 0);
-  const coveragePct = roomArea > 0 ? Math.round((itemsArea / roomArea) * 100) : 0;
+  const coveragePct = computeUnionCoveragePct(roomW, roomH, items);
 
   const tooBigNames: string[] = [];
   const outOfBoundsNames: string[] = [];
@@ -183,22 +305,24 @@ export function evaluateLayout(
   }
 
   let fitStatus: 'ok' | 'warn' | 'error' = 'ok';
-  let headline = items.length === 0 ? '未放傢俬' : '擺得落';
+  let headline = items.length === 0 ? '未放傢俬' : '平面尺寸擺得落(未計通道/房門)';
   if (tooBigNames.length > 0 || outOfBoundsNames.length > 0 || overlappingPairs.length > 0) {
     fitStatus = 'error';
     headline = tooBigNames.length > 0 ? '擺唔落' : overlappingPairs.length > 0 ? '有傢俬撞位' : '超出房間邊界';
   } else if (coveragePct >= 65) {
     fitStatus = 'warn';
-    headline = '擺得落(偏逼)';
+    headline = '平面尺寸擺得落(偏逼，未計通道/房門)';
   }
 
-  const subline = `房間${roomW}×${roomH}cm(約${areaSqft}平方呎)｜已放${items.length}件｜佔地約${coveragePct}%`;
+  const subline = `房間${roomW}×${roomH}cm(約${areaSqft}平方呎)｜已放${items.length}件｜淨佔地約${coveragePct}%`;
+  const layoutParam = encodeURIComponent(encodeLayoutParam(roomW, roomH, items));
+  const shareUrl = `/tools/furniture-layout/?layout=${layoutParam}`;
   const shareText = buildResultShareText({
     icon: '📐',
     title: '細單位傢俬擺位圖',
-    resultText: `${roomW}×${roomH}cm(約${areaSqft}平方呎)：${headline}，已放${items.length}件(佔地約${coveragePct}%)。\n通道建議最少留60cm，買大件傢俬前記得用「傢俬入𨋢」檢查。`,
+    resultText: `${roomW}×${roomH}cm(約${areaSqft}平方呎)：${headline}，已放${items.length}件(淨佔地約${coveragePct}%)。\n通道建議最少留60cm，開連結可還原呢個擺位圖。`,
     slug: 'furniture-layout',
-    url: '/tools/furniture-layout/',
+    url: shareUrl,
   });
 
   return {

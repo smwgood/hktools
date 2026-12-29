@@ -18,8 +18,8 @@ export interface RoomDefinition {
 }
 
 export interface SharedExtras {
-  breakfast: number; // 共用早餐(按成員總晚數分攤)
-  taxes: number; // 共用稅費(按房費比例分攤)
+  breakfast: number; // 共用早餐(按成員總晚數攤分)
+  taxes: number; // 共用稅費(按房費比例攤分)
   deposit: number; // 共用按金預授權(獨立記錄，可選是否計入幫手畀住先)
 }
 
@@ -83,7 +83,7 @@ export interface RoomBreakdown {
 
 export interface RoomSplitResult {
   valid: boolean;
-  totalAmount: number; // 應分攤總額(房費+加床+共用早餐+共用稅費)
+  totalAmount: number; // 應攤分總額(房費+加床+共用早餐+共用稅費)
   roomOnlyTotal: number;
   extraBedTotal: number;
   sharedBreakfastTotal: number;
@@ -96,7 +96,7 @@ export interface RoomSplitResult {
   totalPaidAmount: number; // 全員已填幫手畀住先總和
   paidDiff: number; // totalPaidAmount - totalAmount(<0尚欠, >0多咗)
   paidStatus: PaidStatus;
-  roomBreakdowns: RoomBreakdown[]; // 逐房分攤明細(供計算步驟核對)
+  roomBreakdowns: RoomBreakdown[]; // 逐房攤分明細(供計算步驟核對)
   nightMismatchWarnings: string[]; // 成員晚數同所屬房間晚數不一致警告
   shares: RoomMemberShare[];
   transfers: SettlementTransfer[];
@@ -252,7 +252,7 @@ function resolveFx(fx?: Partial<FxConfig>): {
 }
 
 /**
- * 單房分攤(向下相容原有簽名)
+ * 單房攤分(向下相容原有簽名)
  */
 export function calcRoomSplit(
   totalAmount: number,
@@ -583,7 +583,7 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
       (s) => `${s.name}=${res.roomOnlyTotal}×(${s.nights}×${s.weight}÷${Number(res.totalUnits.toFixed(2))})${s.extraBedFee > 0 ? `+加床${s.extraBedFee}` : ''}=${s.exactShareAmount}`,
     );
     return {
-      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×比重」分攤。`,
+      keyLine: `總額${fmt(res.totalAmount)}÷${Number(res.totalUnits.toFixed(2))}總人晚，各人按「晚數×比重」攤分。`,
       plain:
         `總房費${fmt(res.roomOnlyTotal)}，全部人夾埋${Number(res.totalUnits.toFixed(2))}個「人晚」單位。\n` +
         sharePlainLines.join('\n') +
@@ -595,7 +595,7 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
     };
   }
 
-  const plainParts: string[] = ['多房模式按每間房獨立分攤(每房成員只分攤該房房費)：'];
+  const plainParts: string[] = ['多房模式按每間房獨立攤分(每房成員只攤分該房房費)：'];
   const mathParts: string[] = [];
 
   res.roomBreakdowns.forEach((rb) => {
@@ -626,7 +626,7 @@ export function buildCalcStepsContent(res: RoomSplitResult): {
   }
 
   return {
-    keyLine: `逐房獨立分攤(共${res.roomBreakdowns.length}間房)，總額核對${fmt(res.sumCheck)}。`,
+    keyLine: `逐房獨立攤分(共${res.roomBreakdowns.length}間房)，總額核對${fmt(res.sumCheck)}。`,
     plain: plainParts.join('\n'),
     math: mathParts.join('\n'),
   };
