@@ -336,11 +336,15 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         : '';
 
       const mathLines = [
-        `已知條件：舊月薪=${formatHkdAmount(res.oldMonthly)}、新月薪=${formatHkdAmount(res.newMonthly)}${res.hasExtras ? `、雙糧=${res.doublePayMonths}個月、舊花紅=${formatHkdAmount(res.oldBonus)}、新花紅=${formatHkdAmount(res.newBonus)}` : ''}`,
+        mode === 'compare'
+          ? `已知條件：舊月薪=${formatHkdAmount(res.oldMonthly)}、新月薪=${formatHkdAmount(res.newMonthly)}${res.hasExtras ? `、雙糧=${res.doublePayMonths}個月、舊花紅=${formatHkdAmount(res.oldBonus)}、新花紅=${formatHkdAmount(res.newBonus)}` : ''}`
+          : `已知條件：舊月薪=${formatHkdAmount(res.oldMonthly)}、變動百分比=${pctText}${res.hasExtras ? `、雙糧=${res.doublePayMonths}個月、舊花紅=${formatHkdAmount(res.oldBonus)}、新花紅=${formatHkdAmount(res.newBonus)}` : ''}`,
         mode === 'compare'
           ? '公式：變動百分比=(新月薪−舊月薪)÷舊月薪×100%；基本年薪差額=(新月薪−舊月薪)×12'
           : '公式：新月薪=舊月薪×(1+百分比÷100)；基本年薪差額=(新月薪−舊月薪)×12',
-        `代入數字：(${res.newMonthly}−${res.oldMonthly})÷${res.oldMonthly}×100%=${pctText}；(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`,
+        mode === 'compare'
+          ? `代入數字：(${res.newMonthly}−${res.oldMonthly})÷${res.oldMonthly}×100%=${pctText}；(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`
+          : `代入數字：新月薪=${res.oldMonthly}×(1+${res.changePct}÷100)=${res.newMonthly}；基本年薪差額=(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`,
       ];
       if (res.hasExtras) {
         mathLines.push(`連雙糧花紅：(${res.newMonthly}×(12+${res.doublePayMonths})+${res.newBonus})−(${res.oldMonthly}×(12+${res.doublePayMonths})+${res.oldBonus})=${res.totalAnnualDiff}；新平均月薪=${res.newTotalAnnual}÷12=${res.newTotalMonthlyAvg}`);

@@ -169,6 +169,7 @@ const allowFoldShare =
           var head = secMatch[1];
           var rest = secMatch[2].trim();
           var isKnown = /^已知(?:條件)?[：:]$/.test(head);
+          var isResultHead = /^(?:結果(?:\([^)]*\))?|最終答案|答案|結論)[：:]$/.test(head);
           var semiParts = splitTopLevel(rest, '；');
           var parts = semiParts.length >= 2
             ? semiParts
@@ -178,6 +179,12 @@ const allowFoldShare =
             for (var k = 0; k < parts.length; k++) {
               expanded.push(lead + '  • ' + parts[k]);
             }
+            continue;
+          }
+          // Always keep 答案/結果/結論 heading bold on its own line, content on the next line
+          if (isResultHead && rest) {
+            expanded.push(lead + head);
+            expanded.push(lead + '  ' + rest);
             continue;
           }
         }
