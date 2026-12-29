@@ -32,6 +32,7 @@
   - 私隱例外保留：`whatsapp-link`、`message-template-generator`、`salary-percent`位置同顏色統一，但分享內容唔包人工、電話或用戶輸入文字(`salary-percent`右掣標「分享連結」)。
 - **合作夥伴(Affiliate)連結規則**：
   - 每次必須核對`aid=150974`及對應`tag=<tool-id>`參數結構，填錯即停；加`target="_blank" rel="sponsored nofollow noopener noreferrer"`。
+  - **統一位置**：放喺「點計出嚟？」摺疊內(`[data-fold="plain"] .calc-fold-body`)、複製/分享掣正下方明顯橫條；唔放喺摺疊外或「數學步驟」下面。
   - 連結隔籬附短披露(`(含合作夥伴連結)`)，頁底附完整合作推廣聲明(`extraNote`)。
 - Tag保持克制：每項工具最多1至2粒核心場景標籤；首頁橫向快捷Tag列維持8至12粒以內。
 

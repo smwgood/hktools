@@ -181,9 +181,9 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     (function () {
       function placeAff() {
         var aff = document.getElementById('ckKlookAff');
-        var steps = document.getElementById('calcSteps-cake-size');
-        if (aff && steps && steps.parentNode && steps.nextSibling !== aff) {
-          steps.parentNode.insertBefore(aff, steps.nextSibling);
+        var plainBody = document.querySelector('#calcSteps-cake-size [data-fold="plain"] .calc-fold-body');
+        if (aff && plainBody && aff.parentNode !== plainBody) {
+          plainBody.appendChild(aff);
         }
       }
       if (document.readyState === 'loading') {
