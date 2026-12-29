@@ -137,11 +137,18 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
   it('fx-calc dual buttons are inside .fx-pair, scoreboard .sb-share-row precedes .action-row, and disabled state is gray', () => {
     const fx = readFileSync(resolve(process.cwd(), 'src/pages/tools/fx-calc.astro'), 'utf8');
     const fxPairStart = fx.indexOf('<div class="fx-pair">');
+    const fxBoxesEnd = fx.indexOf('</div>\n\n      <div class="res-share-row fx-in-box-share">');
     const fxRateStart = fx.indexOf('<div class="fx-rate-strip">');
+    const fxKeypadStart = fx.indexOf('<div class="fx-keypad"');
     const fxSharePos = fx.indexOf('fx-in-box-share');
     expect(fxPairStart).toBeGreaterThan(-1);
     expect(fxSharePos).toBeGreaterThan(fxPairStart);
     expect(fxSharePos).toBeLessThan(fxRateStart);
+    expect(fxSharePos).toBeLessThan(fxKeypadStart);
+    expect(fx).toContain('.fx-boxes');
+    expect(fxBoxesEnd).toBeGreaterThan(-1);
+    // .fx-pair must visually render as a bordered white result box
+    expect(fx).toMatch(/\.fx-pair\s*\{[\s\S]*?background:\s*var\(--surface\);[\s\S]*?border:\s*1\.5px solid var\(--border\);/);
 
     const sb = readFileSync(resolve(process.cwd(), 'src/pages/tools/scoreboard.astro'), 'utf8');
     const shareRowPos = sb.indexOf('class="sb-share-row"');
@@ -171,6 +178,11 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
       ['recipe-scaler', '[data-ratio]'],
       ['ac-btu', '[data-ac-preset]'],
       ['cake-size', '[data-lb]'],
+      ['cake-size', '[data-occ]'],
+      ['tree-planting-intervals', '[data-days-preset]'],
+      ['tree-planting-intervals', '.tp-mode-btn'],
+      ['tree-planting-intervals', '.tp-sub-btn'],
+      ['tree-planting-intervals', '.tp-rule-btn'],
       ['festival-banquet', '.fb-chip-btn'],
     ];
 

@@ -11,41 +11,43 @@ import { CURRENCIES } from '../../lib/calc-fx';
   <!-- Dual currency display (tap either box to set active input side) -->
   <section class="fx-calc-shell" aria-label="匯率換算與計數機">
     <div class="fx-pair">
-      <div class="fx-box is-active" id="fxBoxA" role="button" tabindex="0" aria-label="切換為上方貨幣輸入">
-        <div class="fx-box-top">
-          <select id="fxCurA" class="fx-cur-select" aria-label="選擇上方貨幣">
-            {CURRENCIES.map((c) => (
-              <option value={c.code} selected={c.code === 'JPY'}>
-                {c.flag}{c.code}{c.name}
-              </option>
-            ))}
-          </select>
-          <span class="fx-side-tag" id="fxTagA">輸入中</span>
+      <div class="fx-boxes">
+        <div class="fx-box is-active" id="fxBoxA" role="button" tabindex="0" aria-label="切換為上方貨幣輸入">
+          <div class="fx-box-top">
+            <select id="fxCurA" class="fx-cur-select" aria-label="選擇上方貨幣">
+              {CURRENCIES.map((c) => (
+                <option value={c.code} selected={c.code === 'JPY'}>
+                  {c.flag}{c.code}{c.name}
+                </option>
+              ))}
+            </select>
+            <span class="fx-side-tag" id="fxTagA">輸入中</span>
+          </div>
+          <div class="fx-expr" id="fxExprA" aria-live="polite"></div>
+          <div class="fx-amount" id="fxValA">10,000</div>
         </div>
-        <div class="fx-expr" id="fxExprA" aria-live="polite"></div>
-        <div class="fx-amount" id="fxValA">10,000</div>
+
+        <button id="fxSwapBtn" type="button" class="fx-swap-fab" aria-label="對調貨幣" title="對調貨幣">
+          ⇅
+        </button>
+
+        <div class="fx-box" id="fxBoxB" role="button" tabindex="0" aria-label="切換為下方貨幣輸入">
+          <div class="fx-box-top">
+            <select id="fxCurB" class="fx-cur-select" aria-label="選擇下方貨幣">
+              {CURRENCIES.map((c) => (
+                <option value={c.code} selected={c.code === 'HKD'}>
+                  {c.flag}{c.code}{c.name}
+                </option>
+              ))}
+            </select>
+            <span class="fx-side-tag" id="fxTagB" hidden>輸入中</span>
+          </div>
+          <div class="fx-expr" id="fxExprB" aria-live="polite"></div>
+          <div class="fx-amount" id="fxValB">520</div>
+        </div>
       </div>
 
-      <button id="fxSwapBtn" type="button" class="fx-swap-fab" aria-label="對調貨幣" title="對調貨幣">
-        ⇅
-      </button>
-
-      <div class="fx-box" id="fxBoxB" role="button" tabindex="0" aria-label="切換為下方貨幣輸入">
-        <div class="fx-box-top">
-          <select id="fxCurB" class="fx-cur-select" aria-label="選擇下方貨幣">
-            {CURRENCIES.map((c) => (
-              <option value={c.code} selected={c.code === 'HKD'}>
-                {c.flag}{c.code}{c.name}
-              </option>
-            ))}
-          </select>
-          <span class="fx-side-tag" id="fxTagB" hidden>輸入中</span>
-        </div>
-        <div class="fx-expr" id="fxExprB" aria-live="polite"></div>
-        <div class="fx-amount" id="fxValB">520</div>
-      </div>
-
-      <div class="res-share-row fx-in-box-share" style="margin-top: 4px;">
+      <div class="res-share-row fx-in-box-share">
         <button type="button" class="btn btn-primary btn-sm" id="fxCopyBtn">📋 複製結果</button>
         <button type="button" class="res-share-btn" data-quick-share="fx-calc" data-quick-share-title="匯率換算與計數機" data-quick-share-selectors="#fxCurA option:checked,#fxValA,#fxCurB option:checked,#fxValB,#fxRateText">↗ 分享結果</button>
       </div>
@@ -445,19 +447,35 @@ import { CURRENCIES } from '../../lib/calc-fx';
   }
 
   .fx-pair {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fx-boxes {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
 
+  .fx-in-box-share {
+    margin-top: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
   .fx-box {
     background: var(--surface);
     border: 1.5px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
     padding: 12px 14px;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
   }
 
   .fx-box.is-active {

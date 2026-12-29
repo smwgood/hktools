@@ -26,6 +26,7 @@ import {
         class={`tp-mode-btn${idx === 0 ? ' active' : ''}`}
         role="tab"
         aria-selected={idx === 0 ? 'true' : 'false'}
+        aria-pressed={idx === 0 ? 'true' : 'false'}
         data-tp-mode={m}
       >
         {MODE_LABELS[m]}
@@ -82,10 +83,10 @@ import {
         </div>
       </div>
       <div class="tp-preset-row" aria-label="常見日子例子">
-        <button type="button" class="chip" data-days-preset="hotel">酒店1/12至3/12</button>
-        <button type="button" class="chip" data-days-preset="leave">請假星期一至五</button>
-        <button type="button" class="chip" data-days-preset="adjacent">相鄰兩日(中間0日)</button>
-        <button type="button" class="chip" data-days-preset="leap">閏年2月測試</button>
+        <button type="button" class="chip" data-days-preset="hotel" aria-pressed="false">酒店1/12至3/12</button>
+        <button type="button" class="chip" data-days-preset="leave" aria-pressed="false">請假星期一至五</button>
+        <button type="button" class="chip" data-days-preset="adjacent" aria-pressed="false">相鄰兩日(中間0日)</button>
+        <button type="button" class="chip" data-days-preset="leap" aria-pressed="false">閏年2月測試</button>
       </div>
     </div>
 
@@ -412,6 +413,7 @@ import {
           const active = b === btn;
           b.classList.toggle('active', active);
           b.setAttribute('aria-selected', String(active));
+          b.setAttribute('aria-pressed', String(active));
         });
         if (mode === 'days') {
           isLoop = false;
@@ -552,8 +554,8 @@ import {
   }
 
   .tp-mode-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: #0EA5E9;
+    border-color: #0EA5E9;
     color: #fff;
   }
 
@@ -698,9 +700,9 @@ import {
 
   .tp-rule-btn.active,
   .tp-sub-btn.active {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--accent-text);
+    background: #0EA5E9;
+    border-color: #0EA5E9;
+    color: #fff;
   }
 
   .tp-preset-row {

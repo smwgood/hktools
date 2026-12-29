@@ -823,6 +823,11 @@ details p {
 [data-ratio],
 [data-ac-preset],
 [data-lb],
+[data-occ],
+[data-days-preset],
+.tp-mode-btn,
+.tp-sub-btn,
+.tp-rule-btn,
 [data-pao] {
   background: #ffffff;
   border-color: #cbd5e1;
@@ -861,6 +866,16 @@ details p {
 [data-ac-preset][aria-pressed='true'],
 [data-lb].active,
 [data-lb][aria-pressed='true'],
+[data-occ].active,
+[data-occ][aria-pressed='true'],
+[data-days-preset].active,
+[data-days-preset][aria-pressed='true'],
+.tp-mode-btn.active,
+.tp-mode-btn[aria-pressed='true'],
+.tp-sub-btn.active,
+.tp-sub-btn[aria-pressed='true'],
+.tp-rule-btn.active,
+.tp-rule-btn[aria-pressed='true'],
 [data-pao].active,
 [data-pao][aria-pressed='true'] {
   background: #0EA5E9 !important;

@@ -278,7 +278,21 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
       '[data-ratio]',
       '[data-ac-preset]',
       '[data-lb]',
+      '[data-occ]',
+      '[data-days-preset]',
+      '.tp-mode-btn',
+      '.tp-sub-btn',
+      '.tp-rule-btn',
       '.fb-chip-btn',
+    ];
+
+    const PERSISTENT_TAB_SELECTORS = [
+      '.mtg-sc-btn',
+      '.fb-chip-btn',
+      '[data-occ]',
+      '.tp-mode-btn',
+      '.tp-sub-btn',
+      '.tp-rule-btn',
     ];
 
     function enhancePresetChips() {
@@ -290,10 +304,12 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
         if (!btn.hasAttribute('aria-pressed')) {
           btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
         }
+        const matchedSel = PRESET_CHIP_SELECTORS.find((sel) => btn.matches(sel));
         btn.addEventListener('click', () => {
-          const group = btn.closest('.card, .form-stack, .mtg-scenario-grid, [role="radiogroup"], [role="group"]') || btn.parentElement;
+          const group = btn.closest('.tp-preset-row, .tp-rule-row, .tp-mode-row, .ck-occ-seg, .chip-row, .card, .form-stack, .mtg-scenario-grid, [role="radiogroup"], [role="group"]') || btn.parentElement;
+          const siblingSelector = matchedSel || selector;
           const siblings = group
-            ? Array.from(group.querySelectorAll<HTMLButtonElement>(selector))
+            ? Array.from(group.querySelectorAll<HTMLButtonElement>(siblingSelector))
             : [btn];
           siblings.forEach((s) => {
             const isTarget = s === btn;
@@ -303,14 +319,14 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
         });
       });
 
-      const watchedInputs = Array.from(document.querySelectorAll<HTMLInputElement>('main input[type="number"], main input[type="text"]'));
+      const watchedInputs = Array.from(document.querySelectorAll<HTMLInputElement>('main input[type="number"], main input[type="text"], main input[type="date"]'));
       watchedInputs.forEach((inp) => {
         inp.addEventListener('input', (e) => {
           if (!e.isTrusted) return;
           const card = inp.closest('.card, .form-stack');
           if (!card) return;
           card.querySelectorAll<HTMLButtonElement>(selector).forEach((s) => {
-            if (s.classList.contains('mtg-sc-btn') || s.classList.contains('fb-chip-btn')) return;
+            if (PERSISTENT_TAB_SELECTORS.some((sel) => s.matches(sel))) return;
             s.classList.remove('active');
             s.setAttribute('aria-pressed', 'false');
           });
