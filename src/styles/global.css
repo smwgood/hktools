@@ -828,6 +828,10 @@ details p {
 .tp-mode-btn,
 .tp-sub-btn,
 .tp-rule-btn,
+[data-mj-stake],
+[data-mj-win],
+[data-mj-fanzi],
+[data-mj-flower],
 [data-pao] {
   background: #ffffff;
   border-color: #cbd5e1;
@@ -876,6 +880,14 @@ details p {
 .tp-sub-btn[aria-pressed='true'],
 .tp-rule-btn.active,
 .tp-rule-btn[aria-pressed='true'],
+[data-mj-stake].active,
+[data-mj-stake][aria-pressed='true'],
+[data-mj-win].active,
+[data-mj-win][aria-pressed='true'],
+[data-mj-fanzi].active,
+[data-mj-fanzi][aria-pressed='true'],
+[data-mj-flower].active,
+[data-mj-flower][aria-pressed='true'],
 [data-pao].active,
 [data-pao][aria-pressed='true'] {
   background: #0EA5E9 !important;

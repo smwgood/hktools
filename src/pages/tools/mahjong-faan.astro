@@ -1,0 +1,589 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import DataSourceNote from '../../components/DataSourceNote.astro';
+import { FAAN_DEFS } from '../../lib/calc-mahjong-faan';
+
+const basicDefs = FAAN_DEFS.filter((d) => d.group === 'basic');
+const winDefs = FAAN_DEFS.filter((d) => d.group === 'win');
+const patternDefs = FAAN_DEFS.filter((d) => d.group === 'pattern');
+const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
+---
+
+<ToolLayout
+  toolId="mahjong-faan"
+  relatedToolIds={['shoot-the-dragon-gate', 'scoreboard', 'split-bill', 'decision-wheel']}
+  extraNote="本工具純供日常娛樂計番參考，唔鼓勵賭博，亦唔連結任何賭博網站。未滿18歲唔好參與賭博；牌例各枱有別，以開枱講明為準。"
+>
+  <!-- 1. Pinned single-column result card ABOVE inputs -->
+  <section class="result-panel is-ok" id="mjPanel" aria-live="polite">
+    <div class="result-hero-label" id="mjHeroLabel">總番數・半辣(3番$16)</div>
+    <div class="result-hero-value" id="mjHeroValue">0番</div>
+    <p class="result-hero-sub" id="mjHeroSub">每份$2｜三家各畀$2，食糊者共收$6</p>
+
+    <div class="result-metrics" id="mjMetrics">
+      <div class="metric">
+        <span class="metric-label">每份金額</span>
+        <span class="metric-value" id="mjPerShare">$2</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">食糊者共收</span>
+        <span class="metric-value" id="mjWinnerTotal">$6</span>
+      </div>
+    </div>
+
+    <div class="mj-payout-box" id="mjPayoutBox"></div>
+    <ul class="mj-warn-list" id="mjWarnList" hidden></ul>
+
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary" id="mjCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="mjShareBtn">↗ 分享結果</button>
+    </div>
+  </section>
+
+  <!-- 2. Simple inputs card (below result card) -->
+  <section class="card form-stack">
+    <div class="field">
+      <span class="mj-label">計錢方法(每多1番倍增)</span>
+      <div class="chip-row" role="group" aria-label="計錢方法">
+        <button type="button" class="chip active" data-mj-stake="half" aria-pressed="true">半辣(3番$16)</button>
+        <button type="button" class="chip" data-mj-stake="full" aria-pressed="false">一辣(3番$32)</button>
+        <button type="button" class="chip" data-mj-stake="custom" aria-pressed="false">自訂</button>
+      </div>
+    </div>
+
+    <div class="field-row-2">
+      <div class="field" id="mjCustomWrap" hidden>
+        <label for="mjCustomBase">自訂3番金額($)</label>
+        <input id="mjCustomBase" type="number" inputmode="decimal" min="0.1" step="any" value="16" placeholder="16" />
+      </div>
+      <div class="field">
+        <label for="mjCap">封頂番數(0=唔封頂)</label>
+        <input id="mjCap" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="10" />
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="mj-label">食糊方式(邊家畀錢)</span>
+      <div class="chip-row" role="group" aria-label="食糊方式">
+        <button type="button" class="chip active" data-mj-win="zimo" aria-pressed="true">自摸(三家各1份)</button>
+        <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">出沖・半銃</button>
+        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">出沖・全銃</button>
+      </div>
+    </div>
+
+    <p class="mj-error" id="mjError" role="alert" hidden></p>
+
+    <div class="mj-divider"></div>
+
+    <!-- 番子 & 正花 counts (chip selectors, no crowded steppers) -->
+    <div class="field-row-2">
+      <div class="field">
+        <span class="mj-label">番子刻子(每組1番)</span>
+        <div class="chip-row mj-count-row" role="group" aria-label="番子刻子組數">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <button type="button" class={`chip mj-cnt-chip${n === 0 ? ' active' : ''}`} data-mj-fanzi={String(n)} aria-pressed={n === 0 ? 'true' : 'false'}>{n}</button>
+          ))}
+        </div>
+        <p class="field-hint">中/發/白或者門風/圈風刻子</p>
+      </div>
+
+      <div class="field">
+        <span class="mj-label">正花隻數(每隻1番)</span>
+        <div class="chip-row mj-count-row" role="group" aria-label="正花隻數">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <button type="button" class={`chip mj-cnt-chip${n === 0 ? ' active' : ''}`} data-mj-flower={String(n)} aria-pressed={n === 0 ? 'true' : 'false'}>{n}</button>
+          ))}
+        </div>
+        <p class="field-hint">跟座位對應花牌(每隻1番)</p>
+      </div>
+    </div>
+
+    <!-- Checkboxes by group -->
+    <div class="mj-group">
+      <div class="mj-group-head">
+        <h3>基本牌型</h3>
+        <button type="button" class="mj-reset-btn" id="mjClearBtn">清空已選</button>
+      </div>
+      <div class="mj-check-grid">
+        {basicDefs.map((d) => (
+          <label class="mj-check-item">
+            <input type="checkbox" data-mj-faan={d.id} />
+            <span class="mj-check-name">{d.label}</span>
+            <span class="mj-check-val">{d.faan}番</span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <div class="mj-group">
+      <h3>食糊附加番</h3>
+      <div class="mj-check-grid">
+        {winDefs.map((d) => (
+          <label class="mj-check-item">
+            <input type="checkbox" data-mj-faan={d.id} />
+            <span class="mj-check-name">{d.label}</span>
+            <span class="mj-check-val">{d.faan}番</span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <div class="mj-group">
+      <h3>大牌型</h3>
+      <div class="mj-check-grid">
+        {patternDefs.map((d) => (
+          <label class="mj-check-item">
+            <input type="checkbox" data-mj-faan={d.id} />
+            <span class="mj-check-name">{d.label}</span>
+            <span class="mj-check-val">{d.faan}番</span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <div class="mj-group">
+      <h3>例牌(13番，唔再疊加其他番)</h3>
+      <div class="mj-check-grid">
+        {limitDefs.map((d) => (
+          <label class="mj-check-item mj-check-limit">
+            <input type="checkbox" data-mj-faan={d.id} />
+            <span class="mj-check-name">{d.label}</span>
+            <span class="mj-check-val">{d.faan}番</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FAQ -->
+  <section class="card form-stack mj-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>牌例同番數係咪全香港統一？</summary>
+      <p>唔係。唔同屋企、朋友聚會嘅牌例(例如無花、門清、半求人、封頂番數、半銃定全銃、有冇辣辣上)各有分別，開枱之前記得大家講清楚。</p>
+    </details>
+    <details>
+      <summary>半辣、一辣同3番以下點計？</summary>
+      <p>工具預設半辣3番=$16、一辣3番=$32，每多1番金額倍增；3番以下照同一倍增公式(2^(有效番數−3))推落去。例如半辣2番係$8、1番係$4、0番係$2。</p>
+    </details>
+    <details>
+      <summary>十三么、大四喜、天糊、地糊點解唔加其他番？</summary>
+      <p>香港牌例通常將呢幾款當例牌(13番封頂滿貫計)，唔再疊加門清、自摸或花牌。如果同時剔咗其他番，工具會提示並只按13番計。</p>
+    </details>
+    <details>
+      <summary>工具會唔會鼓勵賭博？</summary>
+      <p>唔會。本工具純屬娛樂計番同朋友聚會攤分參考，唔連結任何賭博網站。未滿18歲唔好參與賭博，請理性娛樂。</p>
+    </details>
+  </section>
+
+  <DataSourceNote
+    text="番數表屬香港常見牌例整理(核查日期：2026年12月)，各枱規矩唔同，以開枱講明為準。純瀏覽器本地運算，唔會上傳你嘅資料，亦唔連結任何賭博網站。"
+  />
+
+  <script>
+    import {
+      calcMahjongFaan,
+      formatMahjongMoney,
+      type StakeMode,
+      type WinMode,
+    } from '../../lib/calc-mahjong-faan';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('mjPanel')!;
+    const heroLabel = document.getElementById('mjHeroLabel')!;
+    const heroValue = document.getElementById('mjHeroValue')!;
+    const heroSub = document.getElementById('mjHeroSub')!;
+    const perShareEl = document.getElementById('mjPerShare')!;
+    const winnerTotalEl = document.getElementById('mjWinnerTotal')!;
+    const payoutBox = document.getElementById('mjPayoutBox')!;
+    const warnList = document.getElementById('mjWarnList')!;
+    const errEl = document.getElementById('mjError')!;
+    const copyBtn = document.getElementById('mjCopyBtn') as HTMLButtonElement;
+    const shareBtn = document.getElementById('mjShareBtn') as HTMLButtonElement;
+    const clearBtn = document.getElementById('mjClearBtn') as HTMLButtonElement;
+    const customWrap = document.getElementById('mjCustomWrap')!;
+    const customBaseEl = document.getElementById('mjCustomBase') as HTMLInputElement;
+    const capEl = document.getElementById('mjCap') as HTMLInputElement;
+    const toast = document.getElementById('toast')!;
+
+    const stakeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-stake]');
+    const winBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-win]');
+    const fanziBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-fanzi]');
+    const flowerBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-flower]');
+    const faanChecks = document.querySelectorAll<HTMLInputElement>('[data-mj-faan]');
+
+    let stakeMode: StakeMode = 'half';
+    let winMode: WinMode = 'zimo';
+    let fanziCount = 0;
+    let flowerCount = 0;
+    let lastCopy = '';
+    let lastShare = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function update() {
+      customWrap.hidden = stakeMode !== 'custom';
+      const selectedIds: string[] = [];
+      faanChecks.forEach((cb) => {
+        if (cb.checked && cb.dataset.mjFaan) selectedIds.push(cb.dataset.mjFaan);
+      });
+
+      const res = calcMahjongFaan({
+        selectedIds,
+        fanziCount,
+        flowerCount,
+        stakeMode,
+        customBase3: Number(customBaseEl.value),
+        capFaan: capEl.value.trim() === '' ? NaN : Number(capEl.value),
+        winMode,
+      });
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid) {
+        panel.classList.add('is-warn');
+        heroValue.textContent = '—';
+        heroSub.textContent = res.error || '請檢查輸入數值';
+        perShareEl.textContent = '—';
+        winnerTotalEl.textContent = '—';
+        payoutBox.innerHTML = '';
+        warnList.hidden = true;
+        errEl.textContent = res.error || '請檢查輸入數值';
+        errEl.hidden = false;
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        lastCopy = '';
+        lastShare = '';
+        (window as any).kitCalcSteps?.clear('mahjong-faan', res.error || '請檢查輸入數值');
+        return;
+      }
+
+      errEl.hidden = true;
+      panel.classList.add(res.warnings.length > 0 ? 'is-warn' : 'is-ok');
+
+      const stakeText = stakeMode === 'half' ? '半辣(3番$16)' : stakeMode === 'full' ? '一辣(3番$32)' : `自訂(3番${formatMahjongMoney(res.base3Amount)})`;
+      heroLabel.textContent = `總番數 · ${stakeText}`;
+      heroValue.textContent = res.isCapped ? `${res.effectiveFaan}番(原${res.rawFaan}封頂)` : `${res.effectiveFaan}番`;
+      heroSub.textContent = `每份${formatMahjongMoney(res.perShare)}｜${winMode === 'zimo' ? '自摸三家各一份' : winMode === 'discard-half' ? '出沖半銃' : '出沖全銃'}`;
+      perShareEl.textContent = formatMahjongMoney(res.perShare);
+      winnerTotalEl.textContent = formatMahjongMoney(res.winnerTotal);
+
+      payoutBox.innerHTML = '';
+      res.payouts.forEach((p) => {
+        const line = document.createElement('div');
+        line.className = 'mj-payout-line';
+        const lbl = document.createElement('span');
+        lbl.textContent = p.label;
+        const val = document.createElement('strong');
+        val.textContent = formatMahjongMoney(p.amount);
+        line.append(lbl, val);
+        payoutBox.appendChild(line);
+      });
+
+      if (res.warnings.length > 0) {
+        warnList.innerHTML = '';
+        res.warnings.forEach((w) => {
+          const li = document.createElement('li');
+          li.textContent = w;
+          warnList.appendChild(li);
+        });
+        warnList.hidden = false;
+      } else {
+        warnList.hidden = true;
+      }
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      (window as any).kitCalcSteps?.update('mahjong-faan', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
+    }
+
+    stakeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stakeMode = (btn.dataset.mjStake as StakeMode) || 'half';
+        stakeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    winBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        winMode = (btn.dataset.mjWin as WinMode) || 'zimo';
+        winBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    fanziBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fanziCount = Number(btn.dataset.mjFanzi || 0);
+        fanziBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    flowerBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        flowerCount = Number(btn.dataset.mjFlower || 0);
+        flowerBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    faanChecks.forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.dataset.mjFaan === 'zimo' && cb.checked && winMode !== 'zimo') {
+          winMode = 'zimo';
+          winBtns.forEach((b) => {
+            const active = b.dataset.mjWin === 'zimo';
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        }
+        update();
+      });
+    });
+
+    clearBtn.addEventListener('click', () => {
+      faanChecks.forEach((cb) => { cb.checked = false; });
+      fanziCount = 0;
+      flowerCount = 0;
+      fanziBtns.forEach((b) => {
+        const active = b.dataset.mjFanzi === '0';
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      flowerBtns.forEach((b) => {
+        const active = b.dataset.mjFlower === '0';
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      update();
+    });
+
+    [customBaseEl, capEl].forEach((el) => {
+      el.addEventListener('input', update);
+      el.addEventListener('change', update);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      try {
+        await navigator.clipboard.writeText(lastCopy);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      if (!lastShare) return;
+      const out = await shareOrCopy(lastShare);
+      if (out === 'copied') showToast('已複製分享文字');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .mj-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .mj-payout-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .mj-payout-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.92rem;
+  }
+
+  .mj-warn-list {
+    margin: 10px 0 0;
+    padding: 8px 12px 8px 26px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--text);
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .mj-error {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .mj-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  .mj-count-row {
+    gap: 6px;
+  }
+
+  .mj-cnt-chip {
+    min-width: 42px;
+    min-height: 40px;
+    padding: 0 10px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .mj-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mj-group h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .mj-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mj-reset-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 4px 12px;
+    min-height: 32px;
+    cursor: pointer;
+  }
+
+  .mj-check-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mj-check-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+
+  .mj-check-item input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    accent-color: #0EA5E9;
+    margin: 0;
+    flex-shrink: 0;
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+
+  .mj-check-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  .mj-check-val {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .mj-check-limit {
+    border-color: #bae6fd;
+    background: #f8fcff;
+  }
+
+  .mj-faq-card {
+    margin-top: 14px;
+  }
+
+  .mj-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .mj-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .mj-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .mj-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .mj-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>

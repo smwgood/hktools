@@ -39,6 +39,16 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'mahjong-faan': {
+    id: 'mahjong-faan',
+    title: '麻雀計番點計',
+    kind: 'dual',
+    keyLine: '關鍵一步：先逐項加總番數並處理封頂，再按2^(有效番數−3)倍增計出每份金額。',
+    plainStatic: '按香港常見牌例逐項剔選牌型、番子、正花、自摸或門清得出總番數；例牌(十三么/大四喜/天糊/地糊)固定13番唔再疊加。每多1番金額倍增，再按自摸或出沖半銃/全銃計出邊家畀幾多。',
+    mathStatic: '已知條件：半辣(3番$16)/一辣(3番$32)/自訂底注、封頂番數(預設10番，0唔封頂)\n\n公式：每份金額=3番基準×2^(有效番數−3)\n\n1. 逐項番數加總\n2. 封頂處理\n3. 倍增推導每份金額\n4. 各家付款代入與核對\n\n結果：總番數、每份金額與各家付款金額',
+    faqQuestion: '麻雀番數同半辣一辣點計？',
+    faqAnswer: '先按已選牌型逐項加總番數(例牌固定13番唔再疊加)，再套用「3番基準×2^(有效番數−3)」計出每份金額；半辣3番=$16、一辣3番=$32。牌例各枱有別，以開枱講明為準。',
+  },
   // ===== A. Formula Tools (19 tools: dual folds) =====
   'split-bill': {
     id: 'split-bill',

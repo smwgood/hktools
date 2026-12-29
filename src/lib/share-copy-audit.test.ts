@@ -32,6 +32,7 @@ const VALID_FOLD_KINDS = new Set(['dual', 'plain', 'how']);
 const EXPECTED_LOCKED_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
+  'mahjong-faan',
   'weight-converter',
   'hotel-cost-calc',
   'run-pace',
@@ -249,6 +250,10 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
       ['tree-planting-intervals', '.tp-mode-btn'],
       ['tree-planting-intervals', '.tp-sub-btn'],
       ['tree-planting-intervals', '.tp-rule-btn'],
+      ['mahjong-faan', '[data-mj-stake]'],
+      ['mahjong-faan', '[data-mj-win]'],
+      ['mahjong-faan', '[data-mj-fanzi]'],
+      ['mahjong-faan', '[data-mj-flower]'],
       ['festival-banquet', '.fb-chip-btn'],
     ];
 
@@ -329,7 +334,7 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(nextOrder[0]).toBe('split-bill');
     expect(nextOrder[1]).toBe('furniture-lift-check');
     expect(nextOrder[2]).toBe('future-demo-tool');
-    expect(nextOrder[3]).toBe('weight-converter');
+    expect(nextOrder[3]).toBe('mahjong-faan');
   });
 
   it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {
