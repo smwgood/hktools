@@ -388,7 +388,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
         (window as any).kitCalcSteps?.update('power-estimator', {
           keyLine: `(${wattsEl.value}W×${dutyEl.value}%÷1,000)×${hoursEl.value}小時×${daysEl.value}日=${res.monthlyKwh}度→${formatHkdAmount(res.monthlyCost)}。`,
           plain: `實際平均功率${res.effectiveWatts}W，每日${hoursEl.value}小時=每日${res.dailyKwh}度(kWh)，乘${daysEl.value}日共${res.monthlyKwh}度。\n按${formatHkdAmount(rate)}/度估算${formatHkdAmount(res.monthlyCost)}(${res.rateLabel})。`,
-          math: `期內kWh=(${wattsEl.value}×${dutyEl.value}%÷1,000)×${hoursEl.value}×${daysEl.value}=${res.monthlyKwh}\n估算金額=${res.monthlyKwh}×${rate}=${formatHkdAmount(res.monthlyCost)}`,
+          math: `期內kWh=(${wattsEl.value}×${dutyEl.value}%÷1,000)×${hoursEl.value}×${daysEl.value}=${res.monthlyKwh}\n估算金額=${res.monthlyKwh}×${rate}\n結果：${formatHkdAmount(res.monthlyCost)}`,
         });
       } else if (mode === 'standby') {
         if (!Number.isFinite(rate) || rate < 0) {
@@ -418,7 +418,7 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
         (window as any).kitCalcSteps?.update('power-estimator', {
           keyLine: `${res.totalWatts}W×24小時×365日÷1,000=${res.annualKwh}度/年→${formatHkdAmount(res.annualCost)}。`,
           plain: `合計${res.totalItems}件待機電器共${res.totalWatts}W，長開全年耗電${res.annualKwh}度(kWh)，按${formatHkdAmount(rate)}/度估算每年${formatHkdAmount(res.annualCost)}(${res.rateLabel})。`,
-          math: `全年kWh=${res.totalWatts}×24×365÷1,000=${res.annualKwh}\n年費=${res.annualKwh}×${rate}=${formatHkdAmount(res.annualCost)}`,
+          math: `全年kWh=${res.totalWatts}×24×365÷1,000=${res.annualKwh}\n年費=${res.annualKwh}×${rate}\n結果：${formatHkdAmount(res.annualCost)}`,
         });
       } else {
         const res = calcMeterDiff({

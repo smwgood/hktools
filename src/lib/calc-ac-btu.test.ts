@@ -155,4 +155,24 @@ describe('calcAcBtu', () => {
       expect(all, `forbidden word "${w}"`).not.toContain(w);
     }
   });
+
+  it('顯示精確係數 1.925 唔四捨五入成 1.92，且開揚顯示「開揚+5%」', () => {
+    const res = calcAcBtu({
+      area: 120,
+      areaUnit: 'sqft',
+      ceiling: 'extra-high',
+      roomType: 'open-kitchen',
+      westFacing: true,
+      topFloor: true,
+      largeWindow: true,
+      shade: 'open',
+      people: 2,
+    });
+    expect(res.valid).toBe(true);
+    expect(res.plain).toContain('1.925 倍');
+    expect(res.plain).toContain('開揚+5%');
+    expect(res.plain).not.toContain('遮擋+5%');
+    expect(res.math).toContain('1.925倍');
+    expect(res.math).toContain('開揚+5%');
+  });
 });

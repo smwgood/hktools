@@ -162,6 +162,7 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       ROOM_PRESETS,
       clampItemsToRoom,
       decodeLayoutParam,
+      encodeLayoutParam,
       evaluateLayout,
       findEmptySpot,
       rotateItem,
@@ -369,12 +370,14 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
 
       copyBtn.disabled = !res.validRoom;
       shareBtn.disabled = !res.validRoom;
+      const shareUrl = `https://www.852kit.com/tools/furniture-layout/?layout=${encodeURIComponent(encodeLayoutParam(roomW, roomH, items))}`;
       lastShare = res.shareText;
       lastCopy = [
         `【細單位傢俬擺位圖】${roomW}×${roomH}cm(約${res.areaSqft}平方呎)`,
         `結果：${res.headline}｜已放${items.length}件｜佔地約${res.coveragePct}%`,
         ...items.map((it) => `• ${it.name}：${it.wCm}×${it.hCm}cm`),
         ...(res.warnings.length > 0 ? ['提示：' + res.warnings.join(' ')] : []),
+        `還原擺位連結：${shareUrl}`,
         '買大件傢俬前記得核對入𨋢尺寸。',
       ].join('\n');
 

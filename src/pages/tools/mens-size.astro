@@ -400,7 +400,24 @@ import { TOPS_TABLE, PANTS_TABLE, SHIRT_TABLE, SHOES_TABLE } from '../../lib/cal
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        mode = (btn.dataset.msMode as MensMode) || 'daily';
+        const nextMode = (btn.dataset.msMode as MensMode) || 'daily';
+        if (nextMode !== mode) {
+          jVersion = 'fan';
+          jVerBtns.forEach((b) => {
+            const active = b.dataset.jVer === 'fan';
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          if (nextMode === 'basketball') {
+            bbFit = 'regular';
+            bbFitBtns.forEach((b) => {
+              const active = b.dataset.bbFit === 'regular';
+              b.classList.toggle('active', active);
+              b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+          }
+        }
+        mode = nextMode;
         dailyWrap.hidden = mode !== 'daily';
         jerseyWrap.hidden = mode === 'daily';
         bballWrap.hidden = mode !== 'basketball';

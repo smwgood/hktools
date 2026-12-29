@@ -383,6 +383,7 @@ import {
       (window as any).kitCalcSteps?.update('ac-btu', {
         keyLine: res.keyLine,
         plain: res.plain,
+        math: res.math,
       });
     }
 
@@ -392,6 +393,8 @@ import {
         if (nextMode === inputMode) return;
         // Sync between area and LxW without losing current canonical area
         if (nextMode === 'lxw') {
+          const curSqft = computeCurrentAreaInSqft();
+          if (Number.isFinite(curSqft) && curSqft > 0) canonicalSqft = curSqft;
           const sideFt = Math.sqrt(canonicalSqft);
           canonicalLengthFt = sideFt;
           canonicalWidthFt = canonicalSqft / sideFt;
@@ -400,6 +403,8 @@ import {
           lenEl.value = fmtNum(dispL);
           widEl.value = fmtNum(dispW);
         } else {
+          const curSqft = computeCurrentAreaInSqft();
+          if (Number.isFinite(curSqft) && curSqft > 0) canonicalSqft = curSqft;
           const valInUnit = areaUnit === 'sqft' ? canonicalSqft : convertAreaSqftAndSqm(canonicalSqft, 'sqft', 'sqm');
           areaEl.value = fmtNum(valInUnit);
         }

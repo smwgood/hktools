@@ -328,9 +328,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       }
       lastCopyText = lines.join('\n');
 
-      const plain = isRaise || isCut
-        ? `先將新月薪${formatHkdAmount(res.newMonthly)}減舊月薪${formatHkdAmount(res.oldMonthly)}得出每月差額${fmtSigned(res.diffMonthly)}，再除以舊月薪${formatHkdAmount(res.oldMonthly)}乘100%，得出${pctText}。乘以12個月就係基本年薪差額${fmtSigned(res.baseAnnualDiff)}。`
-        : `新舊月薪同樣係${formatHkdAmount(res.oldMonthly)}，差額係$0(0%)。`;
+      const pctFactorExpr = res.changePct < 0 ? `(1${res.changePct}÷100)` : `(1+${res.changePct}÷100)`;
+      const plain = mode === 'percent'
+        ? `將舊月薪${formatHkdAmount(res.oldMonthly)}直接乘以${pctFactorExpr}(即變動${pctText})，計出新月薪${formatHkdAmount(res.newMonthly)}，每月差額${fmtSigned(res.diffMonthly)}。乘以12個月就係基本年薪差額${fmtSigned(res.baseAnnualDiff)}。`
+        : isRaise || isCut
+          ? `先將新月薪${formatHkdAmount(res.newMonthly)}減舊月薪${formatHkdAmount(res.oldMonthly)}得出每月差額${fmtSigned(res.diffMonthly)}，再除以舊月薪${formatHkdAmount(res.oldMonthly)}乘100%，得出${pctText}。乘以12個月就係基本年薪差額${fmtSigned(res.baseAnnualDiff)}。`
+          : `新舊月薪同樣係${formatHkdAmount(res.oldMonthly)}，差額係$0(0%)。`;
       const extraPlain = res.hasExtras
         ? `連埋${res.doublePayMonths}個月雙糧同花紅，新總年薪係${formatHkdAmount(res.newTotalAnnual)}(平均每月${formatHkdAmount(res.newTotalMonthlyAvg)})，每年${res.totalAnnualDiff >= 0 ? '多' : '少'}${formatHkdAmount(Math.abs(res.totalAnnualDiff))}。`
         : '';
@@ -344,7 +347,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           : '公式：新月薪=舊月薪×(1+百分比÷100)；基本年薪差額=(新月薪−舊月薪)×12',
         mode === 'compare'
           ? `代入數字：(${res.newMonthly}−${res.oldMonthly})÷${res.oldMonthly}×100%=${pctText}；(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`
-          : `代入數字：新月薪=${res.oldMonthly}×(1+${res.changePct}÷100)=${res.newMonthly}；基本年薪差額=(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`,
+          : `代入數字：新月薪=${res.oldMonthly}×${pctFactorExpr}=${res.newMonthly}；基本年薪差額=(${res.newMonthly}−${res.oldMonthly})×12=${res.baseAnnualDiff}`,
       ];
       if (res.hasExtras) {
         mathLines.push(`連雙糧花紅：(${res.newMonthly}×(12+${res.doublePayMonths})+${res.newBonus})−(${res.oldMonthly}×(12+${res.doublePayMonths})+${res.oldBonus})=${res.totalAnnualDiff}；新平均月薪=${res.newTotalAnnual}÷12=${res.newTotalMonthlyAvg}`);

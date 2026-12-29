@@ -97,8 +97,13 @@ export interface AcBtuResult {
   nearThresholdNote: string;
   keyLine: string;
   plain: string;
+  math: string;
   copyText: string;
   shareText: string;
+}
+
+function formatAcMult(n: number): string {
+  return String(Number(n.toFixed(4)));
 }
 
 const SLUG = 'ac-btu';
@@ -158,6 +163,7 @@ export function calcAcBtu(input: AcBtuInput): AcBtuResult {
     nearThresholdNote: '',
     keyLine: '—',
     plain: '—',
+    math: '—',
     copyText: '',
     shareText: '',
   });
@@ -200,10 +206,11 @@ export function calcAcBtu(input: AcBtuInput): AcBtuResult {
   const shadeAdj = SHADE_ADJ[shade] ?? 0;
   if (shadeAdj !== 0) {
     addPct += shadeAdj;
-    pctNotes.push(`遮擋${shadeAdj > 0 ? '+5%' : '-5%'}`);
+    pctNotes.push(shadeAdj > 0 ? '開揚+5%' : '遮擋-5%');
   }
 
   const totalMult = ceilingMult * roomMult + addPct;
+  const totalMultStr = formatAcMult(totalMult);
   const peopleExtraBtu = Math.max(0, input.people - 2) * 600;
   const applianceExtraBtu = APPLIANCE_EXTRA_BTU[applianceHeat] ?? 0;
 
@@ -222,13 +229,22 @@ export function calcAcBtu(input: AcBtuInput): AcBtuResult {
 
   const stepLines = [
     `1. 基準冷負荷：實用面積 ${roundedSqft} 平方呎 × ${BASE_BTU_PER_SQFT} BTU/h = ${baseBtu.toLocaleString('en-HK')} BTU/h。`,
-    `2. 房間類型(${ROOM_TYPE_LABELS[roomType]} ${roomMult}倍) × 樓底(${CEILING_LABELS[input.ceiling]} ${ceilingMult}倍)${pctNotes.length ? `，再加減：${pctNotes.join('、')}` : ''} → 合計係數 ${totalMult.toFixed(2)} 倍。`,
+    `2. 房間類型(${ROOM_TYPE_LABELS[roomType]} ${roomMult}倍) × 樓底(${CEILING_LABELS[input.ceiling]} ${ceilingMult}倍)${pctNotes.length ? `，再加減：${pctNotes.join('、')}` : ''} → 合計係數 ${totalMultStr} 倍。`,
     `3. 額外熱源：常住人數 ${input.people} 人${peopleExtraBtu > 0 ? `(超過2人加 ${peopleExtraBtu.toLocaleString('en-HK')} BTU/h)` : '(2人或以下唔加)'}${applianceExtraBtu > 0 ? `；電器熱源加 ${applianceExtraBtu.toLocaleString('en-HK')} BTU/h` : ''}。`,
     `4. 合計參考值：約 ${recommendedBtu.toLocaleString('en-HK')} BTU/h(範圍 ${minBtu.toLocaleString('en-HK')}–${maxBtu.toLocaleString('en-HK')} BTU/h，約 ${kwRef} kW)，對應匹數：${suggestedHpLabel}。`,
   ];
   if (nearThresholdNote) stepLines.push(`5. 提醒：${nearThresholdNote}`);
 
   const plain = stepLines.join('\n');
+
+  const rawTotalBtu = baseBtu * totalMult + peopleExtraBtu + applianceExtraBtu;
+  const math =
+    `已知條件：實用面積=${roundedSqft}平方呎、基準=75 BTU/h/平方呎、房間倍率=${roomMult}(${ROOM_TYPE_LABELS[roomType]})、樓底倍率=${ceilingMult}(${CEILING_LABELS[input.ceiling]})${pctNotes.length ? `、環境係數=${pctNotes.join('/')}` : '、環境係數=0%'}、人數=${input.people}人、電器熱源=${applianceExtraBtu} BTU/h\n` +
+    `公式：基準BTU/h=實用面積×75；合計係數=樓底倍率×房間倍率+環境係數加減；參考值=四捨五入至百位(基準×合計係數+人數附加+電器熱源)\n` +
+    `代入運算：基準=${roundedSqft}×75=${baseBtu} BTU/h；合計係數=${ceilingMult}×${roomMult}${addPct >= 0 ? `+${formatAcMult(addPct)}` : formatAcMult(addPct)}=${totalMultStr}倍\n` +
+    `小計：${baseBtu}×${totalMultStr}+${peopleExtraBtu}+${applianceExtraBtu}≈${Math.round(rawTotalBtu)} BTU/h→四捨五入至百位=${recommendedBtu.toLocaleString('en-HK')} BTU/h\n` +
+    `範圍：${recommendedBtu.toLocaleString('en-HK')}×0.92≈${minBtu.toLocaleString('en-HK')}至${recommendedBtu.toLocaleString('en-HK')}×1.10≈${maxBtu.toLocaleString('en-HK')} BTU/h(約${kwRef} kW)\n` +
+    `結果：${suggestedHpLabel}(${recommendedBtu.toLocaleString('en-HK')} BTU/h)`;
 
   const copyText =
     `【${TOOL_TITLE}】\n` +
@@ -257,6 +273,7 @@ export function calcAcBtu(input: AcBtuInput): AcBtuResult {
     nearThresholdNote,
     keyLine,
     plain,
+    math,
     copyText,
     shareText,
   };

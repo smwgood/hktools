@@ -17,7 +17,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       註：1量杯=240–250 mL(美式量杯240 mL、英/澳量杯250 mL)；屋企飯杯約180–200 mL，烘焙建議用量杯為準。
     </p>
     <div class="rs-actions">
-      <button id="rsCopyBtn" type="button" class="btn btn-primary">📋 複製縮放後材料</button>
+      <button id="rsCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
       <button id="rsShareBtn" type="button" class="btn">↗ 分享結果</button>
     </div>
   </section>
@@ -278,6 +278,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   .rs-actions .btn {
     min-height: 44px;
     font-size: 0.88rem;
+    white-space: nowrap;
   }
 
   .rs-ratio-wrap {
