@@ -125,4 +125,20 @@ describe('copy & share text format', () => {
     expect(buildCakeCopyText(bad)).toBe('');
     expect(buildCakeShareText(bad)).toBe('');
   });
+
+  it('cake-size page includes valid Klook affiliate link, aid=150974, tag=cake-size, rel attributes, and disclosures', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const src = readFileSync(resolve(process.cwd(), 'src/pages/tools/cake-size.astro'), 'utf8');
+    const expectedUrl = 'https://www.klook.com/zh-HK/fnb/city-theme/2-81-hong-kong/?aid=150974&tag=cake-size';
+    expect(src).toContain(expectedUrl);
+    expect(src).toContain('aid=150974');
+    expect(src).toContain('tag=cake-size');
+    expect(src).toContain('rel="sponsored nofollow noopener noreferrer"');
+    expect(src).toContain('target="_blank"');
+    expect(src).toContain('要買蛋糕嗎？歡迎前往');
+    expect(src).toContain('Klook選購');
+    expect(src).toContain('(含合作夥伴連結)');
+    expect(src).toContain('合作推廣聲明：');
+  });
 });

@@ -27,9 +27,12 @@
   - 日期、文字、下拉揀選欄唔受影響。
 - 計算結果置於輸入框上方，配合輸入即時更新(`input`/`change`)。
 - **複製與分享掣統一規範**(共用`ToolLayout.astro``.res-share-row`同`.share-tool-row`)：
-  - 每個結果框內並排兩粒等高等闊掣(`grid-template-columns: repeat(2, minmax(0, 1fr))`、`44px`高、`10px`圓角，唔准跌落下一行或分離)：左「複製結果」實心天藍`#0EA5E9`白字；右「分享結果」白底深字描邊。
+  - 每個結果框內並排兩粒等高等闊掣(`grid-template-columns: repeat(2, minmax(0, 1fr))`、`44px`高、`10px`圓角，唔准跌落下一行或分離)：左「複製結果」實心天藍`#0EA5E9`白字；右「分享結果」白底深字**藍描邊`#0EA5E9`**(停用時先轉灰，唔好平日灰色似hang機)。
   - 「分享呢款工具」放頁底「相關工具」正上方，白底深字描邊膠囊(`border-radius: 999px`)靠右對齊，唔准喺結果框內重複。
   - 私隱例外保留：`whatsapp-link`、`message-template-generator`、`salary-percent`位置同顏色統一，但分享內容唔包人工、電話或用戶輸入文字(`salary-percent`右掣標「分享連結」)。
+- **合作夥伴(Affiliate)連結規則**：
+  - 每次必須核對`aid=150974`及對應`tag=<tool-id>`參數結構，填錯即停；加`target="_blank" rel="sponsored nofollow noopener noreferrer"`。
+  - 連結隔籬附短披露(`(含合作夥伴連結)`)，頁底附完整合作推廣聲明(`extraNote`)。
 - Tag保持克制：每項工具最多1至2粒核心場景標籤；首頁橫向快捷Tag列維持8至12粒以內。
 
 ## 3.中文排版與用語規矩

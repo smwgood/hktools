@@ -8,6 +8,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   pageTitle="蛋糕磅數人數換算 | 852Kit"
   pageDescription="按成人小童人數同聚會場景，即時換算生日蛋糕磅數與吋數(1磅約6吋至5磅約14吋)，支援反查幾多人食、方形對照、切件數及自填預算。"
   relatedToolIds={['hotpot-planner', 'hk-food-calories']}
+  extraNote="合作推廣聲明：本頁含Klook合作夥伴(Affiliate)連結。如你透過該連結選購蛋糕或相關服務，852Kit或會獲得少額佣金，唔會影響你嘅實際購買價錢。"
   disclaimer="磅數與吋數屬香港餅店常見約數，各店配方與高度唔同，實際請以訂購餅店標示為準。"
 >
   <div class="ck-root">
@@ -170,6 +171,21 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       text="本工具使用香港餅店常見蛋糕磅數與吋數約數(核查日期：2026年12月)，並非官方統一標準。不同款蛋糕(慕絲、芝士、千層、海綿)重量與高度差異頗大，實際尺寸、人數及價格請以訂購餅店公布為準。無內置餅店價格或牌子。"
     />
   </div>
+
+  <div class="ck-aff-bar" id="ckKlookAff" data-aff-id="150974" data-aff-tag="cake-size">
+    <span>要買蛋糕嗎？歡迎前往<a href="https://www.klook.com/zh-HK/fnb/city-theme/2-81-hong-kong/?aid=150974&tag=cake-size" target="_blank" rel="sponsored nofollow noopener noreferrer">Klook選購</a>。</span>
+    <span class="ck-aff-note">(含合作夥伴連結)</span>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var aff = document.getElementById('ckKlookAff');
+      var steps = document.getElementById('calcSteps-cake-size');
+      if (aff && steps && steps.parentNode) {
+        steps.parentNode.insertBefore(aff, steps.nextSibling);
+      }
+    })();
+  </script>
 
   <script>
     import {
@@ -662,6 +678,32 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       margin: 8px 0 0;
       font-size: 0.9rem;
       line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .ck-aff-bar {
+      margin: 8px 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ck-aff-bar a {
+      color: #0284c7;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .ck-aff-note {
+      font-size: 0.8rem;
       color: var(--text-muted);
     }
   </style>
