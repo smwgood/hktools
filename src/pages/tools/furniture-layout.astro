@@ -177,12 +177,19 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
       { uid: 'f2', name: '書枱', wCm: 100, hCm: 60, xCm: 130, yCm: 10, color: '#a78bfa' },
     ];
     let selectedUid: string | null = 'f1';
-    const undoStack: PlacedItem[][] = [];
+    const undoStack: Array<{ items: PlacedItem[]; selectedUid: string | null }> = [];
 
-    function pushUndo() {
-      undoStack.push(items.map((it) => ({ ...it })));
+    function pushUndoSnapshot(snapshotItems: PlacedItem[], snapshotSelected: string | null) {
+      undoStack.push({
+        items: snapshotItems.map((it) => ({ ...it })),
+        selectedUid: snapshotSelected,
+      });
       if (undoStack.length > 20) undoStack.shift();
       undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function pushUndo() {
+      pushUndoSnapshot(items, selectedUid);
     }
 
     const panel = document.getElementById('flPanel')!;
@@ -237,6 +244,7 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
         const isTooBig = it.wCm > safeW || it.hCm > safeH;
         const el = document.createElement('div');
         el.className = `fl-furn${it.uid === selectedUid ? ' is-selected' : ''}${isTooBig ? ' is-toobig' : ''}`;
+        el.dataset.uid = it.uid;
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
         el.setAttribute('aria-label', `${it.name} ${it.wCm}乘${it.hCm}厘米`);
@@ -251,8 +259,12 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
 
         el.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          const prevSelected = selectedUid;
+          const dragStartSnapshot = items.map((x) => ({ ...x }));
           selectedUid = it.uid;
+          el.focus({ preventScroll: true });
           syncSelBar();
+          renderItemList();
           document.querySelectorAll('.fl-furn').forEach((n) => n.classList.remove('is-selected'));
           el.classList.add('is-selected');
 
@@ -261,6 +273,7 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
           const startY = e.clientY;
           const origX = it.xCm;
           const origY = it.yCm;
+          let moved = false;
 
           el.setPointerCapture(e.pointerId);
 
@@ -271,14 +284,22 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
             const dyCm = Math.round((dyPx / rect.height) * safeH);
             const maxX = Math.max(0, safeW - it.wCm);
             const maxY = Math.max(0, safeH - it.hCm);
-            it.xCm = Math.min(maxX, Math.max(0, origX + dxCm));
-            it.yCm = Math.min(maxY, Math.max(0, origY + dyCm));
-            el.style.left = `${(it.xCm / safeW) * 100}%`;
-            el.style.top = `${(it.yCm / safeH) * 100}%`;
-            updateStatus();
+            const nextX = Math.min(maxX, Math.max(0, origX + dxCm));
+            const nextY = Math.min(maxY, Math.max(0, origY + dyCm));
+            if (nextX !== it.xCm || nextY !== it.yCm) {
+              moved = true;
+              it.xCm = nextX;
+              it.yCm = nextY;
+              el.style.left = `${(it.xCm / safeW) * 100}%`;
+              el.style.top = `${(it.yCm / safeH) * 100}%`;
+              updateStatus();
+            }
           };
 
           const onUp = () => {
+            if (moved) {
+              pushUndoSnapshot(dragStartSnapshot, prevSelected);
+            }
             el.removeEventListener('pointermove', onMove);
             el.removeEventListener('pointerup', onUp);
             el.removeEventListener('pointercancel', onUp);
@@ -376,6 +397,8 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
           renderCanvas();
           syncSelBar();
           renderItemList();
+          const targetEl = itemsLayer.querySelector<HTMLElement>(`.fl-furn[data-uid="${it.uid}"]`);
+          targetEl?.focus({ preventScroll: true });
         });
         itemListEl.appendChild(btn);
       });
@@ -463,10 +486,17 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
     undoBtn.addEventListener('click', () => {
       const prev = undoStack.pop();
       if (!prev) return;
-      items = prev;
-      selectedUid = items[0]?.uid ?? null;
+      items = prev.items;
+      selectedUid =
+        prev.selectedUid && items.some((i) => i.uid === prev.selectedUid)
+          ? prev.selectedUid
+          : (items[0]?.uid ?? null);
       undoBtn.disabled = undoStack.length === 0;
       renderAll();
+      if (selectedUid) {
+        const targetEl = itemsLayer.querySelector<HTMLElement>(`.fl-furn[data-uid="${selectedUid}"]`);
+        targetEl?.focus({ preventScroll: true });
+      }
       showToast('已復原上一步');
     });
 

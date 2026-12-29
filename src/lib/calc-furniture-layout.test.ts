@@ -89,5 +89,16 @@ describe('calcFurnitureLayout', () => {
     expect(decoded!.items).toHaveLength(2);
     expect(decoded!.items[0].name).toBe('單人床');
     expect(decodeLayoutParam('9999x270|')).toBeNull();
+
+    const evalRes = evaluateLayout(240, 270, sameSpot);
+    expect(evalRes.shareText).toContain('/tools/furniture-layout/?layout=');
+    const urlMatch = evalRes.shareText.match(/https:\/\/www\.852kit\.com\/tools\/furniture-layout\/\S+/);
+    expect(urlMatch).toBeTruthy();
+    const parsedLayout = new URL(urlMatch![0]).searchParams.get('layout');
+    expect(parsedLayout).toBeTruthy();
+    const roundTrip = decodeLayoutParam(parsedLayout!);
+    expect(roundTrip).not.toBeNull();
+    expect(roundTrip!.roomW).toBe(240);
+    expect(roundTrip!.items).toHaveLength(2);
   });
 });
