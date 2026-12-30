@@ -10,6 +10,7 @@ const SENSITIVE_INPUT_TOOLS = new Set([
   'whatsapp-link',
   'salary-percent',
   'message-template-generator',
+  'room-split-calc',
 ]);
 
 describe('content hygiene & registry disclaimer/privacy governance', () => {

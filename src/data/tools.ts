@@ -728,7 +728,7 @@ export const TOOLS: ToolItem[] = [
     orderIndex: 43,
     foldKind: 'dual',
     disclaimerKind: 'calculation',
-    privacyNoticePlacement: 'footer',
+    privacyNoticePlacement: 'input',
   },
   {
     id: 'discount-stack',

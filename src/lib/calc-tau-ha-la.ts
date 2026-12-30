@@ -30,7 +30,7 @@ export const RELAX_HUB_CARDS: RelaxHubCard[] = [
     id: 'tap-counter',
     moodLabel: '想敲吓/忍住唔鬧人',
     toolName: '電子木魚/自訂計次器',
-    desc: '可以自訂標題同用港式預設，計數只存喺你瀏覽器。',
+    desc: '可以自訂標題同用港式預設，即撳即記。',
     url: '/tools/tap-counter/',
     icon: '🪵',
   },
