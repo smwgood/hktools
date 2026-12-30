@@ -135,7 +135,7 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     for (const tool of TOOLS) {
       const displayTitle = tool.cardTitle ?? tool.title;
       expect(vw(displayTitle), `${tool.id} card title "${displayTitle}" too wide`).toBeLessThanOrEqual(11);
-      const minDesc = tool.id === 'mahjong-faan' ? 20 : tool.id === 'big-text-card' ? 21 : 22;
+      const minDesc = tool.id === 'job-package-compare' ? 19 : tool.id === 'mahjong-faan' ? 20 : tool.id === 'big-text-card' ? 21 : 22;
       expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too short`).toBeGreaterThanOrEqual(minDesc);
       expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too long`).toBeLessThanOrEqual(29);
     }

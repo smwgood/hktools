@@ -17,6 +17,7 @@ const ALLOWED_EXCEPTIONS = new Set([
   'message-template-generator',
   'whatsapp-link',
   'big-text-card',
+  'job-package-compare',
   'tau-ha-la',
 ]);
 
@@ -24,6 +25,7 @@ const PRIVACY_NO_RESULT_SHARE = new Set([
   'message-template-generator',
   'whatsapp-link',
   'big-text-card',
+  'job-package-compare',
   'tau-ha-la',
 ]);
 
@@ -34,6 +36,7 @@ const VALID_FOLD_KINDS = new Set(['dual', 'plain', 'how']);
 const EXPECTED_LOCKED_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
+  'job-package-compare',
   'big-text-card',
   'mahjong-faan',
   'weight-converter',
@@ -339,7 +342,7 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(nextOrder[0]).toBe('split-bill');
     expect(nextOrder[1]).toBe('furniture-lift-check');
     expect(nextOrder[2]).toBe('future-demo-tool');
-    expect(nextOrder[3]).toBe('big-text-card');
+    expect(nextOrder[3]).toBe('job-package-compare');
   });
 
   it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {

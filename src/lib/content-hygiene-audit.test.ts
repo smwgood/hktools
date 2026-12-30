@@ -7,6 +7,7 @@ const VALID_DISCLAIMER_KINDS = new Set(['calculation', 'tool']);
 const VALID_PRIVACY_PLACEMENTS = new Set(['input', 'footer']);
 const SENSITIVE_INPUT_TOOLS = new Set([
   'big-text-card',
+  'job-package-compare',
   'whatsapp-link',
   'salary-percent',
   'message-template-generator',

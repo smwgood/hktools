@@ -1,0 +1,598 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { DEMO_JOB_A, DEMO_JOB_B } from '../../lib/calc-job-package';
+
+const jobs = [
+  { key: 'a', data: DEMO_JOB_A, badge: 'A公司(示範)' },
+  { key: 'b', data: DEMO_JOB_B, badge: 'B公司(示範)' },
+] as const;
+---
+
+<ToolLayout
+  toolId="job-package-compare"
+  relatedToolIds={['salary-percent', 'amount-in-words', 'lai-see-budget', 'world-clock']}
+  extraNote="本工具為稅前數字比較，唔計薪俸稅同MPF，亦唔構成稅務或轉工建議。"
+>
+  <!-- 1. Result card pinned ABOVE inputs (single column) -->
+  <section class="result-panel is-ok" id="jpcPanel" aria-live="polite">
+    <div class="result-hero-label">比較結論(示範數字・稅前比較)</div>
+    <div class="jpc-conclusion" id="jpcConclusion">B公司全年預期多$22,500，但多用546小時，多出時間平均每小時換到$41。</div>
+    <p class="jpc-error" id="jpcError" role="alert" hidden></p>
+
+    <div class="jpc-summary-stack" id="jpcSummaryStack">
+      <div class="jpc-job-summary" id="jpcSumA">
+        <div class="jpc-job-head">
+          <strong id="jpcSumAName">A公司</strong>
+          <span class="jpc-tag-pill">稅前</span>
+        </div>
+        <div class="jpc-metric-grid">
+          <div class="jpc-metric"><span>保證年薪</span><strong id="jpcAGuar">$390,000</strong></div>
+          <div class="jpc-metric"><span>預期年薪</span><strong id="jpcAExp">$390,000</strong></div>
+          <div class="jpc-metric" id="jpcAFirstWrap" hidden><span>第一年預期年薪</span><strong id="jpcAFirst">—</strong></div>
+          <div class="jpc-metric"><span>全年返工日</span><strong id="jpcADays">246日</strong></div>
+          <div class="jpc-metric"><span>全年工時</span><strong id="jpcAWorkH">1,968小時</strong></div>
+          <div class="jpc-metric"><span>全年交通時間</span><strong id="jpcACommH">246小時</strong></div>
+          <div class="jpc-metric"><span>每工時收入</span><strong id="jpcAHourWork">$198</strong></div>
+          <div class="jpc-metric"><span>連交通每小時收入</span><strong id="jpcAHourAll">$176</strong></div>
+        </div>
+      </div>
+
+      <div class="jpc-job-summary" id="jpcSumB">
+        <div class="jpc-job-head">
+          <strong id="jpcSumBName">B公司</strong>
+          <span class="jpc-tag-pill">稅前</span>
+        </div>
+        <div class="jpc-metric-grid">
+          <div class="jpc-metric"><span>保證年薪</span><strong id="jpcBGuar">$396,000</strong></div>
+          <div class="jpc-metric"><span>預期年薪</span><strong id="jpcBExp">$412,500</strong></div>
+          <div class="jpc-metric" id="jpcBFirstWrap" hidden><span>第一年預期年薪</span><strong id="jpcBFirst">—</strong></div>
+          <div class="jpc-metric"><span>全年返工日</span><strong id="jpcBDays">276日</strong></div>
+          <div class="jpc-metric"><span>全年工時</span><strong id="jpcBWorkH">2,346小時</strong></div>
+          <div class="jpc-metric"><span>全年交通時間</span><strong id="jpcBCommH">414小時</strong></div>
+          <div class="jpc-metric"><span>每工時收入</span><strong id="jpcBHourWork">$176</strong></div>
+          <div class="jpc-metric"><span>連交通每小時收入</span><strong id="jpcBHourAll">$149</strong></div>
+        </div>
+      </div>
+
+      <div class="jpc-breakeven" id="jpcBreakevenRow">
+        <span>B公司打和月薪(對齊A連交通每小時收入)</span>
+        <strong id="jpcBreakevenVal">$38,894</strong>
+      </div>
+    </div>
+
+    <div class="res-share-row">
+      <button type="button" class="btn btn-primary" id="jpcCopyBtn">📋 複製結果</button>
+      <button type="button" class="res-share-btn" id="jpcShareToolBtn">↗ 分享工具</button>
+    </div>
+  </section>
+
+  <!-- 2. Inputs (single-column stacked cards: A then B) -->
+  <p class="jpc-demo-note">以下預設為<strong>示範數字</strong>，請按自己實際offer修改。每份工預設顯示簡單版，進階選項可按需要展開。</p>
+
+  {jobs.map(({ key, data, badge }) => (
+    <section class="card form-stack jpc-input-card" data-jpc-card={key}>
+      <div class="jpc-card-head">
+        <h2>{badge}</h2>
+      </div>
+
+      <div class="field">
+        <label for={`${key}_name`}>公司/職位標籤</label>
+        <input id={`${key}_name`} type="text" value={data.name} maxlength="16" />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_salary`}>月薪($)</label>
+        <input id={`${key}_salary`} type="number" inputmode="decimal" min="0" step="any" value={String(data.monthlySalary)} />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_gMonths`}>保證出糧月數(雙糧/保證花紅計入呢度)</label>
+        <div class="chip-row" role="group" aria-label={`${data.name}保證出糧月數預設`}>
+          {[12, 12.5, 13].map((v) => (
+            <button
+              type="button"
+              class={`chip${data.guaranteedMonths === v ? ' active' : ''}`}
+              data-jpc-chip={`${key}_gMonths`}
+              data-val={String(v)}
+              aria-pressed={data.guaranteedMonths === v ? 'true' : 'false'}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <input id={`${key}_gMonths`} type="number" inputmode="decimal" min="0" step="0.1" value={String(data.guaranteedMonths)} />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_bonusMonths`}>非保證花紅月數</label>
+        <input id={`${key}_bonusMonths`} type="number" inputmode="decimal" min="0" step="0.1" value={String(data.nonGuaranteedBonusMonths)} />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_bonusPct`}>預計攞到成數(%)</label>
+        <div class="chip-row" role="group" aria-label={`${data.name}預計攞到成數預設`}>
+          {[0, 50, 100].map((v) => (
+            <button
+              type="button"
+              class={`chip${data.bonusRealizationPct === v ? ' active' : ''}`}
+              data-jpc-chip={`${key}_bonusPct`}
+              data-val={String(v)}
+              aria-pressed={data.bonusRealizationPct === v ? 'true' : 'false'}
+            >
+              {v}%
+            </button>
+          ))}
+        </div>
+        <input id={`${key}_bonusPct`} type="number" inputmode="decimal" min="0" max="100" step="1" value={String(data.bonusRealizationPct)} />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_allowance`}>每月固定津貼($)</label>
+        <input id={`${key}_allowance`} type="number" inputmode="decimal" min="0" step="any" value={String(data.monthlyAllowance)} />
+      </div>
+
+      <div class="field">
+        <label for={`${key}_workDays`}>每週返工日數</label>
+        <div class="chip-row" role="group" aria-label={`${data.name}每週返工日數預設`}>
+          {[5, 5.5, 6].map((v) => (
+            <button
+              type="button"
+              class={`chip${data.workDaysPerWeek === v ? ' active' : ''}`}
+              data-jpc-chip={`${key}_workDays`}
+              data-val={String(v)}
+              aria-pressed={data.workDaysPerWeek === v ? 'true' : 'false'}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <input id={`${key}_workDays`} type="number" inputmode="decimal" min="0.5" max="7" step="0.5" value={String(data.workDaysPerWeek)} />
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for={`${key}_dailyHours`}>每日工時(唔計飯鐘)</label>
+          <input id={`${key}_dailyHours`} type="number" inputmode="decimal" min="0.5" step="0.5" value={String(data.dailyHours)} />
+        </div>
+        <div class="field">
+          <label for={`${key}_lunchMins`}>飯鐘分鐘(獨立顯示)</label>
+          <input id={`${key}_lunchMins`} type="number" inputmode="numeric" min="0" step="5" value={String(data.lunchMins)} />
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field">
+          <label for={`${key}_commuteMins`}>來回交通分鐘</label>
+          <input id={`${key}_commuteMins`} type="number" inputmode="numeric" min="0" step="5" value={String(data.commuteMins)} />
+        </div>
+        <div class="field">
+          <label for={`${key}_annualLeave`}>年假日數</label>
+          <input id={`${key}_annualLeave`} type="number" inputmode="numeric" min="0" step="1" value={String(data.annualLeaveDays)} />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for={`${key}_wfhDays`}>每週WFH日數(只減交通同車費，唔減工時)</label>
+        <input id={`${key}_wfhDays`} type="number" inputmode="decimal" min="0" step="0.5" value={String(data.wfhDaysPerWeek)} />
+      </div>
+
+      <details class="jpc-adv">
+        <summary>進階設定(車費/福利/其他有薪假/試用期)</summary>
+        <div class="form-stack jpc-adv-body">
+          <div class="field-row-2">
+            <div class="field">
+              <label for={`${key}_dailyFare`}>每日來回車費($)</label>
+              <input id={`${key}_dailyFare`} type="number" inputmode="decimal" min="0" step="any" value="0" />
+            </div>
+            <div class="field">
+              <label for={`${key}_otherCost`}>每月其他返工開支($)</label>
+              <input id={`${key}_otherCost`} type="number" inputmode="decimal" min="0" step="any" value="0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label for={`${key}_annualBenefit`}>全年其他福利金額($)</label>
+              <input id={`${key}_annualBenefit`} type="number" inputmode="decimal" min="0" step="any" value="0" />
+            </div>
+            <div class="field">
+              <label for={`${key}_otherLeave`}>其他有薪假日數(自填)</label>
+              <input id={`${key}_otherLeave`} type="number" inputmode="numeric" min="0" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-2">
+            <div class="field">
+              <label for={`${key}_probMonths`}>試用期月數</label>
+              <input id={`${key}_probMonths`} type="number" inputmode="numeric" min="0" max="12" step="1" value="0" />
+            </div>
+            <div class="field">
+              <label for={`${key}_probSalary`}>試用期月薪($)</label>
+              <input id={`${key}_probSalary`} type="number" inputmode="decimal" min="0" step="any" value="0" />
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  ))}
+
+  <p class="jpc-privacy">你入嘅資料只存喺自己部機，唔會上傳伺服器、唔入網址，亦唔會放入分享內容。</p>
+
+  <!-- 3. FAQ -->
+  <section class="card form-stack jpc-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>雙糧點填？</summary>
+      <p>合約寫明嘅雙糧或保證花紅直接計入「保證出糧月數」(例如有雙糧就填13)，唔好再填入「非保證花紅月數」，避免重複計。</p>
+    </details>
+    <details>
+      <summary>非保證花紅點填預計攞到成數？</summary>
+      <p>按過往經驗或保守估計填入0%至100%：唔肯定會唔會派就填0%至50%，非常穩陣先填100%。結果會分開顯示保證年薪同預期年薪。</p>
+    </details>
+    <details>
+      <summary>年假點解唔折現加落年薪？</summary>
+      <p>因為固定月薪已經包咗有薪年假，年假只需要喺全年返工日數扣除，再折現就會重複計算。</p>
+    </details>
+    <details>
+      <summary>飯鐘點計？</summary>
+      <p>飯鐘時間會獨立計出全年總數俾你參考，唔會溝入「全年工時」或「連交通每小時收入」嘅分母。</p>
+    </details>
+    <details>
+      <summary>WFH點計？</summary>
+      <p>WFH日數會按比例減少「全年到公司日」，從而減少全年交通時間同車費，但唔會減少每日工時。</p>
+    </details>
+    <details>
+      <summary>試用期點分第一年同過試用後？</summary>
+      <p>當試用期月數大過0，工具會用試用期同正式月薪差額乘月數，扣出「第一年預期年薪」同「過試用後每年預期年薪」分開顯示。</p>
+    </details>
+    <details>
+      <summary>點解唔計稅同MPF？</summary>
+      <p>每個人嘅免稅額、供養情況同自願供款唔同，統一用稅前比較最清晰；如需計稅後差額，請另行參考官方薪俸稅計算工具。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      compareJobPackages,
+      fmtMoneyInt,
+      fmtNum,
+      type JobInput,
+    } from '../../lib/calc-job-package';
+    import { shareOrCopy } from '../../lib/share';
+
+    const panel = document.getElementById('jpcPanel')!;
+    const conclusionEl = document.getElementById('jpcConclusion')!;
+    const errorEl = document.getElementById('jpcError')!;
+    const summaryStack = document.getElementById('jpcSummaryStack')!;
+    const copyBtn = document.getElementById('jpcCopyBtn') as HTMLButtonElement;
+    const shareToolBtn = document.getElementById('jpcShareToolBtn') as HTMLButtonElement;
+    const toast = document.getElementById('toast')!;
+
+    let lastCopy = '';
+    let lastShareTool = '';
+
+    function showToast(msg: string) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function readNum(id: string): number {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      if (!el || el.value.trim() === '') return NaN;
+      return Number(el.value);
+    }
+
+    function readText(id: string, fallback: string): string {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      return el && el.value.trim() ? el.value.trim() : fallback;
+    }
+
+    function readJob(key: 'a' | 'b', fallbackName: string): JobInput {
+      return {
+        name: readText(`${key}_name`, fallbackName),
+        monthlySalary: readNum(`${key}_salary`),
+        guaranteedMonths: readNum(`${key}_gMonths`),
+        nonGuaranteedBonusMonths: readNum(`${key}_bonusMonths`),
+        bonusRealizationPct: readNum(`${key}_bonusPct`),
+        monthlyAllowance: readNum(`${key}_allowance`),
+        workDaysPerWeek: readNum(`${key}_workDays`),
+        dailyHours: readNum(`${key}_dailyHours`),
+        lunchMins: readNum(`${key}_lunchMins`),
+        commuteMins: readNum(`${key}_commuteMins`),
+        annualLeaveDays: readNum(`${key}_annualLeave`),
+        wfhDaysPerWeek: readNum(`${key}_wfhDays`),
+        dailyFare: readNum(`${key}_dailyFare`),
+        monthlyOtherWorkCost: readNum(`${key}_otherCost`),
+        annualOtherBenefit: readNum(`${key}_annualBenefit`),
+        otherPaidLeaveDays: readNum(`${key}_otherLeave`),
+        probationMonths: readNum(`${key}_probMonths`),
+        probationMonthlySalary: readNum(`${key}_probSalary`),
+      };
+    }
+
+    function syncChipsForInput(inputId: string) {
+      const input = document.getElementById(inputId) as HTMLInputElement | null;
+      if (!input) return;
+      const val = input.value.trim();
+      const numVal = val === '' ? NaN : Number(val);
+      document.querySelectorAll<HTMLButtonElement>(`[data-jpc-chip="${inputId}"]`).forEach((btn) => {
+        const chipVal = Number(btn.dataset.val);
+        const match = Number.isFinite(numVal) && numVal === chipVal;
+        btn.classList.toggle('active', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+    }
+
+    function update() {
+      const res = compareJobPackages(readJob('a', 'A公司'), readJob('b', 'B公司'));
+      lastShareTool = res.shareToolText;
+
+      panel.classList.remove('is-ok', 'is-warn');
+      if (!res.valid || !res.a || !res.b) {
+        panel.classList.add('is-warn');
+        conclusionEl.textContent = '請先修正以下輸入';
+        errorEl.textContent = res.error || '請檢查輸入數值';
+        errorEl.hidden = false;
+        summaryStack.hidden = true;
+        copyBtn.disabled = true;
+        lastCopy = '';
+        (window as any).kitCalcSteps?.clear('job-package-compare', res.error || '請檢查輸入數值');
+        return;
+      }
+
+      panel.classList.add('is-ok');
+      errorEl.hidden = true;
+      summaryStack.hidden = false;
+      conclusionEl.textContent = res.conclusion || '—';
+
+      const setTxt = (id: string, text: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+
+      setTxt('jpcSumAName', res.a.name);
+      setTxt('jpcAGuar', fmtMoneyInt(res.a.guaranteedAnnual));
+      setTxt('jpcAExp', fmtMoneyInt(res.a.expectedAnnual));
+      setTxt('jpcADays', `${fmtNum(res.a.annualWorkDays)}日`);
+      setTxt('jpcAWorkH', `${fmtNum(res.a.annualWorkHours)}小時`);
+      setTxt('jpcACommH', `${fmtNum(res.a.annualCommuteHours)}小時`);
+      setTxt('jpcAHourWork', fmtMoneyInt(res.a.hourlyWorkOnly));
+      setTxt('jpcAHourAll', fmtMoneyInt(res.a.hourlyWithCommute));
+      const aFirstWrap = document.getElementById('jpcAFirstWrap');
+      if (aFirstWrap) {
+        aFirstWrap.hidden = !res.a.hasProbation;
+        if (res.a.hasProbation) setTxt('jpcAFirst', fmtMoneyInt(res.a.firstYearExpected));
+      }
+
+      setTxt('jpcSumBName', res.b.name);
+      setTxt('jpcBGuar', fmtMoneyInt(res.b.guaranteedAnnual));
+      setTxt('jpcBExp', fmtMoneyInt(res.b.expectedAnnual));
+      setTxt('jpcBDays', `${fmtNum(res.b.annualWorkDays)}日`);
+      setTxt('jpcBWorkH', `${fmtNum(res.b.annualWorkHours)}小時`);
+      setTxt('jpcBCommH', `${fmtNum(res.b.annualCommuteHours)}小時`);
+      setTxt('jpcBHourWork', fmtMoneyInt(res.b.hourlyWorkOnly));
+      setTxt('jpcBHourAll', fmtMoneyInt(res.b.hourlyWithCommute));
+      const bFirstWrap = document.getElementById('jpcBFirstWrap');
+      if (bFirstWrap) {
+        bFirstWrap.hidden = !res.b.hasProbation;
+        if (res.b.hasProbation) setTxt('jpcBFirst', fmtMoneyInt(res.b.firstYearExpected));
+      }
+
+      const beRow = document.getElementById('jpcBreakevenRow');
+      if (beRow) {
+        if (res.breakevenSalaryB !== null && res.breakevenSalaryB !== undefined) {
+          beRow.hidden = false;
+          setTxt('jpcBreakevenVal', fmtMoneyInt(res.breakevenSalaryB));
+        } else {
+          beRow.hidden = true;
+        }
+      }
+
+      lastCopy = res.copyText;
+      copyBtn.disabled = false;
+
+      (window as any).kitCalcSteps?.update('job-package-compare', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-jpc-chip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inputId = btn.dataset.jpcChip;
+        if (!inputId) return;
+        const input = document.getElementById(inputId) as HTMLInputElement | null;
+        if (input && btn.dataset.val !== undefined) {
+          input.value = btn.dataset.val;
+          syncChipsForInput(inputId);
+          update();
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLInputElement>('[data-jpc-card] input').forEach((input) => {
+      input.addEventListener('input', () => {
+        if (input.id) syncChipsForInput(input.id);
+        update();
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastCopy) return;
+      const outcome = await shareOrCopy(lastCopy, { forceCopy: true });
+      if (outcome === 'copied') showToast('已複製結果');
+      else if (outcome === 'failed') showToast('複製失敗，請手動選取');
+    });
+
+    shareToolBtn.addEventListener('click', async () => {
+      if (!lastShareTool) return;
+      const outcome = await shareOrCopy(lastShareTool, { title: '轉工人工package比較 | 852Kit' });
+      if (outcome === 'copied') showToast('已複製工具連結');
+      else if (outcome === 'failed') showToast('分享失敗，請手動複製網址');
+    });
+
+    update();
+  </script>
+</ToolLayout>
+
+<style is:global>
+  .jpc-conclusion {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.45;
+    color: var(--text);
+    margin: 6px 0 10px;
+  }
+
+  .jpc-error {
+    margin: 6px 0 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .jpc-summary-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .jpc-job-summary {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+
+  .jpc-job-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .jpc-tag-pill {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f0f9ff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+  }
+
+  .jpc-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+
+  .jpc-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .jpc-metric strong {
+    font-size: 0.98rem;
+    color: var(--text);
+  }
+
+  .jpc-breakeven {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .jpc-breakeven strong {
+    font-size: 1.05rem;
+    color: #0284c7;
+    white-space: nowrap;
+  }
+
+  .jpc-demo-note {
+    margin: 12px 0 8px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .jpc-input-card {
+    margin-bottom: 12px;
+  }
+
+  .jpc-card-head h2 {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+
+  .jpc-adv {
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .jpc-adv summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #0284c7;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .jpc-adv-body {
+    margin-top: 10px;
+  }
+
+  .jpc-privacy {
+    margin: 8px 0 12px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .jpc-faq-card {
+    margin-top: 12px;
+  }
+
+  .jpc-faq-card h2 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+  }
+
+  .jpc-faq-card details {
+    border-top: 1px solid var(--border);
+    padding: 10px 0;
+  }
+
+  .jpc-faq-card details:first-of-type {
+    border-top: none;
+  }
+
+  .jpc-faq-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+
+  .jpc-faq-card p {
+    margin: 6px 0 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+</style>
