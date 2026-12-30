@@ -7,7 +7,6 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 <ToolLayout
   toolId="world-clock"
   relatedToolIds={['baggage-check', 'trip-budget', 'hotel-cost-calc']}
-  extraNote="使用瀏覽器原生Intl.DateTimeFormat換算，自動處理各地夏令時間。"
 >
   <!-- 1. Scenario mode tabs (above result card) -->
   <div class="segmented wc-scenario-tabs" role="tablist" aria-label="使用情境" style="margin-bottom: 10px;">
@@ -136,12 +135,12 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
     </details>
     <details>
       <summary>如果裝置時鐘唔準點算？</summary>
-      <p>本工具完全靠你部裝置同瀏覽器內建嘅系統時鐘與IANA時區資料庫，唔依賴外部API。如實時時間有偏差，請檢查手機/電腦「自動設定日期與時間」及系統更新。</p>
+      <p>本工具直接讀取裝置系統時鐘與IANA時區資料庫。如實時時間有偏差，請檢查手機/電腦「自動設定日期與時間」及系統更新。</p>
     </details>
   </section>
 
   <DataSourceNote
-    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴。"
+    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。"
   />
 
   <script>
