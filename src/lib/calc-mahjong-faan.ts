@@ -85,6 +85,66 @@ export function formatMahjongMoney(amount: number): string {
   return `${neg}$${Number(intPart).toLocaleString('en-US')}.${decPart}`;
 }
 
+/** 廣東話口語毫/仙金額(用於點計出嚟？與數學步驟，避免出現$0.25/$0.5/$1.5) */
+export function formatMahjongSpokenMoney(amount: number): string {
+  if (!Number.isFinite(amount)) return '$0';
+  const rounded = Math.round(amount * 100) / 100;
+  const cents = Math.round(rounded * 100);
+  if (cents === 25) return '2毫半';
+  if (cents === 50) return '5毫';
+  if (cents === 100) return '一蚊';
+  if (cents === 150) return '一蚊五毫';
+  if (cents % 100 === 0) return formatMahjongMoney(rounded);
+  const dollars = Math.floor(cents / 100);
+  const rem = cents % 100;
+  if (rem === 50) return `${dollars}蚊5毫`;
+  if (rem === 25) return `${dollars}蚊2毫半`;
+  if (rem % 10 === 0) return `${dollars}蚊${rem / 10}毫`;
+  return `${dollars}蚊${rem}仙`;
+}
+
+export interface MahjongRefRow {
+  faan: number;
+  fullDiscard: number; // 出銃(全銃出銃家全付) = 4 × 一份
+  zimoEach: number; // 自摸每家付 = 2 × 一份
+  zimoTotal: number; // 自摸共收 = 6 × 一份
+  isCapped: boolean;
+}
+
+export function buildReferenceTable(
+  stakeMode: StakeMode,
+  scaleMode: ScaleMode,
+  customChicken: number,
+  capFaan: number
+): MahjongRefRow[] {
+  const chicken = getStakeChickenAmount(stakeMode, customChicken);
+  if (!Number.isFinite(chicken) || chicken <= 0) return [];
+  const rows: MahjongRefRow[] = [];
+  for (let f = 0; f <= 10; f++) {
+    const capped = capFaan > 0 && f > capFaan;
+    const effFaan = capped ? capFaan : f;
+    const perShare = Math.round(getBasePoints(effFaan, scaleMode) * chicken * 100) / 100;
+    const fullDiscard = Math.round(perShare * 4 * 100) / 100;
+    const zimoEach = Math.round(perShare * 2 * 100) / 100;
+    const zimoTotal = Math.round(perShare * 6 * 100) / 100;
+    rows.push({
+      faan: f,
+      fullDiscard,
+      zimoEach,
+      zimoTotal,
+      isCapped: capped,
+    });
+  }
+  return rows;
+}
+
+export function getMnemonic(stakeMode: StakeMode, scaleMode: ScaleMode): string | null {
+  if (scaleMode !== 'half-spicy' || stakeMode === 'custom') return null;
+  if (stakeMode === '25c') return '3番8蚊、8番64、10番128';
+  if (stakeMode === '50c') return '3番16、8番128、10番256';
+  return '3番32、8番256、10番512';
+}
+
 export interface MahjongInput {
   selectedIds: string[];
   fanziCount: number; // 番子刻子(0–4，每組1番)
@@ -105,6 +165,7 @@ export interface MahjongPayoutLine {
 export interface MahjongCalcResult {
   valid: boolean;
   error?: string;
+  hasBlockingConflict: boolean;
   rawFaan: number;
   effectiveFaan: number;
   basePoints: number;
@@ -114,7 +175,6 @@ export interface MahjongCalcResult {
   limitNames: string[];
   items: Array<{ label: string; faan: number }>;
   warnings: string[];
-  hasConflict?: boolean;
   perShare: number;
   payouts: MahjongPayoutLine[];
   winnerTotal: number;
@@ -129,6 +189,7 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   const emptyFail = (msg: string): MahjongCalcResult => ({
     valid: false,
     error: msg,
+    hasBlockingConflict: false,
     rawFaan: 0,
     effectiveFaan: 0,
     basePoints: 0,
@@ -162,6 +223,7 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   const flowerCount = Math.max(0, Math.min(4, Math.floor(Number(input.flowerCount) || 0)));
   const selectedSet = new Set(input.selectedIds.filter((id) => id !== 'zimo'));
   const warnings: string[] = [];
+  let hasBlockingConflict = false;
 
   // 1. Check 例牌(13番) first
   const limitSelected = FAAN_DEFS.filter((d) => d.isLimit && selectedSet.has(d.id));
@@ -182,16 +244,15 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   }
 
   // 3. Check logical contradictions
-  let hasConflict = false;
   if (selectedSet.has('mixedterminals')) {
-    const conflicts: string[] = [];
-    if (selectedSet.has('mixedflush')) conflicts.push('混一色');
-    if (selectedSet.has('pureflush')) conflicts.push('清一色');
-    if (selectedSet.has('allterminals')) conflicts.push('全么');
-    if (selectedSet.has('allhonors')) conflicts.push('字一色');
-    if (conflicts.length > 0) {
-      hasConflict = true;
-      warnings.push(`「花么九」唔可以同時剔${conflicts.join('、')}，請取消衝突選項先再計。`);
+    const conflictLabels: string[] = [];
+    if (selectedSet.has('mixedflush')) conflictLabels.push('混一色');
+    if (selectedSet.has('pureflush')) conflictLabels.push('清一色');
+    if (selectedSet.has('allterminals')) conflictLabels.push('全么');
+    if (selectedSet.has('allhonors')) conflictLabels.push('字一色');
+    if (conflictLabels.length > 0) {
+      hasBlockingConflict = true;
+      warnings.push(`「花么九」唔可以同「${conflictLabels.join('、')}」同時剔選，請先取消衝突牌型。`);
     }
   }
   if (selectedSet.has('noflower') && flowerCount > 0) {
@@ -265,7 +326,6 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   const perShare = Math.round(basePoints * chickenAmount * 100) / 100;
 
   // 7. Payout breakdown by win mode
-  // 自摸：三家每家畀2份；半銃：出銃嗰家畀2份、其餘兩家各畀1份；全銃：出銃嗰家畀4份
   let payouts: MahjongPayoutLine[];
   let winnerTotal: number;
   if (input.winMode === 'zimo') {
@@ -297,7 +357,7 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
         ? '五一'
         : input.stakeMode === '100c'
           ? '一二蚊'
-          : `自訂${formatMahjongMoney(chickenAmount)}`;
+          : `自訂${formatMahjongSpokenMoney(chickenAmount)}`;
   const scaleName = input.scaleMode === 'half-spicy' ? '半辣上' : '辣辣上';
   const winName =
     input.winMode === 'zimo'
@@ -324,30 +384,32 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   const eachZimo = Math.round(perShare * 2 * 100) / 100;
   const shooterHalf = Math.round(perShare * 2 * 100) / 100;
   const shooterFull = Math.round(perShare * 4 * 100) / 100;
+  const chickenSpoken = formatMahjongSpokenMoney(chickenAmount);
+  const perShareSpoken = formatMahjongSpokenMoney(perShare);
 
   const payoutSummary =
     input.winMode === 'zimo'
       ? `每家畀${formatMahjongMoney(eachZimo)}，食糊者共收${formatMahjongMoney(winnerTotal)}`
       : input.winMode === 'discard-half'
         ? `出銃嗰家畀${formatMahjongMoney(shooterHalf)}、其餘兩家各畀${formatMahjongMoney(perShare)}，食糊者共收${formatMahjongMoney(winnerTotal)}`
-        : `出銃嗰家畀${formatMahjongMoney(shooterFull)}、其餘兩家$0，食糊者共收${formatMahjongMoney(winnerTotal)}`;
+        : `出銃嗰家畀${formatMahjongMoney(shooterFull)}，食糊者共收${formatMahjongMoney(winnerTotal)}`;
 
-  const keyLine = `${effectiveFaan}番${isCapped ? '已封頂' : ''}，${stakeName}${scaleName}，${winName}${payoutSummary}`;
+  const keyLine = `${effectiveFaan}番${isCapped ? '已封頂' : ''}，${stakeName}${scaleName}，${winName}，${payoutSummary}`;
 
   const payerDetailLines =
     input.winMode === 'zimo'
       ? [
-          `  • 其餘3家各畀2份=2×${formatMahjongMoney(perShare)}=${formatMahjongMoney(eachZimo)}`,
+          `  • 其餘3家各畀2份=2×${perShareSpoken}=${formatMahjongMoney(eachZimo)}`,
           `  • 食糊者共收=${formatMahjongMoney(eachZimo)}+${formatMahjongMoney(eachZimo)}+${formatMahjongMoney(eachZimo)}=${formatMahjongMoney(winnerTotal)}`,
         ].join('\n')
       : input.winMode === 'discard-half'
         ? [
-            `  • 出銃嗰家畀2份=2×${formatMahjongMoney(perShare)}=${formatMahjongMoney(shooterHalf)}`,
-            `  • 其餘2家各畀1份=${formatMahjongMoney(perShare)}`,
-            `  • 食糊者共收=${formatMahjongMoney(shooterHalf)}+${formatMahjongMoney(perShare)}+${formatMahjongMoney(perShare)}=${formatMahjongMoney(winnerTotal)}`,
+            `  • 出銃嗰家畀2份=2×${perShareSpoken}=${formatMahjongMoney(shooterHalf)}`,
+            `  • 其餘2家各畀1份=${perShareSpoken}`,
+            `  • 食糊者共收=${formatMahjongMoney(shooterHalf)}+${perShareSpoken}+${perShareSpoken}=${formatMahjongMoney(winnerTotal)}`,
           ].join('\n')
         : [
-            `  • 出銃嗰家畀4份=4×${formatMahjongMoney(perShare)}=${formatMahjongMoney(shooterFull)}`,
+            `  • 出銃嗰家畀4份=4×${perShareSpoken}=${formatMahjongMoney(shooterFull)}`,
             `  • 其餘2家=$0`,
             `  • 食糊者共收=${formatMahjongMoney(winnerTotal)}`,
           ].join('\n');
@@ -356,14 +418,14 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     `自摸附加1番由「食糊方式」自動決定：${autoZimoNote}。\n` +
     `逐項計出總番數係${rawFaan}番` +
     (isCapped ? `，已按${capFaan}番封頂計為${effectiveFaan}番` : '') +
-    `。\n查「${scaleName}」基本點表，${effectiveFaan}番係${basePoints}點；底注「${stakeName}」即雞糊一份${formatMahjongMoney(chickenAmount)}。\n` +
-    `所以一份金額=${basePoints}×${formatMahjongMoney(chickenAmount)}=${formatMahjongMoney(perShare)}。\n` +
+    `。\n查「${scaleName}」基本點表，${effectiveFaan}番係${basePoints}點；底注「${stakeName}」即雞糊一份${chickenSpoken}。\n` +
+    `所以一份銀碼=${basePoints}×${chickenSpoken}=${perShareSpoken}。\n` +
     `${winName}：${payoutSummary}。`;
 
   const math = [
-    `已知條件：底注=${stakeName}(雞糊一份${formatMahjongMoney(chickenAmount)})、升法=${scaleName}、封頂=${capLabel}、食糊方式=${winName}、自摸附加=${autoZimoNote}`,
+    `已知條件：底注=${stakeName}(雞糊一份${chickenSpoken})、升法=${scaleName}、封頂=${capLabel}、食糊方式=${winName}、自摸附加=${autoZimoNote}`,
     ``,
-    `公式：一份金額=基本點×雞糊一份價錢`,
+    `公式：一份銀碼=基本點×雞糊一份價錢`,
     ``,
     `1. 逐項番數加總：`,
     items.map((it) => `  • ${it.label}：${it.faan}番`).join('\n'),
@@ -374,8 +436,8 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     `3. 基本點查表(${scaleName})：`,
     `  • ${effectiveFaan}番對應基本點=${basePoints}`,
     ``,
-    `4. 代入計一份金額：`,
-    `  • 一份=${basePoints}×${formatMahjongMoney(chickenAmount)}=${formatMahjongMoney(perShare)}`,
+    `4. 代入計一份銀碼：`,
+    `  • 一份=${basePoints}×${chickenSpoken}=${perShareSpoken}`,
     ``,
     `5. 逐家付款與核對：`,
     payerDetailLines,
@@ -387,7 +449,6 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     `【麻雀計番點計】${effectiveFaan}番${isCapped ? `，原${rawFaan}番已封頂` : ''}\n` +
     `牌型：${items.map((it) => it.label).join('、')}\n` +
     `計法：${stakeName}，${scaleName}，${winName}，${capLabel}\n` +
-    `一份：${formatMahjongMoney(perShare)}(基本點${basePoints}×雞糊${formatMahjongMoney(chickenAmount)})\n` +
     `${payoutSummary}\n` +
     `牌例各枱有別，以開枱講明為準，只供娛樂參考。`;
 
@@ -401,6 +462,7 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
 
   return {
     valid: true,
+    hasBlockingConflict,
     rawFaan,
     effectiveFaan,
     basePoints,
@@ -410,7 +472,6 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     limitNames,
     items,
     warnings,
-    hasConflict,
     perShare,
     payouts,
     winnerTotal,

@@ -1,12 +1,14 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import DataSourceNote from '../../components/DataSourceNote.astro';
-import { FAAN_DEFS } from '../../lib/calc-mahjong-faan';
+import { FAAN_DEFS, buildReferenceTable, formatMahjongMoney, getMnemonic } from '../../lib/calc-mahjong-faan';
 
 const basicDefs = FAAN_DEFS.filter((d) => d.group === 'basic');
 const winDefs = FAAN_DEFS.filter((d) => d.group === 'win');
 const patternDefs = FAAN_DEFS.filter((d) => d.group === 'pattern');
 const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
+const defaultRefRows = buildReferenceTable('100c', 'half-spicy', 1, 10);
+const defaultMnemonic = getMnemonic('100c', 'half-spicy');
 ---
 
 <ToolLayout
@@ -16,22 +18,21 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 >
   <!-- 1. Pinned single-column result card ABOVE inputs -->
   <section class="result-panel is-ok" id="mjPanel" aria-live="polite">
-    <div class="result-hero-label" id="mjHeroLabel">總番數 · 二五雞 · 半辣上</div>
-    <div class="result-hero-value" id="mjHeroValue">1番</div>
-    <p class="result-hero-sub" id="mjHeroSub">1番，二五雞半辣上，自摸每家畀$1，食糊者共收$3</p>
+    <div class="result-hero-label" id="mjHeroLabel">總番數 · 一二蚊 · 半辣上</div>
+    <div class="result-hero-value" id="mjHeroValue">3番</div>
+    <p class="result-hero-sub" id="mjHeroSub">3番，一二蚊半辣上，全銃(出銃全畀)，出銃嗰家畀$32，食糊者共收$32</p>
 
-    <div class="result-metrics" id="mjMetrics">
-      <div class="metric">
-        <span class="metric-label">一份金額</span>
-        <span class="metric-value" id="mjPerShare">$0.5</span>
-      </div>
+    <div class="result-metrics" id="mjMetrics" style="grid-template-columns: 1fr;">
       <div class="metric">
         <span class="metric-label">食糊者共收</span>
-        <span class="metric-value" id="mjWinnerTotal">$3</span>
+        <span class="metric-value" id="mjWinnerTotal">$32</span>
       </div>
     </div>
 
-    <div class="mj-payout-box" id="mjPayoutBox"></div>
+    <div class="mj-payout-box" id="mjPayoutBox">
+      <div class="mj-payout-line"><span>出銃嗰家(全銃4份)</span><strong>$32</strong></div>
+      <div class="mj-payout-line"><span>其餘2家(每家)</span><strong>$0</strong></div>
+    </div>
     <ul class="mj-warn-list" id="mjWarnList" hidden></ul>
 
     <div class="res-share-row">
@@ -45,9 +46,9 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     <div class="field">
       <span class="mj-label">打幾大(底注＝雞糊一份價錢)</span>
       <div class="chip-row" role="group" aria-label="打幾大底注">
-        <button type="button" class="chip active" data-mj-stake="25c" aria-pressed="true">二五雞</button>
+        <button type="button" class="chip" data-mj-stake="25c" aria-pressed="false">二五雞</button>
         <button type="button" class="chip" data-mj-stake="50c" aria-pressed="false">五一</button>
-        <button type="button" class="chip" data-mj-stake="100c" aria-pressed="false">一二蚊</button>
+        <button type="button" class="chip active" data-mj-stake="100c" aria-pressed="true">一二蚊</button>
         <button type="button" class="chip" data-mj-stake="custom" aria-pressed="false">自訂</button>
       </div>
     </div>
@@ -63,7 +64,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     <div class="field-row-2">
       <div class="field" id="mjCustomWrap" hidden>
         <label for="mjCustomBase">自訂雞糊一份($)</label>
-        <input id="mjCustomBase" type="number" inputmode="decimal" min="0.01" step="any" value="0.25" placeholder="0.25" />
+        <input id="mjCustomBase" type="number" inputmode="decimal" min="0.01" step="any" value="1" placeholder="1" />
       </div>
       <div class="field">
         <label for="mjCap">封頂番數(0=唔封頂)</label>
@@ -74,9 +75,9 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     <div class="field">
       <span class="mj-label">食糊方式(邊家畀錢)</span>
       <div class="chip-row" role="group" aria-label="食糊方式">
-        <button type="button" class="chip active" data-mj-win="zimo" aria-pressed="true">自摸</button>
+        <button type="button" class="chip" data-mj-win="zimo" aria-pressed="false">自摸</button>
         <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">半銃(出銃雙倍)</button>
-        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">全銃(出銃全畀)</button>
+        <button type="button" class="chip active" data-mj-win="discard-full" aria-pressed="true">全銃(出銃全畀)</button>
       </div>
     </div>
 
@@ -147,7 +148,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       <div class="mj-check-grid">
         {patternDefs.map((d) => (
           <label class="mj-check-item">
-            <input type="checkbox" data-mj-faan={d.id} />
+            <input type="checkbox" data-mj-faan={d.id} checked={d.id === 'mixedflush'} />
             <span class="mj-check-name">{d.label}</span>
             <span class="mj-check-val">{d.faan}番</span>
           </label>
@@ -169,16 +170,52 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     </div>
   </section>
 
+  <!-- 2.5 Payout Reference Table (0 to 10 faan, static default = 一二蚊 半辣上) -->
+  <section class="card form-stack mj-ref-card" id="mjRefCard">
+    <h2 id="mjRefTitle">番數銀碼對照表(一二蚊 · 半辣上)</h2>
+    <div class="mj-table-wrap">
+      <table class="mj-ref-table">
+        <thead>
+          <tr>
+            <th>番數</th>
+            <th>出銃(全銃出銃家全付)</th>
+            <th>自摸每家付</th>
+            <th>自摸共收</th>
+          </tr>
+        </thead>
+        <tbody id="mjRefTbody">
+          {defaultRefRows.map((r) => (
+            <tr data-ref-faan={String(r.faan)} class={r.faan === 3 ? 'is-current' : ''}>
+              <td>{r.faan}番{r.isCapped ? '已封頂' : ''}</td>
+              <td>{formatMahjongMoney(r.fullDiscard)}</td>
+              <td>{formatMahjongMoney(r.zimoEach)}</td>
+              <td>{formatMahjongMoney(r.zimoTotal)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="mj-mnemonic" id="mjMnemonic">口訣(半辣上全銃出銃家畀幾多)：{defaultMnemonic}</p>
+  </section>
+
   <!-- 3. FAQ -->
   <section class="card form-stack mj-faq-card">
     <h2>常見問題</h2>
+    <details>
+      <summary>點解多數3番起糊？</summary>
+      <p>主流枱3番起糊、全銃制、半辣上，雞糊同1、2番多數唔食得，工具照計俾唔同枱規參考，以開枱講明為準。</p>
+    </details>
     <details>
       <summary>牌例同番數係咪全香港統一？</summary>
       <p>唔係。唔同屋企、朋友聚會嘅牌例(例如無花、門前清、半求人、封頂番數、半銃定全銃、有冇辣辣上)各有分別，開枱之前記得大家講清楚。</p>
     </details>
     <details>
+      <summary>花么九同全么有咩分別？</summary>
+      <p>花么九(4番)係成副牌只有一、九同番子；全么(10番)係成副牌只有一或九，唔含番子。</p>
+    </details>
+    <details>
       <summary>二五雞、五一、一二蚊係咩意思？</summary>
-      <p>係指雞糊一份幾錢：二五雞=$0.25、五一=$0.5、一二蚊=$1；1番一份即係雙倍($0.5/$1/$2)。自摸三家每家畀2份，半銃出銃嗰家畀2份、其餘兩家各1份，全銃出銃嗰家畀4份。</p>
+      <p>係指雞糊一份幾錢：二五雞=2毫半、五一=5毫、一二蚊=一蚊；1番一份即係雙倍(5毫/一蚊/兩蚊)。自摸三家每家畀2份，半銃出銃嗰家畀2份、其餘兩家各1份，全銃出銃嗰家畀4份。</p>
     </details>
     <details>
       <summary>半辣上同辣辣上有咩分別？</summary>
@@ -187,10 +224,6 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     <details>
       <summary>十三么、大四喜、天糊、地糊點解唔加其他番？</summary>
       <p>香港牌例通常將呢幾款當例牌(13番封頂滿貫計)，唔再疊加門前清、自摸或花牌。如果同時剔咗其他番，工具會提示並只按13番計。</p>
-    </details>
-    <details>
-      <summary>花么九同全么有咩分別？</summary>
-      <p>花么九(4番)係成副牌只有一、九同番子；全么(10番)則全副只有一或九，唔含番子。</p>
     </details>
     <details>
       <summary>工具會唔會鼓勵賭博？</summary>
@@ -204,8 +237,10 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 
   <script>
     import {
+      buildReferenceTable,
       calcMahjongFaan,
       formatMahjongMoney,
+      getMnemonic,
       type ScaleMode,
       type StakeMode,
       type WinMode,
@@ -216,7 +251,6 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     const heroLabel = document.getElementById('mjHeroLabel')!;
     const heroValue = document.getElementById('mjHeroValue')!;
     const heroSub = document.getElementById('mjHeroSub')!;
-    const perShareEl = document.getElementById('mjPerShare')!;
     const winnerTotalEl = document.getElementById('mjWinnerTotal')!;
     const payoutBox = document.getElementById('mjPayoutBox')!;
     const warnList = document.getElementById('mjWarnList')!;
@@ -227,6 +261,9 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     const customWrap = document.getElementById('mjCustomWrap')!;
     const customBaseEl = document.getElementById('mjCustomBase') as HTMLInputElement;
     const capEl = document.getElementById('mjCap') as HTMLInputElement;
+    const refTitleEl = document.getElementById('mjRefTitle')!;
+    const refTbodyEl = document.getElementById('mjRefTbody')!;
+    const mnemonicEl = document.getElementById('mjMnemonic')!;
     const toast = document.getElementById('toast')!;
 
     const stakeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-stake]');
@@ -236,9 +273,9 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     const flowerBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-flower]');
     const faanChecks = document.querySelectorAll<HTMLInputElement>('[data-mj-faan]');
 
-    let stakeMode: StakeMode = '25c';
+    let stakeMode: StakeMode = '100c';
     let scaleMode: ScaleMode = 'half-spicy';
-    let winMode: WinMode = 'zimo';
+    let winMode: WinMode = 'discard-full';
     let fanziCount = 0;
     let flowerCount = 0;
     let lastCopy = '';
@@ -273,7 +310,6 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         panel.classList.add('is-warn');
         heroValue.textContent = '—';
         heroSub.textContent = res.error || '請檢查輸入數值';
-        perShareEl.textContent = '—';
         winnerTotalEl.textContent = '—';
         payoutBox.innerHTML = '';
         warnList.hidden = true;
@@ -283,6 +319,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         shareBtn.disabled = true;
         lastCopy = '';
         lastShare = '';
+        mnemonicEl.hidden = true;
         (window as any).kitCalcSteps?.clear('mahjong-faan', '—');
         return;
       }
@@ -312,21 +349,51 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       }
       heroLabel.textContent = `總番數 · ${stakeName} · ${scaleName}`;
       heroValue.textContent = res.isCapped ? `${res.effectiveFaan}番(原${res.rawFaan}封頂)` : `${res.effectiveFaan}番`;
-      heroSub.textContent = res.keyLine;
-      perShareEl.textContent = formatMahjongMoney(res.perShare);
-      winnerTotalEl.textContent = formatMahjongMoney(res.winnerTotal);
+      heroSub.textContent = res.hasBlockingConflict ? '牌型有衝突，請先取消重複牌型' : res.keyLine;
+      winnerTotalEl.textContent = res.hasBlockingConflict ? '—' : formatMahjongMoney(res.winnerTotal);
+
+      // Update reference table + mnemonic
+      refTitleEl.textContent = `番數銀碼對照表(${stakeName} · ${scaleName})`;
+      const refRows = buildReferenceTable(stakeMode, scaleMode, Number(customBaseEl.value), capEl.value.trim() === '' ? 10 : Number(capEl.value));
+      refTbodyEl.innerHTML = '';
+      refRows.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.dataset.refFaan = String(r.faan);
+        if (!res.hasBlockingConflict && r.faan === res.effectiveFaan) {
+          tr.className = 'is-current';
+        }
+        const tdF = document.createElement('td');
+        tdF.textContent = `${r.faan}番${r.isCapped ? '已封頂' : ''}`;
+        const tdD = document.createElement('td');
+        tdD.textContent = formatMahjongMoney(r.fullDiscard);
+        const tdZE = document.createElement('td');
+        tdZE.textContent = formatMahjongMoney(r.zimoEach);
+        const tdZT = document.createElement('td');
+        tdZT.textContent = formatMahjongMoney(r.zimoTotal);
+        tr.append(tdF, tdD, tdZE, tdZT);
+        refTbodyEl.appendChild(tr);
+      });
+      const mn = getMnemonic(stakeMode, scaleMode);
+      if (mn) {
+        mnemonicEl.textContent = `口訣(半辣上全銃出銃家畀幾多)：${mn}`;
+        mnemonicEl.hidden = false;
+      } else {
+        mnemonicEl.hidden = true;
+      }
 
       payoutBox.innerHTML = '';
-      res.payouts.forEach((p) => {
-        const line = document.createElement('div');
-        line.className = 'mj-payout-line';
-        const lbl = document.createElement('span');
-        lbl.textContent = p.label;
-        const val = document.createElement('strong');
-        val.textContent = formatMahjongMoney(p.amount);
-        line.append(lbl, val);
-        payoutBox.appendChild(line);
-      });
+      if (!res.hasBlockingConflict) {
+        res.payouts.forEach((p) => {
+          const line = document.createElement('div');
+          line.className = 'mj-payout-line';
+          const lbl = document.createElement('span');
+          lbl.textContent = p.label;
+          const val = document.createElement('strong');
+          val.textContent = formatMahjongMoney(p.amount);
+          line.append(lbl, val);
+          payoutBox.appendChild(line);
+        });
+      }
 
       if (res.warnings.length > 0) {
         warnList.innerHTML = '';
@@ -340,24 +407,25 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         warnList.hidden = true;
       }
 
-      if (res.hasConflict) {
-        copyBtn.disabled = true;
-        shareBtn.disabled = true;
+      if (res.hasBlockingConflict) {
         lastCopy = '';
         lastShare = '';
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
         (window as any).kitCalcSteps?.clear('mahjong-faan', '—');
-      } else {
-        lastCopy = res.copyText;
-        lastShare = res.shareText;
-        copyBtn.disabled = false;
-        shareBtn.disabled = false;
-
-        (window as any).kitCalcSteps?.update('mahjong-faan', {
-          keyLine: res.keyLine,
-          plain: res.plain,
-          math: res.math,
-        });
+        return;
       }
+
+      lastCopy = res.copyText;
+      lastShare = res.shareText;
+      copyBtn.disabled = false;
+      shareBtn.disabled = false;
+
+      (window as any).kitCalcSteps?.update('mahjong-faan', {
+        keyLine: res.keyLine,
+        plain: res.plain,
+        math: res.math,
+      });
     }
 
     stakeBtns.forEach((btn) => {
@@ -624,6 +692,69 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
   .mj-check-limit {
     border-color: #bae6fd;
     background: #f8fcff;
+  }
+
+  .mj-ref-card {
+    margin-top: 14px;
+  }
+
+  .mj-ref-card h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+  }
+
+  .mj-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .mj-ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .mj-ref-table th,
+  .mj-ref-table td {
+    padding: 8px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .mj-ref-table th:first-child,
+  .mj-ref-table td:first-child {
+    text-align: left;
+    font-weight: 700;
+  }
+
+  .mj-ref-table thead th {
+    background: var(--surface-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .mj-ref-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .mj-ref-table tbody tr.is-current {
+    background: #e0f2fe;
+    color: #0c4a6e;
+    font-weight: 800;
+  }
+
+  .mj-mnemonic {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0284c7;
   }
 
   .mj-faq-card {

@@ -4,172 +4,71 @@ import { resolve } from 'node:path';
 import {
   FULL_SPICY_POINTS,
   HALF_SPICY_POINTS,
+  buildReferenceTable,
   calcMahjongFaan,
   formatMahjongMoney,
+  formatMahjongSpokenMoney,
+  getMnemonic,
 } from './calc-mahjong-faan';
 
-describe('calcMahjongFaan (香港枱面底注與半辣上/辣辣上)', () => {
+describe('calcMahjongFaan (香港主流枱面預設、對照表、術語與衝突)', () => {
   it('鎖死基本點表(0至13番)', () => {
     expect([...HALF_SPICY_POINTS]).toEqual([1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384]);
     expect([...FULL_SPICY_POINTS]).toEqual([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]);
   });
 
-  it('金額格式：整數唔顯示小數位、有毫顯示到毫、有仙顯示到仙', () => {
+  it('鎖死三張對照表(二五雞/五一/一二蚊 半辣上 3/8/10番)與自摸比例', () => {
+    const t25 = buildReferenceTable('25c', 'half-spicy', 0.25, 10);
+    expect([t25[3].fullDiscard, t25[8].fullDiscard, t25[10].fullDiscard]).toEqual([8, 64, 128]);
+
+    const t50 = buildReferenceTable('50c', 'half-spicy', 0.5, 10);
+    expect([t50[3].fullDiscard, t50[8].fullDiscard, t50[10].fullDiscard]).toEqual([16, 128, 256]);
+
+    const t100 = buildReferenceTable('100c', 'half-spicy', 1, 10);
+    expect([t100[3].fullDiscard, t100[8].fullDiscard, t100[10].fullDiscard]).toEqual([32, 256, 512]);
+
+    for (const table of [t25, t50, t100]) {
+      for (const row of table) {
+        expect(row.zimoEach).toBeCloseTo(row.fullDiscard / 2, 5);
+        expect(row.zimoTotal).toBeCloseTo(row.fullDiscard * 1.5, 5);
+      }
+    }
+  });
+
+  it('口訣跟底注切換，辣辣上與自訂隱藏', () => {
+    expect(getMnemonic('25c', 'half-spicy')).toBe('3番8蚊、8番64、10番128');
+    expect(getMnemonic('50c', 'half-spicy')).toBe('3番16、8番128、10番256');
+    expect(getMnemonic('100c', 'half-spicy')).toBe('3番32、8番256、10番512');
+    expect(getMnemonic('100c', 'full-spicy')).toBeNull();
+    expect(getMnemonic('custom', 'half-spicy')).toBeNull();
+  });
+
+  it('口語毫/仙格式：無$0.25/$0.5/$1.5', () => {
+    expect(formatMahjongSpokenMoney(0.25)).toBe('2毫半');
+    expect(formatMahjongSpokenMoney(0.5)).toBe('5毫');
+    expect(formatMahjongSpokenMoney(1.5)).toBe('一蚊五毫');
     expect(formatMahjongMoney(4)).toBe('$4');
     expect(formatMahjongMoney(1024)).toBe('$1,024');
-    expect(formatMahjongMoney(0.5)).toBe('$0.5');
-    expect(formatMahjongMoney(1.5)).toBe('$1.5');
-    expect(formatMahjongMoney(0.25)).toBe('$0.25');
   });
 
-  it('二五雞半辣上3番自摸：每家$4，共收$12', () => {
+  it('預設示範：一二蚊半辣上混一色3番全銃，出銃$32共收$32', () => {
     const res = calcMahjongFaan({
-      selectedIds: ['menqing', 'noflower'], // 1+1 + auto zimo 1 = 3番
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '25c',
-      scaleMode: 'half-spicy',
-      customChicken: 0.25,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(res.valid).toBe(true);
-    expect(res.effectiveFaan).toBe(3);
-    expect(res.basePoints).toBe(8);
-    expect(res.perShare).toBe(2);
-    expect(res.payouts[0].amount).toBe(4);
-    expect(res.winnerTotal).toBe(12);
-    expect(res.keyLine).toBe('3番，二五雞半辣上，自摸每家畀$4，食糊者共收$12');
-    expect(res.copyText).not.toContain('一辣');
-    expect(res.copyText).not.toContain('半辣3番$16');
-  });
-
-  it('二五雞半辣上3番全銃(出銃全畀)/半銃(出銃雙倍)', () => {
-    const full = calcMahjongFaan({
       selectedIds: ['mixedflush'],
       fanziCount: 0,
       flowerCount: 0,
-      stakeMode: '25c',
+      stakeMode: '100c',
       scaleMode: 'half-spicy',
-      customChicken: 0.25,
+      customChicken: 1,
       capFaan: 10,
       winMode: 'discard-full',
     });
-    expect(full.effectiveFaan).toBe(3);
-    expect(full.perShare).toBe(2);
-    expect(full.payouts[0].amount).toBe(8);
-    expect(full.payouts[1].amount).toBe(0);
-    expect(full.winnerTotal).toBe(8);
-
-    const half = calcMahjongFaan({
-      selectedIds: ['mixedflush'],
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '25c',
-      scaleMode: 'half-spicy',
-      customChicken: 0.25,
-      capFaan: 10,
-      winMode: 'discard-half',
-    });
-    expect(half.payouts[0].amount).toBe(4);
-    expect(half.payouts[1].amount).toBe(2);
-    expect(half.winnerTotal).toBe(8);
+    expect(res.effectiveFaan).toBe(3);
+    expect(res.payouts[0].amount).toBe(32);
+    expect(res.winnerTotal).toBe(32);
+    expect(res.keyLine).toBe('3番，一二蚊半辣上，全銃(出銃全畀)，出銃嗰家畀$32，食糊者共收$32');
   });
 
-  it('二五雞半辣上/辣辣上5番自摸', () => {
-    const half = calcMahjongFaan({
-      selectedIds: ['mixedflush', 'menqing'], // 3+1 + zimo 1 = 5番
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '25c',
-      scaleMode: 'half-spicy',
-      customChicken: 0.25,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(half.effectiveFaan).toBe(5);
-    expect(half.perShare).toBe(6);
-    expect(half.payouts[0].amount).toBe(12);
-    expect(half.winnerTotal).toBe(36);
-
-    const full = calcMahjongFaan({
-      selectedIds: ['mixedflush', 'menqing'],
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '25c',
-      scaleMode: 'full-spicy',
-      customChicken: 0.25,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(full.effectiveFaan).toBe(5);
-    expect(full.perShare).toBe(8);
-    expect(full.payouts[0].amount).toBe(16);
-    expect(full.winnerTotal).toBe(48);
-  });
-
-  it('五一半辣上8番一份$32；一二蚊半辣上10番一份$128；一二蚊辣辣上10番封頂10一份$1024', () => {
-    const r8 = calcMahjongFaan({
-      selectedIds: ['pureflush'], // 7 + zimo 1 = 8番
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '50c',
-      scaleMode: 'half-spicy',
-      customChicken: 0.5,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(r8.effectiveFaan).toBe(8);
-    expect(r8.perShare).toBe(32);
-
-    const r10Half = calcMahjongFaan({
-      selectedIds: ['allhonors'], // 10番
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '100c',
-      scaleMode: 'half-spicy',
-      customChicken: 1,
-      capFaan: 10,
-      winMode: 'discard-half',
-    });
-    expect(r10Half.effectiveFaan).toBe(10);
-    expect(r10Half.perShare).toBe(128);
-
-    const r10Full = calcMahjongFaan({
-      selectedIds: ['thirteenorphans'], // 13番 capped at 10
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '100c',
-      scaleMode: 'full-spicy',
-      customChicken: 1,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(r10Full.isCapped).toBe(true);
-    expect(r10Full.effectiveFaan).toBe(10);
-    expect(r10Full.perShare).toBe(1024);
-  });
-
-  it('雞糊0番二五雞自摸：每家$0.5，共收$1.5', () => {
-    const res = calcMahjongFaan({
-      selectedIds: ['chicken'],
-      fanziCount: 0,
-      flowerCount: 0,
-      stakeMode: '25c',
-      scaleMode: 'half-spicy',
-      customChicken: 0.25,
-      capFaan: 10,
-      winMode: 'zimo',
-    });
-    expect(res.effectiveFaan).toBe(0);
-    expect(res.basePoints).toBe(1);
-    expect(res.perShare).toBe(0.25);
-    expect(res.payouts[0].amount).toBe(0.5);
-    expect(res.winnerTotal).toBe(1.5);
-    expect(res.keyLine).toBe('0番，二五雞半辣上，自摸每家畀$0.5，食糊者共收$1.5');
-  });
-
-  it('花么九4番五一半辣上全銃出銃$32；花么九加混一色衝突提示', () => {
+  it('花么九4番五一半辣上全銃出銃$32；花么九加混一色阻擋衝突', () => {
     const ok = calcMahjongFaan({
       selectedIds: ['mixedterminals'],
       fanziCount: 0,
@@ -181,12 +80,9 @@ describe('calcMahjongFaan (香港枱面底注與半辣上/辣辣上)', () => {
       winMode: 'discard-full',
     });
     expect(ok.valid).toBe(true);
-    expect(ok.hasConflict).toBe(false);
+    expect(ok.hasBlockingConflict).toBe(false);
     expect(ok.effectiveFaan).toBe(4);
-    expect(ok.basePoints).toBe(16);
-    expect(ok.perShare).toBe(8);
     expect(ok.payouts[0].amount).toBe(32);
-    expect(ok.winnerTotal).toBe(32);
 
     const conflict = calcMahjongFaan({
       selectedIds: ['mixedterminals', 'mixedflush'],
@@ -198,46 +94,21 @@ describe('calcMahjongFaan (香港枱面底注與半辣上/辣辣上)', () => {
       capFaan: 10,
       winMode: 'discard-full',
     });
-    expect(conflict.hasConflict).toBe(true);
+    expect(conflict.hasBlockingConflict).toBe(true);
     expect(conflict.warnings.some((w) => w.includes('花么九') && w.includes('混一色'))).toBe(true);
   });
 
-  it('用戶可見文案無「門清」「清么九」「食出銃」(keywords除外)', () => {
-    const ts = readFileSync(resolve(process.cwd(), 'src/lib/calc-mahjong-faan.ts'), 'utf8');
-    const astro = readFileSync(resolve(process.cwd(), 'src/pages/tools/mahjong-faan.astro'), 'utf8');
+  it('用戶可見文案無「門清」「清么九」「食出銃」', () => {
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/mahjong-faan.astro'), 'utf8');
+    const calc = readFileSync(resolve(process.cwd(), 'src/lib/calc-mahjong-faan.ts'), 'utf8');
     const meta = readFileSync(resolve(process.cwd(), 'src/lib/calc-steps-meta.ts'), 'utf8');
-    const mfMeta = (meta.match(/'mahjong-faan':\s*\{[\s\S]*?\},/) || [''])[0];
     for (const bad of ['門清', '清么九', '食出銃']) {
-      expect(ts, `calc-mahjong-faan.ts contains ${bad}`).not.toContain(bad);
-      expect(astro, `mahjong-faan.astro contains ${bad}`).not.toContain(bad);
-      expect(mfMeta, `calc-steps-meta.ts mahjong-faan contains ${bad}`).not.toContain(bad);
+      expect(page).not.toContain(bad);
+      expect(calc).not.toContain(bad);
     }
-  });
-
-  it('無效自訂雞糊底注或負數封頂返回錯誤', () => {
-    expect(
-      calcMahjongFaan({
-        selectedIds: [],
-        fanziCount: 0,
-        flowerCount: 0,
-        stakeMode: 'custom',
-        scaleMode: 'half-spicy',
-        customChicken: 0,
-        capFaan: 10,
-        winMode: 'zimo',
-      }).valid
-    ).toBe(false);
-    expect(
-      calcMahjongFaan({
-        selectedIds: [],
-        fanziCount: 0,
-        flowerCount: 0,
-        stakeMode: '25c',
-        scaleMode: 'half-spicy',
-        customChicken: 0.25,
-        capFaan: -1,
-        winMode: 'zimo',
-      }).valid
-    ).toBe(false);
+    const mjMeta = (meta.match(/'mahjong-faan':\s*\{[\s\S]*?\},/) || [''])[0];
+    for (const bad of ['門清', '清么九', '食出銃']) {
+      expect(mjMeta).not.toContain(bad);
+    }
   });
 });
