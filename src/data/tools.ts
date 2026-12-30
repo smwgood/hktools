@@ -67,13 +67,13 @@ export const FEATURED_TAGS: string[] = [
 export const SIGNATURE_TOOL_IDS: string[] = [
   'split-bill',
   'furniture-lift-check',
+  'big-text-card',
+  'mahjong-faan',
   'hotpot-planner',
   'lai-see-budget',
-  'unit-price',
   'whatsapp-link',
-  'mark-six-random',
   'message-template-generator',
-  'festival-banquet',
+  'unit-price',
   'amount-in-words',
 ];
 
