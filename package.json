@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "npm test && astro build",
+    "build": "npm test && astro build && node scripts/verify-dist-hygiene.mjs",
     "preview": "astro preview",
     "test": "vitest run",
     "test:watch": "vitest"

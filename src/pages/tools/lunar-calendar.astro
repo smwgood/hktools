@@ -113,7 +113,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     </details>
     <details>
       <summary>工具支援邊段年份？</summary>
-      <p>本工具支援西曆1900年1月31日至2100年12月31日(含首尾兩日)嘅農曆與西曆雙向互換，完全喺瀏覽器本地運算，唔使用外部API。</p>
+      <p>本工具支援西曆1900年1月31日至2100年12月31日(含首尾兩日)嘅農曆與西曆雙向互換，唔使用外部API。</p>
     </details>
   </section>
 
@@ -469,7 +469,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   </script>
 
   <DataSourceNote
-    text="本工具使用本地靜態農曆年份位元編碼表(1900-2100年共201年，涵蓋大小月與閏月)，純瀏覽器以日期整數離線運算，無外部API或即時同步(核查日期：2026年12月)。農曆與西曆對照可參考以下官方對照表；不提供通勝擇日或命理預測。"
+    text="本工具使用靜態農曆年份位元編碼表(1900-2100年共201年，涵蓋大小月與閏月)，以日期整數離線換算，無外部API或即時同步(核查日期：2026年12月)。農曆與西曆對照可參考以下官方對照表；不提供通勝擇日或命理預測。"
     links={[
       {
         label: '香港天文台「公曆與農曆日期對照表」',

@@ -24,7 +24,6 @@ interface Props {
 const {
   toolId,
   extraNote,
-  disclaimer = '計算結果僅供日常參考',
   pageTitle,
   pageDescription,
   relatedToolIds,
@@ -35,6 +34,13 @@ const tool = TOOLS.find((t) => t.id === toolId);
 if (!tool) {
   throw new Error(`找不到工具資料：${toolId}`);
 }
+
+const standardDisclaimer =
+  tool.disclaimerKind === 'tool' ? '工具結果僅供日常參考' : '計算結果僅供日常參考';
+const footerPrivacyLine =
+  tool.privacyNoticePlacement === 'footer'
+    ? '你輸入嘅資料只喺你部機處理，唔會上傳伺服器。'
+    : undefined;
 
 const relatedTools = relatedToolIds
   ? relatedToolIds
@@ -100,12 +106,11 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 
   <CalcSteps toolId={tool.id} />
 
-  {(extraNote || disclaimer) && (
-    <div class="disclaimer-box">
-      {extraNote && <p>{extraNote}</p>}
-      {disclaimer && <p>{disclaimer}</p>}
-    </div>
-  )}
+  <div class="disclaimer-box">
+    {extraNote && <p>{extraNote}</p>}
+    {footerPrivacyLine && <p>{footerPrivacyLine}</p>}
+    <p>{standardDisclaimer}</p>
+  </div>
 
   <div class="share-tool-row">
     <button

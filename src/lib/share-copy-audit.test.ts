@@ -344,7 +344,7 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
 
   it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {
     const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'));
-    expect(pkg.scripts.build).toBe('npm test && astro build');
+    expect(pkg.scripts.build).toBe('npm test && astro build && node scripts/verify-dist-hygiene.mjs');
   });
 
   it('prevents single-item duplicate "=A=A" sum expressions across math step templates', () => {

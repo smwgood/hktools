@@ -7,7 +7,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
 <ToolLayout
   toolId="world-clock"
   relatedToolIds={['baggage-check', 'trip-budget', 'hotel-cost-calc']}
-  extraNote="使用瀏覽器原生Intl.DateTimeFormat計算，自動處理各地夏令時間；收藏城市與暱稱只存本機瀏覽器，唔會上傳或寫入分享連結。"
+  extraNote="使用瀏覽器原生Intl.DateTimeFormat換算，自動處理各地夏令時間。"
 >
   <!-- 1. Scenario mode tabs (above result card) -->
   <div class="segmented wc-scenario-tabs" role="tablist" aria-label="使用情境" style="margin-bottom: 10px;">
@@ -124,7 +124,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
     </details>
     <details>
       <summary>打畀親友綠/黃/紅燈點分？</summary>
-      <p>對方當地時間08:00–21:59為綠燈(適合打)，06:00–07:59或22:00–23:59為黃燈(清晨/深夜，先問)，00:00–05:59為紅燈警告「對方凌晨，唔建議打」。你可以幫城市加本機暱稱(例如阿媽—多倫多)，暱稱唔會上傳亦唔會放入分享連結。</p>
+      <p>對方當地時間08:00–21:59為綠燈(適合打)，06:00–07:59或22:00–23:59為黃燈(清晨/深夜，先問)，00:00–05:59為紅燈警告「對方凌晨，唔建議打」。你可以幫城市加本機暱稱(例如阿媽—多倫多)，私隱說明見頁底。</p>
     </details>
     <details>
       <summary>航班抵達時間點計？</summary>
@@ -141,7 +141,7 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
   </section>
 
   <DataSourceNote
-    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴；收藏城市與暱稱只存本機瀏覽器。"
+    text="時區轉換直接依賴瀏覽器及裝置系統內建的Intl.DateTimeFormat(IANA時區資料庫)，自動處理各地夏令時間(核查日期：2026年12月)。無外部API依賴。"
   />
 
   <script>

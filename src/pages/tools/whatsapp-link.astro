@@ -5,8 +5,6 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
 
 <ToolLayout
   toolId="whatsapp-link"
-  extraNote="電話號碼與訊息只喺你瀏覽器本地生成連結，不會上傳至伺服器"
-  disclaimer="工具結果僅供日常參考，實際內容以你輸入及即時處理為準"
 >
   <div class="wa-root" id="waRoot">
     <!-- Result pinned ABOVE inputs -->
@@ -61,7 +59,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
           placeholder={COUNTRY_CODES[0].placeholder}
         />
         <p class="field-hint" id="phoneHint">{COUNTRY_CODES[0].hint}</p>
-        <p class="field-hint wa-privacy-line">生成連結包含完整電話號碼，公開張貼即公開號碼。</p>
+        <p class="field-hint wa-privacy-line">電話號碼與訊息只喺你部機生成連結，唔會上傳伺服器；公開張貼連結即公開號碼。</p>
       </div>
 
       <div class="field">
@@ -105,7 +103,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
       <!-- 1. Local QR Code -->
       <section class="card form-stack">
         <h2 class="wa-sec-title">本機QR Code</h2>
-        <p class="field-hint">純瀏覽器本地生成，QR內容只係上面嘅wa.me連結，唔會上傳任何資料。</p>
+        <p class="field-hint">QR內容只係上面嘅wa.me連結。</p>
         <div class="wa-qr-box" id="waQrBox">
           <canvas id="waQrCanvas" width="220" height="220" hidden></canvas>
           <p class="wa-qr-empty" id="waQrEmpty">輸入有效號碼後會即時生成QR Code</p>

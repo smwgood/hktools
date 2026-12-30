@@ -1,13 +1,12 @@
 ---
 import ToolLayout from '../../layouts/ToolLayout.astro';
-import DataSourceNote from '../../components/DataSourceNote.astro';
 import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
 ---
 
 <ToolLayout
   toolId="big-text-card"
   relatedToolIds={['message-template-generator', 'whatsapp-link', 'cha-chaan-teng-order', 'amount-in-words']}
-  extraNote="你輸入嘅文字同自訂常用句只儲存喺你部機嘅瀏覽器本機空間，唔會上傳、唔會放入網址，亦唔會傳送至GA4。常用句只作日常溝通，並非醫療建議；緊急情況請即刻打999。"
+  extraNote="常用句只作日常溝通，並非醫療建議；緊急情況請即刻打999。"
 >
   <!-- 1. Pinned single-column large display result box ABOVE inputs -->
   <section class="result-panel btc-panel is-light" id="btcPanel" aria-live="polite">
@@ -71,8 +70,10 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
       </div>
     </div>
 
+    <p class="field-hint btc-privacy-hint">你輸入嘅文字同自訂常用句只存於本機瀏覽器，唔會上傳、唔入網址，亦唔會傳送至GA4。</p>
+
     <div class="btc-custom-section">
-      <span class="btc-mini-label">我嘅自訂常用句(只存本機)</span>
+      <span class="btc-mini-label">我嘅自訂常用句</span>
       <div class="btc-add-row">
         <input id="btcNewPhrase" type="text" maxlength="80" placeholder="加一句自己成日用嘅句子…" />
         <button type="button" class="btn btn-primary btc-add-btn" id="btcAddBtn">加入</button>
@@ -87,23 +88,21 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
     <h2>常見問題</h2>
     <details>
       <summary>緊急情況點算？</summary>
-      <p>如果遇到嚴重唔舒服、意外或危急情況，請即刻致電999求助，唔好單靠文字卡延誤時間。呢度嘅常用句只作一般日常溝通用途，唔係醫療建議。</p>
+      <p>如遇嚴重唔舒服、意外或危急情況，請即刻致電999求助，唔好單靠文字卡延誤時間。</p>
     </details>
     <details>
-      <summary>我打嘅字同自訂常用句會唔會上傳？</summary>
-      <p>唔會。所有輸入文字只喺你部機顯示，自訂常用句亦只儲存喺瀏覽器本機空間(localStorage)，唔會上傳伺服器、唔會放入分享連結，亦唔會傳送去GA4。</p>
+      <summary>我打嘅字同自訂常用句點處理？</summary>
+      <p>私隱說明見上面輸入區提示；分享工具掣只會分享工具網址。</p>
     </details>
     <details>
       <summary>點樣退出全屏顯示？</summary>
-      <p>全屏顯示期間，撳螢幕上任何大字位置、左上角「返回」掣，或者電腦鍵盤按Escape掣就可以即時退出。</p>
+      <p>撳螢幕上任何大字位置、左上角「返回」掣，或者電腦鍵盤按Escape掣即可退出。</p>
     </details>
     <details>
       <summary>可唔可以分享條工具連結俾屋企人或朋友？</summary>
-      <p>可以。撳「分享工具」掣只會複製或分享大字溝通卡嘅工具網址，絕對唔會包含你打過嘅任何私人文字。</p>
+      <p>可以。撳「分享工具」掣即可複製或分享本頁連結。</p>
     </details>
   </section>
-
-  <DataSourceNote text="純瀏覽器本地顯示工具，自訂常用句只儲存於你裝置嘅瀏覽器本機空間。常用句只作一般溝通，唔構成任何醫療建議；緊急情況請打999。" />
 
   <!-- Fullscreen high-contrast overlay -->
   <div class="btc-fs-overlay is-light" id="btcFsOverlay" role="dialog" aria-modal="true" aria-label="大字全屏顯示" hidden>
@@ -224,7 +223,7 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
       if (customPhrases.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'btc-empty-hint';
-        empty.textContent = '未有自訂常用句，加入後只存於你呢部機。';
+        empty.textContent = '未有自訂常用句，加入後即可一撳顯示。';
         customListEl.appendChild(empty);
         return;
       }

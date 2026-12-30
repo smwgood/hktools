@@ -6,7 +6,6 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 <ToolLayout
   toolId="recipe-scaler"
   relatedToolIds={['festival-banquet', 'hotpot-planner', 'weight-converter', 'cake-size']}
-  extraNote="所有材料文字只會喺你部裝置嘅瀏覽器內本地運算，唔會上傳、唔會放入網址、亦唔會傳送至 GA4。"
 >
   <!-- 1. Result pinned ABOVE inputs (CalcSteps folds auto-placed directly beneath) -->
   <section class="result-panel is-ok" id="rsPanel" aria-live="polite">
@@ -96,7 +95,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
   </section>
 
   <DataSourceNote
-    text="單位換算按香港常用標準(1斤=16兩≈604.79g)及廚房常見量杯約數(美式240 mL/英澳250 mL)計算。所有輸入純本地運算，唔會上傳、唔入URL、唔傳送至GA4。"
+    text="單位換算按香港常用標準(1斤=16兩≈604.79g)及廚房常見量杯約數(美式240 mL/英澳250 mL)計算。"
   />
 
   <script>

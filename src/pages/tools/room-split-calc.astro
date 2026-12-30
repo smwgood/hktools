@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="room-split-calc"
   relatedToolIds={['hotel-cost-calc', 'trip-budget', 'split-bill', 'world-clock']}
-  extraNote="本頁只做多人攤分同追數結算，唔計酒店稅費總額；未連稅請先去「酒店住宿連稅與服務費計數機」。收款資料只存本機瀏覽器，唔入分享連結，唔傳GA4。"
+  extraNote="本頁只做多人攤分同追數結算，唔計酒店稅費總額；未連稅請先去「酒店住宿連稅與服務費計數機」。"
 >
   <!-- Mode switch ABOVE result card -->
   <div class="rs-mode-bar" role="tablist" aria-label="攤分模式">
@@ -138,7 +138,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
   <details class="card rs-details">
     <summary class="rs-summary">進階:香港收款明細及逐人WhatsApp追數訊息</summary>
     <div class="form-stack rs-details-body">
-      <p class="rs-privacy-warn">提醒：唔好喺公開場合貼電話號碼。以下收款資料只存本機瀏覽器，唔會放入分享連結，亦唔會傳送去GA4。</p>
+      <p class="rs-privacy-warn">提醒：唔好喺公開場合貼電話號碼。</p>
       <div class="field-row-2">
         <div class="field">
           <label for="rsHotelName">酒店名稱(可選)</label>
@@ -151,11 +151,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
       <div class="field-row-2">
         <div class="field">
-          <label for="rsFpsInfo">FPS(可選，只存本機)</label>
+          <label for="rsFpsInfo">FPS(可選)</label>
           <input id="rsFpsInfo" type="text" maxlength="60" placeholder="FPS識別碼/電話" />
         </div>
         <div class="field">
-          <label for="rsPaymeInfo">PayMe(可選，只存本機)</label>
+          <label for="rsPaymeInfo">PayMe(可選)</label>
           <input id="rsPaymeInfo" type="text" maxlength="80" placeholder="PayMe連結" />
         </div>
       </div>
@@ -185,8 +185,8 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <p>預設將非主要幫手畀住先者嘅應付金額向上進位至$1方便FPS/PayMe過數；差額會自動由幫手畀住先最多人(或第一位成員)吸收，令「總核對」永遠同實際總額一致。</p>
     </details>
     <details class="rs-faq-item">
-      <summary>收款資料(FPS/PayMe)會唔會上傳或漏出去？</summary>
-      <p>唔會。收款人、FPS、PayMe只儲存喺你部機嘅瀏覽器localStorage，唔會寫入網址、唔會放入「分享結果」文字、亦唔會傳送去GA4。你亦可以隨時撳「清除本機收款資料」。</p>
+      <summary>收款資料(FPS/PayMe)點清除？</summary>
+      <p>私隱說明見頁底；你可以隨時撳「清除本機收款資料」。</p>
     </details>
   </section>
 

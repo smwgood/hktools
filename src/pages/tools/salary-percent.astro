@@ -5,7 +5,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 <ToolLayout
   toolId="salary-percent"
   relatedToolIds={['amount-in-words', 'lai-see-budget', 'discount-stack']}
-  extraNote="計算結果只按你輸入嘅數字運算，唔代表任何公司或行業人工標準，亦唔構成稅務、強積金或法律建議。分享結果唔會包含你嘅人工數字。"
+  extraNote="計算結果只按你輸入嘅數字運算，唔代表任何公司或行業人工標準，亦唔構成稅務、強積金或法律建議。"
 >
   <!-- Mode tabs above result card -->
   <div class="segmented sp-modes" role="tablist" aria-label="計算模式">
@@ -96,7 +96,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         <input id="spPctInput" type="number" inputmode="decimal" step="any" value="5" placeholder="例：5或-10" />
       </div>
     </div>
-    <p class="field-hint">所有資料只喺你部機計，唔會上傳伺服器；分享掣只會分享工具連結，唔會包人工數字。</p>
+    <p class="field-hint">所有資料只喺你部機計算，唔會上傳伺服器；分享掣只會分享工具連結，唔會包人工數字。</p>
   </section>
 
   <!-- Advanced collapsed by default -->

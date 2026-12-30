@@ -106,8 +106,16 @@
 ## 6.新增工具強制清單(不合規唔准上線)
 以後每新增一款工具，**必須**完成以下步驟，唔合規`npm run build`會直接失敗並阻擋部署：
 1. **只准用共用組件**：套用`ToolLayout.astro`(單欄、結果框置頂輸入前、`.res-share-row`左複製`#0EA5E9`白字右分享白底`#0EA5E9`描邊、`44px`高、`10px`圓角、停用灰階)、`CalcSteps.astro`(摺疊內左複製右分享`40px`高)、共用`enhancePresetChips()`膠囊掣控制器(已選`#0EA5E9`白字＋`aria-pressed="true"`)、共用`data-stepper="1"`加減掣。**嚴禁**工具頁自創複製分享掣、自改標準顏色、自寫膠囊掣已選色。
-2. **填齊工具登記表(`src/data/tools.ts`)**：必填`id`(slug)、`title`、`shortDesc`、`category`、`secondaryCategory`(如有)、`tags`、`keywords`、`seoTitle`(含`852Kit`)、`seoDesc`、`url`、`orderIndex`、`foldKind`(`dual`/`plain`/`how`)、`exception`(如屬例外必須寫明原因，否則唔准填)。
+2. **填齊工具登記表(`src/data/tools.ts`)**：必填`id`(slug)、`title`、`shortDesc`、`category`、`secondaryCategory`(如有)、`tags`、`keywords`、`seoTitle`(含`852Kit`)、`seoDesc`、`url`、`orderIndex`、`foldKind`(`dual`/`plain`/`how`)、`disclaimerKind`(`calculation`/`tool`)、`privacyNoticePlacement`(`input`/`footer`)、`exception`(如屬例外必須寫明原因，否則唔准填)。
 3. **定死工具次序(`src/lib/tool-order.ts`)**：頂2款固定`split-bill`、`furniture-lift-check`(唔公開寫熱門)；新工具一律排**第3位**，舊工具順延，唔准隨機排序。首頁同分類頁先顯示10款加「更多」展開。
 4. **自動同步與例外管制**：相關工具4至6款、OG圖、sitemap、分類頁/tag頁自動跟登記表生成；例外清單只准`salary-percent`、`message-template-generator`、`whatsapp-link`、`big-text-card`、`tau-ha-la`5款，唔准靜雞雞偏離。
-5. **強制測試閘門**：`package.json`嘅`build`已改為`npm test && astro build`(本機同Cloudflare共用同一閘門)。`share-copy-audit.test.ts`自動掃描`src/pages/tools/*.astro`全部檔案，任何漏登記、漏欄位、次序錯、缺掣、用錯色、禁用詞都會測試失敗並阻止build/deploy。
+5. **強制測試閘門**：`package.json`嘅`build`已改為`npm test && astro build && node scripts/verify-dist-hygiene.mjs`(本機同Cloudflare共用同一閘門)。`share-copy-audit.test.ts`自動掃描`src/pages/tools/*.astro`全部檔案，`verify-dist-hygiene.mjs`驗證建置後全部工具HTML(含摺疊同FAQ)私隱句次數、資料來源框同頁底免責，任何不合規即失敗並阻止部署。
 6. **回報與驗收要求**：逐項回報改動、測試結果、build結果、SW`CACHE_NAME`新舊版本、commit hash同正式站驗收結果(手機`390×844`及桌面無溢出無console error)；剪貼簿未驗證必須明確講明。
+
+## 7.私隱句、資料來源框、免責與FAQ規範
+1. **私隱句每頁最多一次**：包括「唔會上傳」「只存本機」「只儲存喺你部機」「本地計算/生成」「純前端」「唔會傳去GA4」「分享唔包私人資料」等同義講法；同一句含多個講法計一次，唔同位置各講一次即屬違規。
+2. **私隱句擺位**：敏感工具(`big-text-card`、`whatsapp-link`、`salary-percent`、`message-template-generator`)設`privacyNoticePlacement: 'input'`，只喺輸入區下方保留一句；其餘全部設`footer`，由`ToolLayout.astro`統一於頁底輸出一次。FAQ、摺疊、資料來源框、結果區及進階說明嚴禁重複私隱句。
+3. **「資料來源與估算方法」框**：只供真係有資料來源或估算方法要交代嘅工具使用，內容只講來源與方法，嚴禁夾雜私隱句；無實質來源或方法嘅工具成個框唔出。
+4. **頁底免責統一兩種**：計算/估算/換算工具設`disclaimerKind: 'calculation'`(輸出`計算結果僅供日常參考`)；非計算工具設`disclaimerKind: 'tool'`(輸出`工具結果僅供日常參考`)。唔准第三種變體，唔准兩種並存。
+5. **FAQ去重**：只答用家真係會問嘅問題，唔重述私隱句、公式、輸入提示、資料來源框或頁底免責；公式留返`點計出嚟？`同`數學步驟`。問題有價值但答案重複嘅，改短並指向啱嘅位置。
+6. **緊急與醫療提示**：每頁最多一次，唔好同私隱句綁埋多處重複。

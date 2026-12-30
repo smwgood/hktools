@@ -218,7 +218,8 @@ describe('calcRoomSplit', () => {
     expect(page).toContain('未連稅？先計實付總額');
     expect(page).toContain('/tools/hotel-cost-calc/');
     expect(page).toContain("relatedToolIds={['hotel-cost-calc', 'trip-budget', 'split-bill', 'world-clock']}");
-    expect(page).toContain('唔會放入分享連結');
-    expect(page).toContain('GA4');
+    // 私隱句統一放頁底(ToolLayout自動輸出一次)，唔再喺頁面重複
+    expect(page).not.toContain('唔會放入分享連結');
+    expect(page).not.toContain('傳送去GA4');
   });
 });
