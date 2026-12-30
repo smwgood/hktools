@@ -16,18 +16,18 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 >
   <!-- 1. Pinned single-column result card ABOVE inputs -->
   <section class="result-panel is-ok" id="mjPanel" aria-live="polite">
-    <div class="result-hero-label" id="mjHeroLabel">總番數 · 半辣3番$16</div>
+    <div class="result-hero-label" id="mjHeroLabel">總番數 · 二五雞 · 半辣上</div>
     <div class="result-hero-value" id="mjHeroValue">1番</div>
-    <p class="result-hero-sub" id="mjHeroSub">1番，半辣3番$16，自摸三家各一份：每份$4，共收$12</p>
+    <p class="result-hero-sub" id="mjHeroSub">1番，二五雞半辣上，自摸每家畀$1，食糊者共收$3</p>
 
     <div class="result-metrics" id="mjMetrics">
       <div class="metric">
-        <span class="metric-label">每份金額</span>
-        <span class="metric-value" id="mjPerShare">$4</span>
+        <span class="metric-label">一份金額</span>
+        <span class="metric-value" id="mjPerShare">$0.5</span>
       </div>
       <div class="metric">
         <span class="metric-label">食糊者共收</span>
-        <span class="metric-value" id="mjWinnerTotal">$12</span>
+        <span class="metric-value" id="mjWinnerTotal">$3</span>
       </div>
     </div>
 
@@ -43,31 +43,40 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
   <!-- 2. Simple inputs card (below result card) -->
   <section class="card form-stack">
     <div class="field">
-      <span class="mj-label">計錢方法(每多1番倍增)</span>
-      <div class="chip-row" role="group" aria-label="計錢方法">
-        <button type="button" class="chip active" data-mj-stake="half" aria-pressed="true">半辣(3番$16)</button>
-        <button type="button" class="chip" data-mj-stake="full" aria-pressed="false">一辣(3番$32)</button>
+      <span class="mj-label">打幾大(底注＝雞糊一份價錢)</span>
+      <div class="chip-row" role="group" aria-label="打幾大底注">
+        <button type="button" class="chip active" data-mj-stake="25c" aria-pressed="true">二五雞</button>
+        <button type="button" class="chip" data-mj-stake="50c" aria-pressed="false">五一</button>
+        <button type="button" class="chip" data-mj-stake="100c" aria-pressed="false">一二蚊</button>
         <button type="button" class="chip" data-mj-stake="custom" aria-pressed="false">自訂</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="mj-label">點升法</span>
+      <div class="chip-row" role="group" aria-label="升法">
+        <button type="button" class="chip active" data-mj-scale="half-spicy" aria-pressed="true">半辣上</button>
+        <button type="button" class="chip" data-mj-scale="full-spicy" aria-pressed="false">辣辣上</button>
       </div>
     </div>
 
     <div class="field-row-2">
       <div class="field" id="mjCustomWrap" hidden>
-        <label for="mjCustomBase">自訂3番金額($)</label>
-        <input id="mjCustomBase" type="number" inputmode="decimal" min="0.1" step="any" value="16" placeholder="16" />
+        <label for="mjCustomBase">自訂雞糊一份($)</label>
+        <input id="mjCustomBase" type="number" inputmode="decimal" min="0.01" step="any" value="0.25" placeholder="0.25" />
       </div>
       <div class="field">
         <label for="mjCap">封頂番數(0=唔封頂)</label>
-        <input id="mjCap" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="10" />
+        <input id="mjCap" data-stepper="1" type="number" inputmode="numeric" min="0" step="1" value="10" placeholder="10" />
       </div>
     </div>
 
     <div class="field">
       <span class="mj-label">食糊方式(邊家畀錢)</span>
       <div class="chip-row" role="group" aria-label="食糊方式">
-        <button type="button" class="chip active" data-mj-win="zimo" aria-pressed="true">自摸(三家各1份)</button>
-        <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">出沖・半銃</button>
-        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">出沖・全銃</button>
+        <button type="button" class="chip active" data-mj-win="zimo" aria-pressed="true">自摸</button>
+        <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">食出銃半銃</button>
+        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">食出銃全銃</button>
       </div>
     </div>
 
@@ -168,8 +177,12 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       <p>唔係。唔同屋企、朋友聚會嘅牌例(例如無花、門清、半求人、封頂番數、半銃定全銃、有冇辣辣上)各有分別，開枱之前記得大家講清楚。</p>
     </details>
     <details>
-      <summary>半辣、一辣同3番以下點計？</summary>
-      <p>工具預設半辣3番=$16、一辣3番=$32，每多1番金額倍增；3番以下照同一倍增公式(2^(有效番數−3))推落去。例如半辣2番係$8、1番係$4、0番係$2。</p>
+      <summary>二五雞、五一、一二蚊係咩意思？</summary>
+      <p>係指雞糊一份幾錢：二五雞=$0.25、五一=$0.5、一二蚊=$1；1番一份即係雙倍($0.5/$1/$2)。自摸三家每家畀2份，半銃出銃嗰家畀2份、其餘兩家各1份，全銃出銃嗰家畀4份。</p>
+    </details>
+    <details>
+      <summary>半辣上同辣辣上有咩分別？</summary>
+      <p>0至4番基本點相同(1、2、4、8、16)。4番之後，半辣上每兩番翻一倍、中間嗰番升一半(5番24、6番32、7番48、8番64…)，辣辣上則每番翻一倍(5番32、6番64、7番128、8番256…)。</p>
     </details>
     <details>
       <summary>十三么、大四喜、天糊、地糊點解唔加其他番？</summary>
@@ -189,6 +202,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     import {
       calcMahjongFaan,
       formatMahjongMoney,
+      type ScaleMode,
       type StakeMode,
       type WinMode,
     } from '../../lib/calc-mahjong-faan';
@@ -212,12 +226,14 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     const toast = document.getElementById('toast')!;
 
     const stakeBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-stake]');
+    const scaleBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-scale]');
     const winBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-win]');
     const fanziBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-fanzi]');
     const flowerBtns = document.querySelectorAll<HTMLButtonElement>('[data-mj-flower]');
     const faanChecks = document.querySelectorAll<HTMLInputElement>('[data-mj-faan]');
 
-    let stakeMode: StakeMode = 'half';
+    let stakeMode: StakeMode = '25c';
+    let scaleMode: ScaleMode = 'half-spicy';
     let winMode: WinMode = 'zimo';
     let fanziCount = 0;
     let flowerCount = 0;
@@ -242,7 +258,8 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         fanziCount,
         flowerCount,
         stakeMode,
-        customBase3: Number(customBaseEl.value),
+        scaleMode,
+        customChicken: Number(customBaseEl.value),
         capFaan: capEl.value.trim() === '' ? NaN : Number(capEl.value),
         winMode,
       });
@@ -269,8 +286,8 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       errEl.hidden = true;
       panel.classList.add(res.warnings.length > 0 ? 'is-warn' : 'is-ok');
 
-      const stakeShort = stakeMode === 'half' ? '半辣3番$16' : stakeMode === 'full' ? '一辣3番$32' : `自訂3番${formatMahjongMoney(res.base3Amount)}`;
-      const winShort = winMode === 'zimo' ? '自摸三家各一份' : winMode === 'discard-half' ? '出沖半銃' : '出沖全銃';
+      const stakeName = stakeMode === '25c' ? '二五雞' : stakeMode === '50c' ? '五一' : stakeMode === '100c' ? '一二蚊' : `自訂${formatMahjongMoney(res.chickenAmount)}`;
+      const scaleName = scaleMode === 'half-spicy' ? '半辣上' : '辣辣上';
       const zimoAutoVal = document.getElementById('mjZimoAutoVal');
       const zimoAutoRow = document.getElementById('mjZimoAutoRow');
       const hasAutoZimo = res.items.some((it) => it.label === '自摸');
@@ -285,13 +302,13 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
           zimoAutoVal.textContent = '+1番';
           zimoAutoRow.classList.add('is-active');
         } else {
-          zimoAutoVal.textContent = '出沖唔加';
+          zimoAutoVal.textContent = '出銃唔加';
           zimoAutoRow.classList.remove('is-active');
         }
       }
-      heroLabel.textContent = `總番數 · ${stakeShort}`;
+      heroLabel.textContent = `總番數 · ${stakeName} · ${scaleName}`;
       heroValue.textContent = res.isCapped ? `${res.effectiveFaan}番(原${res.rawFaan}封頂)` : `${res.effectiveFaan}番`;
-      heroSub.textContent = `${res.effectiveFaan}番，${stakeShort}，${winShort}：每份${formatMahjongMoney(res.perShare)}，共收${formatMahjongMoney(res.winnerTotal)}`;
+      heroSub.textContent = res.keyLine;
       perShareEl.textContent = formatMahjongMoney(res.perShare);
       winnerTotalEl.textContent = formatMahjongMoney(res.winnerTotal);
 
@@ -333,8 +350,20 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 
     stakeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        stakeMode = (btn.dataset.mjStake as StakeMode) || 'half';
+        stakeMode = (btn.dataset.mjStake as StakeMode) || '25c';
         stakeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        update();
+      });
+    });
+
+    scaleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        scaleMode = (btn.dataset.mjScale as ScaleMode) || 'half-spicy';
+        scaleBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
           b.setAttribute('aria-pressed', active ? 'true' : 'false');
