@@ -114,8 +114,8 @@ describe('CalcSteps.astro structure, placement & share', () => {
     }
   });
 
-  it('every ready tool except message-template-generator, whatsapp-link, and tau-ha-la hub has share result', () => {
-    const exempt = new Set(['message-template-generator', 'whatsapp-link', 'tau-ha-la']);
+  it('every ready tool except privacy/hub exceptions has share result', () => {
+    const exempt = new Set(['message-template-generator', 'whatsapp-link', 'big-text-card', 'tau-ha-la']);
     for (const tool of TOOLS) {
       if (!tool.ready || exempt.has(tool.id)) continue;
       const src = readFileSync(resolve(process.cwd(), `src/pages/tools/${tool.id}.astro`), 'utf8');

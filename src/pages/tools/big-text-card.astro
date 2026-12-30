@@ -6,7 +6,6 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
 <ToolLayout
   toolId="big-text-card"
   relatedToolIds={['message-template-generator', 'whatsapp-link', 'cha-chaan-teng-order', 'amount-in-words']}
-  extraNote="常用句只作日常溝通。"
 >
   <!-- 1. Pinned single-column large display result box ABOVE inputs -->
   <section class="result-panel btc-panel is-light" id="btcPanel" aria-live="polite">
@@ -15,10 +14,6 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
     <div class="btc-ctrl-row">
       <button type="button" class="btn btn-primary btc-fs-btn" id="btcFsBtn">⛶ 全屏顯示</button>
       <button type="button" class="btn btc-clear-btn" id="btcClearBtn">清除</button>
-    </div>
-
-    <div class="btc-tool-share-row">
-      <button type="button" class="res-share-btn btc-share-tool-btn" id="btcShareToolBtn">↗ 分享工具</button>
     </div>
   </section>
 
@@ -91,16 +86,8 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
       <p>如遇嚴重唔舒服、意外或危急情況，請即刻致電999求助，唔好單靠文字卡延誤時間。</p>
     </details>
     <details>
-      <summary>我打嘅字同自訂常用句點處理？</summary>
-      <p>私隱說明見上面輸入區提示；分享工具掣只會分享工具網址。</p>
-    </details>
-    <details>
       <summary>點樣退出全屏顯示？</summary>
       <p>撳螢幕上任何大字位置、左上角「返回」掣，或者電腦鍵盤按Escape掣即可退出。</p>
-    </details>
-    <details>
-      <summary>可唔可以分享條工具連結俾屋企人或朋友？</summary>
-      <p>可以。撳「分享工具」掣即可複製或分享本頁連結。</p>
     </details>
   </section>
 
@@ -126,19 +113,16 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
       BTC_STORAGE_KEY,
       addCustomPhrase,
       clampFontSize,
-      getBigTextToolShareText,
       parseStoredPhrases,
       removeCustomPhrase,
       type ContrastTheme,
     } from '../../lib/calc-big-text-card';
-    import { shareOrCopy } from '../../lib/share';
 
     const panel = document.getElementById('btcPanel')!;
     const displayEl = document.getElementById('btcDisplay')!;
     const inputEl = document.getElementById('btcInput') as HTMLTextAreaElement;
     const clearBtn = document.getElementById('btcClearBtn') as HTMLButtonElement;
     const fsBtn = document.getElementById('btcFsBtn') as HTMLButtonElement;
-    const shareToolBtn = document.getElementById('btcShareToolBtn') as HTMLButtonElement;
 
     const decBtn = document.getElementById('btcDecBtn') as HTMLButtonElement;
     const incBtn = document.getElementById('btcIncBtn') as HTMLButtonElement;
@@ -347,11 +331,6 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
         e.preventDefault();
         addBtn.click();
       }
-    });
-
-    shareToolBtn.addEventListener('click', async () => {
-      const out = await shareOrCopy(getBigTextToolShareText());
-      if (out === 'copied') showToast('已複製工具連結(不含你嘅文字)');
     });
 
     customPhrases = loadCustomPhrases();

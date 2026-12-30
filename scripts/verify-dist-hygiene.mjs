@@ -17,8 +17,11 @@ for (const m of toolsArraySrc.matchAll(
 // Tightened synonym regex covering all privacy/storage/local/no-upload/no-share phrasings
 const privRe = /唔會上傳|唔上傳|絕不上傳|只存.{0,6}(?:本機|裝置|瀏覽器|自己|機)|只儲存|只會喺你部|只喺.{0,8}機|計數只存|本地計算|本地生成|本地運算|本地運作|本地處理|純瀏覽器|純前端|唔會傳去.{0,5}GA4|唔傳送.{0,5}GA4|唔入GA4|分享唔包|唔會包含.{0,8}(?:私人|人工|收款|文字|號碼)|唔包.{0,6}(?:私人|人工|收款|文字|號碼)|唔會儲存.{0,8}(?:電話|最近|號碼|資料)|唔儲存.{0,8}(?:電話|最近|號碼|資料)|唔入網址|唔入分享連結|唔會寫入網址|唔會放入分享|唔會放入網址|唔會上傳伺服器|唔會儲存或上傳|不會上傳|localStorage/i;
 
-// Emergency & medical advice regex (excludes formatted large currency amounts like 999,999)
+// Emergency & medical advice regex (excludes formatted large currency amounts like 999,999 or 1.999)
 const medRe = /(?<![\d.,])999(?![\d,])|緊急情況|醫療建議|醫療診斷|皮膚診斷|健康診斷/;
+
+// Disallowed pointer-only FAQ / privacy tails & duplicate phrases
+const pointerRe = /私隱說明見|詳情見頁底|私隱詳情見|見輸入區下方提示|見上面輸入區提示|場地時間同費用由你自填，場地時間同費用由你自行填寫/;
 
 const errors = [];
 let checked = 0;
@@ -86,6 +89,17 @@ for (const slug of fs.readdirSync(distDir).sort()) {
   }
   if (meta.disclaimerKind === 'tool' && (!hasTool || hasCalc)) {
     errors.push(`${slug}: expected only "工具結果僅供日常參考" in footer, got "${discText}"`);
+  }
+
+  // 5. Check zero pointer-only privacy tails / filler duplicates
+  const ptrMatch = main.match(pointerRe);
+  if (ptrMatch) {
+    errors.push(`${slug}: disallowed pointer/duplicate wording found -> "${ptrMatch[0]}"`);
+  }
+
+  // 6. Check no duplicate footer-style share-tool button inside result box
+  if (main.includes('btc-tool-share-row') || (main.match(/id="btcShareToolBtn"/g) || []).length > 0) {
+    errors.push(`${slug}: duplicate share-tool button inside result box`);
   }
 }
 
