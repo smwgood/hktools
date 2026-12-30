@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   FULL_SPICY_POINTS,
   HALF_SPICY_POINTS,
@@ -42,7 +44,7 @@ describe('calcMahjongFaan (香港枱面底注與半辣上/辣辣上)', () => {
     expect(res.copyText).not.toContain('半辣3番$16');
   });
 
-  it('二五雞半辣上3番食出銃全銃/半銃', () => {
+  it('二五雞半辣上3番全銃(出銃全畀)/半銃(出銃雙倍)', () => {
     const full = calcMahjongFaan({
       selectedIds: ['mixedflush'],
       fanziCount: 0,
@@ -165,6 +167,51 @@ describe('calcMahjongFaan (香港枱面底注與半辣上/辣辣上)', () => {
     expect(res.payouts[0].amount).toBe(0.5);
     expect(res.winnerTotal).toBe(1.5);
     expect(res.keyLine).toBe('0番，二五雞半辣上，自摸每家畀$0.5，食糊者共收$1.5');
+  });
+
+  it('花么九4番五一半辣上全銃出銃$32；花么九加混一色衝突提示', () => {
+    const ok = calcMahjongFaan({
+      selectedIds: ['mixedterminals'],
+      fanziCount: 0,
+      flowerCount: 0,
+      stakeMode: '50c',
+      scaleMode: 'half-spicy',
+      customChicken: 0.5,
+      capFaan: 10,
+      winMode: 'discard-full',
+    });
+    expect(ok.valid).toBe(true);
+    expect(ok.hasConflict).toBe(false);
+    expect(ok.effectiveFaan).toBe(4);
+    expect(ok.basePoints).toBe(16);
+    expect(ok.perShare).toBe(8);
+    expect(ok.payouts[0].amount).toBe(32);
+    expect(ok.winnerTotal).toBe(32);
+
+    const conflict = calcMahjongFaan({
+      selectedIds: ['mixedterminals', 'mixedflush'],
+      fanziCount: 0,
+      flowerCount: 0,
+      stakeMode: '50c',
+      scaleMode: 'half-spicy',
+      customChicken: 0.5,
+      capFaan: 10,
+      winMode: 'discard-full',
+    });
+    expect(conflict.hasConflict).toBe(true);
+    expect(conflict.warnings.some((w) => w.includes('花么九') && w.includes('混一色'))).toBe(true);
+  });
+
+  it('用戶可見文案無「門清」「清么九」「食出銃」(keywords除外)', () => {
+    const ts = readFileSync(resolve(process.cwd(), 'src/lib/calc-mahjong-faan.ts'), 'utf8');
+    const astro = readFileSync(resolve(process.cwd(), 'src/pages/tools/mahjong-faan.astro'), 'utf8');
+    const meta = readFileSync(resolve(process.cwd(), 'src/lib/calc-steps-meta.ts'), 'utf8');
+    const mfMeta = (meta.match(/'mahjong-faan':\s*\{[\s\S]*?\},/) || [''])[0];
+    for (const bad of ['門清', '清么九', '食出銃']) {
+      expect(ts, `calc-mahjong-faan.ts contains ${bad}`).not.toContain(bad);
+      expect(astro, `mahjong-faan.astro contains ${bad}`).not.toContain(bad);
+      expect(mfMeta, `calc-steps-meta.ts mahjong-faan contains ${bad}`).not.toContain(bad);
+    }
   });
 
   it('無效自訂雞糊底注或負數封頂返回錯誤', () => {

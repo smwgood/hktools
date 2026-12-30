@@ -75,8 +75,8 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       <span class="mj-label">食糊方式(邊家畀錢)</span>
       <div class="chip-row" role="group" aria-label="食糊方式">
         <button type="button" class="chip active" data-mj-win="zimo" aria-pressed="true">自摸</button>
-        <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">食出銃半銃</button>
-        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">食出銃全銃</button>
+        <button type="button" class="chip" data-mj-win="discard-half" aria-pressed="false">半銃(出銃雙倍)</button>
+        <button type="button" class="chip" data-mj-win="discard-full" aria-pressed="false">全銃(出銃全畀)</button>
       </div>
     </div>
 
@@ -174,7 +174,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     <h2>常見問題</h2>
     <details>
       <summary>牌例同番數係咪全香港統一？</summary>
-      <p>唔係。唔同屋企、朋友聚會嘅牌例(例如無花、門清、半求人、封頂番數、半銃定全銃、有冇辣辣上)各有分別，開枱之前記得大家講清楚。</p>
+      <p>唔係。唔同屋企、朋友聚會嘅牌例(例如無花、門前清、半求人、封頂番數、半銃定全銃、有冇辣辣上)各有分別，開枱之前記得大家講清楚。</p>
     </details>
     <details>
       <summary>二五雞、五一、一二蚊係咩意思？</summary>
@@ -186,7 +186,11 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     </details>
     <details>
       <summary>十三么、大四喜、天糊、地糊點解唔加其他番？</summary>
-      <p>香港牌例通常將呢幾款當例牌(13番封頂滿貫計)，唔再疊加門清、自摸或花牌。如果同時剔咗其他番，工具會提示並只按13番計。</p>
+      <p>香港牌例通常將呢幾款當例牌(13番封頂滿貫計)，唔再疊加門前清、自摸或花牌。如果同時剔咗其他番，工具會提示並只按13番計。</p>
+    </details>
+    <details>
+      <summary>花么九同全么有咩分別？</summary>
+      <p>花么九(4番)係成副牌只有一、九同番子；全么(10番)則全副只有一或九，唔含番子。</p>
     </details>
     <details>
       <summary>工具會唔會鼓勵賭博？</summary>
@@ -336,16 +340,24 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         warnList.hidden = true;
       }
 
-      lastCopy = res.copyText;
-      lastShare = res.shareText;
-      copyBtn.disabled = false;
-      shareBtn.disabled = false;
+      if (res.hasConflict) {
+        copyBtn.disabled = true;
+        shareBtn.disabled = true;
+        lastCopy = '';
+        lastShare = '';
+        (window as any).kitCalcSteps?.clear('mahjong-faan', '—');
+      } else {
+        lastCopy = res.copyText;
+        lastShare = res.shareText;
+        copyBtn.disabled = false;
+        shareBtn.disabled = false;
 
-      (window as any).kitCalcSteps?.update('mahjong-faan', {
-        keyLine: res.keyLine,
-        plain: res.plain,
-        math: res.math,
-      });
+        (window as any).kitCalcSteps?.update('mahjong-faan', {
+          keyLine: res.keyLine,
+          plain: res.plain,
+          math: res.math,
+        });
+      }
     }
 
     stakeBtns.forEach((btn) => {

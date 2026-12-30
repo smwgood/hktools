@@ -20,7 +20,7 @@ export interface FaanDef {
 export const FAAN_DEFS: readonly FaanDef[] = [
   // 基本番 / 牌型
   { id: 'chicken', label: '雞糊', faan: 0, group: 'basic', note: '無其他牌型番' },
-  { id: 'menqing', label: '門清', faan: 1, group: 'basic', note: '無上無碰無明槓' },
+  { id: 'menqing', label: '門前清', faan: 1, group: 'basic', note: '無上無碰無明槓' },
   { id: 'zimo', label: '自摸', faan: 1, group: 'win', note: '自己摸牌食糊' },
   { id: 'noflower', label: '無花', faan: 1, group: 'basic', note: '全手牌無花牌' },
   { id: 'kongbloom', label: '槓上開花', faan: 1, group: 'win', note: '槓牌後補牌食糊' },
@@ -32,11 +32,12 @@ export const FAAN_DEFS: readonly FaanDef[] = [
   // 大牌型
   { id: 'mixedflush', label: '混一色', faan: 3, group: 'pattern', note: '一門花色加番子' },
   { id: 'alltriplets', label: '對對糊', faan: 3, group: 'pattern', note: '四組刻子加一對眼' },
+  { id: 'mixedterminals', label: '花么九', faan: 4, group: 'pattern', note: '成副牌只有一、九同番子' },
   { id: 'smalldragons', label: '小三元', faan: 5, group: 'pattern', note: '兩組箭刻加一對箭眼' },
   { id: 'pureflush', label: '清一色', faan: 7, group: 'pattern', note: '全副同一門花色' },
   { id: 'bigdragons', label: '大三元', faan: 8, group: 'pattern', note: '齊中發白三組刻子' },
   { id: 'allhonors', label: '字一色', faan: 10, group: 'pattern', note: '全副番子' },
-  { id: 'allterminals', label: '清么九', faan: 10, group: 'pattern', note: '全副只有一或九' },
+  { id: 'allterminals', label: '全么', faan: 10, group: 'pattern', note: '全副只有一或九' },
   { id: 'smallwinds', label: '小四喜', faan: 10, group: 'pattern', note: '三組風刻加一對風眼' },
 
   // 例牌(13番，唔再加其他番)
@@ -113,6 +114,7 @@ export interface MahjongCalcResult {
   limitNames: string[];
   items: Array<{ label: string; faan: number }>;
   warnings: string[];
+  hasConflict?: boolean;
   perShare: number;
   payouts: MahjongPayoutLine[];
   winnerTotal: number;
@@ -180,6 +182,18 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
   }
 
   // 3. Check logical contradictions
+  let hasConflict = false;
+  if (selectedSet.has('mixedterminals')) {
+    const conflicts: string[] = [];
+    if (selectedSet.has('mixedflush')) conflicts.push('混一色');
+    if (selectedSet.has('pureflush')) conflicts.push('清一色');
+    if (selectedSet.has('allterminals')) conflicts.push('全么');
+    if (selectedSet.has('allhonors')) conflicts.push('字一色');
+    if (conflicts.length > 0) {
+      hasConflict = true;
+      warnings.push(`「花么九」唔可以同時剔${conflicts.join('、')}，請取消衝突選項先再計。`);
+    }
+  }
   if (selectedSet.has('noflower') && flowerCount > 0) {
     warnings.push('「無花」同「正花」唔可以同時出現，請只保留其中一樣。');
   }
@@ -289,8 +303,8 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     input.winMode === 'zimo'
       ? '自摸'
       : input.winMode === 'discard-half'
-        ? '食出銃半銃'
-        : '食出銃全銃';
+        ? '半銃(出銃雙倍)'
+        : '全銃(出銃全畀)';
   const capLabel = capFaan === 0 ? '唔封頂' : `${capFaan}番封頂`;
 
   const autoZimoNote = isLimitHand
@@ -396,6 +410,7 @@ export function calcMahjongFaan(input: MahjongInput): MahjongCalcResult {
     limitNames,
     items,
     warnings,
+    hasConflict,
     perShare,
     payouts,
     winnerTotal,
