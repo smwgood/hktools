@@ -483,7 +483,7 @@ import {
         walkOut.textContent = '已選食物熱量相若，差距極細。';
       } else {
         const mins = estimateWalkingMinutes(cmp.diffMid, wKg);
-        walkOut.textContent = `相差約 ${cmp.diffMid} kcal，以 ${Number.isFinite(wKg) && wKg > 0 ? wKg : 60} 千克粗略估算約為 ${mins} 分鐘平地輕鬆步行(中性參考，非減肥處方)。`;
+        walkOut.textContent = `相差約 ${cmp.diffMid} kcal，以 ${Number.isFinite(wKg) && wKg > 0 ? wKg : 60} 千克粗略估算約為 ${mins} 分鐘平地輕鬆步行。`;
       }
 
       const rankLines = cmp.ranked.map(
