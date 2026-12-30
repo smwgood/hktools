@@ -16,18 +16,18 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 >
   <!-- 1. Pinned single-column result card ABOVE inputs -->
   <section class="result-panel is-ok" id="mjPanel" aria-live="polite">
-    <div class="result-hero-label" id="mjHeroLabel">總番數・半辣(3番$16)</div>
-    <div class="result-hero-value" id="mjHeroValue">0番</div>
-    <p class="result-hero-sub" id="mjHeroSub">每份$2｜三家各畀$2，食糊者共收$6</p>
+    <div class="result-hero-label" id="mjHeroLabel">總番數 · 半辣3番$16</div>
+    <div class="result-hero-value" id="mjHeroValue">1番</div>
+    <p class="result-hero-sub" id="mjHeroSub">1番，半辣3番$16，自摸三家各一份：每份$4，共收$12</p>
 
     <div class="result-metrics" id="mjMetrics">
       <div class="metric">
         <span class="metric-label">每份金額</span>
-        <span class="metric-value" id="mjPerShare">$2</span>
+        <span class="metric-value" id="mjPerShare">$4</span>
       </div>
       <div class="metric">
         <span class="metric-label">食糊者共收</span>
-        <span class="metric-value" id="mjWinnerTotal">$6</span>
+        <span class="metric-value" id="mjWinnerTotal">$12</span>
       </div>
     </div>
 
@@ -117,8 +117,13 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 
     <div class="mj-group">
       <h3>食糊附加番</h3>
+      <p class="field-hint" id="mjAutoZimoHint">自摸1番會隨上方「食糊方式」自動加減，雞糊同例牌唔另加。</p>
       <div class="mj-check-grid">
-        {winDefs.map((d) => (
+        <div class="mj-check-item mj-check-auto" id="mjZimoAutoRow" aria-live="polite">
+          <span class="mj-check-name">自摸(自動)</span>
+          <span class="mj-check-val" id="mjZimoAutoVal">+1番</span>
+        </div>
+        {winDefs.filter((d) => d.id !== 'zimo').map((d) => (
           <label class="mj-check-item">
             <input type="checkbox" data-mj-faan={d.id} />
             <span class="mj-check-name">{d.label}</span>
@@ -264,10 +269,29 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
       errEl.hidden = true;
       panel.classList.add(res.warnings.length > 0 ? 'is-warn' : 'is-ok');
 
-      const stakeText = stakeMode === 'half' ? '半辣(3番$16)' : stakeMode === 'full' ? '一辣(3番$32)' : `自訂(3番${formatMahjongMoney(res.base3Amount)})`;
-      heroLabel.textContent = `總番數 · ${stakeText}`;
+      const stakeShort = stakeMode === 'half' ? '半辣3番$16' : stakeMode === 'full' ? '一辣3番$32' : `自訂3番${formatMahjongMoney(res.base3Amount)}`;
+      const winShort = winMode === 'zimo' ? '自摸三家各一份' : winMode === 'discard-half' ? '出沖半銃' : '出沖全銃';
+      const zimoAutoVal = document.getElementById('mjZimoAutoVal');
+      const zimoAutoRow = document.getElementById('mjZimoAutoRow');
+      const hasAutoZimo = res.items.some((it) => it.label === '自摸');
+      if (zimoAutoVal && zimoAutoRow) {
+        if (res.isLimitHand) {
+          zimoAutoVal.textContent = '例牌唔加';
+          zimoAutoRow.classList.remove('is-active');
+        } else if (selectedIds.includes('chicken') && res.effectiveFaan === 0) {
+          zimoAutoVal.textContent = '雞糊唔加';
+          zimoAutoRow.classList.remove('is-active');
+        } else if (hasAutoZimo) {
+          zimoAutoVal.textContent = '+1番';
+          zimoAutoRow.classList.add('is-active');
+        } else {
+          zimoAutoVal.textContent = '出沖唔加';
+          zimoAutoRow.classList.remove('is-active');
+        }
+      }
+      heroLabel.textContent = `總番數 · ${stakeShort}`;
       heroValue.textContent = res.isCapped ? `${res.effectiveFaan}番(原${res.rawFaan}封頂)` : `${res.effectiveFaan}番`;
-      heroSub.textContent = `每份${formatMahjongMoney(res.perShare)}｜${winMode === 'zimo' ? '自摸三家各一份' : winMode === 'discard-half' ? '出沖半銃' : '出沖全銃'}`;
+      heroSub.textContent = `${res.effectiveFaan}番，${stakeShort}，${winShort}：每份${formatMahjongMoney(res.perShare)}，共收${formatMahjongMoney(res.winnerTotal)}`;
       perShareEl.textContent = formatMahjongMoney(res.perShare);
       winnerTotalEl.textContent = formatMahjongMoney(res.winnerTotal);
 
@@ -357,14 +381,6 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
 
     faanChecks.forEach((cb) => {
       cb.addEventListener('change', () => {
-        if (cb.dataset.mjFaan === 'zimo' && cb.checked && winMode !== 'zimo') {
-          winMode = 'zimo';
-          winBtns.forEach((b) => {
-            const active = b.dataset.mjWin === 'zimo';
-            b.classList.toggle('active', active);
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-          });
-        }
         update();
       });
     });
@@ -549,6 +565,19 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
     font-weight: 700;
     color: var(--accent-text);
     white-space: nowrap;
+  }
+
+  .mj-check-auto {
+    cursor: default;
+    border-style: dashed;
+    background: var(--surface-alt, #f8fafc);
+    color: var(--text-muted);
+  }
+
+  .mj-check-auto.is-active {
+    border-color: #0EA5E9;
+    background: #f0f9ff;
+    color: var(--text);
   }
 
   .mj-check-limit {
