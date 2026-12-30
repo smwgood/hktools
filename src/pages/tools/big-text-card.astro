@@ -12,7 +12,14 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
     <div class="btc-display" id="btcDisplay" style="font-size: 44px;">唔該，我聽唔到，請寫低俾我睇。</div>
 
     <div class="btc-ctrl-row">
-      <button type="button" class="btn btn-primary btc-fs-btn" id="btcFsBtn">⛶ 全屏顯示</button>
+      <button type="button" class="btn btn-primary btc-fs-btn" id="btcFsBtn">
+        <svg class="ui-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <polyline points="21 15 21 21 15 21" />
+          <polyline points="3 9 3 3 9 3" />
+        </svg>全屏顯示
+      </button>
       <button type="button" class="btn btc-clear-btn" id="btcClearBtn">清除</button>
     </div>
   </section>
@@ -176,15 +183,29 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
       });
     }
 
+    function renderBalancedText(el: HTMLElement, raw: string) {
+      el.textContent = '';
+      const m = raw.match(/^(.*?)([^\s，。！？、；：]{2}[，。！？、；：…]*)$/);
+      if (m && m[1].length > 0) {
+        el.appendChild(document.createTextNode(m[1]));
+        const keep = document.createElement('span');
+        keep.className = 'btc-keep';
+        keep.textContent = m[2];
+        el.appendChild(keep);
+      } else {
+        el.textContent = raw;
+      }
+    }
+
     function renderDisplay() {
       const text = inputEl.value.trim();
       const shown = text || '請喺下面輸入文字或撳常用句';
-      displayEl.textContent = shown;
+      renderBalancedText(displayEl, shown);
       displayEl.classList.toggle('is-empty', !text);
       displayEl.style.fontSize = `${fontSize}px`;
       sizeValEl.textContent = `${fontSize}px`;
 
-      fsTextEl.textContent = shown;
+      renderBalancedText(fsTextEl, shown);
       fsTextEl.style.fontSize = `${Math.max(fontSize + 12, 48)}px`;
 
       panel.classList.toggle('is-dark', theme === 'dark');
@@ -364,14 +385,28 @@ import { DEFAULT_QUICK_PHRASES } from '../../lib/calc-big-text-card';
 
   .btc-display {
     min-height: 112px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     text-align: center;
+    text-wrap: balance;
     font-weight: 800;
-    line-height: 1.28;
+    line-height: 1.32;
     word-break: break-word;
-    padding: 8px 4px;
+    padding: 18px 8px;
+  }
+
+  .btc-keep {
+    white-space: nowrap;
+  }
+
+  .ui-btn-icon {
+    vertical-align: -2px;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  #btcFsText {
+    display: block;
+    text-wrap: balance;
   }
 
   .btc-display.is-empty {

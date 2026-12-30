@@ -44,7 +44,12 @@ import { FURNITURE_PRESETS, ROOM_PRESETS } from '../../lib/calc-furniture-layout
             <polyline points="21 3 21 8 16 8" />
           </svg>旋轉90°
         </button>
-        <button type="button" class="btn btn-sm" id="flUndoBtn" disabled>↶ 復原</button>
+        <button type="button" class="btn btn-sm" id="flUndoBtn" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:3px;">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10a6 6 0 1 1 0 12h-3" />
+          </svg>復原
+        </button>
         <button type="button" class="btn btn-sm fl-del-btn" id="flDeleteBtn">刪除</button>
       </div>
     </div>

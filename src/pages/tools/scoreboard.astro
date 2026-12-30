@@ -19,7 +19,12 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     <!-- Undo Reset Bar (5-second window) -->
     <section class="sb-undo-bar" id="sbUndoBar" hidden aria-live="polite">
       <span id="sbUndoText">已重新開始比分。</span>
-      <button type="button" class="sb-undo-btn" id="sbUndoBtn">↶ 復原</button>
+      <button type="button" class="sb-undo-btn" id="sbUndoBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:3px;">
+          <path d="M9 14L4 9l5-5" />
+          <path d="M4 9h10a6 6 0 1 1 0 12h-3" />
+        </svg>復原
+      </button>
     </section>
 
     <!-- Match Timer (shown for basketball & football) -->
@@ -228,7 +233,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <section class="card form-stack">
         <h2 class="sb-sec-title">場邊顯示與回饋</h2>
         <div class="sb-chip-row">
-          <button type="button" class="sb-chip" id="sbFullscreenBtn">⛶ 全屏</button>
+          <button type="button" class="sb-chip" id="sbFullscreenBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:3px;">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <polyline points="21 15 21 21 15 21" />
+              <polyline points="3 9 3 3 9 3" />
+            </svg>全屏
+          </button>
           <button type="button" class="sb-chip" id="sbBigTextBtn" aria-pressed="false">大字模式</button>
           <button type="button" class="sb-chip" id="sbWakeLockBtn" aria-pressed="false">螢幕常亮</button>
           <button type="button" class="sb-chip" id="sbSoundBtn" aria-pressed="false">音效(關)</button>
@@ -917,7 +929,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           fullscreenBtn.textContent = '退出全屏';
         } else {
           await document.exitFullscreen();
-          fullscreenBtn.textContent = '⛶ 全屏';
+          fullscreenBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:3px;"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><polyline points="21 15 21 21 15 21"/><polyline points="3 9 3 3 9 3"/></svg>全屏';
         }
       } catch {
         showToast('此瀏覽器唔支援全屏');
