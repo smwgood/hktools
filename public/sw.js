@@ -1,6 +1,7 @@
-const CACHE_NAME = '852kit-v186';
+const CACHE_NAME = '852kit-v187';
 const CORE_ASSETS = [
   '/',
+  '/contact/',
   '/privacy/',
   '/manifest.json',
   '/tools/hk-food-calories/',

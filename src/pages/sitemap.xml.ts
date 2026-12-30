@@ -10,7 +10,7 @@ export const GET: APIRoute = ({ site }) => {
     .map((t) => t.url);
   const toolPaths = TOOLS.filter((t) => t.ready).map((t) => t.url);
 
-  const paths = ['/', '/privacy/', ...categoryPaths, ...indexableTagPaths, ...toolPaths];
+  const paths = ['/', '/contact/', '/privacy/', ...categoryPaths, ...indexableTagPaths, ...toolPaths];
 
   const urlsXml = paths
     .map((path) => {

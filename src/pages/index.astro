@@ -44,8 +44,9 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     />
   </div>
 
-  <!-- Category tabs (6 categories + all) -->
-  <div class="h-scroll cat-bar" role="tablist" aria-label="工具分類">
+  <!-- Category tabs (7 categories + all, in-place filter) -->
+  <p class="cat-filter-label">篩選工具(留喺主頁即時篩選，同頂部「分類」去分類頁唔同)</p>
+  <div class="h-scroll cat-bar" role="tablist" aria-label="篩選工具">
     <button type="button" class="cat-tab active" role="tab" aria-selected="true" data-cat="all">
       全部
     </button>
@@ -494,6 +495,14 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     margin-bottom: 10px;
   }
 
+  .cat-filter-label {
+    margin: 0 0 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
   .cat-bar {
     margin-bottom: 8px;
   }
@@ -527,7 +536,15 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
   }
 
   @media (max-width: 640px) {
-    .cat-bar {
+    .cat-filter-label {
+    margin: 0 0 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .cat-bar {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 6px;

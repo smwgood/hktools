@@ -27,10 +27,17 @@ const {
 } = Astro.props;
 
 const siteBase = Astro.site ?? new URL('https://www.852kit.com');
-const canonicalUrl = new URL(Astro.url.pathname, siteBase).toString();
-const resolvedOg = resolveOgMeta(Astro.url.pathname, { ogImage, ogImageAlt, title });
+const currentPath = Astro.url.pathname;
+const canonicalUrl = new URL(currentPath, siteBase).toString();
+const resolvedOg = resolveOgMeta(currentPath, { ogImage, ogImageAlt, title });
 const ogImageUrl = new URL(resolvedOg.ogImage, siteBase).toString();
 const resolvedOgImageAlt = resolvedOg.ogImageAlt;
+const currentYear = new Date().getFullYear();
+
+const isHomeActive = currentPath === '/';
+const isCategoryActive = currentPath.startsWith('/categories/');
+const isContactActive = currentPath === '/contact/' || currentPath === '/contact';
+const isPrivacyActive = currentPath === '/privacy/' || currentPath === '/privacy';
 
 const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
   title: t.title,
@@ -94,10 +101,61 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             <small>香港日常小工具</small>
           </span>
         </a>
+        <nav class="desktop-nav" aria-label="主導覽">
+          <a href="/" class={`dnav-link${isHomeActive ? ' is-active' : ''}`} aria-current={isHomeActive ? 'page' : undefined}>主頁</a>
+          <div class="dnav-dropdown-wrap" id="desktopCatWrap">
+            <button
+              id="desktopCatBtn"
+              type="button"
+              class={`dnav-link dnav-btn${isCategoryActive ? ' is-active' : ''}`}
+              aria-expanded="false"
+              aria-controls="desktopCatMenu"
+              aria-haspopup="true"
+            >
+              分類
+              <svg class="dnav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            <ul id="desktopCatMenu" class="dnav-dropdown" role="menu" hidden>
+              {CATEGORIES.map((cat) => {
+                const catPath = `/categories/${cat.id}/`;
+                const active = currentPath === catPath;
+                return (
+                  <li role="none">
+                    <a
+                      href={catPath}
+                      role="menuitem"
+                      class={`dnav-dropdown-link${active ? ' is-active' : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <span aria-hidden="true">{cat.icon}</span>{cat.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <a href="/contact/" class={`dnav-link${isContactActive ? ' is-active' : ''}`} aria-current={isContactActive ? 'page' : undefined}>聯絡我們</a>
+          <button
+            id="desktopSearchBtn"
+            type="button"
+            class="dnav-link dnav-search-btn"
+            aria-expanded="false"
+            aria-controls="desktopSearchPanel"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>搜尋工具</span>
+          </button>
+        </nav>
+
         <div class="header-actions">
           <button
             id="globalMenuBtn"
-            class="icon-btn"
+            class="icon-btn mobile-only-menu-btn"
             type="button"
             aria-label="開啟選單與搜尋"
             aria-expanded="false"
@@ -122,6 +180,27 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
         </div>
       </div>
 
+      <!-- Desktop overlay full-width search bar (does not push content) -->
+      <div id="desktopSearchPanel" class="desktop-search-panel" hidden>
+        <div class="container">
+          <form id="desktopSearchForm" class="global-search-wrap" action="/search/" method="get" role="search">
+            <label for="desktopSearchInput" class="sr-only">搜尋工具名、簡介或tag</label>
+            <div class="desktop-search-row">
+              <input
+                id="desktopSearchInput"
+                name="q"
+                type="search"
+                placeholder="搜尋工具名、簡介或tag(撳Enter睇結果頁)"
+                autocomplete="off"
+              />
+              <button type="button" id="desktopSearchClose" class="desktop-search-close" aria-label="關閉搜尋欄">關閉</button>
+            </div>
+            <ul id="desktopSearchResults" class="global-search-results" hidden></ul>
+          </form>
+        </div>
+      </div>
+
+      <!-- Mobile overlay menu drawer (does not push content) -->
       <nav id="globalNavDrawer" class="global-nav-drawer" aria-label="全站選單" hidden>
         <div class="container global-nav-inner">
           <form id="globalSearchForm" class="global-search-wrap" action="/search/" method="get" role="search">
@@ -138,17 +217,26 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
           <ul class="global-nav-list">
             <li>
-              <a href="/" class="global-nav-link">
+              <a href="/" class={`global-nav-link${isHomeActive ? ' is-active' : ''}`} aria-current={isHomeActive ? 'page' : undefined}>
                 <span aria-hidden="true">🏠</span>主頁
               </a>
             </li>
-            {CATEGORIES.map((cat) => (
-              <li>
-                <a href={`/categories/${cat.id}/`} class="global-nav-link">
-                  <span aria-hidden="true">{cat.icon}</span>{cat.label}
-                </a>
-              </li>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const catPath = `/categories/${cat.id}/`;
+              const active = currentPath === catPath;
+              return (
+                <li>
+                  <a href={catPath} class={`global-nav-link${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+                    <span aria-hidden="true">{cat.icon}</span>{cat.label}
+                  </a>
+                </li>
+              );
+            })}
+            <li>
+              <a href="/contact/" class={`global-nav-link${isContactActive ? ' is-active' : ''}`} aria-current={isContactActive ? 'page' : undefined}>
+                <span aria-hidden="true">✉️</span>聯絡我們
+              </a>
+            </li>
           </ul>
         </div>
       </nav>
@@ -163,7 +251,19 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
 
     <footer class="site-footer">
       <div class="container">
-        <p>©2026 852Kit · <a href="/privacy/" class="footer-link">私隱政策與免責聲明</a></p>
+        <nav class="footer-nav" aria-label="頁尾導覽">
+          <a href="/" class={`footer-nav-link${isHomeActive ? ' is-active' : ''}`}>主頁</a>
+          {CATEGORIES.map((cat) => {
+            const catPath = `/categories/${cat.id}/`;
+            const active = currentPath === catPath;
+            return (
+              <a href={catPath} class={`footer-nav-link${active ? ' is-active' : ''}`}>{cat.label}</a>
+            );
+          })}
+          <a href="/contact/" class={`footer-nav-link${isContactActive ? ' is-active' : ''}`}>聯絡我們</a>
+          <a href="/privacy/" class={`footer-nav-link${isPrivacyActive ? ' is-active' : ''}`}>私隱政策與免責聲明</a>
+        </nav>
+        <p class="footer-bottom">©{currentYear} 852Kit香港日常小工具 · 你入嘅資料只喺自己部機計，唔會上傳Server。</p>
       </div>
     </footer>
 
@@ -237,12 +337,95 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
           });
         }
 
-        function renderGlobalSearch() {
-          if (!sInput || !sList) return;
-          var q = (sInput.value || '').trim().toLowerCase();
-          sList.innerHTML = '';
+        // Desktop category dropdown & overlay search bar (never pushes layout)
+        var dCatWrap = document.getElementById('desktopCatWrap');
+        var dCatBtn = document.getElementById('desktopCatBtn');
+        var dCatMenu = document.getElementById('desktopCatMenu');
+        var dSearchBtn = document.getElementById('desktopSearchBtn');
+        var dSearchPanel = document.getElementById('desktopSearchPanel');
+        var dSearchClose = document.getElementById('desktopSearchClose');
+        var dSearchForm = document.getElementById('desktopSearchForm');
+        var dSearchInput = document.getElementById('desktopSearchInput');
+        var dSearchList = document.getElementById('desktopSearchResults');
+
+        function setDesktopCat(open) {
+          if (!dCatBtn || !dCatMenu) return;
+          dCatMenu.hidden = !open;
+          dCatBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function setDesktopSearch(open) {
+          if (!dSearchBtn || !dSearchPanel) return;
+          dSearchPanel.hidden = !open;
+          dSearchBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open) {
+            setDesktopCat(false);
+            if (backdrop) backdrop.hidden = false;
+            setTimeout(function () {
+              if (dSearchInput) dSearchInput.focus();
+            }, 0);
+          } else {
+            if (drawer && drawer.hidden && backdrop) backdrop.hidden = true;
+          }
+        }
+
+        if (dCatBtn && dCatMenu) {
+          dCatBtn.addEventListener('click', function () {
+            var nextOpen = dCatMenu.hidden;
+            if (nextOpen) setDesktopSearch(false);
+            setDesktopCat(nextOpen);
+          });
+          dCatBtn.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setDesktopCat(true);
+              var firstLink = dCatMenu.querySelector('a');
+              if (firstLink) firstLink.focus();
+            }
+          });
+          document.addEventListener('click', function (e) {
+            if (dCatWrap && !dCatWrap.contains(e.target)) {
+              setDesktopCat(false);
+            }
+          });
+        }
+
+        if (dSearchBtn && dSearchPanel) {
+          dSearchBtn.addEventListener('click', function () {
+            setDesktopSearch(dSearchPanel.hidden);
+          });
+        }
+        if (dSearchClose) {
+          dSearchClose.addEventListener('click', function () {
+            setDesktopSearch(false);
+            if (dSearchBtn) dSearchBtn.focus();
+          });
+        }
+        if (backdrop) {
+          backdrop.addEventListener('click', function () {
+            setDesktopSearch(false);
+            setDesktopCat(false);
+          });
+        }
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (dCatMenu && !dCatMenu.hidden) {
+              setDesktopCat(false);
+              if (dCatBtn) dCatBtn.focus();
+            }
+            if (dSearchPanel && !dSearchPanel.hidden) {
+              setDesktopSearch(false);
+              if (dSearchBtn) dSearchBtn.focus();
+            }
+          }
+        });
+
+        function renderSearchList(inputEl, listEl) {
+          if (!inputEl || !listEl) return;
+          var q = (inputEl.value || '').trim().toLowerCase();
+          listEl.innerHTML = '';
           if (!q) {
-            sList.hidden = true;
+            listEl.hidden = true;
             return;
           }
           var hits = globalSearchItems.filter(function (it) {
@@ -252,7 +435,7 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             var empty = document.createElement('li');
             empty.className = 'global-search-empty';
             empty.textContent = '搵唔到相關工具，試吓其他關鍵字。';
-            sList.appendChild(empty);
+            listEl.appendChild(empty);
           } else {
             hits.forEach(function (it) {
               var li = document.createElement('li');
@@ -266,14 +449,21 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
               a.appendChild(titleSpan);
               a.appendChild(descSpan);
               li.appendChild(a);
-              sList.appendChild(li);
+              listEl.appendChild(li);
             });
           }
-          sList.hidden = false;
+          listEl.hidden = false;
         }
 
         if (sInput) {
-          sInput.addEventListener('input', renderGlobalSearch);
+          sInput.addEventListener('input', function () {
+            renderSearchList(sInput, sList);
+          });
+        }
+        if (dSearchInput) {
+          dSearchInput.addEventListener('input', function () {
+            renderSearchList(dSearchInput, dSearchList);
+          });
         }
 
         if (sForm && sInput) {
@@ -281,6 +471,14 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             e.preventDefault();
             var q = (sInput.value || '').trim();
             setDrawer(false);
+            window.location.href = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
+          });
+        }
+        if (dSearchForm && dSearchInput) {
+          dSearchForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var q = (dSearchInput.value || '').trim();
+            setDesktopSearch(false);
             window.location.href = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
           });
         }
@@ -351,6 +549,202 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
     </script>
 
     <style is:global>
+      .desktop-nav {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        margin-right: 6px;
+      }
+
+      .dnav-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--header-text);
+        font-size: 0.94rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .dnav-link:hover {
+        background: var(--surface-muted);
+        color: #0284c7;
+      }
+
+      .dnav-link.is-active {
+        background: #0EA5E9;
+        color: #ffffff;
+      }
+
+      .dnav-search-btn {
+        border-color: var(--header-border);
+        background: var(--header-btn-bg);
+      }
+
+      .dnav-dropdown-wrap {
+        position: relative;
+      }
+
+      .dnav-chevron {
+        transition: transform 0.15s ease;
+      }
+
+      .dnav-btn[aria-expanded='true'] .dnav-chevron {
+        transform: rotate(180deg);
+      }
+
+      .dnav-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 168px;
+        list-style: none;
+        margin: 0;
+        padding: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: var(--shadow-md);
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .dnav-dropdown-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        color: var(--text);
+        font-size: 0.94rem;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .dnav-dropdown-link:hover {
+        background: var(--surface-muted);
+        color: #0284c7;
+      }
+
+      .dnav-dropdown-link.is-active {
+        background: #0EA5E9;
+        color: #ffffff;
+      }
+
+      .desktop-search-panel {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 46;
+        background: var(--surface);
+        border-top: 1px solid var(--header-border);
+        border-bottom: 1px solid var(--border);
+        box-shadow: var(--shadow-md);
+        padding: 12px 0;
+      }
+
+      .desktop-search-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .desktop-search-row input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .desktop-search-close {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: var(--radius-sm);
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .desktop-search-close:hover {
+        border-color: #0EA5E9;
+        color: #0284c7;
+      }
+
+      .mobile-only-menu-btn {
+        display: inline-grid;
+      }
+
+      @media (min-width: 768px) {
+        .desktop-nav {
+          display: inline-flex;
+        }
+        .mobile-only-menu-btn {
+          display: none;
+        }
+        .global-nav-drawer {
+          display: none !important;
+        }
+      }
+
+      .global-nav-link.is-active {
+        background: #0EA5E9;
+        color: #ffffff;
+      }
+
+      .footer-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 4px 14px;
+        margin-bottom: 10px;
+      }
+
+      .footer-nav-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 2px 4px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--header-text);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .footer-nav-link:hover {
+        color: #0284c7;
+        text-decoration: underline;
+      }
+
+      .footer-nav-link.is-active {
+        color: #0EA5E9;
+        text-decoration: underline;
+      }
+
+      .footer-bottom {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: var(--header-muted);
+      }
+
       .global-nav-backdrop {
         position: fixed;
         inset: 58px 0 0;
