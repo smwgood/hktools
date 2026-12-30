@@ -262,7 +262,7 @@ const limitDefs = FAAN_DEFS.filter((d) => d.group === 'limit');
         shareBtn.disabled = true;
         lastCopy = '';
         lastShare = '';
-        (window as any).kitCalcSteps?.clear('mahjong-faan', res.error || '請檢查輸入數值');
+        (window as any).kitCalcSteps?.clear('mahjong-faan', '—');
         return;
       }
 

@@ -426,7 +426,7 @@ import { ROOM_PRESETS, TILE_PRESETS } from '../../lib/calc-paint-tile';
       lastShareText = '';
       copyBtn.disabled = true;
       shareBtn.disabled = true;
-      (window as any).kitCalcSteps?.clear('paint-tile', msg);
+      (window as any).kitCalcSteps?.clear('paint-tile', '—');
     }
 
     function update(preserveCanonical = false) {

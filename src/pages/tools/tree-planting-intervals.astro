@@ -375,7 +375,7 @@ import {
         panel.classList.add('is-warn');
         heroLabel.textContent = res.heroLabel;
         heroValue.textContent = '—';
-        heroSub.textContent = res.error || '請檢查輸入數值';
+        heroSub.textContent = '—';
         errEl.textContent = res.error || '請檢查輸入數值';
         errEl.hidden = false;
         diagramWrap.hidden = true;
@@ -383,7 +383,7 @@ import {
         lastShare = '';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('tree-planting-intervals', res.error || '請檢查輸入數值');
+        (window as any).kitCalcSteps?.clear('tree-planting-intervals', '—');
         return;
       }
 

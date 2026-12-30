@@ -52,6 +52,7 @@ export interface JobComputed {
 export interface JobCompareResult {
   valid: boolean;
   error?: string;
+  errors?: string[];
   a?: JobComputed;
   b?: JobComputed;
   expectedDiff?: number; // B - A
@@ -123,65 +124,66 @@ export function fmtNum(n: number, maxDec = 1): string {
   });
 }
 
-function validateJob(job: JobInput, label: string): string | null {
+function validateJob(job: JobInput, label: string): string[] {
+  const errs: string[] = [];
   if (!Number.isFinite(job.monthlySalary) || job.monthlySalary <= 0) {
-    return `${label}月薪必須大過0`;
+    errs.push(`${label}月薪必須大過0`);
   }
   if (!Number.isFinite(job.guaranteedMonths) || job.guaranteedMonths <= 0) {
-    return `${label}保證出糧月數必須大過0`;
+    errs.push(`${label}保證出糧月數必須大過0`);
   }
   if (!Number.isFinite(job.nonGuaranteedBonusMonths) || job.nonGuaranteedBonusMonths < 0) {
-    return `${label}非保證花紅月數唔可以係負數`;
+    errs.push(`${label}非保證花紅月數唔可以係負數`);
   }
   if (!Number.isFinite(job.bonusRealizationPct) || job.bonusRealizationPct < 0 || job.bonusRealizationPct > 100) {
-    return `${label}預計攞到成數必須喺0至100之間`;
+    errs.push(`${label}預計攞到成數必須喺0至100之間`);
   }
   if (!Number.isFinite(job.monthlyAllowance) || job.monthlyAllowance < 0) {
-    return `${label}每月固定津貼唔可以係負數`;
+    errs.push(`${label}每月固定津貼唔可以係負數`);
   }
   if (!Number.isFinite(job.workDaysPerWeek) || job.workDaysPerWeek <= 0 || job.workDaysPerWeek > 7) {
-    return `${label}每週返工日數必須大過0(最多7日)`;
+    errs.push(`${label}每週返工日數必須大過0(最多7日)`);
   }
   if (!Number.isFinite(job.wfhDaysPerWeek) || job.wfhDaysPerWeek < 0) {
-    return `${label}每週WFH日數唔可以係負數`;
+    errs.push(`${label}每週WFH日數唔可以係負數`);
   }
   if (job.wfhDaysPerWeek > job.workDaysPerWeek) {
-    return `${label}每週WFH日數唔可以大過每週返工日數`;
+    errs.push(`${label}每週WFH日數唔可以大過每週返工日數`);
   }
   if (!Number.isFinite(job.dailyHours) || job.dailyHours <= 0) {
-    return `${label}每日工時必須大過0`;
+    errs.push(`${label}每日工時必須大過0`);
   }
   if (!Number.isFinite(job.lunchMins) || job.lunchMins < 0) {
-    return `${label}飯鐘分鐘唔可以係負數`;
+    errs.push(`${label}飯鐘分鐘唔可以係負數`);
   }
   if (!Number.isFinite(job.commuteMins) || job.commuteMins < 0) {
-    return `${label}來回交通分鐘唔可以係負數`;
+    errs.push(`${label}來回交通分鐘唔可以係負數`);
   }
   if (!Number.isFinite(job.annualLeaveDays) || job.annualLeaveDays < 0) {
-    return `${label}年假日數唔可以係負數`;
+    errs.push(`${label}年假日數唔可以係負數`);
   }
   if (!Number.isFinite(job.otherPaidLeaveDays) || job.otherPaidLeaveDays < 0) {
-    return `${label}其他有薪假日數唔可以係負數`;
+    errs.push(`${label}其他有薪假日數唔可以係負數`);
   }
   if (job.workDaysPerWeek * 52 - job.annualLeaveDays - job.otherPaidLeaveDays <= 0) {
-    return `${label}年假加其他有薪假令全年返工日細過或等於0，請檢查輸入`;
+    errs.push(`${label}年假加其他有薪假令全年返工日細過或等於0，請檢查輸入`);
   }
   if (!Number.isFinite(job.dailyFare) || job.dailyFare < 0) {
-    return `${label}每日來回車費唔可以係負數`;
+    errs.push(`${label}每日來回車費唔可以係負數`);
   }
   if (!Number.isFinite(job.monthlyOtherWorkCost) || job.monthlyOtherWorkCost < 0) {
-    return `${label}每月其他返工開支唔可以係負數`;
+    errs.push(`${label}每月其他返工開支唔可以係負數`);
   }
   if (!Number.isFinite(job.annualOtherBenefit) || job.annualOtherBenefit < 0) {
-    return `${label}全年其他福利金額唔可以係負數`;
+    errs.push(`${label}全年其他福利金額唔可以係負數`);
   }
   if (!Number.isFinite(job.probationMonths) || job.probationMonths < 0 || job.probationMonths > 12) {
-    return `${label}試用期月數必須喺0至12之間`;
+    errs.push(`${label}試用期月數必須喺0至12之間`);
   }
   if (!Number.isFinite(job.probationMonthlySalary) || job.probationMonthlySalary < 0) {
-    return `${label}試用期月薪唔可以係負數`;
+    errs.push(`${label}試用期月薪唔可以係負數`);
   }
-  return null;
+  return errs;
 }
 
 function computeOneJob(job: JobInput): JobComputed {
@@ -254,23 +256,17 @@ function buildOneJobMathBlock(job: JobInput, c: JobComputed): string {
 }
 
 export function compareJobPackages(inputA: JobInput, inputB: JobInput): JobCompareResult {
-  const errA = validateJob(inputA, inputA.name || 'A公司');
-  if (errA) {
+  const allErrors = Array.from(
+    new Set([
+      ...validateJob(inputA, inputA.name || 'A公司'),
+      ...validateJob(inputB, inputB.name || 'B公司'),
+    ])
+  );
+  if (allErrors.length > 0) {
     return {
       valid: false,
-      error: errA,
-      keyLine: '—',
-      plain: '—',
-      math: '—',
-      copyText: '',
-      shareToolText: buildToolShareText({ id: 'job-package-compare', title: '轉工人工package比較', shortDesc: '月薪高咗未必著數，連花紅工時交通一齊計', url: '/tools/job-package-compare/' }),
-    };
-  }
-  const errB = validateJob(inputB, inputB.name || 'B公司');
-  if (errB) {
-    return {
-      valid: false,
-      error: errB,
+      error: allErrors.join('；'),
+      errors: allErrors,
       keyLine: '—',
       plain: '—',
       math: '—',

@@ -247,7 +247,7 @@ import { ALL_RANKS, RANK_LABELS } from '../../lib/calc-dragon-gate';
         lastShare = '';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('shoot-the-dragon-gate', res.error || '請揀選兩張唔同嘅門牌');
+        (window as any).kitCalcSteps?.clear('shoot-the-dragon-gate', '—');
         return;
       }
 

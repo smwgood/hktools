@@ -333,14 +333,14 @@ import { APPLIANCE_PRESETS } from '../../lib/calc-power-estimator';
       panel.classList.remove('is-ok');
       panel.classList.add('is-warn');
       heroEl.textContent = '—';
-      subEl.textContent = msg;
+      subEl.textContent = '—';
       metricsEl.hidden = true;
       noteLineEl.hidden = true;
       errEl.textContent = msg;
       errEl.hidden = false;
       lastShareText = '';
       shareBtn.disabled = true;
-      (window as any).kitCalcSteps?.clear('power-estimator', msg);
+      (window as any).kitCalcSteps?.clear('power-estimator', '—');
     }
 
     function update() {

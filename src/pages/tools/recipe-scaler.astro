@@ -157,7 +157,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         lastShare = '';
         copyBtn.disabled = true;
         shareBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('recipe-scaler', res.error || '請輸入有效人份');
+        (window as any).kitCalcSteps?.clear('recipe-scaler', '—');
         return;
       }
 

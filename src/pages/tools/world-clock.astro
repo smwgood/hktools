@@ -262,14 +262,14 @@ import { ALL_CITIES, CITY_PRESETS } from '../../lib/calc-world-clock';
       if (!res.valid) {
         panel.classList.add('is-warn');
         flArrLocalEl.textContent = '—';
-        flSubEl.textContent = res.error || '請檢查航班輸入';
+        flSubEl.textContent = '—';
         flDayDiffEl.textContent = '—';
         flArrHkEl.textContent = '—';
         flErrorEl.textContent = res.error || '請檢查航班輸入';
         flErrorEl.hidden = false;
         lastShareText = '';
         shareBtn.disabled = true;
-        (window as any).kitCalcSteps?.clear('world-clock', res.error || '請輸入有效出發時間同飛行時數');
+        (window as any).kitCalcSteps?.clear('world-clock', '—');
         return;
       }
 

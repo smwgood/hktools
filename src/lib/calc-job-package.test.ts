@@ -73,6 +73,20 @@ describe('compareJobPackages', () => {
     expect(loseBoth.conclusion).toContain('兩樣都輸');
   });
 
+  it('A月薪0只出一句錯誤；A、B月薪同時0出兩句唔同錯誤各一次', () => {
+    const onlyA = compareJobPackages({ ...DEMO_JOB_A, monthlySalary: 0 }, DEMO_JOB_B);
+    expect(onlyA.valid).toBe(false);
+    expect(onlyA.errors).toEqual(['A公司月薪必須大過0']);
+    expect(onlyA.error).toBe('A公司月薪必須大過0');
+
+    const both = compareJobPackages(
+      { ...DEMO_JOB_A, monthlySalary: 0 },
+      { ...DEMO_JOB_B, monthlySalary: 0 }
+    );
+    expect(both.valid).toBe(false);
+    expect(both.errors).toEqual(['A公司月薪必須大過0', 'B公司月薪必須大過0']);
+  });
+
   it('錯誤輸入返回valid=false且無NaN或Infinity', () => {
     expect(compareJobPackages({ ...DEMO_JOB_A, monthlySalary: 0 }, DEMO_JOB_B).valid).toBe(false);
     expect(compareJobPackages({ ...DEMO_JOB_A, guaranteedMonths: 0 }, DEMO_JOB_B).valid).toBe(false);

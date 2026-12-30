@@ -330,12 +330,13 @@ const jobs = [
       if (!res.valid || !res.a || !res.b) {
         panel.classList.add('is-warn');
         conclusionEl.textContent = '請先修正以下輸入';
-        errorEl.textContent = res.error || '請檢查輸入數值';
+        const errList = res.errors && res.errors.length > 0 ? res.errors : [res.error || '請檢查輸入數值'];
+        errorEl.textContent = errList.join('\n');
         errorEl.hidden = false;
         summaryStack.hidden = true;
         copyBtn.disabled = true;
         lastCopy = '';
-        (window as any).kitCalcSteps?.clear('job-package-compare', res.error || '請檢查輸入數值');
+        (window as any).kitCalcSteps?.clear('job-package-compare', '—');
         return;
       }
 
@@ -452,6 +453,7 @@ const jobs = [
     color: #b91c1c;
     font-size: 0.9rem;
     font-weight: 600;
+    white-space: pre-line;
   }
 
   .jpc-summary-stack {
