@@ -96,6 +96,7 @@
 
 html {
   font-size: 17px;
+  scroll-padding-top: 72px;
 }
 
 html,
@@ -104,7 +105,7 @@ body {
   padding: 0;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -144,14 +145,19 @@ a {
   max-width: 680px;
 }
 
-/* Site Header: White bg + #0EA5E9 Sky Blue text & toolbox logo */
+/* Site Header: Always-sticky, opaque, constant height, subtle shadow */
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 45;
   background: var(--header-bg);
   color: var(--header-text);
   border-bottom: 1px solid var(--header-border);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='dark'] .site-header {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 
 .header-inner {
