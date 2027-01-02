@@ -39,6 +39,16 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'sic-bo-odds': {
+    id: 'sic-bo-odds',
+    title: '大細圍骰機會點計',
+    kind: 'dual',
+    keyLine: '關鍵一步：3粒骰共216個等機會組合，大/細各105個(圍骰6個兩邊都唔中)，回報=組合數×(賠率+1)÷216。',
+    plainStatic: '3粒六面骰有6×6×6=216個等機會組合。大/細/單/雙各有105個中獎組合(圍骰6個兩邊都唔中)，按1倍計長期平均回報約97.2%。你可以自訂每格紙面賠率，即時比較真實機會、機會對應賠率同長期平均回報。',
+    mathStatic: '已知條件：\n• 3粒六面骰總組合=216(6×6×6)\n• 大/細/單/雙各105個中獎組合\n• 紙面賠率=1倍\n\n公式：\n• 真實機會=中獎組合÷216×100%\n• 機會對應賠率=(216−中獎組合)÷中獎組合\n• 長期平均回報=中獎組合×(紙面賠率+1)÷216×100%\n\n代入：\n• 105÷216≈48.6%\n• (216−105)÷105≈1.06倍\n• 105×(1+1)÷216=210÷216≈97.2%\n\n結果：\n大/細/單/雙長期平均回報約97.2%，每$1注長期平均差額約−$0.028。',
+    faqQuestion: '點解大細機會唔係50%？',
+    faqAnswer: '3粒骰共有216個組合，除咗105個大同105個細之外，仲有6個圍骰組合(111至666)係兩邊都唔中，所以真實機會係105÷216≈48.6%。',
+  },
   'flower-gift-guide': {
     id: 'flower-gift-guide',
     title: '送花唔好送錯',

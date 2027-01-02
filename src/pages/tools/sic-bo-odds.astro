@@ -1,0 +1,408 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/tools';
+import {
+  DEFAULT_SINGLE_DIE,
+  SIC_BO_STANDARD_BETS,
+  calcSingleDie,
+  calcStandardBet,
+  fmtOdds,
+  fmtPct,
+} from '../../lib/calc-sic-bo-odds';
+
+const toolMeta = TOOLS.find((t) => t.id === 'sic-bo-odds');
+const isUnlisted = toolMeta?.visibility === 'unlisted';
+const initialRows = SIC_BO_STANDARD_BETS.map((b) => calcStandardBet(b, b.defaultPayout)!);
+const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
+---
+
+<ToolLayout
+  toolId="sic-bo-odds"
+  extraNote="未滿18歲人士唔好參與任何涉及金錢嘅骰子遊戲。"
+  relatedToolIds={['fish-prawn-crab', 'shoot-the-dragon-gate', 'mark-six-random', 'decision-wheel']}
+>
+  <!-- 1. Pinned single-column result box ABOVE inputs -->
+  <section class="result-panel sb-odds-result" id="sboResultPanel" aria-live="polite">
+    <div class="result-hero-label">客觀組合數</div>
+    <p class="sbo-hero-text" id="sboHeroText">
+      3粒骰共有216個組合，大/細各105個中獎組合，圍骰6個兩邊都唔中。
+    </p>
+    <p class="sbo-err" id="sboErr" role="alert" hidden>
+      請輸入大過或等於0嘅有效紙面賠率倍數。
+    </p>
+    <div class="res-share-row">
+      <button id="sboCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
+      {!isUnlisted && (
+        <button id="sboShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
+      )}
+    </div>
+  </section>
+
+  <!-- 2. Editable odds comparison table -->
+  <section class="card sbo-table-card">
+    <div class="sbo-card-head">
+      <h2>賠率對照表(可改紙面賠率即時重計)</h2>
+      <button type="button" class="btn sbo-reset-btn" id="sboResetBtn">回復預設</button>
+    </div>
+    <p class="sbo-sub-hint">賠率以枱面紙為準，唔同場地可以唔同。所有數值均為客觀數學對比，由用戶自己判斷。</p>
+
+    <div class="sbo-table-wrap">
+      <table class="sbo-table">
+        <thead>
+          <tr>
+            <th>投注格</th>
+            <th>真實機會</th>
+            <th>紙面賠率(倍)</th>
+            <th>機會對應賠率</th>
+            <th>長期平均回報</th>
+          </tr>
+        </thead>
+        <tbody>
+          {initialRows.map((row) => (
+            <tr data-sbo-row={row.id}>
+              <td>
+                <strong>{row.label}</strong>
+                {row.note && <div class="sbo-row-note">{row.note}</div>}
+              </td>
+              <td>{row.wins}/216<br /><small>({fmtPct(row.probPct)})</small></td>
+              <td>
+                <input
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  value={row.payout}
+                  class="sbo-payout-input"
+                  data-sbo-payout={row.id}
+                  aria-label={`${row.label}紙面賠率`}
+                />
+              </td>
+              <td data-sbo-breakeven={row.id}>約{fmtOdds(row.breakEvenPayout)}倍</td>
+              <td data-sbo-return={row.id}>約{fmtPct(row.returnPct)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sbo-single-die-box">
+      <h3>三軍(指定1至6點數)</h3>
+      <p class="sbo-row-note">組合：出1粒75/216、出2粒15/216、出3粒1/216、唔出125/216</p>
+      <div class="sbo-sd-inputs">
+        <label>
+          <span>出1粒(倍)</span>
+          <input type="number" inputmode="decimal" min="0" step="any" value="1" id="sboSd1" />
+        </label>
+        <label>
+          <span>出2粒(倍)</span>
+          <input type="number" inputmode="decimal" min="0" step="any" value="2" id="sboSd2" />
+        </label>
+        <label>
+          <span>出3粒(倍)</span>
+          <input type="number" inputmode="decimal" min="0" step="any" value="3" id="sboSd3" />
+        </label>
+      </div>
+      <p class="sbo-sd-result" id="sboSdReturn">
+        長期平均回報：約{fmtPct(initialSingleDie.returnPct)}(長期平均每注$1差額：{initialSingleDie.diffPerDollar < 0 ? '−' : '+'}${Math.abs(initialSingleDie.diffPerDollar).toFixed(3)})
+      </p>
+    </div>
+  </section>
+
+  <!-- 3. FAQ (shared .faq-section) -->
+  <section class="card faq-section">
+    <h2>常見問題</h2>
+    <details>
+      <summary>點解大細真實機會唔係50%？</summary>
+      <p>3粒六面骰總共有216個等機會組合，當中大佔105個、細佔105個，另外6個圍骰組合(111至666)兩邊都唔中，所以真實機會係105/216≈48.6%。</p>
+    </details>
+    <details>
+      <summary>紙面賠率同機會對應賠率有咩分別？</summary>
+      <p>「機會對應賠率」係按真實機會換算、長期平均回報剛剛好等於100%嘅淨賠付倍數。紙面賠率係枱面實際寫出嘅倍數，兩者差距直接決定長期平均回報。</p>
+    </details>
+    <details>
+      <summary>唔同場地嘅總點賠率點解唔一樣？</summary>
+      <p>例如總點5/16有枱面賠18倍(回報約52.8%)，亦有枱面賠30倍(回報約86.1%)；總點6/15有賠14倍亦有賠18倍。你可以直接喺表內改賠率即時重計，一切以枱面紙為準。</p>
+    </details>
+    <details>
+      <summary>三軍長期平均回報點計？</summary>
+      <p>216個組合中，指定點數出現1粒有75個、2粒有15個、3粒有1個、唔出有125個。將每種情況嘅總收回(本金加賠付)乘返組合數相加，再除216就得出長期平均回報。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      DEFAULT_SINGLE_DIE,
+      SIC_BO_STANDARD_BETS,
+      buildSicBoMathSteps,
+      buildSicBoPlainSteps,
+      buildSicBoShareText,
+      calcSingleDie,
+      calcStandardBet,
+      fmtOdds,
+      fmtPct,
+      type SicBoRowResult,
+      type SingleDieResult,
+    } from '../../lib/calc-sic-bo-odds';
+
+    const errEl = document.getElementById('sboErr');
+    const copyBtn = document.getElementById('sboCopyBtn') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('sboShareBtn') as HTMLButtonElement | null;
+    const resetBtn = document.getElementById('sboResetBtn') as HTMLButtonElement | null;
+    const sd1Input = document.getElementById('sboSd1') as HTMLInputElement | null;
+    const sd2Input = document.getElementById('sboSd2') as HTMLInputElement | null;
+    const sd3Input = document.getElementById('sboSd3') as HTMLInputElement | null;
+    const sdReturnEl = document.getElementById('sboSdReturn');
+    const payoutInputs = Array.from(document.querySelectorAll<HTMLInputElement>('[data-sbo-payout]'));
+
+    let latestRows: SicBoRowResult[] = [];
+    let latestSd: SingleDieResult | null = null;
+
+    function showToast(msg: string) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      window.setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function updateSteps(plain: string, math: string, disabled: boolean) {
+      document.dispatchEvent(
+        new CustomEvent('hktools:calc-steps-update', {
+          detail: { toolId: 'sic-bo-odds', plain, math, disabled },
+        })
+      );
+    }
+
+    function recalc() {
+      let hasError = false;
+      const rows: SicBoRowResult[] = [];
+
+      for (const bet of SIC_BO_STANDARD_BETS) {
+        const input = document.querySelector<HTMLInputElement>(`[data-sbo-payout="${bet.id}"]`);
+        const raw = input?.value ?? '';
+        const val = raw.trim() === '' ? Number.NaN : Number(raw);
+        const res = calcStandardBet(bet, val);
+        const beCell = document.querySelector<HTMLElement>(`[data-sbo-breakeven="${bet.id}"]`);
+        const retCell = document.querySelector<HTMLElement>(`[data-sbo-return="${bet.id}"]`);
+        if (!res) {
+          hasError = true;
+          if (beCell) beCell.textContent = '—';
+          if (retCell) retCell.textContent = '—';
+        } else {
+          rows.push(res);
+          if (beCell) beCell.textContent = `約${fmtOdds(res.breakEvenPayout)}倍`;
+          if (retCell) retCell.textContent = `約${fmtPct(res.returnPct)}`;
+        }
+      }
+
+      const sdVals = [sd1Input, sd2Input, sd3Input].map((el) => {
+        const raw = el?.value ?? '';
+        return raw.trim() === '' ? Number.NaN : Number(raw);
+      });
+      const sdRes = calcSingleDie({ p1: sdVals[0], p2: sdVals[1], p3: sdVals[2] });
+      if (!sdRes) {
+        hasError = true;
+        if (sdReturnEl) sdReturnEl.textContent = '—';
+      } else if (sdReturnEl) {
+        const sign = sdRes.diffPerDollar < 0 ? '−' : '+';
+        sdReturnEl.textContent = `長期平均回報：約${fmtPct(sdRes.returnPct)}(長期平均每注$1差額：${sign}$${Math.abs(sdRes.diffPerDollar).toFixed(3)})`;
+      }
+
+      if (errEl) errEl.hidden = !hasError;
+      if (copyBtn) copyBtn.disabled = hasError;
+      if (shareBtn) shareBtn.disabled = hasError;
+
+      if (hasError || !sdRes) {
+        latestRows = [];
+        latestSd = null;
+        updateSteps('—', '—', true);
+        return;
+      }
+
+      latestRows = rows;
+      latestSd = sdRes;
+      updateSteps(buildSicBoPlainSteps(rows, sdRes), buildSicBoMathSteps(rows, sdRes), false);
+    }
+
+    payoutInputs.forEach((inp) => inp.addEventListener('input', recalc));
+    [sd1Input, sd2Input, sd3Input].forEach((inp) => inp?.addEventListener('input', recalc));
+
+    resetBtn?.addEventListener('click', () => {
+      for (const bet of SIC_BO_STANDARD_BETS) {
+        const input = document.querySelector<HTMLInputElement>(`[data-sbo-payout="${bet.id}"]`);
+        if (input) input.value = String(bet.defaultPayout);
+      }
+      if (sd1Input) sd1Input.value = String(DEFAULT_SINGLE_DIE.p1);
+      if (sd2Input) sd2Input.value = String(DEFAULT_SINGLE_DIE.p2);
+      if (sd3Input) sd3Input.value = String(DEFAULT_SINGLE_DIE.p3);
+      recalc();
+      showToast('已回復預設賠率');
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!latestSd || latestRows.length === 0) return;
+      try {
+        await navigator.clipboard.writeText(buildSicBoShareText(latestRows, latestSd));
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn?.addEventListener('click', async () => {
+      if (!latestSd || latestRows.length === 0) return;
+      const text = buildSicBoShareText(latestRows, latestSd);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '大細圍骰機會點計｜852Kit', text });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製分享內容');
+      } catch {
+        showToast('分享失敗，請手動複製');
+      }
+    });
+
+    recalc();
+  </script>
+</ToolLayout>
+
+<style>
+  .sbo-hero-text {
+    margin: 4px 0 12px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .sbo-err {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .sbo-table-card {
+    margin-top: 12px;
+  }
+
+  .sbo-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .sbo-card-head h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .sbo-reset-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+  }
+
+  .sbo-sub-hint {
+    margin: 0 0 10px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+  }
+
+  .sbo-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .sbo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+
+  .sbo-table th,
+  .sbo-table td {
+    padding: 7px 6px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .sbo-table th {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    background: var(--surface-muted);
+    white-space: nowrap;
+  }
+
+  .sbo-row-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .sbo-payout-input {
+    width: 64px !important;
+    min-height: 38px !important;
+    padding: 4px 6px !important;
+    font-size: 16px !important;
+    text-align: right;
+  }
+
+  .sbo-single-die-box {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+  }
+
+  .sbo-single-die-box h3 {
+    margin: 0 0 4px;
+    font-size: 0.96rem;
+  }
+
+  .sbo-sd-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .sbo-sd-inputs label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .sbo-sd-inputs input {
+    width: 100%;
+    min-height: 40px;
+    padding: 4px 8px;
+    font-size: 16px;
+    text-align: right;
+  }
+
+  .sbo-sd-result {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+</style>
