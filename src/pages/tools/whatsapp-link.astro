@@ -13,7 +13,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
       <div class="result-hero-value wa-number" id="waNumber">—</div>
       <div class="wa-notice" id="waLandlineNotice" hidden></div>
       <div class="wa-notice" id="waAutoDetectNotice" hidden></div>
-      <p class="result-hero-sub wa-url-preview" id="waUrlPreview">輸入號碼後會即時生成 https://wa.me/ 連結</p>
+      <p class="result-hero-sub wa-url-preview" id="waUrlPreview">輸入號碼後會即時產生WhatsApp直開連結</p>
 
       <div class="wa-strip-row" id="waStripRow" hidden>
         <button type="button" class="wa-strip-btn" id="waStripZeroBtn">確認刪走開頭0</button>
@@ -381,7 +381,7 @@ import { COUNTRY_CODES, MAX_MESSAGE_LENGTH } from '../../lib/calc-whatsapp';
         statusEl.textContent = hasInput ? (res.error || '請輸入有效電話號碼') : '請輸入電話號碼';
         numberEl.textContent = '—';
         landlineNoticeEl.hidden = true;
-        previewEl.textContent = '輸入號碼後會即時生成 https://wa.me/ 連結';
+        previewEl.textContent = '輸入號碼後會即時產生WhatsApp直開連結';
         openBtn.href = '#';
         openBtn.classList.add('is-disabled');
         openBtn.setAttribute('aria-disabled', 'true');

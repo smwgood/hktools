@@ -115,6 +115,38 @@ for (const slug of fs.readdirSync(distDir).sort()) {
   if (main.includes('btc-tool-share-row') || (main.match(/id="btcShareToolBtn"/g) || []).length > 0) {
     errors.push(`${slug}: duplicate share-tool button inside result box`);
   }
+
+  // 7. Check no plain-text URLs (http://, https://, www.) in visible text
+  const visibleText = main.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const plainUrlMatch = visibleText.match(/(?:https?:\/\/|www\.)[^\s<>()"']+/i);
+  if (plainUrlMatch) {
+    errors.push(`${slug}: plain-text URL found in visible text -> "${plainUrlMatch[0]}"`);
+  }
+
+  // 8. Check external links inside DataSourceNote have target="_blank", rel="noopener noreferrer", no sponsored/nofollow, and non-URL label
+  if (dsMatch) {
+    const anchors = dsMatch[1].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi);
+    for (const a of anchors) {
+      const attrs = a[1];
+      const label = a[2].replace(/<[^>]+>/g, '').trim();
+      const hrefMatch = attrs.match(/href="([^"]+)"/i);
+      const href = hrefMatch ? hrefMatch[1] : '';
+      if (/^https?:\/\//i.test(href)) {
+        if (!/target="_blank"/i.test(attrs)) {
+          errors.push(`${slug}: DataSourceNote external link missing target="_blank" -> "${label}"`);
+        }
+        if (!/rel="noopener noreferrer"/i.test(attrs)) {
+          errors.push(`${slug}: DataSourceNote external link must use rel="noopener noreferrer" -> "${label}"`);
+        }
+        if (/sponsored|nofollow/i.test(attrs)) {
+          errors.push(`${slug}: DataSourceNote external link must not use sponsored/nofollow -> "${label}"`);
+        }
+        if (/^(?:https?:\/\/|www\.)/i.test(label)) {
+          errors.push(`${slug}: DataSourceNote link label must be source name, not raw URL -> "${label}"`);
+        }
+      }
+    }
+  }
 }
 
 if (errors.length > 0) {

@@ -391,7 +391,7 @@ export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
     title: 'WhatsApp免存號碼直開',
     kind: 'how',
     keyLine: '運作方式：將區號+電話號碼與URL編碼後嘅預設訊息組成官方wa.me連結。',
-    plainStatic: '工具會自動清理號碼入面嘅空格、橫線同括號，加上所選國家/地區區號(例如香港+852、中國+86)，再拼出標準WhatsApp對話網址(https://wa.me/...)。',
+    plainStatic: '工具會自動清理號碼入面嘅空格、橫線同括號，加上所選國家/地區區號(例如香港+852、中國+86)，再拼出標準WhatsApp對話網址(wa.me格式)。',
     faqQuestion: 'WhatsApp免存號碼直開點用？',
     faqAnswer: '工具會將你輸入嘅區號、電話號碼同經編碼嘅訊息組成標準wa.me連結，直接喚起WhatsApp對話。',
   },
