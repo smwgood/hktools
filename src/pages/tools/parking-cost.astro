@@ -181,11 +181,18 @@ const initialRes = calcParkingCost(defaultInput)!;
     }
 
     function updateSteps(plain: string, math: string, disabled: boolean) {
-      document.dispatchEvent(
-        new CustomEvent('hktools:calc-steps-update', {
-          detail: { toolId: 'parking-cost', plain, math, disabled },
-        })
-      );
+      const api = (window as unknown as {
+        kitCalcSteps?: {
+          update: (id: string, payload: { plain: string; math: string }) => void;
+          clear: (id: string, msg?: string) => void;
+        };
+      }).kitCalcSteps;
+      if (!api) return;
+      if (disabled) {
+        api.clear('parking-cost', '—');
+      } else {
+        api.update('parking-cost', { plain, math });
+      }
     }
 
     function recalc() {
