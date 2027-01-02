@@ -14,7 +14,11 @@ describe('contact page, email consistency, and unified navigation', () => {
     const body = contact.slice(contact.indexOf('<nav class="tool-nav"'));
     expect(contact).toContain("const CONTACT_EMAIL = '852kit.hello@gmail.com'");
     expect(contact).toContain('title="聯絡我們｜852Kit"');
-    expect(contact).toContain('工具計錯、資料過時或者有新工具建議，電郵話畀我哋知。');
+    expect(contact).toContain('如果工具計錯，請電郵話畀我哋知，謝謝。');
+    expect(contact).toContain('<h2>電郵</h2>');
+    expect(body).not.toContain('資料過時');
+    expect(body).not.toContain('新工具建議');
+    expect(body).not.toContain('電郵聯絡');
     expect(body).not.toContain('class="contact-actions"');
     expect(body).not.toContain('data-contact-subject');
     expect(body).not.toContain('?subject=');
