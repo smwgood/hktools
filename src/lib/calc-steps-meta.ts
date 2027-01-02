@@ -39,6 +39,16 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'parking-cost': {
+    id: 'parking-cost',
+    title: '泊車幾錢幾點到期',
+    kind: 'dual',
+    keyLine: '關鍵一步：不足一個收費單位當一單位計，免費期內$0，如設封頂就取較細金額。',
+    plainStatic: '先計由開始泊車到計算時間一共泊咗幾耐，再按每30分鐘或每1小時向上進位計費單位，最後乘返每單位收費。如果仲喺免費分鐘入面就收$0；如有每日封頂或夜泊封頂，超過就只計封頂價。',
+    mathStatic: '已知條件：\n• 開始時間：10:00\n• 計算時間：11:20\n• 每小時收費：$20(每1小時單位)\n• 免費分鐘：0分鐘\n\n公式：\n• 已泊分鐘=計算時間−開始時間\n• 計費單位=向上進位(已泊分鐘÷收費單位分鐘)\n• 應付金額=計費單位×每單位收費\n\n代入：\n• 已泊=80分鐘(1小時20分鐘)\n• 計費單位=向上進位(80÷60)=2個單位\n• 應付=2×$20=$40\n\n結果：\n應付$40；12:00前走唔加錢。',
+    faqQuestion: '不足一小時點計？',
+    faqAnswer: '香港大部分停車場按每1小時或每30分鐘計費，不足一個單位會當一個單位計算。你可以在上方切換「每30分鐘」或「每1小時」即時重計。',
+  },
   'sic-bo-odds': {
     id: 'sic-bo-odds',
     title: '大細圍骰機會點計',

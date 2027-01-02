@@ -1,0 +1,378 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/tools';
+import {
+  buildParkingMathSteps,
+  buildParkingPlainSteps,
+  calcParkingCost,
+  fmtParkingHKD,
+  formatDurationHK,
+} from '../../lib/calc-parking-cost';
+
+const toolMeta = TOOLS.find((t) => t.id === 'parking-cost');
+const isUnlisted = toolMeta?.visibility === 'unlisted';
+
+const defaultInput = {
+  startTime: '10:00',
+  endTime: '11:20',
+  hourlyRate: 20,
+  billingUnit: 60 as const,
+  freeMinutes: 0,
+};
+const initialRes = calcParkingCost(defaultInput)!;
+---
+
+<ToolLayout
+  toolId="parking-cost"
+  extraNote="所有收費及規則以現場收費牌為準；本工具只做即時估算，唔會發送離開提醒。"
+  relatedToolIds={['leave-by-time', 'unit-price', 'discount-stack', 'split-bill']}
+>
+  <!-- 1. Pinned single-column result box ABOVE inputs -->
+  <section class="result-panel pk-result-panel" id="pkResultPanel" aria-live="polite">
+    <div class="result-hero-label">預計應付</div>
+    <div class="result-hero-value pk-hero-val" id="pkFee">{fmtParkingHKD(initialRes.finalFee)}</div>
+    <p class="result-hero-sub" id="pkLeaveBefore">{initialRes.leaveBeforeText}</p>
+    <div class="pk-metrics">
+      <div class="pk-metric">
+        <span class="pk-metric-label">已泊時間</span>
+        <strong id="pkElapsed">{formatDurationHK(initialRes.elapsedMinutes)}</strong>
+      </div>
+      <div class="pk-metric">
+        <span class="pk-metric-label">下個跳升時間</span>
+        <strong id="pkNextJump">{initialRes.nextJumpTime}</strong>
+      </div>
+    </div>
+    <p class="pk-err" id="pkErr" role="alert" hidden>請輸入有效嘅時間(24小時制)同大過或等於0嘅收費數值。</p>
+    <div class="res-share-row">
+      <button id="pkCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
+      {!isUnlisted && (
+        <button id="pkShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
+      )}
+    </div>
+  </section>
+
+  <!-- 2. Simple inputs BELOW result box -->
+  <section class="card form-stack pk-card">
+    <p class="pk-demo-note">例子預設：10:00開始、每小時$20、每1小時計，請按現場收費牌修改。</p>
+
+    <div class="pk-grid-2">
+      <div class="field">
+        <label for="pkStart">開始泊車時間(24小時制)</label>
+        <input id="pkStart" type="time" value="10:00" />
+      </div>
+      <div class="field">
+        <label for="pkEnd">計算時間(預設而家或自填)</label>
+        <input id="pkEnd" type="time" value="11:20" />
+      </div>
+    </div>
+
+    <div class="pk-grid-2">
+      <div class="field">
+        <label for="pkRate">每小時收費($)</label>
+        <input id="pkRate" type="number" inputmode="decimal" min="0" step="1" value="20" />
+      </div>
+      <div class="field">
+        <label for="pkFree">免費分鐘(如有)</label>
+        <input id="pkFree" data-stepper="1" type="number" inputmode="numeric" min="0" max="180" step="5" value="0" />
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="pk-label">收費單位</span>
+      <div class="chip-row" role="group" aria-label="收費單位" id="pkUnitGroup">
+        <button type="button" class="chip pk-unit-chip" data-pk-unit="30" aria-pressed="false">每30分鐘</button>
+        <button type="button" class="chip pk-unit-chip active" data-pk-unit="60" aria-pressed="true">每1小時</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Advanced options collapsed by default -->
+  <details class="card pk-adv-details">
+    <summary>進階設定(每日封頂、夜泊封頂、預計離開時間)</summary>
+    <div class="form-stack pk-adv-body">
+      <div class="pk-grid-2">
+        <div class="field">
+          <label for="pkDailyCap">每日封頂($，0代表唔設)</label>
+          <input id="pkDailyCap" type="number" inputmode="decimal" min="0" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label for="pkNightCap">夜泊封頂($，0代表唔設)</label>
+          <input id="pkNightCap" type="number" inputmode="decimal" min="0" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="pk-grid-2">
+        <div class="field">
+          <label for="pkNightStart">夜泊開始時間</label>
+          <input id="pkNightStart" type="time" value="23:00" />
+        </div>
+        <div class="field">
+          <label for="pkNightEnd">夜泊結束時間</label>
+          <input id="pkNightEnd" type="time" value="07:00" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pkPlannedExit">預計離開時間(填咗優先用呢個時間計)</label>
+        <input id="pkPlannedExit" type="time" value="" />
+      </div>
+    </div>
+  </details>
+
+  <!-- 4. FAQ (shared .faq-section) -->
+  <section class="card faq-section">
+    <h2>常見問題</h2>
+    <details>
+      <summary>不足一小時點計？</summary>
+      <p>香港停車場多數按每1小時或每30分鐘計費，不足一個單位會當一個單位收費。例如10:00泊到11:20，按每1小時就會計2個單位。</p>
+    </details>
+    <details>
+      <summary>每日封頂點樣計？</summary>
+      <p>如果原價總數高過你填寫嘅每日封頂金額，應付金額會停喺封頂價，唔會再繼續往上加。唔同場地嘅封頂時段同條件以收費牌為準。</p>
+    </details>
+    <details>
+      <summary>夜泊封頂跨午夜點計？</summary>
+      <p>工具支援跨午夜時段(例如23:00至07:00)。當泊車時間重疊夜泊時段，夜泊部份會按夜泊封頂計算，日間部份照常按收費單位計。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      buildParkingMathSteps,
+      buildParkingPlainSteps,
+      buildParkingShareText,
+      calcParkingCost,
+      fmtParkingHKD,
+      formatDurationHK,
+      type ParkingBillingUnit,
+      type ParkingInput,
+      type ParkingResult,
+    } from '../../lib/calc-parking-cost';
+
+    const feeEl = document.getElementById('pkFee');
+    const leaveBeforeEl = document.getElementById('pkLeaveBefore');
+    const elapsedEl = document.getElementById('pkElapsed');
+    const nextJumpEl = document.getElementById('pkNextJump');
+    const errEl = document.getElementById('pkErr');
+    const copyBtn = document.getElementById('pkCopyBtn') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('pkShareBtn') as HTMLButtonElement | null;
+
+    const startInput = document.getElementById('pkStart') as HTMLInputElement | null;
+    const endInput = document.getElementById('pkEnd') as HTMLInputElement | null;
+    const rateInput = document.getElementById('pkRate') as HTMLInputElement | null;
+    const freeInput = document.getElementById('pkFree') as HTMLInputElement | null;
+    const dailyCapInput = document.getElementById('pkDailyCap') as HTMLInputElement | null;
+    const nightCapInput = document.getElementById('pkNightCap') as HTMLInputElement | null;
+    const nightStartInput = document.getElementById('pkNightStart') as HTMLInputElement | null;
+    const nightEndInput = document.getElementById('pkNightEnd') as HTMLInputElement | null;
+    const plannedExitInput = document.getElementById('pkPlannedExit') as HTMLInputElement | null;
+    const unitBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pk-unit]'));
+
+    let billingUnit: ParkingBillingUnit = 60;
+    let latestInput: ParkingInput | null = null;
+    let latestRes: ParkingResult | null = null;
+
+    function showToast(msg: string) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      window.setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function updateSteps(plain: string, math: string, disabled: boolean) {
+      document.dispatchEvent(
+        new CustomEvent('hktools:calc-steps-update', {
+          detail: { toolId: 'parking-cost', plain, math, disabled },
+        })
+      );
+    }
+
+    function recalc() {
+      const startTime = startInput?.value || '';
+      const planned = plannedExitInput?.value || '';
+      const endTime = planned || endInput?.value || '';
+      const hourlyRate = rateInput?.value === '' ? Number.NaN : Number(rateInput?.value);
+      const freeMinutes = freeInput?.value === '' ? 0 : Number(freeInput?.value);
+      const dailyCap = dailyCapInput?.value === '' ? 0 : Number(dailyCapInput?.value);
+      const nightCap = nightCapInput?.value === '' ? 0 : Number(nightCapInput?.value);
+
+      const input: ParkingInput = {
+        startTime,
+        endTime,
+        hourlyRate,
+        billingUnit,
+        freeMinutes,
+        dailyCap,
+        nightCap,
+        nightStart: nightStartInput?.value || '23:00',
+        nightEnd: nightEndInput?.value || '07:00',
+      };
+
+      const res = calcParkingCost(input);
+      if (!res) {
+        latestInput = null;
+        latestRes = null;
+        if (feeEl) feeEl.textContent = '—';
+        if (leaveBeforeEl) leaveBeforeEl.textContent = '請檢查輸入時間同收費';
+        if (elapsedEl) elapsedEl.textContent = '—';
+        if (nextJumpEl) nextJumpEl.textContent = '—';
+        if (errEl) errEl.hidden = false;
+        if (copyBtn) copyBtn.disabled = true;
+        if (shareBtn) shareBtn.disabled = true;
+        updateSteps('—', '—', true);
+        return;
+      }
+
+      latestInput = input;
+      latestRes = res;
+      if (errEl) errEl.hidden = true;
+      if (copyBtn) copyBtn.disabled = false;
+      if (shareBtn) shareBtn.disabled = false;
+      if (feeEl) feeEl.textContent = fmtParkingHKD(res.finalFee);
+      if (leaveBeforeEl) leaveBeforeEl.textContent = res.leaveBeforeText;
+      if (elapsedEl) elapsedEl.textContent = formatDurationHK(res.elapsedMinutes);
+      if (nextJumpEl) nextJumpEl.textContent = res.cappedBy !== 'none' ? '已封頂' : res.nextJumpTime;
+      updateSteps(buildParkingPlainSteps(input, res), buildParkingMathSteps(input, res), false);
+    }
+
+    unitBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        billingUnit = btn.getAttribute('data-pk-unit') === '30' ? 30 : 60;
+        unitBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        recalc();
+      });
+    });
+
+    [
+      startInput,
+      endInput,
+      rateInput,
+      freeInput,
+      dailyCapInput,
+      nightCapInput,
+      nightStartInput,
+      nightEndInput,
+      plannedExitInput,
+    ].forEach((el) => el?.addEventListener('input', recalc));
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!latestInput || !latestRes) return;
+      try {
+        await navigator.clipboard.writeText(buildParkingShareText(latestInput, latestRes));
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn?.addEventListener('click', async () => {
+      if (!latestInput || !latestRes) return;
+      const text = buildParkingShareText(latestInput, latestRes);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '泊車幾錢幾點到期｜852Kit', text });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製分享內容');
+      } catch {
+        showToast('分享失敗，請手動複製');
+      }
+    });
+
+    recalc();
+  </script>
+</ToolLayout>
+
+<style>
+  .pk-result-panel {
+    text-align: center;
+  }
+
+  .pk-hero-val {
+    font-size: clamp(2.2rem, 9vw, 3rem);
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .pk-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+
+  .pk-metric {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pk-metric-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .pk-metric strong {
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .pk-err {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .pk-card,
+  .pk-adv-details {
+    margin-top: 12px;
+  }
+
+  .pk-demo-note {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .pk-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pk-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .pk-adv-body {
+    margin-top: 12px;
+  }
+
+  @media (max-width: 480px) {
+    .pk-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
