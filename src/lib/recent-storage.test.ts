@@ -3,56 +3,51 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const FAV_KEY = 'hktools:favorites';
+const THEME_KEY = 'hktools:theme';
 const RECENT_KEY = 'hktools:recent';
 
-function createMemoryStorage(initial: Record<string, string> = {}) {
-  const store = new Map<string, string>(Object.entries(initial));
-  return {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      store.set(k, v);
-    },
-    removeItem: (k: string) => {
-      store.delete(k);
-    },
-  };
-}
-
-describe('homepage clear recent used feature', () => {
-  it('index.astro places clear button inside #recentSection header with 44px touch target, no confirm dialog, and toast message', () => {
+describe('最近用過 feature deletion audit', () => {
+  it('index.astro removes #recentSection, #recentGrid, #clearRecentBtn, and keeps 我的收藏 -> 常用招牌 order', () => {
     const html = readFileSync(resolve(process.cwd(), 'src/pages/index.astro'), 'utf8');
-    expect(html).toContain('id="clearRecentBtn"');
-    expect(html).toContain('clear-recent-btn');
-    expect(html).toContain('min-height: 44px;');
-    expect(html).toContain('localStorage.removeItem(RECENT_KEY)');
-    expect(html).not.toContain('localStorage.removeItem(FAV_KEY)');
-    expect(html).toContain("showToast('已清除最近用過')");
-    expect(html).not.toContain('confirm(');
+    expect(html).not.toContain('最近用過');
+    expect(html).not.toContain('recentSection');
+    expect(html).not.toContain('recentGrid');
+    expect(html).not.toContain('clearRecentBtn');
+    expect(html).not.toContain('clear-recent-btn');
+    expect(html).not.toContain(RECENT_KEY);
 
-    // Order stays 我的收藏 -> 最近用過 -> 常用招牌
     const favIdx = html.indexOf('id="favSection"');
-    const recentIdx = html.indexOf('id="recentSection"');
     const sigIdx = html.indexOf('id="signatureSection"');
     expect(favIdx).toBeGreaterThan(-1);
-    expect(favIdx).toBeLessThan(recentIdx);
-    expect(recentIdx).toBeLessThan(sigIdx);
+    expect(sigIdx).toBeGreaterThan(favIdx);
   });
 
-  it('clearing recent removes only hktools:recent, preserves hktools:favorites, and re-records new tool visits', () => {
-    const storage = createMemoryStorage({
-      [FAV_KEY]: JSON.stringify(['split-bill']),
-      [RECENT_KEY]: JSON.stringify(['run-pace', 'volumetric-weight']),
-    });
+  it('ToolLayout.astro does not write hktools:recent', () => {
+    const layout = readFileSync(resolve(process.cwd(), 'src/layouts/ToolLayout.astro'), 'utf8');
+    expect(layout).not.toContain('最近用過');
+    expect(layout).not.toContain(RECENT_KEY);
+    expect(layout).not.toContain('RECENT_KEY');
+    expect(layout).toContain(FAV_KEY);
+  });
 
-    // Clear recent
-    storage.removeItem(RECENT_KEY);
-    expect(storage.getItem(RECENT_KEY)).toBeNull();
-    expect(JSON.parse(storage.getItem(FAV_KEY) ?? '[]')).toEqual(['split-bill']);
+  it('BaseLayout.astro auto-clears legacy hktools:recent on load without touching favorites or theme', () => {
+    const base = readFileSync(resolve(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
+    expect(base).toContain(`localStorage.removeItem('${RECENT_KEY}')`);
+    expect(base).not.toContain(`localStorage.removeItem('${FAV_KEY}')`);
+    expect(base).not.toContain(`localStorage.removeItem('${THEME_KEY}')`);
+    expect(base).not.toContain('最近用過');
+  });
 
-    // Visit a tool afterwards -> re-records
-    const nextRecent = ['unit-price'];
-    storage.setItem(RECENT_KEY, JSON.stringify(nextRecent));
-    expect(JSON.parse(storage.getItem(RECENT_KEY) ?? '[]')).toEqual(['unit-price']);
-    expect(JSON.parse(storage.getItem(FAV_KEY) ?? '[]')).toEqual(['split-bill']);
+  it('privacy.astro removes 最近用過 wording and keeps 收藏清單 and 深淺色主題設定', () => {
+    const privacy = readFileSync(resolve(process.cwd(), 'src/pages/privacy.astro'), 'utf8');
+    expect(privacy).not.toContain('最近用過');
+    expect(privacy).toContain('【收藏與外觀設定】');
+    expect(privacy).toContain('收藏清單及深淺色主題設定');
+  });
+
+  it('rules.md documents the standing ban on 最近用過 tracking', () => {
+    const rules = readFileSync(resolve(process.cwd(), '.antigravity/rules.md'), 'utf8');
+    expect(rules).toContain('唔記錄用戶用過邊啲工具');
+    expect(rules).toContain(RECENT_KEY);
   });
 });

@@ -80,15 +80,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
     <div id="favGrid" class="sig-grid"></div>
   </section>
 
-  <!-- Recently used section (LocalStorage) -->
-  <section id="recentSection" class="quick-section" hidden>
-    <div class="section-head">
-      <h2 class="section-title">最近用過</h2>
-      <button id="clearRecentBtn" type="button" class="clear-recent-btn">清除</button>
-    </div>
-    <div id="recentGrid" class="sig-grid"></div>
-  </section>
-
   <!-- Signature 10 tools pinned at top -->
   <section id="signatureSection" class="quick-section">
     <div class="section-head">
@@ -159,7 +150,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
   <script is:inline define:vars={{ toolsMeta: publishedTools, keepSuffixes: TITLE_KEEP_SUFFIXES }}>
     (function () {
       var FAV_KEY = 'hktools:favorites';
-      var RECENT_KEY = 'hktools:recent';
       var SIG_COLLAPSED_KEY = 'hktools:sig-collapsed';
 
       var searchInput = document.getElementById('toolSearch');
@@ -174,9 +164,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
       var toggleSigBtn = document.getElementById('toggleSigBtn');
       var favSection = document.getElementById('favSection');
       var favGrid = document.getElementById('favGrid');
-      var recentSection = document.getElementById('recentSection');
-      var recentGrid = document.getElementById('recentGrid');
-      var clearRecentBtn = document.getElementById('clearRecentBtn');
       var toastTimer = null;
 
       function isSigCollapsed() {
@@ -292,16 +279,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
         return a;
       }
 
-      if (clearRecentBtn) {
-        clearRecentBtn.addEventListener('click', function () {
-          try {
-            localStorage.removeItem(RECENT_KEY);
-          } catch (e) {}
-          renderPersonalSections();
-          showToast('已清除最近用過');
-        });
-      }
-
       function uniqueReadyIds(list) {
         var seen = {};
         return list.filter(function (id) {
@@ -313,9 +290,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
 
       function renderPersonalSections() {
         var favs = uniqueReadyIds(readList(FAV_KEY));
-        var recents = uniqueReadyIds(readList(RECENT_KEY)).filter(function (id) {
-          return favs.indexOf(id) === -1;
-        });
 
         var hasFilter = state.cat !== 'all' || state.tag !== '' || state.query.trim() !== '';
 
@@ -329,16 +303,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
           favSection.hidden = false;
         } else {
           favSection.hidden = true;
-        }
-
-        recentGrid.innerHTML = '';
-        if (!hasFilter && recents.length > 0) {
-          recents.slice(0, 6).forEach(function (id) {
-            recentGrid.appendChild(createQuickCard(toolById[id]));
-          });
-          recentSection.hidden = false;
-        } else {
-          recentSection.hidden = true;
         }
 
         // Sync mini star buttons
@@ -685,26 +649,6 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
     color: var(--sky-dark);
   }
 
-  .clear-recent-btn {
-    appearance: none;
-    background: none;
-    border: 0;
-    color: var(--text-muted);
-    font-size: 0.82rem;
-    font-weight: 500;
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 6px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    cursor: pointer;
-  }
-
-  .clear-recent-btn:hover {
-    color: var(--text);
-  }
-
   .empty-state {
     text-align: center;
     color: var(--text-muted);
@@ -729,8 +673,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
     text-wrap: balance;
   }
 
-  #favGrid .sig-card,
-  #recentGrid .sig-card {
+  #favGrid .sig-card {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -744,19 +687,16 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) =>
     transition: border-color 0.15s ease, transform 0.1s ease;
   }
 
-  #favGrid .sig-card:hover,
-  #recentGrid .sig-card:hover {
+  #favGrid .sig-card:hover {
     border-color: var(--accent);
   }
 
-  #favGrid .sig-icon,
-  #recentGrid .sig-icon {
+  #favGrid .sig-icon {
     font-size: 1.25rem;
     flex-shrink: 0;
   }
 
-  #favGrid .sig-title,
-  #recentGrid .sig-title {
+  #favGrid .sig-title {
     font-size: 0.88rem;
     font-weight: 700;
     line-height: 1.25;

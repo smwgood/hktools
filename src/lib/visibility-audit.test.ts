@@ -43,11 +43,11 @@ describe('visibility governance & mahjong-faan deletion audit', () => {
     expect(readFileSync(resolve(process.cwd(), 'src/lib/taxonomy.ts'), 'utf8')).toContain('getPublishedTools');
   });
 
-  it('ToolLayout enforces noindex,nofollow and hides favorite, recent, and share on unlisted tools', () => {
+  it('ToolLayout enforces noindex,nofollow and hides favorite and share on unlisted tools (no recent tracking)', () => {
     const layout = readFileSync(resolve(process.cwd(), 'src/layouts/ToolLayout.astro'), 'utf8');
     expect(layout).toContain("robots={isUnlisted ? 'noindex,nofollow' : undefined}");
     expect(layout).toContain('hideShare={isUnlisted}');
-    expect(layout).toContain('if (!isUnlistedTool)');
+    expect(layout).not.toContain('hktools:recent');
     expect(layout).toContain('is-unlisted-tool');
   });
 });

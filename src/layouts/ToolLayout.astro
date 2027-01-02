@@ -359,10 +359,9 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     enhancePresetChips();
   </script>
 
-  <script is:inline define:vars={{ currentToolId: tool.id, isUnlistedTool: isUnlisted }}>
+  <script is:inline define:vars={{ currentToolId: tool.id }}>
     (function () {
       var FAV_KEY = 'hktools:favorites';
-      var RECENT_KEY = 'hktools:recent';
 
       function readList(key) {
         try {
@@ -378,15 +377,6 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
         try {
           localStorage.setItem(key, JSON.stringify(list));
         } catch (e) {}
-      }
-
-      // Record recently used (never record unlisted tools)
-      if (!isUnlistedTool) {
-        var recent = readList(RECENT_KEY).filter(function (id) {
-          return id !== currentToolId;
-        });
-        recent.unshift(currentToolId);
-        writeList(RECENT_KEY, recent.slice(0, 6));
       }
 
       // Favorite toggle
