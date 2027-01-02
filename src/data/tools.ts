@@ -320,7 +320,7 @@ export const TOOLS: ToolItem[] = [
     id: 'hotpot-planner',
     title: '打邊爐/BBQ燒烤/燒味斬料份量',
     cardTitle: '打邊爐/BBQ/燒味份量',
-    shortDesc: '入人數、食量同飲食限制，即計打邊爐燒烤斬料份量',
+    shortDesc: '入人數、食量同飲食限制，即計打邊爐燒烤斬料份量數量',
     seoTitle: '打邊爐/BBQ燒烤/燒味斬料份量｜打邊爐燒烤燒味份量 | 852Kit',
     seoDesc: '打邊爐燒烤燒味買幾多一次計。',
     category: 'food',
@@ -339,7 +339,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'festival-banquet',
     title: '做節圍數餸菜份量',
-    shortDesc: '按團年冬至圍數同聚餐場合，估算雞魚燒味酒水份量',
+    shortDesc: '按團年冬至圍數同聚餐場合，估算雞魚燒味酒水份量數量',
     seoTitle: '做節圍數餸菜份量｜團年冬至圍數餸菜 | 852Kit',
     seoDesc: '做節幾多圍,餸菜酒水買幾多。',
     category: 'food',
@@ -456,7 +456,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'ring-size',
     title: '戒指圈口換算',
-    shortDesc: '圍長內徑雙向換算香港、美國、歐洲及日本戒指圈口',
+    shortDesc: '圍長內徑雙向換算香港、美國、歐洲及日本戒指圈口大小',
     seoTitle: '戒指圈口換算｜圈口內徑圍長換算 | 852Kit',
     seoDesc: '戒指圈口換算,網購唔買錯。',
     category: 'shopping',
@@ -1033,7 +1033,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'breathing-guide',
     title: '呼吸引導圓圈',
-    shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音，支援減少動態',
+    shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音，減少動態',
     seoTitle: '呼吸引導圓圈｜呼吸節奏引導 | 852Kit',
     seoDesc: '呼吸引導,跟住節奏唞吓。',
     category: 'relax',
