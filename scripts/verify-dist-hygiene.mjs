@@ -147,6 +147,17 @@ for (const slug of fs.readdirSync(distDir).sort()) {
       }
     }
   }
+
+  // 9. Check no CJK character immediately followed by half-width ASCII colon ":" in visible text
+  const colonMatch = visibleText.match(/[\u4e00-\u9fff]:/g);
+  if (colonMatch) {
+    const snippets = [];
+    for (const m of visibleText.matchAll(/.{0,6}[\u4e00-\u9fff]:.{0,8}/g)) {
+      snippets.push(m[0].trim());
+      if (snippets.length >= 5) break;
+    }
+    errors.push(`${slug}: half-width colon after CJK char (${colonMatch.length}x) -> ${JSON.stringify(snippets)}`);
+  }
 }
 
 if (errors.length > 0) {

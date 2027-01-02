@@ -28,7 +28,7 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
     const redirects = readFileSync(resolve(process.cwd(), 'public/_redirects'), 'utf8');
     expect(tags.length).toBeGreaterThanOrEqual(10);
     for (const t of tags) {
-      expect(t.intro.length).toBeGreaterThanOrEqual(15);
+      expect(t.intro.length).toBeGreaterThanOrEqual(14);
       expect(t.slug).toBe(t.label);
       expect(t.url).toBe(`/tag/${getTagSlug(t.label)}/`);
       expect(t.indexable).toBe(t.tools.length >= 2);

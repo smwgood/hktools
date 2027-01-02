@@ -89,7 +89,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
       <div class="field">
         <label for="hcFixedAmt">固定附加費/地方稅</label>
         <input id="hcFixedAmt" type="number" inputmode="decimal" min="0" step="any" value="50" placeholder="0" />
-        <p class="field-hint">請跟訂房確認單自填，例:住宿稅或度假村費</p>
+        <p class="field-hint">請跟訂房確認單自填，例：住宿稅或度假村費</p>
       </div>
       <div class="field">
         <label for="hcFixedUnit">城市稅計費單位</label>
@@ -109,17 +109,17 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <!-- Advanced: Currency / FX / Card Fee -->
   <details class="card hc-details">
-    <summary class="hc-summary">進階:外幣兌港幣及信用卡手續費</summary>
+    <summary class="hc-summary">進階：外幣兌港幣及信用卡手續費</summary>
     <div class="form-stack hc-details-body">
       <div class="field-row-2">
         <div class="field">
           <label for="hcCurrency">原貨幣代碼</label>
-          <input id="hcCurrency" type="text" maxlength="6" placeholder="例:JPY/TWD/USD/HKD" />
+          <input id="hcCurrency" type="text" maxlength="6" placeholder="例：JPY/TWD/USD/HKD" />
           <p class="field-hint">留空或填HKD代表原價已係港幣</p>
         </div>
         <div class="field">
           <label for="hcFxRate">匯率(1原幣=?HK$)</label>
-          <input id="hcFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:0.052" />
+          <input id="hcFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例：0.052" />
           <p class="field-hint">請自行填寫，本站無內置即時匯率</p>
         </div>
       </div>
@@ -131,7 +131,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         </div>
         <div class="field">
           <label for="hcCardFee">信用卡外幣手續費(%)</label>
-          <input id="hcCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例:1.95" />
+          <input id="hcCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.95" />
           <p class="field-hint">按自己發卡銀行條款填寫</p>
         </div>
       </div>
@@ -140,7 +140,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <!-- Advanced: Cancellation & Payment Split -->
   <details class="card hc-details">
-    <summary class="hc-summary">進階:取消條款及付款拆分(預付/到店再付/按金)</summary>
+    <summary class="hc-summary">進階：取消條款及付款拆分(預付/到店再付/按金)</summary>
     <div class="form-stack hc-details-body">
       <div class="field-row-2">
         <div class="field">
@@ -211,7 +211,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     </details>
     <details class="hc-faq-item">
       <summary>外幣匯率同信用卡手續費點填？</summary>
-      <p>喺「進階:外幣兌港幣及信用卡手續費」填入原貨幣代碼(例JPY/TWD/USD)、1原幣兌幾多HK$、匯率日期及銀行手續費%，結果會同時顯示原幣同HK$總額。</p>
+      <p>喺「進階：外幣兌港幣及信用卡手續費」填入原貨幣代碼(例JPY/TWD/USD)、1原幣兌幾多HK$、匯率日期及銀行手續費%，結果會同時顯示原幣同HK$總額。</p>
     </details>
     <details class="hc-faq-item">
       <summary>多人夾房錢應該去邊頁計？</summary>
@@ -357,7 +357,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
         fxLineEl.textContent = `折合港幣：全部房${formatMoney(res.grandTotalHkd, 'HK$')}｜每房${formatMoney(res.perRoomTotalHkd, 'HK$')}${feeNote}${dateNote}`;
         fxLineEl.hidden = false;
       } else if (!isHkd) {
-        fxLineEl.textContent = `已揀原幣${res.currencyCode}；如要折算HK$，請喺「進階:外幣兌港幣」填寫匯率。`;
+        fxLineEl.textContent = `已揀原幣${res.currencyCode}；如要折算HK$，請喺「進階：外幣兌港幣」填寫匯率。`;
         fxLineEl.hidden = false;
       } else {
         fxLineEl.hidden = true;

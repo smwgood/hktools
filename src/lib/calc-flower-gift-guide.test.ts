@@ -45,9 +45,10 @@ describe('flower-gift-guide data, privacy & unlisted rules', () => {
   it('order message follows exact template and formats optional fields safely', () => {
     const bday = FLOWER_OCCASIONS[0];
     const emptyMsg = buildFloristOrderMessage(bday);
-    expect(emptyMsg).toContain('你好，我想訂一束花。場合:生日。花款:向日葵。');
-    expect(emptyMsg).toContain('送花日期地點:待定。');
+    expect(emptyMsg).toContain('你好，我想訂一束花。場合：生日。花款：向日葵。');
+    expect(emptyMsg).toContain('送花日期地點：待定。');
     expect(emptyMsg).toContain('唔該報價同確認送貨時間。');
+    expect(emptyMsg).not.toMatch(/[\u4e00-\u9fff]:/);
 
     const cardWithNames = formatCardWithNames(bday.cards[0].text, '陳小姐', '阿明');
     expect(cardWithNames).toContain('陳小姐：');
@@ -70,15 +71,15 @@ describe('flower-gift-guide data, privacy & unlisted rules', () => {
     expect(page).not.toMatch(/aid=150974|sponsored|klook/i);
   });
 
-  it('remains unlisted and isolated from published lists, signature list, and tag pages', () => {
+  it('is published and appears in published lists and tag pages', () => {
     const tool = TOOLS.find((t) => t.id === 'flower-gift-guide');
     expect(tool).toBeTruthy();
-    expect(tool!.visibility).toBe('unlisted');
+    expect(tool!.visibility).toBe('published');
     expect(tool!.toolKind).toBe('communication');
     expect(tool!.foldKind).toBe('how');
-    expect(getPublishedTools().some((t) => t.id === 'flower-gift-guide')).toBe(false);
+    expect(getPublishedTools().some((t) => t.id === 'flower-gift-guide')).toBe(true);
     expect(SIGNATURE_TOOL_IDS).not.toContain('flower-gift-guide');
-    expect(getTagPages().some((t) => t.label === '送花')).toBe(false);
-    expect(getTagPages().some((t) => t.label === '花語')).toBe(false);
+    expect(getTagPages().some((t) => t.label === '送花')).toBe(true);
+    expect(getTagPages().some((t) => t.label === '花語')).toBe(true);
   });
 });

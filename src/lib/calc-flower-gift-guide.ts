@@ -239,8 +239,8 @@ export function buildFloristOrderMessage(occasion: FlowerOccasion, inputs: Flowe
   const baseCard = inputs.cardText?.trim() || occasion.cards[0]?.text || '';
   const cardFinal = formatCardWithNames(baseCard, inputs.recipient, inputs.sender);
   const datePlace = (inputs.datePlace || '').trim() || '待定';
-  const budgetLine = (inputs.budget || '').trim() ? `。預算:${inputs.budget!.trim()}` : '';
-  return `你好，我想訂一束花。場合:${occasion.label}。花款:${occasion.firstFlower}。顏色:${occasion.color}。支數:${occasion.countHint}${budgetLine}。卡片寫:${cardFinal}。送花日期地點:${datePlace}。唔該報價同確認送貨時間。`;
+  const budgetLine = (inputs.budget || '').trim() ? `。預算：${inputs.budget!.trim()}` : '';
+  return `你好，我想訂一束花。場合：${occasion.label}。花款：${occasion.firstFlower}。顏色：${occasion.color}。支數：${occasion.countHint}${budgetLine}。卡片寫：${cardFinal}。送花日期地點：${datePlace}。唔該報價同確認送貨時間。`;
 }
 
 /**
@@ -249,5 +249,5 @@ export function buildFloristOrderMessage(occasion: FlowerOccasion, inputs: Flowe
  */
 export function buildFlowerShareText(occasion: FlowerOccasion): string {
   const shareUrl = buildShareUrl('/tools/flower-gift-guide/', 'flower-gift-guide');
-  return `送花唔好送錯(${occasion.label})\n適合:${occasion.suitable}\n避免:${occasion.avoid}\n${shareUrl}`;
+  return `送花唔好送錯(${occasion.label})\n適合：${occasion.suitable}\n避免：${occasion.avoid}\n${shareUrl}`;
 }

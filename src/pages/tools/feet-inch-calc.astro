@@ -104,11 +104,11 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
 
   <!-- Advanced: WhatsApp 傳師傅格式 -->
   <details class="card fi-details">
-    <summary class="fi-summary">進階:WhatsApp傳師傅尺寸格式</summary>
+    <summary class="fi-summary">進階：WhatsApp傳師傅尺寸格式</summary>
     <div class="form-stack fi-details-body">
       <div class="field">
         <label for="fiItemName">傢俬/櫃名稱</label>
-        <input id="fiItemName" type="text" placeholder="例:房門衣櫃" value="衣櫃" />
+        <input id="fiItemName" type="text" placeholder="例：房門衣櫃" value="衣櫃" />
       </div>
       <div class="fi-grid3">
         <div class="field">
@@ -134,7 +134,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     <h2 class="fi-faq-title">常見問題</h2>
     <details class="fi-faq-item">
       <summary>分數吋應該點輸入？</summary>
-      <p>支援小數(例:10.5)、簡單分數(例:3/8)同帶分數(例:10 1/2)。中間留一個空格分開整數同分數即可。</p>
+      <p>支援小數(例：10.5)、簡單分數(例：3/8)同帶分數(例：10 1/2)。中間留一個空格分開整數同分數即可。</p>
     </details>
     <details class="fi-faq-item">
       <summary>1/8、1/16、1/32吋精度有咩分別同誤差？</summary>
@@ -219,7 +219,7 @@ import DataSourceNote from '../../components/DataSourceNote.astro';
     function renderConvertResult(res: FeetInchConversion, skipField: 'mm' | 'cm' | 'm' | 'fi' | 'none') {
       if (!res.valid) {
         heroEl.textContent = '--';
-        subEl.textContent = '請輸入有效非負數值或分數吋(例:10 1/2)';
+        subEl.textContent = '請輸入有效非負數值或分數吋(例：10 1/2)';
         errNoteEl.textContent = '';
         (window as any).kitCalcSteps?.clear('feet-inch-calc', '輸入有效數值後會顯示換算步驟。');
         return;

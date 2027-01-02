@@ -131,7 +131,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
     </div>
 
     <label class="toggle-row" for="dsStack">
-      <span><strong>按門檻倍數重複減</strong><small class="ds-mini-hint">例:滿$500減$50，買$1,000會減2次共$100</small></span>
+      <span><strong>按門檻倍數重複減</strong><small class="ds-mini-hint">例：滿$500減$50，買$1,000會減2次共$100</small></span>
       <input id="dsStack" type="checkbox" checked />
     </label>
 
@@ -159,14 +159,14 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Advanced 1: Multi-buy promo -->
   <details class="card ds-details" id="dsAdvMulti">
-    <summary class="ds-summary">進階:多件優惠(買X送Y/第二件/混搭低價免費)</summary>
+    <summary class="ds-summary">進階：多件優惠(買X送Y/第二件/混搭低價免費)</summary>
     <div class="form-stack ds-details-body">
       <div class="field">
         <label for="dsMultiMode">多件優惠類型</label>
         <select id="dsMultiMode">
           <option value="none" selected>無</option>
-          <option value="buy_x_get_y">買X送Y(例:買一送一)</option>
-          <option value="second_item">第二件折扣(例:半價填50)</option>
+          <option value="buy_x_get_y">買X送Y(例：買一送一)</option>
+          <option value="second_item">第二件折扣(例：半價填50)</option>
           <option value="mix_lowest_free">混搭低價免費</option>
         </select>
       </div>
@@ -187,7 +187,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="field-row-2" id="dsMixWrap" hidden>
         <div class="field">
           <label for="dsMixPrices">混搭各件原價(逗號分隔)</label>
-          <input id="dsMixPrices" type="text" placeholder="例:120,100,80" />
+          <input id="dsMixPrices" type="text" placeholder="例：120,100,80" />
         </div>
         <div class="field">
           <label for="dsMixGroup">每N件免最低1件</label>
@@ -200,7 +200,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Advanced 2: Member / Coupons / Tiered / Shipping / Points -->
   <details class="card ds-details" id="dsAdvCoupon">
-    <summary class="ds-summary">進階:會員價/積分/階梯滿減/多張券/運費免運</summary>
+    <summary class="ds-summary">進階：會員價/積分/階梯滿減/多張券/運費免運</summary>
     <div class="form-stack ds-details-body">
       <label class="toggle-row" for="dsUseMember">
         <span><strong>套用會員價</strong></span>
@@ -209,10 +209,10 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="field-row-2" id="dsMemberWrap" hidden>
         <div class="field">
           <label for="dsMemberPrice">會員單價($)</label>
-          <input id="dsMemberPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例:88" />
+          <input id="dsMemberPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例：88" />
         </div>
         <div class="field">
-          <label for="dsMemberExtra">會員日額外折(例:95或9.5)</label>
+          <label for="dsMemberExtra">會員日額外折(例：95或9.5)</label>
           <input id="dsMemberExtra" type="number" inputmode="decimal" min="0" step="any" value="100" />
         </div>
       </div>
@@ -223,7 +223,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
           <input id="dsPoints" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
         </div>
         <div class="field">
-          <label for="dsTiered">階梯滿減(例:500:50,1000:120)</label>
+          <label for="dsTiered">階梯滿減(例：500:50,1000:120)</label>
           <input id="dsTiered" type="text" placeholder="留空用上面單一滿減" />
         </div>
       </div>
@@ -231,7 +231,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="field-row-2">
         <div class="field">
           <label for="dsCouponPct">百分比券減免(%)</label>
-          <input id="dsCouponPct" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="例:10" />
+          <input id="dsCouponPct" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="例：10" />
         </div>
         <div class="field">
           <label for="dsCouponMin">現金券最低消費($)</label>
@@ -240,7 +240,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       </div>
       <div class="field">
         <label for="dsExtraCoupons">其他商品現金券(多張用逗號分隔)</label>
-        <input id="dsExtraCoupons" type="text" placeholder="例:50,20" />
+        <input id="dsExtraCoupons" type="text" placeholder="例：50,20" />
       </div>
 
       <hr class="ds-divider" />
@@ -263,20 +263,20 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Advanced 3: Credit card / e-wallet rebate -->
   <details class="card ds-details" id="dsAdvRebate">
-    <summary class="ds-summary">進階:信用卡/電子錢包回贈(與收銀實付分開)</summary>
+    <summary class="ds-summary">進階：信用卡/電子錢包回贈(與收銀實付分開)</summary>
     <div class="form-stack ds-details-body">
       <div class="field-row-3">
         <div class="field">
           <label for="dsRbRate">回贈率(%)</label>
-          <input id="dsRbRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:5" />
+          <input id="dsRbRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例：5" />
         </div>
         <div class="field">
           <label for="dsRbCap">回贈上限($)</label>
-          <input id="dsRbCap" type="number" inputmode="decimal" min="0" step="any" placeholder="例:50" />
+          <input id="dsRbCap" type="number" inputmode="decimal" min="0" step="any" placeholder="例：50" />
         </div>
         <div class="field">
           <label for="dsRbMin">最低簽賬($)</label>
-          <input id="dsRbMin" type="number" inputmode="decimal" min="0" step="any" placeholder="例:500" />
+          <input id="dsRbMin" type="number" inputmode="decimal" min="0" step="any" placeholder="例：500" />
         </div>
       </div>
       <p class="field-hint">預計回贈通常於月結單或指定日期入帳，唔會扣減收銀實付金額。</p>

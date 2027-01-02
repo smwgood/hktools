@@ -105,7 +105,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Advanced 1: FX Mode -->
   <details class="card rs-details">
-    <summary class="rs-summary">進階:外幣模式(用家自填匯率及手續費)</summary>
+    <summary class="rs-summary">進階：外幣模式(用家自填匯率及手續費)</summary>
     <div class="form-stack rs-details-body">
       <label class="rs-check">
         <input id="rsFxEnabled" type="checkbox" /> 啟用外幣換算(明細同時列原幣同港幣)
@@ -113,11 +113,11 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
       <div class="field-row-2">
         <div class="field">
           <label for="rsFxCode">原貨幣代碼</label>
-          <input id="rsFxCode" type="text" maxlength="6" placeholder="例:JPY/TWD/USD" />
+          <input id="rsFxCode" type="text" maxlength="6" placeholder="例：JPY/TWD/USD" />
         </div>
         <div class="field">
           <label for="rsFxRate">匯率(1原幣=?HK$)</label>
-          <input id="rsFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例:0.052" />
+          <input id="rsFxRate" type="number" inputmode="decimal" min="0" step="any" placeholder="例：0.052" />
           <p class="field-hint">請自填，本站無內置匯率</p>
         </div>
       </div>
@@ -128,7 +128,7 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
         </div>
         <div class="field">
           <label for="rsCardFee">信用卡手續費(%)</label>
-          <input id="rsCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例:1.95" />
+          <input id="rsCardFee" type="number" inputmode="decimal" min="0" step="any" placeholder="例：1.95" />
         </div>
       </div>
     </div>
@@ -136,17 +136,17 @@ import ToolLayout from '../../layouts/ToolLayout.astro';
 
   <!-- Advanced 2: HK Payment Info & Per-Person WhatsApp Preview -->
   <details class="card rs-details">
-    <summary class="rs-summary">進階:香港收款明細及逐人WhatsApp追數訊息</summary>
+    <summary class="rs-summary">進階：香港收款明細及逐人WhatsApp追數訊息</summary>
     <div class="form-stack rs-details-body">
       <p class="rs-privacy-warn">提醒：唔好喺公開場合貼電話號碼。</p>
       <div class="field-row-2">
         <div class="field">
           <label for="rsHotelName">酒店名稱(可選)</label>
-          <input id="rsHotelName" type="text" maxlength="60" placeholder="例:新宿某酒店" />
+          <input id="rsHotelName" type="text" maxlength="60" placeholder="例：新宿某酒店" />
         </div>
         <div class="field">
           <label for="rsPayeeName">收款人(可選)</label>
-          <input id="rsPayeeName" type="text" maxlength="40" placeholder="例:阿明" />
+          <input id="rsPayeeName" type="text" maxlength="40" placeholder="例：阿明" />
         </div>
       </div>
       <div class="field-row-2">

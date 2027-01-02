@@ -331,7 +331,7 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
     copyBtn?.addEventListener('click', async () => {
       const occ = getOccasion();
       const orderText = orderTextEl?.textContent || '';
-      const copyBody = `【送花唔好送錯・${occ.label}】\n適合:${occ.suitable}\n避忌:${occ.avoid}\n建議支數:${occ.countHint}\n\n${orderText}`;
+      const copyBody = `【送花唔好送錯・${occ.label}】\n適合：${occ.suitable}\n避忌：${occ.avoid}\n建議支數：${occ.countHint}\n\n${orderText}`;
       try {
         await navigator.clipboard.writeText(copyBody);
         showToast('已複製結果');
