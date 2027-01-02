@@ -37,6 +37,26 @@ export interface RoseCountMeaning {
   meaning: string;
 }
 
+export interface FlowerMeaningRow {
+  flower: string;
+  meaning: string;
+}
+
+export const FLOWER_MEANING_TABLE: FlowerMeaningRow[] = [
+  { flower: '紅玫瑰', meaning: '熱情、我愛你' },
+  { flower: '粉紅玫瑰', meaning: '初戀、溫柔' },
+  { flower: '白玫瑰', meaning: '純潔、尊敬' },
+  { flower: '黃玫瑰', meaning: '友誼、祝福，唔好送俾另一半' },
+  { flower: '百合', meaning: '百年好合、祝福' },
+  { flower: '康乃馨', meaning: '母愛、感恩' },
+  { flower: '向日葵', meaning: '陽光、祝福、畢業' },
+  { flower: '鬱金香', meaning: '愛的表白、優雅' },
+  { flower: '繡球花', meaning: '團圓、美滿' },
+  { flower: '滿天星', meaning: '思念、陪襯' },
+  { flower: '蘭花', meaning: '高貴、敬意，啱開張同長輩' },
+  { flower: '菊花', meaning: '悼念、拜山掃墓，唔好送生日同探病' },
+];
+
 export const ROSE_COUNT_TABLE: RoseCountMeaning[] = [
   { count: 1, meaning: '一心一意' },
   { count: 3, meaning: '我愛你' },
@@ -240,7 +260,8 @@ export function buildFloristOrderMessage(occasion: FlowerOccasion, inputs: Flowe
   const cardFinal = formatCardWithNames(baseCard, inputs.recipient, inputs.sender);
   const datePlace = (inputs.datePlace || '').trim() || '待定';
   const budgetLine = (inputs.budget || '').trim() ? `。預算：${inputs.budget!.trim()}` : '';
-  return `你好，我想訂一束花。場合：${occasion.label}。花款：${occasion.firstFlower}。顏色：${occasion.color}。支數：${occasion.countHint}${budgetLine}。卡片寫：${cardFinal}。送花日期地點：${datePlace}。唔該報價同確認送貨時間。`;
+  const cardPunct = /[。？！?!\.]$/.test(cardFinal) ? '' : '。';
+  return `你好，我想訂一束花。場合：${occasion.label}。花款：${occasion.firstFlower}。顏色：${occasion.color}。支數：${occasion.countHint}${budgetLine}。卡片寫：${cardFinal}${cardPunct}送花日期地點：${datePlace}。唔該報價同確認送貨時間。`;
 }
 
 /**

@@ -2,6 +2,7 @@
 import ToolLayout from '../../layouts/ToolLayout.astro';
 import { TOOLS } from '../../data/tools';
 import {
+  FLOWER_MEANING_TABLE,
   FLOWER_OCCASIONS,
   ROSE_COUNT_TABLE,
   buildFloristOrderMessage,
@@ -122,7 +123,31 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
     </div>
   </section>
 
-  <!-- 4. FAQ (shared .faq-section) -->
+  <!-- 4. Common flower meaning table -->
+  <section class="card fgg-meaning-card" id="fggMeaningCard">
+    <h2>常見花花語</h2>
+    <p class="fgg-rose-hint">花語係常見講法，唔同地方會有出入，送花前最緊要諗收花人鍾唔鍾意。</p>
+    <div class="fgg-meaning-table-wrap">
+      <table class="fgg-meaning-table">
+        <thead>
+          <tr>
+            <th>花款</th>
+            <th>常見花語</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FLOWER_MEANING_TABLE.map((row) => (
+            <tr>
+              <td class="fgg-meaning-flower">{row.flower}</td>
+              <td>{row.meaning}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. FAQ (shared .faq-section) -->
   <section class="card faq-section">
     <h2>常見問題</h2>
     <details>
@@ -148,6 +173,10 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
     <details>
       <summary>99支玫瑰代表咩意思？</summary>
       <p>常見傳統講法中，99支代表「天長地久」，適合求婚或重要紀念日；各地說法略有出入，按預算同心意揀就可以。</p>
+    </details>
+    <details>
+      <summary>花語係咪全世界一樣？</summary>
+      <p>唔係，花語係常見講法，唔同地方同文化會有出入，送花前最緊要都係諗收花人鍾唔鍾意。</p>
     </details>
   </section>
 
@@ -513,8 +542,52 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
   }
 
   .fgg-adv-details,
-  .fgg-rose-card {
+  .fgg-rose-card,
+  .fgg-meaning-card {
     margin-top: 12px;
+  }
+
+  .fgg-meaning-card h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
+
+  .fgg-meaning-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .fgg-meaning-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  .fgg-meaning-table th,
+  .fgg-meaning-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .fgg-meaning-table th {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--surface-muted);
+  }
+
+  .fgg-meaning-flower {
+    font-weight: 700;
+    color: var(--accent-text);
+    white-space: nowrap;
+    width: 96px;
+  }
+
+  .fgg-meaning-table tbody tr:last-child td {
+    border-bottom: 0;
   }
 
   .fgg-adv-body {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  FLOWER_MEANING_TABLE,
   FLOWER_OCCASIONS,
   ROSE_COUNT_TABLE,
   buildFloristOrderMessage,
@@ -37,9 +38,34 @@ describe('flower-gift-guide data, privacy & unlisted rules', () => {
     expect(grave.checklist).toEqual(['鮮花', '香燭', '冥鏹', '金銀衣紙', '祭品', '水果', '飲品', '濕紙巾', '垃圾袋']);
   });
 
-  it('rose count table contains exact 9 traditional meanings', () => {
+  it('rose count table contains exact 9 traditional meanings and flower meaning table contains 12 entries', () => {
     expect(ROSE_COUNT_TABLE.length).toBe(9);
     expect(ROSE_COUNT_TABLE.map((r) => r.count)).toEqual([1, 3, 6, 9, 11, 19, 33, 99, 999]);
+    expect(FLOWER_MEANING_TABLE.length).toBe(12);
+    expect(FLOWER_MEANING_TABLE.map((r) => r.flower)).toEqual([
+      '紅玫瑰',
+      '粉紅玫瑰',
+      '白玫瑰',
+      '黃玫瑰',
+      '百合',
+      '康乃馨',
+      '向日葵',
+      '鬱金香',
+      '繡球花',
+      '滿天星',
+      '蘭花',
+      '菊花',
+    ]);
+  });
+
+  it('order message has zero consecutive periods across all 10 occasions and 3 cards each', () => {
+    for (const occ of FLOWER_OCCASIONS) {
+      for (const card of occ.cards) {
+        const msg = buildFloristOrderMessage(occ, { cardText: card.text });
+        expect(msg, `${occ.id}/${card.label} contains 。。`).not.toContain('。。');
+        expect(msg, `${occ.id}/${card.label} contains CJK half-width colon`).not.toMatch(/[\u4e00-\u9fff]:/);
+      }
+    }
   });
 
   it('order message follows exact template and formats optional fields safely', () => {
@@ -55,13 +81,15 @@ describe('flower-gift-guide data, privacy & unlisted rules', () => {
     expect(cardWithNames).toContain('— 阿明');
   });
 
-  it('share text includes occasion and suggestions ONLY — never recipient, sender, address, phone, or budget', () => {
+  it('share text includes occasion and suggestions ONLY — never order message, recipient, sender, address, phone, or budget', () => {
     const occ = FLOWER_OCCASIONS[1];
     const share = buildFlowerShareText(occ);
     expect(share).toContain('紀念日');
     expect(share).toContain(occ.suitable);
     expect(share).toContain(occ.avoid);
     expect(share).toContain('utm_source=share');
+    expect(share).not.toContain('你好，我想訂一束花');
+    expect(share).not.toContain('卡片寫');
     expect(share).not.toMatch(/陳小姐|阿明|91234567|\$500|銅鑼灣/);
   });
 

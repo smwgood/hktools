@@ -158,6 +158,16 @@ for (const slug of fs.readdirSync(distDir).sort()) {
     }
     errors.push(`${slug}: half-width colon after CJK char (${colonMatch.length}x) -> ${JSON.stringify(snippets)}`);
   }
+
+  // 10. Check no consecutive fullwidth periods "。。" in visible text
+  if (visibleText.includes('。。')) {
+    const snippets = [];
+    for (const m of visibleText.matchAll(/.{0,8}。。.{0,8}/g)) {
+      snippets.push(m[0].trim());
+      if (snippets.length >= 5) break;
+    }
+    errors.push(`${slug}: consecutive periods "。。" found -> ${JSON.stringify(snippets)}`);
+  }
 }
 
 if (errors.length > 0) {
