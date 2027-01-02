@@ -237,11 +237,29 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
                 <span aria-hidden="true">✉️</span>聯絡我們
               </a>
             </li>
+            <li id="pwaInstallItem" class="global-nav-install-item">
+              <button type="button" id="pwaInstallBtn" class="global-nav-link global-nav-install-btn">
+                <svg class="global-nav-install-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>安裝852Kit
+              </button>
+            </li>
           </ul>
         </div>
       </nav>
       <div id="globalNavBackdrop" class="global-nav-backdrop" hidden></div>
     </header>
+
+    <div id="pwaInstallModal" class="pwa-install-modal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallModalTitle" hidden>
+      <div class="pwa-install-backdrop" id="pwaInstallBackdrop"></div>
+      <div class="pwa-install-dialog">
+        <h2 id="pwaInstallModalTitle" class="pwa-install-title">安裝852Kit</h2>
+        <p id="pwaInstallModalText" class="pwa-install-text"></p>
+        <button type="button" id="pwaInstallOkBtn" class="btn btn-primary pwa-install-ok">知道</button>
+      </div>
+    </div>
 
     <main class="page-main">
       <div class={`container ${containerClass}`}>
@@ -482,6 +500,105 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
             window.location.href = q ? '/search/?q=' + encodeURIComponent(q) : '/search/';
           });
         }
+
+        // Fixed mobile-menu PWA install entry (no tracking, auto-hides when installed)
+        var installItem = document.getElementById('pwaInstallItem');
+        var installBtn = document.getElementById('pwaInstallBtn');
+        var installModal = document.getElementById('pwaInstallModal');
+        var installModalText = document.getElementById('pwaInstallModalText');
+        var installOkBtn = document.getElementById('pwaInstallOkBtn');
+        var installBackdrop = document.getElementById('pwaInstallBackdrop');
+        var deferredInstallPrompt = null;
+
+        var IOS_INSTALL_MSG = 'iPhone安裝方法：撳瀏覽器下面嘅分享掣，再揀『加入主畫面』，桌面就會多個852Kit圖示。';
+        var FALLBACK_INSTALL_MSG = '呢個瀏覽器暫時唔支援直接安裝，可以用瀏覽器menu入面嘅『安裝應用程式』或者『加入主畫面』。';
+
+        function isStandaloneMode() {
+          try {
+            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+              return true;
+            }
+          } catch (e) {}
+          return Boolean(window.navigator && window.navigator.standalone === true);
+        }
+
+        function isIosDevice() {
+          var ua = (navigator.userAgent || '').toLowerCase();
+          if (/iphone|ipad|ipod/.test(ua)) return true;
+          return navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+        }
+
+        function syncInstallVisibility() {
+          if (!installItem) return;
+          installItem.hidden = isStandaloneMode();
+        }
+
+        function openInstallModal(msg) {
+          if (!installModal || !installModalText) return;
+          installModalText.textContent = msg;
+          installModal.hidden = false;
+          if (installOkBtn) installOkBtn.focus();
+        }
+
+        function closeInstallModal() {
+          if (!installModal) return;
+          installModal.hidden = true;
+        }
+
+        syncInstallVisibility();
+
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          syncInstallVisibility();
+        });
+
+        window.addEventListener('appinstalled', function () {
+          deferredInstallPrompt = null;
+          if (installItem) installItem.hidden = true;
+          closeInstallModal();
+          setDrawer(false);
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', function () {
+            if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+              var promptEvent = deferredInstallPrompt;
+              deferredInstallPrompt = null;
+              try {
+                var maybePromise = promptEvent.prompt();
+                var choicePromise = promptEvent.userChoice;
+                if (choicePromise && typeof choicePromise.then === 'function') {
+                  choicePromise
+                    .then(function (choice) {
+                      if (choice && choice.outcome === 'accepted') {
+                        if (installItem) installItem.hidden = true;
+                        setDrawer(false);
+                      }
+                    })
+                    .catch(function () {});
+                } else if (maybePromise && typeof maybePromise.catch === 'function') {
+                  maybePromise.catch(function () {});
+                }
+              } catch (err) {}
+              return;
+            }
+            setDrawer(false);
+            if (isIosDevice()) {
+              openInstallModal(IOS_INSTALL_MSG);
+            } else {
+              openInstallModal(FALLBACK_INSTALL_MSG);
+            }
+          });
+        }
+
+        if (installOkBtn) installOkBtn.addEventListener('click', closeInstallModal);
+        if (installBackdrop) installBackdrop.addEventListener('click', closeInstallModal);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && installModal && !installModal.hidden) {
+            closeInstallModal();
+          }
+        });
 
         if ('serviceWorker' in navigator) {
           window.addEventListener('load', function () {
@@ -854,6 +971,89 @@ const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
       .global-nav-link:hover {
         background: var(--surface-muted);
         color: var(--sky-dark);
+      }
+
+      .global-nav-install-item {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid var(--border);
+      }
+
+      .global-nav-install-btn {
+        width: 100%;
+        display: flex;
+        text-align: left;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        font-family: inherit;
+      }
+
+      .global-nav-install-btn:active {
+        background: var(--surface-muted);
+      }
+
+      .global-nav-install-icon {
+        flex-shrink: 0;
+        color: #0EA5E9;
+      }
+
+      .pwa-install-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .pwa-install-modal[hidden] {
+        display: none;
+      }
+
+      .pwa-install-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+      }
+
+      .pwa-install-dialog {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 340px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 16px 16px;
+        box-shadow: var(--shadow-md);
+      }
+
+      .pwa-install-title {
+        margin: 0 0 8px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .pwa-install-text {
+        margin: 0 0 14px;
+        font-size: 0.94rem;
+        line-height: 1.55;
+        color: var(--text);
+      }
+
+      .pwa-install-ok {
+        width: 100%;
+        min-height: 44px;
+        border-radius: 10px;
+        background: #0EA5E9;
+        border: 1px solid #0EA5E9;
+        color: #ffffff;
+        font-size: 0.96rem;
+        font-weight: 700;
       }
 
       .back-to-top {
