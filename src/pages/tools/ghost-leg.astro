@@ -1,0 +1,1311 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/tools';
+import { SOLO_TEMPLATES } from '../../lib/calc-ghost-leg';
+
+const toolMeta = TOOLS.find((t) => t.id === 'ghost-leg');
+const isUnlisted = toolMeta?.visibility === 'unlisted';
+---
+
+<ToolLayout
+  toolId="ghost-leg"
+  extraNote="小事用嚟做決定，大事唔好靠畫鬼腳。"
+  relatedToolIds={['decision-wheel', 'team-balancer', 'what-to-eat-today', 'split-bill']}
+>
+  <!-- Mode chips ABOVE result box -->
+  <div class="chip-row gl-mode-row" role="group" aria-label="玩法模式" id="glModeRow">
+    <button type="button" class="chip gl-mode-chip active" data-gl-mode="solo" aria-pressed="true">個人版</button>
+    <button type="button" class="chip gl-mode-chip" data-gl-mode="multi" aria-pressed="false">多人版</button>
+    <button type="button" class="chip gl-mode-chip" data-gl-mode="team" aria-pressed="false">隊制版</button>
+  </div>
+
+  <!-- 1. Pinned single-column result box -->
+  <section class="result-panel gl-result-panel" id="glResultPanel" aria-live="polite">
+    <div class="gl-status-row">
+      <span class="gl-status-pill" id="glStatusPill">加線中・結果已遮住</span>
+      <span class="gl-edge-count" id="glEdgeCount">0條加線</span>
+    </div>
+
+    <div class="gl-board-wrap">
+      <svg
+        id="glSvg"
+        class="gl-svg"
+        viewBox="0 0 600 420"
+        role="img"
+        aria-label="畫鬼腳互動圖表"
+      ></svg>
+    </div>
+
+    <p class="gl-hint" id="glHint" role="status" aria-live="polite">
+      揀好模式後，撳相鄰兩條直線之間加線；加好撳「鎖定並開始揭曉」。
+    </p>
+
+    <!-- Line tool bar -->
+    <div class="gl-toolbar" id="glDrawToolbar">
+      <div class="chip-row gl-line-chips" role="group" aria-label="線條模式">
+        <button type="button" class="chip gl-tool-chip active" data-gl-tool="horizontal" aria-pressed="true">經典橫線</button>
+        <button type="button" class="chip gl-tool-chip" data-gl-tool="diagonal" aria-pressed="false">斜線模式</button>
+      </div>
+      <div class="gl-mini-actions">
+        <button type="button" class="btn-outline gl-mini-btn" id="glUndoBtn">復原</button>
+        <button type="button" class="btn-outline gl-mini-btn" id="glClearLinesBtn">清除加線</button>
+      </div>
+    </div>
+
+    <!-- Lock / Reveal / Restart controls -->
+    <div class="gl-primary-actions">
+      <button type="button" class="btn-accent" id="glLockBtn">鎖定並開始揭曉</button>
+      <button type="button" class="btn-outline" id="glRandomStartBtn">隨機起點</button>
+      <button type="button" class="btn-outline" id="glRevealAllBtn" disabled>全部揭曉</button>
+      <button type="button" class="btn-outline" id="glRestartBtn">重新開始</button>
+    </div>
+
+    <!-- Revealed results list -->
+    <div class="gl-summary-wrap" id="glSummaryWrap" hidden>
+      <div class="gl-summary-title">揭曉結果</div>
+      <ul class="gl-summary-list" id="glSummaryList"></ul>
+    </div>
+
+    <!-- Download PNG with QR -->
+    <div class="gl-download-row">
+      <button type="button" class="btn-outline gl-download-btn" id="glDownloadBtn">下載圖片(PNG)</button>
+    </div>
+
+    <!-- Standard bottom copy/share row -->
+    <div class="res-share-row">
+      <button id="glCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
+      {!isUnlisted && (
+        <button id="glShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
+      )}
+    </div>
+  </section>
+
+  <!-- 2. Mode inputs BELOW result box -->
+  <section class="card form-stack gl-inputs-card" id="glInputsCard">
+    <!-- Solo panel -->
+    <div class="gl-mode-panel" id="glPanelSolo">
+      <div class="field">
+        <span class="gl-field-label">快捷範本</span>
+        <div class="chip-row" role="group" aria-label="個人版範本">
+          {SOLO_TEMPLATES.map((tpl) => (
+            <button
+              type="button"
+              class="chip gl-tpl-chip"
+              data-gl-tpl={tpl.id}
+              data-gl-options={JSON.stringify(tpl.options)}
+              aria-pressed={tpl.id === 'eat' ? 'true' : 'false'}
+            >
+              {tpl.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="gl-list-header">
+        <span class="gl-field-label">選項(2至8項，洗牌後遮住放底部)</span>
+        <div class="gl-count-btns">
+          <button type="button" class="btn-outline gl-count-btn" id="glSoloMinus">− 減一項</button>
+          <button type="button" class="btn-outline gl-count-btn" id="glSoloPlus">＋ 加一項</button>
+        </div>
+      </div>
+      <div class="gl-input-stack" id="glSoloList"></div>
+    </div>
+
+    <!-- Multi panel -->
+    <div class="gl-mode-panel" id="glPanelMulti" hidden>
+      <div class="gl-list-header">
+        <span class="gl-field-label">參加者同結果(2至8人)</span>
+        <div class="gl-count-btns">
+          <button type="button" class="btn-outline gl-count-btn" id="glMultiMinus">− 減一人</button>
+          <button type="button" class="btn-outline gl-count-btn" id="glMultiPlus">＋ 加一人</button>
+        </div>
+      </div>
+      <div class="gl-input-stack" id="glMultiList"></div>
+    </div>
+
+    <!-- Team panel -->
+    <div class="gl-mode-panel" id="glPanelTeam" hidden>
+      <div class="gl-list-header">
+        <span class="gl-field-label" id="glTeamCapLabel">隊制設定(每隊2至3人，手機最多8隊、桌面最多10隊)</span>
+        <div class="gl-count-btns">
+          <button type="button" class="btn-outline gl-count-btn" id="glTeamMinus">− 減一隊</button>
+          <button type="button" class="btn-outline gl-count-btn" id="glTeamPlus">＋ 加一隊</button>
+        </div>
+      </div>
+      <div class="gl-team-stack" id="glTeamList"></div>
+    </div>
+  </section>
+
+  <!-- 3. FAQ (shared .faq-section) -->
+  <section class="card faq-section">
+    <h2>常見問題</h2>
+    <details>
+      <summary>同一高度隔籬點解唔加得？</summary>
+      <p>如果同一高度隔籬兩格同時有橫線或者斜線，兩條線嘅端點會重疊，跟線落去就會分唔清轉左定轉右，所以規則禁止同一高度兩格連住。</p>
+    </details>
+    <details>
+      <summary>斜線點跟？</summary>
+      <p>每條斜線都只連相鄰兩條直線，一邊高一邊低並吸住格線。跟線落到高嗰端或者低嗰端，順住斜線行去隔籬條直線，再繼續向下行到底。</p>
+    </details>
+    <details>
+      <summary>隊制點入名？</summary>
+      <p>切去「隊制版」，每張隊卡入面上下疊放隊名、隊員名單(每隊2至3人)同該隊對應嘅結果。手機版最多支援8隊，桌面版最多支援10隊。</p>
+    </details>
+    <details>
+      <summary>下載圖包唔包未揭曉？</summary>
+      <p>下載PNG圖片會如實顯示當前狀態：已揭曉嘅路線同結果會上色顯示，未揭曉嘅結果喺圖片入面會保持問號遮住，唔會提前劇透。</p>
+    </details>
+  </section>
+
+  <script>
+    import QRCode from 'qrcode';
+    import {
+      GRID_ROWS,
+      TRACE_COLORS,
+      buildGhostLegShareText,
+      findEdgeAt,
+      generateRandomEdges,
+      shuffleArray,
+      traceAllLanes,
+      validateNewEdge,
+      type GhostEdge,
+      type GhostLegMode,
+      type GhostTrace,
+      type LineTool,
+    } from '../../lib/calc-ghost-leg';
+
+    interface TeamEntry {
+      name: string;
+      members: string[];
+      result: string;
+    }
+
+    const svgEl = document.getElementById('glSvg') as SVGSVGElement | null;
+    const statusPill = document.getElementById('glStatusPill');
+    const edgeCountEl = document.getElementById('glEdgeCount');
+    const hintEl = document.getElementById('glHint');
+    const drawToolbar = document.getElementById('glDrawToolbar');
+    const lockBtn = document.getElementById('glLockBtn') as HTMLButtonElement | null;
+    const randomStartBtn = document.getElementById('glRandomStartBtn') as HTMLButtonElement | null;
+    const revealAllBtn = document.getElementById('glRevealAllBtn') as HTMLButtonElement | null;
+    const restartBtn = document.getElementById('glRestartBtn') as HTMLButtonElement | null;
+    const undoBtn = document.getElementById('glUndoBtn') as HTMLButtonElement | null;
+    const clearLinesBtn = document.getElementById('glClearLinesBtn') as HTMLButtonElement | null;
+    const downloadBtn = document.getElementById('glDownloadBtn') as HTMLButtonElement | null;
+    const copyBtn = document.getElementById('glCopyBtn') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('glShareBtn') as HTMLButtonElement | null;
+    const summaryWrap = document.getElementById('glSummaryWrap');
+    const summaryList = document.getElementById('glSummaryList');
+
+    const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gl-mode]'));
+    const toolBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gl-tool]'));
+    const tplBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-gl-tpl]'));
+
+    const panelSolo = document.getElementById('glPanelSolo');
+    const panelMulti = document.getElementById('glPanelMulti');
+    const panelTeam = document.getElementById('glPanelTeam');
+
+    const soloListEl = document.getElementById('glSoloList');
+    const multiListEl = document.getElementById('glMultiList');
+    const teamListEl = document.getElementById('glTeamList');
+
+    // State kept in memory only (no browser storage, no URL params)
+    let mode: GhostLegMode = 'solo';
+    let lineTool: LineTool = 'horizontal';
+    let locked = false;
+
+    let soloOptions = ['茶餐廳', '兩餸飯', '米線', '車仔麵'];
+    let multiNames = ['阿明', '阿珍', '阿傑', '阿美'];
+    let multiResults = ['買飲品', '收枱', '洗碗', '免做一次'];
+    let teams: TeamEntry[] = [
+      { name: '第1隊', members: ['阿明', '阿珍'], result: '先發球' },
+      { name: '第2隊', members: ['阿傑', '阿美'], result: '揀場地' },
+      { name: '第3隊', members: ['阿豪', '阿怡'], result: '買水' },
+      { name: '第4隊', members: ['阿樂', '阿珊'], result: '執波' },
+    ];
+
+    let shuffledResults: string[] = [];
+    let edges: GhostEdge[] = [];
+    let userUndoStack: GhostEdge[][] = [];
+    let revealedLanes = new Set<number>();
+    let traces: GhostTrace[] = [];
+
+    function maxTeams(): number {
+      return window.innerWidth >= 768 ? 10 : 8;
+    }
+
+    function getLanes(): number {
+      if (mode === 'solo') return soloOptions.length;
+      if (mode === 'multi') return multiNames.length;
+      return teams.length;
+    }
+
+    function getTopLabels(): string[] {
+      if (mode === 'solo') return soloOptions.map((_, i) => `${i + 1}`);
+      if (mode === 'multi') return multiNames.map((n, i) => n.trim() || `人${i + 1}`);
+      return teams.map((t, i) => t.name.trim() || `隊${i + 1}`);
+    }
+
+    function getTopDisplayNames(): string[] {
+      if (mode === 'solo') return soloOptions.map((_, i) => `起點${i + 1}`);
+      if (mode === 'multi') return multiNames.map((n, i) => n.trim() || `參加者${i + 1}`);
+      return teams.map((t, i) => {
+        const tn = t.name.trim() || `第${i + 1}隊`;
+        const ms = t.members.map((m) => m.trim()).filter(Boolean).join('/');
+        return ms ? `${tn}(${ms})` : tn;
+      });
+    }
+
+    function getRawResults(): string[] {
+      if (mode === 'solo') return soloOptions.map((o, i) => o.trim() || `選項${i + 1}`);
+      if (mode === 'multi') return multiResults.map((r, i) => r.trim() || `結果${i + 1}`);
+      return teams.map((t, i) => t.result.trim() || `結果${i + 1}`);
+    }
+
+    function setHint(msg: string, isWarn = false) {
+      if (!hintEl) return;
+      hintEl.textContent = msg;
+      hintEl.classList.toggle('is-warn', isWarn);
+    }
+
+    function showToast(msg: string) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      window.setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function resetBoard(reshuffle = true) {
+      const lanes = getLanes();
+      locked = false;
+      revealedLanes.clear();
+      userUndoStack = [];
+      if (reshuffle || shuffledResults.length !== lanes) {
+        shuffledResults = shuffleArray(getRawResults());
+      }
+      edges = generateRandomEdges(lanes, GRID_ROWS, lineTool === 'diagonal');
+      traces = traceAllLanes(lanes, edges, GRID_ROWS);
+      setHint('已重新洗牌並遮住結果。可自己撳格加線，加好撳「鎖定並開始揭曉」。');
+      renderAll();
+    }
+
+    function getSvgGeometry(lanes: number) {
+      const width = lanes >= 9 ? 760 : lanes >= 7 ? 640 : 540;
+      const padX = lanes >= 8 ? 34 : 46;
+      const topY = mode === 'team' ? 78 : 54;
+      const gridH = 290;
+      const botY = topY + gridH;
+      const height = botY + 62;
+      const stepX = lanes > 1 ? (width - padX * 2) / (lanes - 1) : 0;
+      const rowH = gridH / GRID_ROWS;
+      const laneX = (c: number) => padX + c * stepX;
+      const bandY = (r: number, pos: 'top' | 'mid' | 'bottom') => {
+        const yStart = topY + r * rowH;
+        if (pos === 'top') return yStart + rowH * 0.16;
+        if (pos === 'bottom') return yStart + rowH * 0.84;
+        return yStart + rowH * 0.5;
+      };
+      return { width, height, padX, topY, botY, gridH, stepX, rowH, laneX, bandY };
+    }
+
+    function elSvg<K extends keyof SVGElementTagNameMap>(
+      tag: K,
+      attrs: Record<string, string | number>
+    ): SVGElementTagNameMap[K] {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, String(v));
+      }
+      return node;
+    }
+
+    function renderSvg() {
+      if (!svgEl) return;
+      const lanes = getLanes();
+      const g = getSvgGeometry(lanes);
+      svgEl.setAttribute('viewBox', `0 0 ${g.width} ${g.height}`);
+      svgEl.textContent = '';
+
+      const topLabels = getTopLabels();
+      traces = traceAllLanes(lanes, edges, GRID_ROWS);
+
+      // Subtle guide rows
+      for (let r = 0; r < GRID_ROWS; r++) {
+        const yMid = g.bandY(r, 'mid');
+        svgEl.appendChild(
+          elSvg('line', {
+            x1: g.padX - 6,
+            y1: yMid,
+            x2: g.width - g.padX + 6,
+            y2: yMid,
+            stroke: '#e2e8f0',
+            'stroke-width': 1,
+            'stroke-dasharray': '3 4',
+          })
+        );
+      }
+
+      // Vertical lanes
+      for (let c = 0; c < lanes; c++) {
+        const x = g.laneX(c);
+        svgEl.appendChild(
+          elSvg('line', {
+            x1: x,
+            y1: g.topY,
+            x2: x,
+            y2: g.botY,
+            stroke: '#334155',
+            'stroke-width': 3,
+            'stroke-linecap': 'round',
+          })
+        );
+      }
+
+      // Existing horizontal / diagonal edges
+      for (const e of edges) {
+        const x1 = g.laneX(e.col);
+        const x2 = g.laneX(e.col + 1);
+        let y1: number;
+        let y2: number;
+        if (e.kind === 'h') {
+          y1 = g.bandY(e.row, 'mid');
+          y2 = y1;
+        } else if (e.dir === 'down-right') {
+          y1 = g.bandY(e.row, 'top');
+          y2 = g.bandY(e.row, 'bottom');
+        } else {
+          y1 = g.bandY(e.row, 'bottom');
+          y2 = g.bandY(e.row, 'top');
+        }
+        svgEl.appendChild(
+          elSvg('line', {
+            x1,
+            y1,
+            x2,
+            y2,
+            stroke: e.userAdded ? '#0284c7' : '#475569',
+            'stroke-width': e.userAdded ? 4 : 3,
+            'stroke-linecap': 'round',
+          })
+        );
+      }
+
+      // Revealed colored routes
+      for (const c of revealedLanes) {
+        const t = traces[c];
+        if (!t) continue;
+        const pts = t.points
+          .map((p) => {
+            const x = g.laneX(p.col);
+            const y = p.row < 0 ? g.topY : p.row >= GRID_ROWS ? g.botY : g.bandY(p.row, p.pos);
+            return `${x},${y}`;
+          })
+          .join(' ');
+        svgEl.appendChild(
+          elSvg('polyline', {
+            points: pts,
+            fill: 'none',
+            stroke: t.color,
+            'stroke-width': 5,
+            'stroke-linejoin': 'round',
+            'stroke-linecap': 'round',
+          })
+        );
+      }
+
+      // Interactive cell hitboxes for adding/removing edges (only when unlocked)
+      if (!locked) {
+        for (let r = 0; r < GRID_ROWS; r++) {
+          for (let c = 0; c < lanes - 1; c++) {
+            const x = g.laneX(c) + 4;
+            const w = Math.max(12, g.stepX - 8);
+            const y = g.topY + r * g.rowH + 1;
+            const h = Math.max(14, g.rowH - 2);
+            const rect = elSvg('rect', {
+              x,
+              y,
+              width: w,
+              height: h,
+              rx: 4,
+              fill: 'transparent',
+              class: 'gl-hit-cell',
+            });
+            rect.addEventListener('click', () => handleCellClick(c, r));
+            svgEl.appendChild(rect);
+          }
+        }
+      }
+
+      // Top clickable start nodes / labels
+      for (let c = 0; c < lanes; c++) {
+        const x = g.laneX(c);
+        const revealed = revealedLanes.has(c);
+        const boxW = Math.min(82, Math.max(40, g.stepX - 4));
+        const boxH = mode === 'team' ? 54 : 34;
+        const boxY = g.topY - boxH - 8;
+
+        const grp = elSvg('g', { class: locked ? 'gl-start-node is-locked' : 'gl-start-node' });
+        grp.appendChild(
+          elSvg('rect', {
+            x: x - boxW / 2,
+            y: boxY,
+            width: boxW,
+            height: boxH,
+            rx: 8,
+            fill: revealed ? TRACE_COLORS[c % TRACE_COLORS.length] : '#ffffff',
+            stroke: revealed ? TRACE_COLORS[c % TRACE_COLORS.length] : '#0EA5E9',
+            'stroke-width': 2,
+          })
+        );
+
+        const labelText = elSvg('text', {
+          x,
+          y: mode === 'team' ? boxY + 20 : boxY + 21,
+          'text-anchor': 'middle',
+          'font-size': lanes >= 8 ? 11 : 13,
+          'font-weight': '700',
+          fill: revealed ? '#ffffff' : '#0f172a',
+        });
+        labelText.textContent = topLabels[c].slice(0, lanes >= 8 ? 4 : 6);
+        grp.appendChild(labelText);
+
+        if (mode === 'team') {
+          const mems = teams[c].members
+            .map((m) => m.trim())
+            .filter(Boolean)
+            .slice(0, 3)
+            .join('・');
+          const sub = elSvg('text', {
+            x,
+            y: boxY + 40,
+            'text-anchor': 'middle',
+            'font-size': lanes >= 8 ? 9 : 10,
+            fill: revealed ? '#f0f9ff' : '#475569',
+          });
+          sub.textContent = mems.slice(0, lanes >= 8 ? 6 : 10);
+          grp.appendChild(sub);
+        }
+
+        grp.addEventListener('click', () => handleRevealLane(c));
+        svgEl.appendChild(grp);
+      }
+
+      // Bottom masked / revealed result boxes
+      const revealedDestColor = new Map<number, string>();
+      for (const c of revealedLanes) {
+        const t = traces[c];
+        if (t) revealedDestColor.set(t.endCol, t.color);
+      }
+
+      for (let dest = 0; dest < lanes; dest++) {
+        const x = g.laneX(dest);
+        const destColor = revealedDestColor.get(dest);
+        const isShown = Boolean(destColor);
+        const boxW = Math.min(88, Math.max(40, g.stepX - 4));
+        const boxH = 38;
+        const boxY = g.botY + 10;
+
+        svgEl.appendChild(
+          elSvg('rect', {
+            x: x - boxW / 2,
+            y: boxY,
+            width: boxW,
+            height: boxH,
+            rx: 8,
+            fill: isShown ? destColor! : '#f1f5f9',
+            stroke: isShown ? destColor! : '#cbd5e1',
+            'stroke-width': 2,
+          })
+        );
+        const txt = elSvg('text', {
+          x,
+          y: boxY + 23,
+          'text-anchor': 'middle',
+          'font-size': isShown ? (lanes >= 8 ? 11 : 12) : 16,
+          'font-weight': '800',
+          fill: isShown ? '#ffffff' : '#475569',
+        });
+        txt.textContent = isShown ? (shuffledResults[dest] || '').slice(0, lanes >= 8 ? 4 : 6) : '？';
+        svgEl.appendChild(txt);
+      }
+    }
+
+    function handleCellClick(col: number, row: number) {
+      if (locked) {
+        setHint('已經鎖定，唔可以再加線或刪線。想改請撳「重新開始」。', true);
+        return;
+      }
+
+      const existing = findEdgeAt(edges, col, row);
+      if (existing) {
+        userUndoStack.push(edges.map((e) => ({ ...e })));
+        if (lineTool === 'diagonal' && existing.kind === 'd' && existing.dir === 'down-right') {
+          edges = edges.map((e) =>
+            e.col === col && e.row === row ? { ...e, dir: 'down-left', userAdded: true } : e
+          );
+          setHint('已切換為另一方向斜線；再撳一次會刪走。');
+        } else {
+          edges = edges.filter((e) => !(e.col === col && e.row === row));
+          setHint('已刪走該條線。');
+        }
+        renderAll();
+        return;
+      }
+
+      const candidate: GhostEdge =
+        lineTool === 'diagonal'
+          ? { kind: 'd', col, row, dir: 'down-right', userAdded: true }
+          : { kind: 'h', col, row, userAdded: true };
+      const check = validateNewEdge(edges, getLanes(), candidate, GRID_ROWS);
+      if (!check.ok) {
+        setHint(check.reason, true);
+        return;
+      }
+
+      userUndoStack.push(edges.map((e) => ({ ...e })));
+      edges = [...edges, candidate];
+      setHint(lineTool === 'diagonal' ? '已加斜線(再撳可轉方向或刪除)。' : '已加橫線(再撳可刪除)。');
+      renderAll();
+    }
+
+    function handleRevealLane(lane: number) {
+      if (!locked) {
+        setHint('請先撳「鎖定並開始揭曉」，鎖定後先可以揭曉。', true);
+        return;
+      }
+      if (revealedLanes.has(lane)) return;
+      revealedLanes.add(lane);
+      const t = traces[lane];
+      const names = getTopDisplayNames();
+      if (t) {
+        setHint(`已揭曉：${names[lane]} → ${shuffledResults[t.endCol]}`);
+      }
+      renderAll();
+    }
+
+    function renderSummary() {
+      if (!summaryWrap || !summaryList) return;
+      if (revealedLanes.size === 0) {
+        summaryWrap.hidden = true;
+        summaryList.textContent = '';
+        return;
+      }
+      summaryWrap.hidden = false;
+      summaryList.textContent = '';
+      const names = getTopDisplayNames();
+      const sorted = Array.from(revealedLanes).sort((a, b) => a - b);
+      for (const c of sorted) {
+        const t = traces[c];
+        if (!t) continue;
+        const li = document.createElement('li');
+        li.className = 'gl-summary-item';
+        const dot = document.createElement('span');
+        dot.className = 'gl-color-dot';
+        dot.style.backgroundColor = t.color;
+        const txt = document.createElement('span');
+        txt.textContent = `${names[c]} → ${shuffledResults[t.endCol]}`;
+        li.appendChild(dot);
+        li.appendChild(txt);
+        summaryList.appendChild(li);
+      }
+    }
+
+    function renderControls() {
+      const lanes = getLanes();
+      const userEdgesCount = edges.filter((e) => e.userAdded).length;
+      if (edgeCountEl) edgeCountEl.textContent = `${userEdgesCount}條加線`;
+      if (statusPill) {
+        if (!locked) statusPill.textContent = '加線中・結果已遮住';
+        else if (revealedLanes.size >= lanes) statusPill.textContent = '已全部揭曉';
+        else statusPill.textContent = `已鎖定・已揭曉${revealedLanes.size}/${lanes}`;
+      }
+      if (drawToolbar) drawToolbar.hidden = locked;
+      if (lockBtn) lockBtn.disabled = locked;
+      if (undoBtn) undoBtn.disabled = locked || userUndoStack.length === 0;
+      if (clearLinesBtn) clearLinesBtn.disabled = locked || userEdgesCount === 0;
+      if (revealAllBtn) revealAllBtn.disabled = !locked || revealedLanes.size >= lanes;
+      if (randomStartBtn) {
+        randomStartBtn.hidden = mode !== 'solo';
+        randomStartBtn.disabled = !locked || revealedLanes.size >= lanes;
+      }
+      if (copyBtn) copyBtn.disabled = revealedLanes.size === 0;
+      if (shareBtn) shareBtn.disabled = revealedLanes.size === 0;
+    }
+
+    function renderInputs() {
+      if (panelSolo) panelSolo.hidden = mode !== 'solo';
+      if (panelMulti) panelMulti.hidden = mode !== 'multi';
+      if (panelTeam) panelTeam.hidden = mode !== 'team';
+
+      if (mode === 'solo' && soloListEl) {
+        soloListEl.textContent = '';
+        soloOptions.forEach((val, idx) => {
+          const row = document.createElement('div');
+          row.className = 'gl-input-row';
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.value = val;
+          inp.placeholder = `選項${idx + 1}`;
+          inp.setAttribute('aria-label', `選項${idx + 1}`);
+          inp.addEventListener('input', () => {
+            soloOptions[idx] = inp.value;
+            tplBtns.forEach((b) => {
+              b.classList.remove('active');
+              b.setAttribute('aria-pressed', 'false');
+            });
+            resetBoard(true);
+          });
+          row.appendChild(inp);
+          soloListEl.appendChild(row);
+        });
+      }
+
+      if (mode === 'multi' && multiListEl) {
+        multiListEl.textContent = '';
+        multiNames.forEach((name, idx) => {
+          const row = document.createElement('div');
+          row.className = 'gl-input-row-2';
+          const nameInp = document.createElement('input');
+          nameInp.type = 'text';
+          nameInp.value = name;
+          nameInp.placeholder = `參加者${idx + 1}`;
+          nameInp.setAttribute('aria-label', `參加者${idx + 1}`);
+          nameInp.addEventListener('input', () => {
+            multiNames[idx] = nameInp.value;
+            renderSvg();
+            renderSummary();
+          });
+
+          const resInp = document.createElement('input');
+          resInp.type = 'text';
+          resInp.value = multiResults[idx] ?? '';
+          resInp.placeholder = `結果${idx + 1}`;
+          resInp.setAttribute('aria-label', `結果${idx + 1}`);
+          resInp.addEventListener('input', () => {
+            multiResults[idx] = resInp.value;
+            resetBoard(true);
+          });
+          row.appendChild(nameInp);
+          row.appendChild(resInp);
+          multiListEl.appendChild(row);
+        });
+      }
+
+      if (mode === 'team' && teamListEl) {
+        teamListEl.textContent = '';
+        teams.forEach((team, idx) => {
+          const card = document.createElement('div');
+          card.className = 'gl-team-card';
+
+          const top = document.createElement('div');
+          top.className = 'gl-input-row-2';
+          const tn = document.createElement('input');
+          tn.type = 'text';
+          tn.value = team.name;
+          tn.placeholder = `第${idx + 1}隊`;
+          tn.setAttribute('aria-label', `第${idx + 1}隊隊名`);
+          tn.addEventListener('input', () => {
+            teams[idx].name = tn.value;
+            renderSvg();
+            renderSummary();
+          });
+          const tr = document.createElement('input');
+          tr.type = 'text';
+          tr.value = team.result;
+          tr.placeholder = `結果${idx + 1}`;
+          tr.setAttribute('aria-label', `第${idx + 1}隊結果`);
+          tr.addEventListener('input', () => {
+            teams[idx].result = tr.value;
+            resetBoard(true);
+          });
+          top.appendChild(tn);
+          top.appendChild(tr);
+          card.appendChild(top);
+
+          const memStack = document.createElement('div');
+          memStack.className = 'gl-member-stack';
+          team.members.forEach((m, mi) => {
+            const miInp = document.createElement('input');
+            miInp.type = 'text';
+            miInp.value = m;
+            miInp.placeholder = `隊員${mi + 1}`;
+            miInp.setAttribute('aria-label', `第${idx + 1}隊隊員${mi + 1}`);
+            miInp.addEventListener('input', () => {
+              teams[idx].members[mi] = miInp.value;
+              renderSvg();
+              renderSummary();
+            });
+            memStack.appendChild(miInp);
+          });
+          card.appendChild(memStack);
+
+          const memBtns = document.createElement('div');
+          memBtns.className = 'gl-count-btns';
+          if (team.members.length < 3) {
+            const addM = document.createElement('button');
+            addM.type = 'button';
+            addM.className = 'btn-outline gl-count-btn';
+            addM.textContent = '＋ 加隊員';
+            addM.addEventListener('click', () => {
+              teams[idx].members.push(`隊員${teams[idx].members.length + 1}`);
+              renderInputs();
+              renderSvg();
+            });
+            memBtns.appendChild(addM);
+          }
+          if (team.members.length > 2) {
+            const rmM = document.createElement('button');
+            rmM.type = 'button';
+            rmM.className = 'btn-outline gl-count-btn';
+            rmM.textContent = '− 減隊員';
+            rmM.addEventListener('click', () => {
+              teams[idx].members.pop();
+              renderInputs();
+              renderSvg();
+            });
+            memBtns.appendChild(rmM);
+          }
+          card.appendChild(memBtns);
+          teamListEl.appendChild(card);
+        });
+      }
+    }
+
+    function renderAll() {
+      renderSvg();
+      renderSummary();
+      renderControls();
+    }
+
+    function buildPairs() {
+      const names = getTopDisplayNames();
+      return names.map((label, c) => {
+        const t = traces[c];
+        return {
+          label,
+          result: t ? shuffledResults[t.endCol] : '',
+          revealed: revealedLanes.has(c),
+        };
+      });
+    }
+
+    async function exportPng() {
+      const lanes = getLanes();
+      const canvas = document.createElement('canvas');
+      const W = 960;
+      const H = 980;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#c8102e';
+      ctx.fillRect(0, 0, W, 14);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 34px "Microsoft JhengHei", sans-serif';
+      ctx.fillText('畫鬼腳做決定', 44, 68);
+      ctx.fillStyle = '#475569';
+      ctx.font = '20px "Microsoft JhengHei", sans-serif';
+      const modeName = mode === 'solo' ? '個人版' : mode === 'multi' ? '多人版' : '隊制版';
+      ctx.fillText(`${modeName}・小事用嚟做決定`, 44, 102);
+
+      // Draw board onto canvas
+      const padX = 72;
+      const topY = 175;
+      const gridH = 500;
+      const botY = topY + gridH;
+      const stepX = lanes > 1 ? (W - padX * 2) / (lanes - 1) : 0;
+      const rowH = gridH / GRID_ROWS;
+      const laneX = (c: number) => padX + c * stepX;
+      const bandY = (r: number, pos: 'top' | 'mid' | 'bottom') => {
+        const ys = topY + r * rowH;
+        if (pos === 'top') return ys + rowH * 0.16;
+        if (pos === 'bottom') return ys + rowH * 0.84;
+        return ys + rowH * 0.5;
+      };
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      for (let c = 0; c < lanes; c++) {
+        const x = laneX(c);
+        ctx.beginPath();
+        ctx.moveTo(x, topY);
+        ctx.lineTo(x, botY);
+        ctx.stroke();
+      }
+
+      for (const e of edges) {
+        const x1 = laneX(e.col);
+        const x2 = laneX(e.col + 1);
+        const y1 = e.kind === 'h' ? bandY(e.row, 'mid') : e.dir === 'down-right' ? bandY(e.row, 'top') : bandY(e.row, 'bottom');
+        const y2 = e.kind === 'h' ? bandY(e.row, 'mid') : e.dir === 'down-right' ? bandY(e.row, 'bottom') : bandY(e.row, 'top');
+        ctx.strokeStyle = e.userAdded ? '#0284c7' : '#475569';
+        ctx.lineWidth = e.userAdded ? 5 : 4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      const revealedDestColor = new Map<number, string>();
+      for (const c of revealedLanes) {
+        const t = traces[c];
+        if (!t) continue;
+        revealedDestColor.set(t.endCol, t.color);
+        ctx.strokeStyle = t.color;
+        ctx.lineWidth = 7;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        t.points.forEach((p, idx) => {
+          const x = laneX(p.col);
+          const y = p.row < 0 ? topY : p.row >= GRID_ROWS ? botY : bandY(p.row, p.pos);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      const topLabels = getTopLabels();
+      ctx.textAlign = 'center';
+      for (let c = 0; c < lanes; c++) {
+        const x = laneX(c);
+        const shown = revealedLanes.has(c);
+        ctx.fillStyle = shown ? TRACE_COLORS[c % TRACE_COLORS.length] : '#f1f5f9';
+        ctx.fillRect(x - 36, topY - 46, 72, 36);
+        ctx.fillStyle = shown ? '#ffffff' : '#0f172a';
+        ctx.font = 'bold 16px "Microsoft JhengHei", sans-serif';
+        ctx.fillText(topLabels[c].slice(0, 5), x, topY - 22);
+      }
+
+      for (let d = 0; d < lanes; d++) {
+        const x = laneX(d);
+        const dc = revealedDestColor.get(d);
+        ctx.fillStyle = dc || '#f1f5f9';
+        ctx.fillRect(x - 38, botY + 12, 76, 42);
+        ctx.fillStyle = dc ? '#ffffff' : '#475569';
+        ctx.font = dc ? 'bold 15px "Microsoft JhengHei", sans-serif' : 'bold 22px "Microsoft JhengHei", sans-serif';
+        ctx.fillText(dc ? (shuffledResults[d] || '').slice(0, 5) : '？', x, botY + 40);
+      }
+
+      // Footer with 852Kit + 852kit.com + QR code
+      ctx.textAlign = 'left';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(44, 795);
+      ctx.lineTo(W - 44, 795);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 28px "Microsoft JhengHei", sans-serif';
+      ctx.fillText('852Kit', 44, 855);
+      ctx.fillStyle = '#c8102e';
+      ctx.font = 'bold 24px "Microsoft JhengHei", sans-serif';
+      ctx.fillText('852kit.com/tools/ghost-leg/', 44, 895);
+
+      const qrUrl = 'https://www.852kit.com/tools/ghost-leg/';
+      const qrDataUrl = await QRCode.toDataURL(qrUrl, { width: 132, margin: 1 });
+      const qrImg = new Image();
+      await new Promise<void>((res, rej) => {
+        qrImg.onload = () => res();
+        qrImg.onerror = () => rej();
+        qrImg.src = qrDataUrl;
+      });
+      ctx.drawImage(qrImg, W - 176, 816, 132, 132);
+
+      const blob = await new Promise<Blob | null>((resolveBlob) =>
+        canvas.toBlob((b) => resolveBlob(b), 'image/png')
+      );
+      if (!blob) return;
+
+      const file = new File([blob], '852kit-ghost-leg.png', { type: 'image/png' });
+      const navShare = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+      if (navShare.share && navShare.canShare?.({ files: [file] })) {
+        try {
+          await navShare.share({
+            files: [file],
+            title: '畫鬼腳做決定｜852Kit',
+            text: buildGhostLegShareText(mode, buildPairs()),
+          });
+          return;
+        } catch {}
+      }
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '852kit-ghost-leg.png';
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      showToast('已下載PNG圖片');
+    }
+
+    // Event bindings
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-gl-mode') as GhostLegMode;
+        if (next === mode) return;
+        mode = next;
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderInputs();
+        resetBoard(true);
+      });
+    });
+
+    toolBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lineTool = btn.getAttribute('data-gl-tool') === 'diagonal' ? 'diagonal' : 'horizontal';
+        toolBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        setHint(lineTool === 'diagonal' ? '已切到斜線模式：撳兩直線之間加斜線。' : '已切到經典橫線模式：撳兩直線之間加橫線。');
+      });
+    });
+
+    tplBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-gl-options');
+        if (!raw) return;
+        soloOptions = JSON.parse(raw) as string[];
+        tplBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderInputs();
+        resetBoard(true);
+      });
+    });
+
+    document.getElementById('glSoloPlus')?.addEventListener('click', () => {
+      if (soloOptions.length >= 8) return;
+      soloOptions.push(`選項${soloOptions.length + 1}`);
+      renderInputs();
+      resetBoard(true);
+    });
+    document.getElementById('glSoloMinus')?.addEventListener('click', () => {
+      if (soloOptions.length <= 2) return;
+      soloOptions.pop();
+      renderInputs();
+      resetBoard(true);
+    });
+
+    document.getElementById('glMultiPlus')?.addEventListener('click', () => {
+      if (multiNames.length >= 8) return;
+      multiNames.push(`人${multiNames.length + 1}`);
+      multiResults.push(`結果${multiResults.length + 1}`);
+      renderInputs();
+      resetBoard(true);
+    });
+    document.getElementById('glMultiMinus')?.addEventListener('click', () => {
+      if (multiNames.length <= 2) return;
+      multiNames.pop();
+      multiResults.pop();
+      renderInputs();
+      resetBoard(true);
+    });
+
+    document.getElementById('glTeamPlus')?.addEventListener('click', () => {
+      if (teams.length >= maxTeams()) {
+        setHint(`目前螢幕最多支援${maxTeams()}隊。`, true);
+        return;
+      }
+      const n = teams.length + 1;
+      teams.push({ name: `第${n}隊`, members: ['隊員1', '隊員2'], result: `結果${n}` });
+      renderInputs();
+      resetBoard(true);
+    });
+    document.getElementById('glTeamMinus')?.addEventListener('click', () => {
+      if (teams.length <= 2) return;
+      teams.pop();
+      renderInputs();
+      resetBoard(true);
+    });
+
+    undoBtn?.addEventListener('click', () => {
+      if (locked || userUndoStack.length === 0) return;
+      edges = userUndoStack.pop()!;
+      setHint('已復原上一步。');
+      renderAll();
+    });
+
+    clearLinesBtn?.addEventListener('click', () => {
+      if (locked) return;
+      userUndoStack.push(edges.map((e) => ({ ...e })));
+      edges = edges.filter((e) => !e.userAdded);
+      setHint('已清除自己加嘅線。');
+      renderAll();
+    });
+
+    lockBtn?.addEventListener('click', () => {
+      locked = true;
+      setHint(mode === 'solo' ? '已鎖定！撳上方任何起點，或者撳「隨機起點」揭曉。' : '已鎖定！撳上方任何名字/隊名，或者撳「全部揭曉」。');
+      renderAll();
+    });
+
+    randomStartBtn?.addEventListener('click', () => {
+      if (!locked) return;
+      const lanes = getLanes();
+      const hidden = Array.from({ length: lanes }, (_, i) => i).filter((i) => !revealedLanes.has(i));
+      if (hidden.length === 0) return;
+      const pick = hidden[Math.floor(Math.random() * hidden.length)];
+      handleRevealLane(pick);
+    });
+
+    revealAllBtn?.addEventListener('click', () => {
+      if (!locked) return;
+      const lanes = getLanes();
+      for (let c = 0; c < lanes; c++) revealedLanes.add(c);
+      setHint('已全部揭曉所有路線結果。');
+      renderAll();
+    });
+
+    restartBtn?.addEventListener('click', () => resetBoard(true));
+    downloadBtn?.addEventListener('click', () => {
+      exportPng().catch(() => showToast('產生圖片失敗，請再試一次'));
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildGhostLegShareText(mode, buildPairs()));
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn?.addEventListener('click', async () => {
+      const text = buildGhostLegShareText(mode, buildPairs());
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '畫鬼腳做決定｜852Kit', text });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製分享內容');
+      } catch {
+        showToast('分享失敗，請手動複製');
+      }
+    });
+
+    renderInputs();
+    resetBoard(true);
+  </script>
+</ToolLayout>
+
+<style>
+  .gl-mode-row {
+    margin-bottom: 10px;
+  }
+
+  .gl-result-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .gl-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+  }
+
+  .gl-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft, #e0f2fe);
+    color: var(--accent-text, #0369a1);
+    font-weight: 700;
+  }
+
+  .gl-edge-count {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .gl-board-wrap {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 6px;
+  }
+
+  .gl-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: manipulation;
+  }
+
+  :global(.gl-hit-cell) {
+    cursor: pointer;
+  }
+
+  :global(.gl-hit-cell:hover) {
+    fill: rgba(14, 165, 233, 0.14);
+  }
+
+  :global(.gl-start-node) {
+    cursor: pointer;
+  }
+
+  .gl-hint {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+  }
+
+  .gl-hint.is-warn {
+    background: #fef2f2;
+    color: #991b1b;
+    font-weight: 600;
+  }
+
+  .gl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .gl-mini-actions,
+  .gl-count-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .gl-mini-btn,
+  .gl-count-btn {
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    min-height: 36px;
+  }
+
+  .gl-primary-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gl-primary-actions button {
+    min-height: 42px;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .gl-summary-wrap {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--surface);
+  }
+
+  .gl-summary-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .gl-summary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 5px;
+    font-size: 0.9rem;
+  }
+
+  :global(.gl-summary-item) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  :global(.gl-color-dot) {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .gl-download-row {
+    display: flex;
+  }
+
+  .gl-download-btn {
+    width: 100%;
+    min-height: 42px;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .gl-inputs-card {
+    margin-top: 12px;
+  }
+
+  .gl-field-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .gl-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0 8px;
+  }
+
+  .gl-input-stack,
+  .gl-team-stack,
+  .gl-member-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gl-input-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gl-team-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--surface-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+</style>

@@ -39,6 +39,16 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'ghost-leg': {
+    id: 'ghost-leg',
+    title: '畫鬼腳做決定',
+    kind: 'how',
+    keyLine: '關鍵一步：加線期間結果保持遮住，鎖定後跟線揭曉，保證每個起點對唯一結果。',
+    plainStatic: '三種玩法：\n• 個人版：填2至8個選項或揀範本，底部選項會隨機洗牌遮住，再自己揀起點或撳「隨機起點」跟線揭曉。\n• 多人版：填2至8個人名同相同數量結果，逐個撳名揭曉或者全部揭曉。\n• 隊制版：每條線代表一隊(每隊2至3人，手機最多8隊、桌面最多10隊)，每隊對應一個結果。\n\n自己加線：\n• 揀「經典橫線」或者「斜線模式」，撳相鄰兩條直線之間即刻加線，再撳已有線條就會刪走。\n• 同一高度隔籬唔可以連住有線，斜線亦唔可以交叉或端點重疊。\n• 有「復原」同「清除加線」方便修改。\n\n點解遮住結果？\n• 加線嗰陣結果用問號遮住，唔會睇到邊條線對邊個結果，避免加線偏向某一方；鎖定圖表後先可以揭曉，確保公平好玩。',
+    mathStatic: '',
+    faqQuestion: '點解要先鎖定先可以揭曉？',
+    faqAnswer: '為咗防出術：鎖定後唔可以再改線或者加線，再逐個跟線揭曉，保證每個結果都係事前固定而且唔重複。',
+  },
   'parking-cost': {
     id: 'parking-cost',
     title: '泊車幾錢？幾點夠鐘？',

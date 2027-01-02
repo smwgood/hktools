@@ -1,8 +1,9 @@
-const CACHE_NAME = '852kit-v216';
+const CACHE_NAME = '852kit-v217';
 const CORE_ASSETS = [
   '/',
   '/contact/',
   '/privacy/',
+  '/tools/ghost-leg/',
   '/tools/parking-cost/',
   '/tools/sic-bo-odds/',
   '/tools/flower-gift-guide/',
