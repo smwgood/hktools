@@ -9,14 +9,18 @@ function readFile(rel: string): string {
 }
 
 describe('contact page, email consistency, and unified navigation', () => {
-  it('/contact/ page exists with exact email, 3 mailto subjects, no form, and privacy link', () => {
+  it('/contact/ page exists with exact email, no subject buttons, no form, and privacy link', () => {
     const contact = readFile('src/pages/contact.astro');
+    const body = contact.slice(contact.indexOf('<nav class="tool-nav"'));
     expect(contact).toContain("const CONTACT_EMAIL = '852kit.hello@gmail.com'");
     expect(contact).toContain('title="聯絡我們｜852Kit"');
     expect(contact).toContain('工具計錯、資料過時或者有新工具建議，電郵話畀我哋知。');
-    expect(contact).toContain('報告工具錯誤');
-    expect(contact).toContain('建議新工具');
-    expect(contact).toContain('合作查詢');
+    expect(body).not.toContain('class="contact-actions"');
+    expect(body).not.toContain('data-contact-subject');
+    expect(body).not.toContain('?subject=');
+    expect(body).not.toContain('建議新工具');
+    expect(body).not.toContain('合作查詢');
+    expect(contact).not.toContain('contact@852kit.com');
     expect(contact).toContain('href="/privacy/"');
     expect(contact).toContain('唔承諾特定回覆時間');
     expect(contact).not.toMatch(/<form\b/i);
@@ -65,6 +69,13 @@ describe('contact page, email consistency, and unified navigation', () => {
     expect(idxContact).toBeGreaterThan(idxCat);
     expect(idxSearch).toBeGreaterThan(idxContact);
 
+    // Desktop search button shows icon only with aria-label (no visible 搜尋工具 text)
+    const sBtnStart = layout.indexOf('id="desktopSearchBtn"');
+    const sBtnEnd = layout.indexOf('</button>', sBtnStart);
+    const sBtnHtml = layout.slice(sBtnStart, sBtnEnd);
+    expect(sBtnHtml).toContain('aria-label="搜尋工具"');
+    expect(sBtnHtml).not.toContain('<span>搜尋工具</span>');
+
     // Search Enter navigates to /search/?q=
     expect(layout).toContain("'/search/?q=' + encodeURIComponent(q)");
     expect(layout).toContain('placeholder="搜尋工具名、簡介或tag(撳Enter睇結果頁)"');
@@ -85,9 +96,10 @@ describe('contact page, email consistency, and unified navigation', () => {
     expect(layout).toContain('852Kit香港日常小工具 · 你入嘅資料只喺自己部機計，唔會上傳Server。');
   });
 
-  it('homepage keeps in-place filter bar with 篩選工具 label', () => {
+  it('homepage keeps in-place filter bar with clean 篩選工具 label (no parenthetical note)', () => {
     const index = readFile('src/pages/index.astro');
-    expect(index).toContain('篩選工具');
+    expect(index).toContain('<p class="cat-filter-label">篩選工具</p>');
+    expect(index).not.toContain('留喺主頁即時篩選');
     expect(index).toContain('class="h-scroll cat-bar"');
   });
 

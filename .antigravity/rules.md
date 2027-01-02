@@ -128,6 +128,10 @@
 3. **手機menu固定安裝入口**：手機抽屜menu最底(聯絡我們下面)必須保留「安裝852Kit」按鈕(內嵌SVG下載圖示，唔用emoji或Unicode符號，唔加`href`)，電腦版header同footer唔加。已安裝用戶(符合`standalone`模式、本機已安裝記錄`hktools:pwa-installed`或`getInstalledRelatedApps`查到已安裝其中一重)喺任何入口、任何theme(深色/淺色)、reload後都唔准再顯示安裝行；`appinstalled`事件觸發後必須記低本機已安裝狀態；用戶uninstall後如果`beforeinstallprompt`再出現，必須即刻清走本機已安裝記錄並重新顯示安裝行。`getInstalledRelatedApps`查唔到或者唔支援唔准當未安裝亂顯示。iPhone/iPad Safari出「加入主畫面」教學框連「知道」掣；唔收集任何資料或加追蹤。以後修改menu唔准刪走呢行。
 4. **唔記錄用戶用過邊啲工具**：全站禁止加入或寫入「最近用過」(`hktools:recent`)紀錄；首頁只保留用戶自己揀嘅「我的收藏」(如有)同「常用招牌」。載入頁面時自動清除舊有`hktools:recent`，但唔准郁「我的收藏」(`hktools:favorites`)、深淺色偏好(`hktools:theme`)同各工具本機設定。
 5. **資料來源連結規範**：資料來源框(`DataSourceNote`)入面嘅外部來源要俾真link，連結文字寫來源名，唔准貼成條URL(`http://`/`https://`/`www.`)做純文字。外部來源連結統一用主色`#0EA5E9`、加底線、`target="_blank" rel="noopener noreferrer"`，唔准用`sponsored`/`nofollow`(來源唔係廣告)。
+6. **三項固定精簡規則(唔准加返)**：
+   - 電腦版header右上角搜尋掣只顯示放大鏡圖示(保留`aria-label="搜尋工具"`俾讀屏用)，唔顯示可見「搜尋工具」文字。
+   - 主頁分類篩選標籤只寫「篩選工具」，唔加括弧說明句。
+   - `/contact/`聯絡我們頁唔設「報告工具錯誤」「建議新工具」「合作查詢」三個主旨掣，只保留`852kit.hello@gmail.com`電郵聯絡同注意事項。
 
 ## 9.全站骨架與8類工具規範(`toolKind`強制登記)
 *(登記表`src/data/tools.ts`必填`toolKind`，8揀1；由`src/lib/tool-kind-audit.test.ts`自動掃描全部工具頁包括`unlisted`，唔合規即失敗唔准build。)*

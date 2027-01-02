@@ -2,26 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const CONTACT_EMAIL = '852kit.hello@gmail.com';
-const EMAIL_ACTIONS = [
-  {
-    label: '報告工具錯誤',
-    subject: '報告工具錯誤',
-    primary: true,
-    href: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('報告工具錯誤')}`,
-  },
-  {
-    label: '建議新工具',
-    subject: '建議新工具',
-    primary: false,
-    href: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('建議新工具')}`,
-  },
-  {
-    label: '合作查詢',
-    subject: '合作查詢',
-    primary: false,
-    href: `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('合作查詢')}`,
-  },
-];
 ---
 
 <BaseLayout
@@ -43,19 +23,7 @@ const EMAIL_ACTIONS = [
     <p class="contact-email-line">
       <a href={`mailto:${CONTACT_EMAIL}`} class="contact-email-link">{CONTACT_EMAIL}</a>
     </p>
-    <p class="contact-hint">撳下面其中一個掣，會自動開啟電郵並填好主旨(本站唔設聯絡表格，唔收姓名或電話)。</p>
-
-    <div class="contact-actions">
-      {EMAIL_ACTIONS.map((item) => (
-        <a
-          href={item.href}
-          class={item.primary ? 'btn btn-primary contact-btn' : 'btn contact-btn-outline'}
-          data-contact-subject={item.subject}
-        >
-          {item.label}
-        </a>
-      ))}
-    </div>
+    <p class="contact-hint">本站唔設聯絡表格，唔收姓名或電話，直接電郵聯絡即可。</p>
   </section>
 
   <section class="card contact-card">
