@@ -43,8 +43,8 @@ export interface SingleDieResult {
 export const SIC_BO_STANDARD_BETS: SicBoBetDef[] = [
   { id: 'big-small', label: '大/細/單/雙', wins: 105, defaultPayout: 1, note: '圍骰6個組合兩邊都唔中' },
   { id: 'sum-4-17', label: '總點4/17', wins: 3, defaultPayout: 50 },
-  { id: 'sum-5-16', label: '總點5/16', wins: 6, defaultPayout: 18, note: '有啲枱面賠30倍(回報約86.1%)' },
-  { id: 'sum-6-15', label: '總點6/15', wins: 10, defaultPayout: 14, note: '有啲枱面賠18倍(回報約88%)' },
+  { id: 'sum-5-16', label: '總點5/16', wins: 6, defaultPayout: 18, note: '有啲枱面賠30倍(買$100平均攞返約$86)' },
+  { id: 'sum-6-15', label: '總點6/15', wins: 10, defaultPayout: 14, note: '有啲枱面賠18倍(買$100平均攞返約$88)' },
   { id: 'sum-7-14', label: '總點7/14', wins: 15, defaultPayout: 12 },
   { id: 'sum-8-13', label: '總點8/13', wins: 21, defaultPayout: 8 },
   { id: 'sum-9-12', label: '總點9/12', wins: 25, defaultPayout: 6 },
@@ -66,6 +66,10 @@ export function fmtPct(n: number): string {
 export function fmtOdds(n: number): string {
   const r = Math.round(n * 10) / 10;
   return Number.isInteger(r) ? `${r}` : `${r.toFixed(1)}`;
+}
+
+export function fmtReturn100(returnPct: number): string {
+  return `約$${Math.round(returnPct)}`;
 }
 
 export function calcStandardBet(bet: SicBoBetDef, payout: number): SicBoRowResult | null {
@@ -110,9 +114,9 @@ export function buildSicBoPlainSteps(rows: SicBoRowResult[], singleDie: SingleDi
   const specTrip = rows.find((r) => r.id === 'specific-triple')!;
   return [
     '3粒骰每粒6面，總共216個等機會組合(6×6×6=216)。',
-    `大/細/單/雙各有${bs.wins}個中獎組合(圍骰6個兩邊都唔中)，真實機會係${fmtPct(bs.probPct)}，紙面賠${fmtOdds(bs.payout)}倍，長期平均回報約${fmtPct(bs.returnPct)}。`,
-    `三軍出1粒${singleDie.w1}個、出2粒${singleDie.w2}個、出3粒${singleDie.w3}個、唔出${singleDie.miss}個，按${fmtOdds(singleDie.p1)}/${fmtOdds(singleDie.p2)}/${fmtOdds(singleDie.p3)}倍計，長期平均回報約${fmtPct(singleDie.returnPct)}。`,
-    `全圍有${anyTrip.wins}個組合，長期平均回報約${fmtPct(anyTrip.returnPct)}；指定圍骰只有${specTrip.wins}個組合，長期平均回報約${fmtPct(specTrip.returnPct)}。`,
+    `大/細/單/雙各有${bs.wins}個中獎組合(圍骰6個兩邊都唔中)，中獎機會係${fmtPct(bs.probPct)}，枱面賠${fmtOdds(bs.payout)}倍，買$100平均攞返${fmtReturn100(bs.returnPct)}。`,
+    `三軍出1粒${singleDie.w1}個、出2粒${singleDie.w2}個、出3粒${singleDie.w3}個、唔出${singleDie.miss}個，按${fmtOdds(singleDie.p1)}/${fmtOdds(singleDie.p2)}/${fmtOdds(singleDie.p3)}倍計，買$100平均攞返${fmtReturn100(singleDie.returnPct)}。`,
+    `全圍有${anyTrip.wins}個組合，買$100平均攞返${fmtReturn100(anyTrip.returnPct)}；指定圍骰只有${specTrip.wins}個組合，買$100平均攞返${fmtReturn100(specTrip.returnPct)}。`,
   ].join('\n\n');
 }
 
@@ -125,25 +129,25 @@ export function buildSicBoMathSteps(rows: SicBoRowResult[], singleDie: SingleDie
     '• 三軍組合：出1粒75、出2粒15、出3粒1、唔出125(75+15+1+125=216)',
     '',
     '公式：',
-    '• 真實機會=中獎組合÷216×100%',
-    '• 機會對應賠率=(216−中獎組合)÷中獎組合',
-    '• 長期平均回報=中獎組合×(紙面賠率+1)÷216×100%',
-    '• 長期平均每注差額=長期平均回報率−1',
+    '• 中獎機會=中獎組合÷216×100%',
+    '• 跟機會應賠幾多倍=(216−中獎組合)÷中獎組合',
+    '• 買$100平均攞返=中獎組合×(枱面賠幾多倍+1)÷216×100',
+    '• 每買$100平均差額=買$100平均攞返−100',
     '',
     '代入與運算：',
-    `• 大/細/單/雙：105÷216≈${fmtPct(bs.probPct)}；對應=(216−105)÷105≈${fmtOdds(bs.breakEvenPayout)}倍；回報=105×(${fmtOdds(bs.payout)}+1)÷216≈${fmtPct(bs.returnPct)}`,
-    `• 三軍：回報=(75×${fmtOdds(singleDie.p1 + 1)}+15×${fmtOdds(singleDie.p2 + 1)}+1×${fmtOdds(singleDie.p3 + 1)})÷216≈${fmtPct(singleDie.returnPct)}`,
+    `• 大/細/單/雙：105÷216≈${fmtPct(bs.probPct)}；跟機會應賠=(216−105)÷105≈${fmtOdds(bs.breakEvenPayout)}倍；買$100平均攞返=105×(${fmtOdds(bs.payout)}+1)÷216×100≈${fmtReturn100(bs.returnPct)}`,
+    `• 三軍：買$100平均攞返=(75×${fmtOdds(singleDie.p1 + 1)}+15×${fmtOdds(singleDie.p2 + 1)}+1×${fmtOdds(singleDie.p3 + 1)})÷216×100≈${fmtReturn100(singleDie.returnPct)}`,
   ];
 
   for (const r of rows.slice(1)) {
     lines.push(
-      `• ${r.label}：${r.wins}÷216≈${fmtPct(r.probPct)}；對應≈${fmtOdds(r.breakEvenPayout)}倍；回報=${r.wins}×(${fmtOdds(r.payout)}+1)÷216≈${fmtPct(r.returnPct)}`
+      `• ${r.label}：${r.wins}÷216≈${fmtPct(r.probPct)}；跟機會應賠≈${fmtOdds(r.breakEvenPayout)}倍；買$100平均攞返=${r.wins}×(${fmtOdds(r.payout)}+1)÷216×100≈${fmtReturn100(r.returnPct)}`
     );
   }
 
   lines.push('');
   lines.push('結果：');
-  lines.push('已逐格列出真實機會、紙面賠率、機會對應賠率同長期平均回報(各場地賠率以枱面紙為準)。');
+  lines.push('已逐格列出中獎機會、枱面賠幾多倍、跟機會應賠幾多倍同買$100平均攞返(各場地賠率以枱面紙為準)。');
   return lines.join('\n');
 }
 
@@ -154,10 +158,10 @@ export function buildSicBoShareText(rows: SicBoRowResult[], singleDie: SingleDie
   const url = buildShareUrl('/tools/sic-bo-odds/', 'sic-bo-odds');
   return [
     '大細圍骰機會點計(客觀對比)',
-    `大/細/單/雙：105/216(${fmtPct(bs.probPct)})｜賠${fmtOdds(bs.payout)}倍｜回報約${fmtPct(bs.returnPct)}`,
-    `三軍：賠${fmtOdds(singleDie.p1)}/${fmtOdds(singleDie.p2)}/${fmtOdds(singleDie.p3)}倍｜回報約${fmtPct(singleDie.returnPct)}`,
-    `全圍：6/216｜賠${fmtOdds(anyTrip.payout)}倍｜回報約${fmtPct(anyTrip.returnPct)}`,
-    `指定圍骰：1/216｜賠${fmtOdds(specTrip.payout)}倍｜回報約${fmtPct(specTrip.returnPct)}`,
+    `大/細/單/雙：105/216(${fmtPct(bs.probPct)})｜枱面賠${fmtOdds(bs.payout)}倍｜買$100平均攞返${fmtReturn100(bs.returnPct)}`,
+    `三軍：賠${fmtOdds(singleDie.p1)}/${fmtOdds(singleDie.p2)}/${fmtOdds(singleDie.p3)}倍｜買$100平均攞返${fmtReturn100(singleDie.returnPct)}`,
+    `全圍：6/216｜枱面賠${fmtOdds(anyTrip.payout)}倍｜買$100平均攞返${fmtReturn100(anyTrip.returnPct)}`,
+    `指定圍骰：1/216｜枱面賠${fmtOdds(specTrip.payout)}倍｜買$100平均攞返${fmtReturn100(specTrip.returnPct)}`,
     url,
   ].join('\n');
 }

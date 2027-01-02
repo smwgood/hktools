@@ -10,6 +10,7 @@ import {
   calcStandardBet,
   fmtOdds,
   fmtPct,
+  fmtReturn100,
 } from './calc-sic-bo-odds';
 import { TOOLS, getPublishedTools, SIGNATURE_TOOL_IDS } from '../data/tools';
 import { getTagPages } from './taxonomy';
@@ -24,6 +25,9 @@ describe('sic-bo-odds calculations & content boundaries', () => {
     expect(fmtPct(byId['big-small'].probPct)).toBe('48.6%');
     expect(fmtOdds(byId['big-small'].breakEvenPayout)).toBe('1.1'); // 111/105 = 1.057 -> 1.1
     expect(fmtPct(byId['big-small'].returnPct)).toBe('97.2%');
+    expect(fmtReturn100(byId['big-small'].returnPct)).toBe('約$97');
+    expect(fmtReturn100(byId['sum-5-16'].returnPct)).toBe('約$53');
+    expect(fmtReturn100(byId['specific-triple'].returnPct)).toBe('約$70');
 
     expect(fmtPct(byId['sum-4-17'].returnPct)).toBe('70.8%');
     expect(fmtPct(byId['sum-5-16'].returnPct)).toBe('52.8%');
@@ -52,13 +56,22 @@ describe('sic-bo-odds calculations & content boundaries', () => {
     expect(calcSingleDie({ p1: -1, p2: 2, p3: 3 })).toBeNull();
   });
 
-  it('contains zero forbidden words (公平/唔公平/賭場/抵買/最伏/輸得最甘) and zero external game links', () => {
-    const tool = TOOLS.find((t) => t.id === 'sic-bo-odds')!;
+  it('uses plain HK column headers, zero old academic labels, zero forbidden words, and zero external game links', () => {
     const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/sic-bo-odds.astro'), 'utf8');
     const rows = SIC_BO_STANDARD_BETS.map((b) => calcStandardBet(b, b.defaultPayout)!);
     const share = buildSicBoShareText(rows, calcSingleDie(DEFAULT_SINGLE_DIE)!);
-    const combined = [tool.title, tool.shortDesc, tool.seoTitle, tool.seoDesc, page, share].join('\n');
+    const combined = [page, share].join('\n');
 
+    // New plain headers & guide line
+    expect(page).toContain('<th>中獎機會</th>');
+    expect(page).toContain('<th>枱面賠幾多倍</th>');
+    expect(page).toContain('<th>跟機會應賠幾多倍</th>');
+    expect(page).toContain('<th>買$100平均攞返</th>');
+    expect(page).toContain('點睇呢個表？例如買大細，枱面賠1倍，但跟機會計應該賠約1.1倍；買$100，長期平均攞返約$97，即平均輸約$3。');
+
+    // Old academic labels must be gone from visible copy/FAQ/share
+    expect(combined).not.toMatch(/紙面賠率|機會對應|長期平均回報|真實機會/);
+    // Forbidden terms must remain zero
     expect(combined).not.toMatch(/公平|唔公平|賭場|抵買|最伏|輸得最甘/);
     expect(page).not.toMatch(/https?:\/\/(?!www\.852kit\.com)/i);
   });

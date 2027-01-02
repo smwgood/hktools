@@ -8,6 +8,7 @@ import {
   calcStandardBet,
   fmtOdds,
   fmtPct,
+  fmtReturn100,
 } from '../../lib/calc-sic-bo-odds';
 
 const toolMeta = TOOLS.find((t) => t.id === 'sic-bo-odds');
@@ -28,7 +29,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
       3粒骰共有216個組合，大/細各105個中獎組合，圍骰6個兩邊都唔中。
     </p>
     <p class="sbo-err" id="sboErr" role="alert" hidden>
-      請輸入大過或等於0嘅有效紙面賠率倍數。
+      請輸入大過或等於0嘅有效倍數。
     </p>
     <div class="res-share-row">
       <button id="sboCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
@@ -41,20 +42,23 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
   <!-- 2. Editable odds comparison table -->
   <section class="card sbo-table-card">
     <div class="sbo-card-head">
-      <h2>賠率對照表(可改紙面賠率即時重計)</h2>
+      <h2>賠率對照表(可改倍數即時重計)</h2>
       <button type="button" class="btn sbo-reset-btn" id="sboResetBtn">回復預設</button>
     </div>
-    <p class="sbo-sub-hint">賠率以枱面紙為準，唔同場地可以唔同。所有數值均為客觀數學對比，由用戶自己判斷。</p>
+    <p class="sbo-guide-line">
+      點睇呢個表？例如買大細，枱面賠1倍，但跟機會計應該賠約1.1倍；買$100，長期平均攞返約$97，即平均輸約$3。
+    </p>
+    <p class="sbo-sub-hint">倍數以枱面紙為準，唔同場地可以唔同。所有數值均為客觀數學對比，由用戶自己判斷。</p>
 
     <div class="sbo-table-wrap">
       <table class="sbo-table">
         <thead>
           <tr>
             <th>投注格</th>
-            <th>真實機會</th>
-            <th>紙面賠率(倍)</th>
-            <th>機會對應賠率</th>
-            <th>長期平均回報</th>
+            <th>中獎機會</th>
+            <th>枱面賠幾多倍</th>
+            <th>跟機會應賠幾多倍</th>
+            <th>買$100平均攞返</th>
           </tr>
         </thead>
         <tbody>
@@ -74,11 +78,11 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
                   value={row.payout}
                   class="sbo-payout-input"
                   data-sbo-payout={row.id}
-                  aria-label={`${row.label}紙面賠率`}
+                  aria-label={`${row.label}枱面賠幾多倍`}
                 />
               </td>
               <td data-sbo-breakeven={row.id}>約{fmtOdds(row.breakEvenPayout)}倍</td>
-              <td data-sbo-return={row.id}>約{fmtPct(row.returnPct)}</td>
+              <td data-sbo-return={row.id}>{fmtReturn100(row.returnPct)}</td>
             </tr>
           ))}
         </tbody>
@@ -103,7 +107,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
         </label>
       </div>
       <p class="sbo-sd-result" id="sboSdReturn">
-        長期平均回報：約{fmtPct(initialSingleDie.returnPct)}(長期平均每注$1差額：{initialSingleDie.diffPerDollar < 0 ? '−' : '+'}${Math.abs(initialSingleDie.diffPerDollar).toFixed(3)})
+        買$100平均攞返：{fmtReturn100(initialSingleDie.returnPct)}(即平均差額約{initialSingleDie.diffPerDollar < 0 ? '輸' : '贏'}${Math.round(Math.abs(initialSingleDie.diffPerDollar) * 100)})
       </p>
     </div>
   </section>
@@ -112,20 +116,20 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
   <section class="card faq-section">
     <h2>常見問題</h2>
     <details>
-      <summary>點解大細真實機會唔係50%？</summary>
-      <p>3粒六面骰總共有216個等機會組合，當中大佔105個、細佔105個，另外6個圍骰組合(111至666)兩邊都唔中，所以真實機會係105/216≈48.6%。</p>
+      <summary>點解大細中獎機會唔係50%？</summary>
+      <p>3粒六面骰總共有216個等機會組合，當中大佔105個、細佔105個，另外6個圍骰組合(111至666)兩邊都唔中，所以中獎機會係105/216≈48.6%。</p>
     </details>
     <details>
-      <summary>紙面賠率同機會對應賠率有咩分別？</summary>
-      <p>「機會對應賠率」係按真實機會換算、長期平均回報剛剛好等於100%嘅淨賠付倍數。紙面賠率係枱面實際寫出嘅倍數，兩者差距直接決定長期平均回報。</p>
+      <summary>枱面賠幾多倍同跟機會應賠幾多倍有咩分別？</summary>
+      <p>「跟機會應賠幾多倍」係按中獎機會換算、買$100平均啱啱攞返$100嘅倍數。枱面賠幾多倍係枱面實際寫出嘅倍數，兩者差距直接決定買$100平均攞返幾多。</p>
     </details>
     <details>
-      <summary>唔同場地嘅總點賠率點解唔一樣？</summary>
-      <p>例如總點5/16有枱面賠18倍(回報約52.8%)，亦有枱面賠30倍(回報約86.1%)；總點6/15有賠14倍亦有賠18倍。你可以直接喺表內改賠率即時重計，一切以枱面紙為準。</p>
+      <summary>唔同場地嘅總點倍數點解唔一樣？</summary>
+      <p>例如總點5/16有枱面賠18倍(買$100平均攞返約$53)，亦有枱面賠30倍(約$86)；總點6/15有賠14倍亦有賠18倍。你可以直接喺表內改倍數即時重計，一切以枱面紙為準。</p>
     </details>
     <details>
-      <summary>三軍長期平均回報點計？</summary>
-      <p>216個組合中，指定點數出現1粒有75個、2粒有15個、3粒有1個、唔出有125個。將每種情況嘅總收回(本金加賠付)乘返組合數相加，再除216就得出長期平均回報。</p>
+      <summary>三軍買$100平均攞返點計？</summary>
+      <p>216個組合中，指定點數出現1粒有75個、2粒有15個、3粒有1個、唔出有125個。將每種情況嘅總收回(本金加賠付)乘返組合數相加，再除216乘100就得出買$100平均攞返幾多。</p>
     </details>
   </section>
 
@@ -139,7 +143,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
       calcSingleDie,
       calcStandardBet,
       fmtOdds,
-      fmtPct,
+      fmtReturn100,
       type SicBoRowResult,
       type SingleDieResult,
     } from '../../lib/calc-sic-bo-odds';
@@ -191,7 +195,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
         } else {
           rows.push(res);
           if (beCell) beCell.textContent = `約${fmtOdds(res.breakEvenPayout)}倍`;
-          if (retCell) retCell.textContent = `約${fmtPct(res.returnPct)}`;
+          if (retCell) retCell.textContent = fmtReturn100(res.returnPct);
         }
       }
 
@@ -204,8 +208,8 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
         hasError = true;
         if (sdReturnEl) sdReturnEl.textContent = '—';
       } else if (sdReturnEl) {
-        const sign = sdRes.diffPerDollar < 0 ? '−' : '+';
-        sdReturnEl.textContent = `長期平均回報：約${fmtPct(sdRes.returnPct)}(長期平均每注$1差額：${sign}$${Math.abs(sdRes.diffPerDollar).toFixed(3)})`;
+        const word = sdRes.diffPerDollar < 0 ? '輸' : '贏';
+        sdReturnEl.textContent = `買$100平均攞返：${fmtReturn100(sdRes.returnPct)}(即平均差額約${word}$${Math.round(Math.abs(sdRes.diffPerDollar) * 100)})`;
       }
 
       if (errEl) errEl.hidden = !hasError;
@@ -311,6 +315,24 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
     min-height: 36px;
     padding: 0 12px;
     font-size: 0.85rem;
+  }
+
+  .sbo-guide-line {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    color: #0c4a6e;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  :root[data-theme='dark'] .sbo-guide-line {
+    border-color: #0369a1;
+    background: #0c2a3e;
+    color: #bae6fd;
   }
 
   .sbo-sub-hint {
