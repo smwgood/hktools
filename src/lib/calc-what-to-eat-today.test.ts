@@ -6,6 +6,7 @@ import {
   filterEatOptions,
   pickRandomEatOption,
   formatEatOptionMeta,
+  buildEatShareText,
   type EatCategory,
 } from './calc-what-to-eat-today';
 import { TOOLS, getPublishedTools, SIGNATURE_TOOL_IDS } from '../data/tools';
@@ -81,13 +82,29 @@ describe('what-to-eat-today calculation & rules', () => {
     expect(page).not.toMatch(/https?:\/\/(?!www\.852kit\.com)/i);
   });
 
-  it('unlisted tool does not leak into published list, signature list, tags, or search', () => {
+  it('published tool appears in published list and tags, and share text includes UTM without custom user text', () => {
     const tool = TOOLS.find((t) => t.id === 'what-to-eat-today');
     expect(tool).toBeTruthy();
-    expect(tool!.visibility).toBe('unlisted');
-    expect(getPublishedTools().some((t) => t.id === 'what-to-eat-today')).toBe(false);
+    expect(tool!.visibility).toBe('published');
+    expect(getPublishedTools().some((t) => t.id === 'what-to-eat-today')).toBe(true);
     expect(SIGNATURE_TOOL_IDS).not.toContain('what-to-eat-today');
-    expect(getTagPages().some((t) => t.label === '今日食乜')).toBe(false);
-    expect(getTagPages().some((t) => t.label === '午餐揀乜')).toBe(false);
+    expect(getTagPages().some((t) => t.label === '今日食乜')).toBe(true);
+    expect(getTagPages().some((t) => t.label === '午餐揀乜')).toBe(true);
+
+    const builtInShare = buildEatShareText(DEFAULT_EAT_OPTIONS[0]);
+    expect(builtInShare).toContain(DEFAULT_EAT_OPTIONS[0].name);
+    expect(builtInShare).toContain('utm_source=share');
+    expect(builtInShare).toContain('utm_campaign=what-to-eat-today');
+
+    const customShare = buildEatShareText({
+      id: 'custom-1',
+      name: '私人神秘餐廳',
+      category: 'rice',
+      budget: 'mid',
+      filling: 'full',
+      isCustom: true,
+    });
+    expect(customShare).not.toContain('私人神秘餐廳');
+    expect(customShare).toContain('utm_source=share');
   });
 });

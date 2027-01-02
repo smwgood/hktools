@@ -155,6 +155,12 @@ export function formatEatOptionMeta(item: EatOption): string {
   return `${catLabel} / ${budgetLabel} / ${fillingLabel}`;
 }
 
-export function buildEatShareText(item: EatOption, url = 'https://www.852kit.com/tools/what-to-eat-today/'): string {
-  return `今日食乜好：${item.name}(${formatEatOptionMeta(item)})\n${url}`;
+import { buildShareUrl } from './share';
+
+export function buildEatShareText(item: EatOption): string {
+  const shareUrl = buildShareUrl('/tools/what-to-eat-today/', 'what-to-eat-today');
+  if (item.isCustom) {
+    return `今日食乜好｜唔使諗，撳一下隨機揀今日食乜\n${shareUrl}`;
+  }
+  return `今日食乜好：${item.name}(${formatEatOptionMeta(item)})\n${shareUrl}`;
 }
