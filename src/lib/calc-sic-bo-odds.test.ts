@@ -57,19 +57,21 @@ describe('sic-bo-odds calculations & content boundaries', () => {
   });
 
   it('uses plain HK column headers, zero old academic labels, zero forbidden words, and zero external game links', () => {
+    const tool = TOOLS.find((t) => t.id === 'sic-bo-odds')!;
     const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/sic-bo-odds.astro'), 'utf8');
     const rows = SIC_BO_STANDARD_BETS.map((b) => calcStandardBet(b, b.defaultPayout)!);
     const share = buildSicBoShareText(rows, calcSingleDie(DEFAULT_SINGLE_DIE)!);
-    const combined = [page, share].join('\n');
+    const combined = [tool.title, tool.shortDesc, page, share].join('\n');
 
     // New plain headers & guide line
+    expect(tool.shortDesc).toBe('大細單雙圍骰枱面倍數，同中獎機會逐格對比俾你睇清楚');
     expect(page).toContain('<th>中獎機會</th>');
     expect(page).toContain('<th>枱面賠幾多倍</th>');
     expect(page).toContain('<th>跟機會應賠幾多倍</th>');
     expect(page).toContain('<th>買$100平均攞返</th>');
     expect(page).toContain('點睇呢個表？例如買大細，枱面賠1倍，但跟機會計應該賠約1.1倍；買$100，長期平均攞返約$97，即平均輸約$3。');
 
-    // Old academic labels must be gone from visible copy/FAQ/share
+    // Old academic labels must be gone from ALL user-visible copy/title/subtitle/FAQ/share
     expect(combined).not.toMatch(/紙面賠率|機會對應|長期平均回報|真實機會/);
     // Forbidden terms must remain zero
     expect(combined).not.toMatch(/公平|唔公平|賭場|抵買|最伏|輸得最甘/);
