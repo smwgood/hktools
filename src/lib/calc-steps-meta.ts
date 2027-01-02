@@ -39,6 +39,15 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'flower-gift-guide': {
+    id: 'flower-gift-guide',
+    title: '送花唔好送錯',
+    kind: 'how',
+    keyLine: '用法：揀場合膠囊即時睇適合花色、避忌、卡片字句同花店落單訊息；有需要可展開進階填寫稱呼同日期地點。',
+    plainStatic: '按香港常見送花禮儀整理10個場合(生日、紀念日、求婚、母親節、探病、開張、喪禮、拜山掃墓、畢業、道歉)嘅建議花款、顏色避忌、卡片字句/賀詞/輓詞同落單訊息模板，並附9項玫瑰支數表。花語屬傳統講法，並非科學定論，各地習慣或有出入。',
+    faqQuestion: '黃玫瑰點解唔好送紀念日？',
+    faqAnswer: '傳統花語入面黃玫瑰有時代表友誼、分離或道歉，唔似紅玫瑰或粉紅玫瑰咁直接表達愛意；除非對方特別鍾意黃色，紀念日同求婚一般會避開黃玫瑰。',
+  },
   'what-to-eat-today': {
     id: 'what-to-eat-today',
     title: '今日食乜好',

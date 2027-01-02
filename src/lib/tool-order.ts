@@ -8,6 +8,7 @@ import type { ToolItem } from '../data/tools';
 export const LOCKED_TOOL_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
+  'flower-gift-guide',
   'what-to-eat-today',
   'job-package-compare',
   'big-text-card',

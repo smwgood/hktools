@@ -1,0 +1,576 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/tools';
+import {
+  FLOWER_OCCASIONS,
+  ROSE_COUNT_TABLE,
+  buildFloristOrderMessage,
+} from '../../lib/calc-flower-gift-guide';
+
+const toolMeta = TOOLS.find((t) => t.id === 'flower-gift-guide');
+const isUnlisted = toolMeta?.visibility === 'unlisted';
+const initialOcc = FLOWER_OCCASIONS[0];
+const initialOrderMsg = buildFloristOrderMessage(initialOcc);
+---
+
+<ToolLayout
+  toolId="flower-gift-guide"
+  relatedToolIds={['message-template-generator', 'lai-see-budget', 'cake-size', 'whatsapp-link']}
+>
+  <!-- 1. Pinned single-column result box ABOVE inputs -->
+  <section class="result-panel fgg-result-panel" id="fggResultPanel" aria-live="polite">
+    <div class="fgg-occ-chips" role="group" aria-label="揀送花場合" id="fggOccGroup">
+      {FLOWER_OCCASIONS.map((occ, idx) => (
+        <button
+          type="button"
+          class={`chip fgg-occ-chip${idx === 0 ? ' active' : ''}`}
+          data-fgg-occ={occ.id}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+        >
+          {occ.label}
+        </button>
+      ))}
+    </div>
+
+    <div class="fgg-summary-grid">
+      <div class="fgg-box">
+        <span class="fgg-box-label">適合花款</span>
+        <p class="fgg-box-val" id="fggSuitable">{initialOcc.suitable}</p>
+      </div>
+      <div class="fgg-box fgg-box-avoid">
+        <span class="fgg-box-label">避咩花色</span>
+        <p class="fgg-box-val" id="fggAvoid">{initialOcc.avoid}</p>
+      </div>
+      <div class="fgg-box">
+        <span class="fgg-box-label">建議支數</span>
+        <p class="fgg-box-val" id="fggCount">{initialOcc.countHint}</p>
+      </div>
+    </div>
+
+    <p class="fgg-note" id="fggOccNote" hidden></p>
+
+    <div class="fgg-checklist-wrap" id="fggChecklistWrap" hidden>
+      <span class="fgg-sub-title">拜山掃墓清單</span>
+      <ul class="fgg-checklist" id="fggChecklist"></ul>
+    </div>
+
+    <div class="fgg-cards-wrap">
+      <span class="fgg-sub-title" id="fggCardsTitle">{initialOcc.cardsTitle}</span>
+      <div class="fgg-cards-list" id="fggCardsList">
+        {initialOcc.cards.map((c, idx) => (
+          <button
+            type="button"
+            class={`fgg-card-item${idx === 0 ? ' active' : ''}`}
+            data-fgg-card-idx={idx}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            <span class="fgg-card-lang">{c.label}</span>
+            <span class="fgg-card-text">{c.text}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="fgg-order-wrap">
+      <span class="fgg-sub-title">花店落單訊息(可直接複製發送)</span>
+      <p class="fgg-order-text" id="fggOrderText">{initialOrderMsg}</p>
+    </div>
+
+    <div class="res-share-row">
+      <button id="fggCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
+      {!isUnlisted && (
+        <button id="fggShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
+      )}
+    </div>
+  </section>
+
+  <!-- 2. Advanced optional personal details -->
+  <details class="card fgg-adv-details" id="fggAdvDetails">
+    <summary>進階填寫(可選：收花人、落款、預算、日期地點)</summary>
+    <div class="form-stack fgg-adv-body">
+      <div class="field">
+        <label for="fggRecipient">收花人稱呼</label>
+        <input id="fggRecipient" type="text" maxlength="30" placeholder="例：陳小姐 / 媽 / 老公" />
+      </div>
+      <div class="field">
+        <label for="fggSender">送花人落款</label>
+        <input id="fggSender" type="text" maxlength="30" placeholder="例：阿明" />
+      </div>
+      <div class="field">
+        <label for="fggBudget">預算備註(自行填寫，唔寫死花價)</label>
+        <input id="fggBudget" type="text" maxlength="30" placeholder="例：按花店建議" />
+      </div>
+      <div class="field">
+        <label for="fggDatePlace">送花日期及地點</label>
+        <input id="fggDatePlace" type="text" maxlength="60" placeholder="例：14/2下午，中環" />
+      </div>
+      <button type="button" class="btn fgg-clear-btn" id="fggClearBtn">清除已填資料</button>
+    </div>
+  </details>
+
+  <!-- 3. Rose count meaning table -->
+  <section class="card fgg-rose-card" id="fggRoseCard">
+    <h2>玫瑰支數表</h2>
+    <p class="fgg-rose-hint">以下係常見傳統講法，各地同唔同年代有出入，並非硬性規定。</p>
+    <div class="fgg-rose-grid">
+      {ROSE_COUNT_TABLE.map((row) => (
+        <div class="fgg-rose-row">
+          <span class="fgg-rose-num">{row.count}支</span>
+          <span class="fgg-rose-meaning">{row.meaning}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- 4. FAQ (shared .faq-section) -->
+  <section class="card faq-section">
+    <h2>常見問題</h2>
+    <details>
+      <summary>黃玫瑰點解唔送紀念日？</summary>
+      <p>傳統花語入面黃玫瑰有時代表友誼、分離或道歉，唔似紅玫瑰或粉紅玫瑰咁直接表達愛意；除非對方特別鍾意黃色，紀念日同求婚一般會避開黃玫瑰。</p>
+    </details>
+    <details>
+      <summary>探病點解要避百合？</summary>
+      <p>百合花香較濃，加上花粉多容易令病人或同房人士唔舒服；送花前最好先問清楚醫院同病房可唔可以收花。</p>
+    </details>
+    <details>
+      <summary>喪禮輓詞點寫？</summary>
+      <p>常見簡潔寫法有「沉痛悼念」「音容宛在」「永遠懷念」；格式同稱謂會按宗教同關係有別，唔肯定就問殯儀館或花店。</p>
+    </details>
+    <details>
+      <summary>開張賀詞有咩選擇？</summary>
+      <p>常見寫法包括「開張大吉，生意興隆」「客似雲來，財源廣進」「鴻圖大展，大展拳腳」，通常配紅金鮮明嘅花籃或蝴蝶蘭。</p>
+    </details>
+    <details>
+      <summary>拜山掃墓買咩花？</summary>
+      <p>一般揀黃白菊花、百合或素色花束，避開紅玫瑰同祝賀卡片；各墳場規矩以場地為準，拜完記住唔好留垃圾。</p>
+    </details>
+    <details>
+      <summary>99支玫瑰代表咩意思？</summary>
+      <p>常見傳統講法中，99支代表「天長地久」，適合求婚或重要紀念日；各地說法略有出入，按預算同心意揀就可以。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      FLOWER_OCCASIONS,
+      buildFloristOrderMessage,
+      buildFlowerShareText,
+      formatCardWithNames,
+      type FlowerOccasionId,
+    } from '../../lib/calc-flower-gift-guide';
+
+    const FORM_KEY = 'hktools:flower-form';
+
+    const occBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fgg-occ]'));
+    const suitableEl = document.getElementById('fggSuitable');
+    const avoidEl = document.getElementById('fggAvoid');
+    const countEl = document.getElementById('fggCount');
+    const noteEl = document.getElementById('fggOccNote');
+    const checklistWrap = document.getElementById('fggChecklistWrap');
+    const checklistEl = document.getElementById('fggChecklist');
+    const cardsTitleEl = document.getElementById('fggCardsTitle');
+    const cardsListEl = document.getElementById('fggCardsList');
+    const orderTextEl = document.getElementById('fggOrderText');
+    const copyBtn = document.getElementById('fggCopyBtn') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('fggShareBtn') as HTMLButtonElement | null;
+
+    const recipientInput = document.getElementById('fggRecipient') as HTMLInputElement | null;
+    const senderInput = document.getElementById('fggSender') as HTMLInputElement | null;
+    const budgetInput = document.getElementById('fggBudget') as HTMLInputElement | null;
+    const datePlaceInput = document.getElementById('fggDatePlace') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('fggClearBtn') as HTMLButtonElement | null;
+
+    let currentOccId: FlowerOccasionId = 'birthday';
+    let selectedCardIdx = 0;
+
+    function getOccasion() {
+      return FLOWER_OCCASIONS.find((o) => o.id === currentOccId) || FLOWER_OCCASIONS[0];
+    }
+
+    function readInputs() {
+      return {
+        recipient: recipientInput?.value || '',
+        sender: senderInput?.value || '',
+        budget: budgetInput?.value || '',
+        datePlace: datePlaceInput?.value || '',
+      };
+    }
+
+    function saveInputs() {
+      try {
+        localStorage.setItem(FORM_KEY, JSON.stringify(readInputs()));
+      } catch {}
+    }
+
+    function loadInputs() {
+      try {
+        const raw = localStorage.getItem(FORM_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (recipientInput && typeof parsed.recipient === 'string') recipientInput.value = parsed.recipient;
+        if (senderInput && typeof parsed.sender === 'string') senderInput.value = parsed.sender;
+        if (budgetInput && typeof parsed.budget === 'string') budgetInput.value = parsed.budget;
+        if (datePlaceInput && typeof parsed.datePlace === 'string') datePlaceInput.value = parsed.datePlace;
+      } catch {}
+    }
+
+    function showToast(msg: string) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      window.setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function render() {
+      const occ = getOccasion();
+      const inputs = readInputs();
+
+      occBtns.forEach((btn) => {
+        const active = btn.getAttribute('data-fgg-occ') === occ.id;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (suitableEl) suitableEl.textContent = occ.suitable;
+      if (avoidEl) avoidEl.textContent = occ.avoid;
+      if (countEl) countEl.textContent = occ.countHint;
+
+      if (noteEl) {
+        if (occ.note) {
+          noteEl.textContent = occ.note;
+          noteEl.hidden = false;
+        } else {
+          noteEl.textContent = '';
+          noteEl.hidden = true;
+        }
+      }
+
+      if (checklistWrap && checklistEl) {
+        if (occ.checklist && occ.checklist.length > 0) {
+          checklistEl.innerHTML = '';
+          occ.checklist.forEach((item) => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            checklistEl.appendChild(li);
+          });
+          checklistWrap.hidden = false;
+        } else {
+          checklistWrap.hidden = true;
+        }
+      }
+
+      if (cardsTitleEl) cardsTitleEl.textContent = occ.cardsTitle;
+      if (selectedCardIdx >= occ.cards.length) selectedCardIdx = 0;
+
+      if (cardsListEl) {
+        cardsListEl.innerHTML = '';
+        occ.cards.forEach((c, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `fgg-card-item${idx === selectedCardIdx ? ' active' : ''}`;
+          btn.setAttribute('data-fgg-card-idx', String(idx));
+          btn.setAttribute('aria-pressed', idx === selectedCardIdx ? 'true' : 'false');
+
+          const langSpan = document.createElement('span');
+          langSpan.className = 'fgg-card-lang';
+          langSpan.textContent = c.label;
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'fgg-card-text';
+          textSpan.textContent = formatCardWithNames(c.text, inputs.recipient, inputs.sender);
+
+          btn.appendChild(langSpan);
+          btn.appendChild(textSpan);
+          btn.addEventListener('click', () => {
+            selectedCardIdx = idx;
+            render();
+          });
+          cardsListEl.appendChild(btn);
+        });
+      }
+
+      if (orderTextEl) {
+        orderTextEl.textContent = buildFloristOrderMessage(occ, {
+          ...inputs,
+          cardText: occ.cards[selectedCardIdx]?.text || occ.cards[0]?.text || '',
+        });
+      }
+    }
+
+    occBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.getAttribute('data-fgg-occ') as FlowerOccasionId | null;
+        if (!nextId) return;
+        currentOccId = nextId;
+        selectedCardIdx = 0;
+        render();
+      });
+    });
+
+    [recipientInput, senderInput, budgetInput, datePlaceInput].forEach((input) => {
+      input?.addEventListener('input', () => {
+        saveInputs();
+        render();
+      });
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      if (recipientInput) recipientInput.value = '';
+      if (senderInput) senderInput.value = '';
+      if (budgetInput) budgetInput.value = '';
+      if (datePlaceInput) datePlaceInput.value = '';
+      try {
+        localStorage.removeItem(FORM_KEY);
+      } catch {}
+      render();
+      showToast('已清除已填資料');
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const occ = getOccasion();
+      const orderText = orderTextEl?.textContent || '';
+      const copyBody = `【送花唔好送錯・${occ.label}】\n適合:${occ.suitable}\n避忌:${occ.avoid}\n建議支數:${occ.countHint}\n\n${orderText}`;
+      try {
+        await navigator.clipboard.writeText(copyBody);
+        showToast('已複製結果');
+      } catch {
+        showToast('複製失敗，請手動選取');
+      }
+    });
+
+    shareBtn?.addEventListener('click', async () => {
+      const occ = getOccasion();
+      const shareText = buildFlowerShareText(occ);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '送花唔好送錯｜852Kit', text: shareText });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        showToast('已複製分享內容');
+      } catch {
+        showToast('分享失敗，請手動複製');
+      }
+    });
+
+    loadInputs();
+    render();
+  </script>
+</ToolLayout>
+
+<style>
+  .fgg-result-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .fgg-occ-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fgg-occ-chip {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+
+  .fgg-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .fgg-box {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .fgg-box-avoid {
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+
+  :root[data-theme='dark'] .fgg-box-avoid {
+    border-color: #7f1d1d;
+    background: #2b1414;
+  }
+
+  .fgg-box-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .fgg-box-val {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  .fgg-note {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    color: #0c4a6e;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  :root[data-theme='dark'] .fgg-note {
+    border-color: #0369a1;
+    background: #0c2a3e;
+    color: #bae6fd;
+  }
+
+  .fgg-sub-title {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .fgg-checklist {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 10px;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .fgg-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fgg-card-item {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .fgg-card-item.active {
+    border-color: #0EA5E9;
+    background: #f0f9ff;
+  }
+
+  :root[data-theme='dark'] .fgg-card-item.active {
+    background: #0c2a3e;
+  }
+
+  .fgg-card-lang {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+
+  .fgg-card-text {
+    font-size: 0.94rem;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+
+  .fgg-order-text {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: var(--surface-muted);
+    font-size: 0.92rem;
+    line-height: 1.55;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  .fgg-adv-details,
+  .fgg-rose-card {
+    margin-top: 12px;
+  }
+
+  .fgg-adv-body {
+    margin-top: 12px;
+  }
+
+  .fgg-clear-btn {
+    align-self: flex-start;
+    min-height: 40px;
+  }
+
+  .fgg-rose-card h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
+
+  .fgg-rose-hint {
+    margin: 0 0 10px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+
+  .fgg-rose-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fgg-rose-row {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .fgg-rose-num {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--accent-text);
+  }
+
+  .fgg-rose-meaning {
+    font-size: 0.86rem;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  @media (max-width: 600px) {
+    .fgg-rose-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fgg-checklist {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
