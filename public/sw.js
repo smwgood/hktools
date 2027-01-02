@@ -1,4 +1,4 @@
-const CACHE_NAME = '852kit-v195';
+const CACHE_NAME = '852kit-v196';
 const CORE_ASSETS = [
   '/',
   '/contact/',
@@ -53,7 +53,6 @@ const CORE_ASSETS = [
   '/tools/bubble-wrap/',
   '/tools/tap-counter/',
   '/tools/shoot-the-dragon-gate/',
-  '/tools/mahjong-faan/',
   '/tools/big-text-card/',
   '/icons/icon-192.svg',
   '/icons/icon-512.svg',

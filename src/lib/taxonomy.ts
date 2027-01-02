@@ -1,4 +1,4 @@
-import { CATEGORIES, TOOLS, type CategoryId, type CategoryMeta, type ToolItem } from '../data/tools';
+import { CATEGORIES, getPublishedTools, type CategoryId, type CategoryMeta, type ToolItem } from '../data/tools';
 
 export interface CategoryPageMeta extends CategoryMeta {
   url: string;
@@ -85,8 +85,7 @@ export const TAG_INTROS: Record<string, string> = {
   '擺位': '香港細單位傢俬擺位與平面圖規劃工具，拖放檢查撞位同通道闊度。',
   '細單位': '專為香港公屋、居屋、私樓細房及開放式單位設計嘅空間規劃小工具。',
   '跑步': '專為跑友設計嘅簡單配速同完賽時間換算工具，支援常見距離快捷選擇。',
-  '麻雀計番': '香港常見牌例麻雀計番小工具，支援二五雞/五一/一二蚊、半辣上/辣辣上、封頂及自摸出銃攤分，純供娛樂參考。',
-  '打牌': '朋友聚會打牌消遣計分計番小工具，只供娛樂參考，唔鼓勵賭博。',
+  '打牌': '朋友聚會打牌消遣計分小工具，只供娛樂參考，唔鼓勵賭博。',
   '大字溝通': '打字即變大字全屏顯示嘅即時溝通工具，適合嘈吵環境、搭車、落單同覆診使用。',
   '無障礙': '方便長者及聽障、語障朋友使用嘅高對比大字溝通工具，文字只存本機。',
   '轉工比較': '比較兩份工月薪、花紅、工時、交通、WFH同年假嘅實用工具，幫你睇清真實每小時收入。',
@@ -108,7 +107,7 @@ export function getCategoryPages(): CategoryPageMeta[] {
 }
 
 export function getReadyToolsByCategory(catId: CategoryId): ToolItem[] {
-  return TOOLS.filter((t) => t.ready && (t.category === catId || t.secondaryCategory === catId));
+  return getPublishedTools().filter((t) => t.category === catId || t.secondaryCategory === catId);
 }
 
 export function getTagSlug(tagLabel: string): string {
@@ -117,8 +116,7 @@ export function getTagSlug(tagLabel: string): string {
 
 export function getTagPages(): TagPageMeta[] {
   const map = new Map<string, ToolItem[]>();
-  for (const tool of TOOLS) {
-    if (!tool.ready) continue;
+  for (const tool of getPublishedTools()) {
     for (const tag of tool.tags) {
       if (!map.has(tag)) map.set(tag, []);
       map.get(tag)!.push(tool);

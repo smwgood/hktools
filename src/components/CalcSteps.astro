@@ -4,16 +4,17 @@ import { CALC_STEPS_META } from '../lib/calc-steps-meta';
 
 interface Props {
   toolId: string;
+  hideShare?: boolean;
 }
 
-const { toolId } = Astro.props;
+const { toolId, hideShare = false } = Astro.props;
 const meta = CALC_STEPS_META[toolId];
 const tool = TOOLS.find((t) => t.id === toolId);
 const toolTitle = tool?.title ?? toolId;
 const shareUrl = `https://www.852kit.com/tools/${toolId}/?utm_source=share&utm_medium=referral&utm_campaign=${toolId}`;
 const isPrivacyHow = toolId === 'whatsapp-link' || toolId === 'message-template-generator' || toolId === 'big-text-card';
 const isPrivacyDualToolShare = toolId === 'job-package-compare';
-const allowFoldShare = !isPrivacyHow && toolId !== 'salary-percent';
+const allowFoldShare = !hideShare && !isPrivacyHow && toolId !== 'salary-percent';
 ---
 
 {meta && (
@@ -95,11 +96,11 @@ const allowFoldShare = !isPrivacyHow && toolId !== 'salary-percent';
               <div class="calc-fold-text" data-role="plain" data-raw={meta.plainStatic}>{meta.plainStatic}</div>
               <div class="calc-fold-actions">
                 <button type="button" class="calc-copy-btn" data-copy-role="how">{isPrivacyHow ? '📋 複製說明' : '📋 複製'}</button>
-                {isPrivacyHow ? (
+                {!hideShare && (isPrivacyHow ? (
                   <button type="button" class="calc-share-btn" data-share-role="tool-only">↗ 分享工具</button>
                 ) : (
                   <button type="button" class="calc-share-btn" data-share-role="how">↗ 分享點用</button>
-                )}
+                ))}
               </div>
             </div>
           </details>

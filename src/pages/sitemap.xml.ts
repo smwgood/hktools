@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { TOOLS } from '../data/tools';
+import { getPublishedTools } from '../data/tools';
 import { getCategoryPages, getTagPages } from '../lib/taxonomy';
 
 export const GET: APIRoute = ({ site }) => {
@@ -8,7 +8,7 @@ export const GET: APIRoute = ({ site }) => {
   const indexableTagPaths = getTagPages()
     .filter((t) => t.indexable)
     .map((t) => t.url);
-  const toolPaths = TOOLS.filter((t) => t.ready).map((t) => t.url);
+  const toolPaths = getPublishedTools().map((t) => t.url);
 
   const paths = ['/', '/contact/', '/privacy/', ...categoryPaths, ...indexableTagPaths, ...toolPaths];
 

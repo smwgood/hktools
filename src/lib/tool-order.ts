@@ -10,7 +10,6 @@ export const LOCKED_TOOL_ORDER: readonly string[] = [
   'furniture-lift-check',
   'job-package-compare',
   'big-text-card',
-  'mahjong-faan',
   'weight-converter',
   'hotel-cost-calc',
   'run-pace',

@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { CATEGORIES, TOOLS } from '../data/tools';
+import { CATEGORIES, getPublishedTools } from '../data/tools';
 import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_TYPE,
@@ -39,7 +39,7 @@ const isCategoryActive = currentPath.startsWith('/categories/');
 const isContactActive = currentPath === '/contact/' || currentPath === '/contact';
 const isPrivacyActive = currentPath === '/privacy/' || currentPath === '/privacy';
 
-const globalSearchItems = TOOLS.filter((t) => t.ready).map((t) => ({
+const globalSearchItems = getPublishedTools().map((t) => ({
   title: t.title,
   desc: t.shortDesc,
   url: t.url,

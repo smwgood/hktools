@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import BaseLayout from './BaseLayout.astro';
-import { CATEGORY_MAP, TOOLS, getRelatedTools } from '../data/tools';
+import { CATEGORY_MAP, TOOLS, getRelatedTools, isPublishedTool } from '../data/tools';
 import { buildToolShareText } from '../lib/share';
 import { DEFAULT_OG_IMAGE_PATH, getToolOgImagePath } from '../lib/og';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
@@ -42,9 +42,11 @@ const footerPrivacyLine =
     ? '你輸入嘅資料只喺你部機處理，唔會上傳伺服器。'
     : undefined;
 
+const isUnlisted = tool.visibility === 'unlisted';
+
 const relatedTools = relatedToolIds
   ? relatedToolIds
-      .map((id) => TOOLS.find((t) => t.id === id && t.ready))
+      .map((id) => TOOLS.find((t) => t.id === id && isPublishedTool(t)))
       .filter((t): t is NonNullable<typeof t> => Boolean(t))
   : getRelatedTools(tool, 4);
 
@@ -60,23 +62,26 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 <BaseLayout
   title={tool.seoTitle ?? pageTitle ?? `${tool.title} | 852Kit`}
   description={tool.seoDesc ?? pageDescription ?? tool.shortDesc}
-  containerClass="tool-container"
+  containerClass={isUnlisted ? 'tool-container is-unlisted-tool' : 'tool-container'}
   ogImage={ogImage}
   ogImageAlt={ogImageAlt}
+  robots={isUnlisted ? 'noindex,nofollow' : undefined}
 >
   <nav class="tool-nav" aria-label="工具導航">
     <a href="/" class="back-link">← 返回全部工具</a>
-    <button
-      type="button"
-      class="fav-btn"
-      id="toolFavBtn"
-      data-tool-id={tool.id}
-      aria-label="加入或移除我的收藏"
-      aria-pressed="false"
-    >
-      <span id="toolFavIcon" aria-hidden="true">☆</span>
-      <span id="toolFavText">收藏</span>
-    </button>
+    {!isUnlisted && (
+      <button
+        type="button"
+        class="fav-btn"
+        id="toolFavBtn"
+        data-tool-id={tool.id}
+        aria-label="加入或移除我的收藏"
+        aria-pressed="false"
+      >
+        <span id="toolFavIcon" aria-hidden="true">☆</span>
+        <span id="toolFavText">收藏</span>
+      </button>
+    )}
   </nav>
 
   {hubLink && (
@@ -104,7 +109,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 
   <slot />
 
-  <CalcSteps toolId={tool.id} />
+  <CalcSteps toolId={tool.id} hideShare={isUnlisted} />
 
   <div class="disclaimer-box">
     {extraNote && <p>{extraNote}</p>}
@@ -112,6 +117,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     <p>{standardDisclaimer}</p>
   </div>
 
+  {!isUnlisted && (
   <div class="share-tool-row">
     <button
       type="button"
@@ -123,6 +129,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
       <span>分享呢款工具</span>
     </button>
   </div>
+  )}
 
   {relatedTools.length > 0 && (
     <section class="related-section" aria-label="相關工具">
@@ -352,7 +359,7 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
     enhancePresetChips();
   </script>
 
-  <script is:inline define:vars={{ currentToolId: tool.id }}>
+  <script is:inline define:vars={{ currentToolId: tool.id, isUnlistedTool: isUnlisted }}>
     (function () {
       var FAV_KEY = 'hktools:favorites';
       var RECENT_KEY = 'hktools:recent';
@@ -373,12 +380,14 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
         } catch (e) {}
       }
 
-      // Record recently used
-      var recent = readList(RECENT_KEY).filter(function (id) {
-        return id !== currentToolId;
-      });
-      recent.unshift(currentToolId);
-      writeList(RECENT_KEY, recent.slice(0, 6));
+      // Record recently used (never record unlisted tools)
+      if (!isUnlistedTool) {
+        var recent = readList(RECENT_KEY).filter(function (id) {
+          return id !== currentToolId;
+        });
+        recent.unshift(currentToolId);
+        writeList(RECENT_KEY, recent.slice(0, 6));
+      }
 
       // Favorite toggle
       var favBtn = document.getElementById('toolFavBtn');
@@ -572,6 +581,19 @@ const h1TitleParts = splitTitleNoOrphan(tool.title);
 </style>
 
 <style is:global>
+  .is-unlisted-tool .res-share-btn,
+  .is-unlisted-tool [data-quick-share],
+  .is-unlisted-tool [id$='ShareBtn'],
+  .is-unlisted-tool [id$='ShareToolBtn'],
+  .is-unlisted-tool .calc-share-btn {
+    display: none !important;
+  }
+
+  .is-unlisted-tool .res-share-row,
+  .is-unlisted-tool .calc-fold-actions {
+    grid-template-columns: 1fr !important;
+  }
+
   .title-keep {
     white-space: nowrap;
   }

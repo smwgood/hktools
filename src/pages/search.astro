@@ -2,9 +2,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHeader from '../components/PageHeader.astro';
 import ToolCard from '../components/ToolCard.astro';
-import { CATEGORIES, TOOLS } from '../data/tools';
+import { CATEGORIES, getPublishedTools } from '../data/tools';
 
-const readyTools = TOOLS.filter((t) => t.ready);
+const readyTools = getPublishedTools();
 ---
 
 <BaseLayout

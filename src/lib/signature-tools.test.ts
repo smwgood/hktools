@@ -7,7 +7,7 @@ const EXPECTED_SIGNATURE_IDS = [
   'split-bill',
   'furniture-lift-check',
   'big-text-card',
-  'mahjong-faan',
+  'furniture-layout',
   'hotpot-planner',
   'lai-see-budget',
   'whatsapp-link',

@@ -2,13 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ToolCard.astro';
 import ToolIcon from '../components/ToolIcon.astro';
-import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
+import { CATEGORIES, FEATURED_TAGS, SIGNATURE_TOOL_IDS, getPublishedTools } from '../data/tools';
 import { splitTitleNoOrphan, TITLE_KEEP_SUFFIXES } from '../lib/title-wrap';
 import { getTagSlug } from '../lib/taxonomy';
 import { orderToolsHotPlusNewest } from '../lib/tool-order';
 
 const INITIAL_SHOW_COUNT = 10;
-const orderedTools = orderToolsHotPlusNewest(TOOLS);
+const publishedTools = getPublishedTools();
+const orderedTools = orderToolsHotPlusNewest(publishedTools);
 
 const shortCatLabelMap: Record<string, string> = {
   food: '飲食',
@@ -19,8 +20,8 @@ const shortCatLabelMap: Record<string, string> = {
   utils: '日常',
   relax: '唞吓',
 };
-const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id === id)).filter(
-  (t): t is NonNullable<typeof t> => Boolean(t && t.ready)
+const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) => t.id === id)).filter(
+  (t): t is NonNullable<typeof t> => Boolean(t)
 );
 ---
 
@@ -155,7 +156,7 @@ const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id ===
     <p id="emptyState" class="empty-state" hidden>搵唔到符合條件嘅工具，試下轉其他關鍵字或清除篩選。</p>
   </section>
 
-  <script is:inline define:vars={{ toolsMeta: TOOLS, keepSuffixes: TITLE_KEEP_SUFFIXES }}>
+  <script is:inline define:vars={{ toolsMeta: publishedTools, keepSuffixes: TITLE_KEEP_SUFFIXES }}>
     (function () {
       var FAV_KEY = 'hktools:favorites';
       var RECENT_KEY = 'hktools:recent';

@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolIcon from '../components/ToolIcon.astro';
-import { CATEGORIES, SIGNATURE_TOOL_IDS, TOOLS } from '../data/tools';
+import { CATEGORIES, SIGNATURE_TOOL_IDS, getPublishedTools } from '../data/tools';
 import { splitTitleNoOrphan } from '../lib/title-wrap';
 
-const signatureTools = SIGNATURE_TOOL_IDS.map((id) => TOOLS.find((t) => t.id === id)).filter(
-  (t): t is NonNullable<typeof t> => Boolean(t && t.ready)
+const publishedTools = getPublishedTools();
+const signatureTools = SIGNATURE_TOOL_IDS.map((id) => publishedTools.find((t) => t.id === id)).filter(
+  (t): t is NonNullable<typeof t> => Boolean(t)
 );
 ---
 
