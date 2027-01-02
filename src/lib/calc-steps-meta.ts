@@ -39,6 +39,15 @@ export function buildPlainCopyText(toolTitle: string, plainBody: string): string
  * - how: Non-calculation / random / lookup / utility tools (single 點用 fold)
  */
 export const CALC_STEPS_META: Record<string, ToolCalcStepsMeta> = {
+  'what-to-eat-today': {
+    id: 'what-to-eat-today',
+    title: '今日食乜好',
+    kind: 'how',
+    keyLine: '用法：揀好類別同預算篩選後，撳「再揀過」隨機抽取；系統會避免即刻重複上一款。',
+    plainStatic: '內置36款香港日常選擇(飯類9款、麵類11款、茶餐廳8款、輕食8款)，按你揀嘅類別、飽唔飽同預算級別篩出候選清單，再用瀏覽器隨機數抽一款。撳「再揀過」會先排除剛才嗰款，候選有2款或以上就唔會即刻重複。',
+    faqQuestion: '揀唔啱心水點算？',
+    faqAnswer: '可以直接撳「再揀過」換另一款，或者用篩選膠囊收窄類別同預算；亦可以打開「進階設定」剔走唔想食嘅類別，或加入你平時鍾意嘅自訂選擇。',
+  },
   'big-text-card': {
     id: 'big-text-card',
     title: '大字溝通卡',

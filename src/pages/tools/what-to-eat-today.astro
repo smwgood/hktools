@@ -1,0 +1,638 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { TOOLS } from '../../data/tools';
+import {
+  DEFAULT_EAT_OPTIONS,
+  EAT_BUDGET_FILTERS,
+  EAT_CATEGORY_LABELS,
+  EAT_FILTER_LABELS,
+  formatEatOptionMeta,
+  type EatCategory,
+} from '../../lib/calc-what-to-eat-today';
+
+const toolMeta = TOOLS.find((t) => t.id === 'what-to-eat-today');
+const isUnlisted = toolMeta?.visibility === 'unlisted';
+const initialItem = DEFAULT_EAT_OPTIONS[0];
+const initialMeta = formatEatOptionMeta(initialItem);
+const categoryEntries: Array<{ id: EatCategory; label: string }> = [
+  { id: 'rice', label: EAT_CATEGORY_LABELS.rice },
+  { id: 'noodles', label: EAT_CATEGORY_LABELS.noodles },
+  { id: 'cct', label: EAT_CATEGORY_LABELS.cct },
+  { id: 'light', label: EAT_CATEGORY_LABELS.light },
+];
+---
+
+<ToolLayout
+  toolId="what-to-eat-today"
+  relatedToolIds={['cha-chaan-teng-order', 'hk-food-calories', 'decision-wheel', 'split-bill']}
+>
+  <!-- 1. Pinned single-column result box ABOVE inputs -->
+  <section class="result-panel wte-result-panel" id="wteResultPanel" aria-live="polite">
+    <div class="result-hero-label">今日可以食</div>
+    <div class="result-hero-value wte-hero-name" id="wteResultName">{initialItem.name}</div>
+    <p class="result-hero-sub wte-hero-meta" id="wteResultMeta">{initialMeta}</p>
+    <p class="wte-pool-count" id="wtePoolCount">共36款候選</p>
+    <div class="res-share-row">
+      <button id="wteCopyBtn" type="button" class="btn btn-primary">複製結果</button>
+      {!isUnlisted && (
+        <button id="wteShareBtn" type="button" class="res-share-btn">分享結果</button>
+      )}
+    </div>
+  </section>
+
+  <!-- 2. Big reroll button right under result box -->
+  <button id="wteRerollBtn" type="button" class="btn btn-primary btn-block wte-reroll-btn">
+    再揀過
+  </button>
+
+  <!-- 3. Filter chips BELOW reroll button -->
+  <section class="card form-stack wte-filter-card">
+    <div class="field">
+      <span class="wte-label">想食邊類</span>
+      <div class="chip-row" role="group" aria-label="想食邊類篩選" id="wteFilterGroup">
+        {EAT_FILTER_LABELS.map((f, idx) => (
+          <button
+            type="button"
+            class={`chip wte-filter-chip${idx === 0 ? ' active' : ''}`}
+            data-wte-filter={f.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="wte-label">預算級別(唔寫死金額)</span>
+      <div class="chip-row" role="group" aria-label="預算級別篩選" id="wteBudgetGroup">
+        {EAT_BUDGET_FILTERS.map((b, idx) => (
+          <button
+            type="button"
+            class={`chip wte-budget-chip${idx === 0 ? ' active' : ''}`}
+            data-wte-budget={b.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <p class="wte-empty-warn" id="wteEmptyWarn" role="alert" hidden>
+      呢個篩選組合暫時無符合選項，試下轉其他類別或者放寬預算。
+    </p>
+  </section>
+
+  <!-- 4. Advanced options collapsed by default -->
+  <details class="card wte-adv-details" id="wteAdvDetails">
+    <summary>進階設定(剔走類別、自訂選擇、避開琴日)</summary>
+    <div class="form-stack wte-adv-body">
+      <div class="field">
+        <span class="wte-label">剔走唔想食嘅類別</span>
+        <div class="wte-check-grid" role="group" aria-label="剔走唔想食嘅類別">
+          {categoryEntries.map((c) => (
+            <label class="wte-check-item">
+              <input type="checkbox" value={c.id} data-wte-exclude={c.id} />
+              <span>唔要{c.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="wte-check-item wte-yesterday-toggle">
+          <input type="checkbox" id="wteRememberYesterday" />
+          <span>記住琴日揀過咩(避開連續兩日一樣，預設關閉)</span>
+        </label>
+        <div class="wte-yesterday-row" id="wteYesterdayRow" hidden>
+          <span class="wte-yesterday-text" id="wteYesterdayText">目前未有記錄。</span>
+          <button type="button" class="btn wte-mini-btn" id="wteClearYesterdayBtn">清除記錄</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="wte-label">加入自訂選擇</span>
+        <div class="wte-custom-row">
+          <input id="wteCustomName" type="text" maxlength="20" placeholder="例如:手抓餅、酸辣粉…" />
+          <select id="wteCustomCat" aria-label="自訂選擇類別">
+            {categoryEntries.map((c) => (
+              <option value={c.id}>{c.label}</option>
+            ))}
+          </select>
+        </div>
+        <div class="wte-custom-row">
+          <select id="wteCustomBudget" aria-label="自訂選擇預算">
+            <option value="cheap">平平哋</option>
+            <option value="mid" selected>中等</option>
+            <option value="treat">食好啲</option>
+          </select>
+          <select id="wteCustomFilling" aria-label="自訂選擇飽肚程度">
+            <option value="full" selected>比較飽肚</option>
+            <option value="light">唔會太飽</option>
+          </select>
+          <button type="button" class="btn btn-primary wte-add-btn" id="wteAddCustomBtn">加入</button>
+        </div>
+        <p class="wte-custom-err" id="wteCustomErr" role="alert" hidden></p>
+        <ul class="wte-custom-list" id="wteCustomList"></ul>
+      </div>
+    </div>
+  </details>
+
+  <!-- 5. FAQ -->
+  <section class="card form-stack wte-faq-card">
+    <h2>常見問題</h2>
+    <details>
+      <summary>揀唔啱心水點算？</summary>
+      <p>可以直接撳「再揀過」換另一款，亦可用上面篩選膠囊收窄類別同預算；打開進階設定更可剔走成個唔想食嘅類別，或加入自己嘅日常選擇。</p>
+    </details>
+    <details>
+      <summary>同事一齊揀點分享？</summary>
+      <p>撳結果框嘅「複製結果」即可貼落WhatsApp或公司群組問大家同意唔同意；公開版亦會提供「分享結果」直接傳送結果連工具連結。</p>
+    </details>
+    <details>
+      <summary>預算級別點分？</summary>
+      <p>「平平哋」、「中等」同「食好啲」只係香港常見餐飲嘅相對分類標籤，唔代表任何特定餐廳或外賣平台嘅固定價錢，方便你按當日心情粗略篩選。</p>
+    </details>
+  </section>
+
+  <script>
+    import {
+      DEFAULT_EAT_OPTIONS,
+      EAT_BUDGET_LABELS,
+      EAT_CATEGORY_LABELS,
+      buildEatShareText,
+      filterEatOptions,
+      formatEatOptionMeta,
+      pickRandomEatOption,
+      type EatBudget,
+      type EatBudgetTier,
+      type EatCategory,
+      type EatFilter,
+      type EatOption,
+    } from '../../lib/calc-what-to-eat-today';
+
+    const YESTERDAY_KEY = 'hktools:eat-yesterday';
+    const REMEMBER_KEY = 'hktools:eat-remember-yesterday';
+    const CUSTOM_KEY = 'hktools:eat-custom-options';
+
+    const resultName = document.getElementById('wteResultName');
+    const resultMeta = document.getElementById('wteResultMeta');
+    const poolCount = document.getElementById('wtePoolCount');
+    const copyBtn = document.getElementById('wteCopyBtn') as HTMLButtonElement | null;
+    const shareBtn = document.getElementById('wteShareBtn') as HTMLButtonElement | null;
+    const rerollBtn = document.getElementById('wteRerollBtn') as HTMLButtonElement | null;
+    const emptyWarn = document.getElementById('wteEmptyWarn');
+    const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wte-filter]'));
+    const budgetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-wte-budget]'));
+    const excludeBoxes = Array.from(document.querySelectorAll<HTMLInputElement>('[data-wte-exclude]'));
+    const rememberBox = document.getElementById('wteRememberYesterday') as HTMLInputElement | null;
+    const yesterdayRow = document.getElementById('wteYesterdayRow');
+    const yesterdayText = document.getElementById('wteYesterdayText');
+    const clearYesterdayBtn = document.getElementById('wteClearYesterdayBtn') as HTMLButtonElement | null;
+    const customNameInput = document.getElementById('wteCustomName') as HTMLInputElement | null;
+    const customCatSelect = document.getElementById('wteCustomCat') as HTMLSelectElement | null;
+    const customBudgetSelect = document.getElementById('wteCustomBudget') as HTMLSelectElement | null;
+    const customFillingSelect = document.getElementById('wteCustomFilling') as HTMLSelectElement | null;
+    const addCustomBtn = document.getElementById('wteAddCustomBtn') as HTMLButtonElement | null;
+    const customErr = document.getElementById('wteCustomErr');
+    const customList = document.getElementById('wteCustomList');
+
+    let currentFilter: EatFilter = 'all';
+    let currentBudget: EatBudget = 'all';
+    let excludedCategories: EatCategory[] = [];
+    let customOptions: EatOption[] = [];
+    let currentPick: EatOption | null = null;
+    let lastPickId: string | null = null;
+
+    function getTodayStamp(): string {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function readYesterdayRecord(): { date: string; name: string } | null {
+      try {
+        const raw = localStorage.getItem(YESTERDAY_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.name === 'string' && typeof parsed.date === 'string') {
+          return parsed;
+        }
+      } catch {}
+      return null;
+    }
+
+    function saveTodayAsRecord(name: string) {
+      if (!rememberBox?.checked) return;
+      try {
+        localStorage.setItem(YESTERDAY_KEY, JSON.stringify({ date: getTodayStamp(), name }));
+      } catch {}
+    }
+
+    function readCustomOptions(): EatOption[] {
+      try {
+        const raw = localStorage.getItem(CUSTOM_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomOptions(list: EatOption[]) {
+      try {
+        localStorage.setItem(CUSTOM_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function getExcludeName(): string | null {
+      if (!rememberBox?.checked) return null;
+      const rec = readYesterdayRecord();
+      if (!rec) return null;
+      // Exclude stored name if it was picked on a different day
+      if (rec.date !== getTodayStamp()) return rec.name;
+      return null;
+    }
+
+    function syncYesterdayUI() {
+      const enabled = Boolean(rememberBox?.checked);
+      if (yesterdayRow) yesterdayRow.hidden = !enabled;
+      if (yesterdayText && enabled) {
+        const rec = readYesterdayRecord();
+        yesterdayText.textContent = rec ? `已記錄：${rec.name}(${rec.date})` : '目前未有記錄。';
+      }
+    }
+
+    function renderCustomList() {
+      if (!customList) return;
+      customList.innerHTML = '';
+      customOptions.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'wte-custom-item';
+        const span = document.createElement('span');
+        span.textContent = `${item.name}(${EAT_CATEGORY_LABELS[item.category]} / ${EAT_BUDGET_LABELS[item.budget]})`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'wte-del-btn';
+        del.textContent = '刪除';
+        del.setAttribute('aria-label', `刪除${item.name}`);
+        del.addEventListener('click', () => {
+          customOptions = customOptions.filter((x) => x.id !== item.id);
+          saveCustomOptions(customOptions);
+          renderCustomList();
+          reroll();
+        });
+        li.appendChild(span);
+        li.appendChild(del);
+        customList.appendChild(li);
+      });
+    }
+
+    function syncChipGroup(buttons: HTMLButtonElement[], attr: string, value: string) {
+      buttons.forEach((btn) => {
+        const active = btn.getAttribute(attr) === value;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
+    function showToast(msg: string) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      window.setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function renderPick(item: EatOption | null, poolLen: number) {
+      currentPick = item;
+      if (poolCount) poolCount.textContent = poolLen > 0 ? `共${poolLen}款候選` : '暫無符合選項';
+      if (emptyWarn) emptyWarn.hidden = poolLen > 0;
+      if (!item) {
+        if (resultName) resultName.textContent = '—';
+        if (resultMeta) resultMeta.textContent = '請放寬篩選條件';
+        if (copyBtn) copyBtn.disabled = true;
+        if (shareBtn) shareBtn.disabled = true;
+        return;
+      }
+      if (resultName) resultName.textContent = item.name;
+      if (resultMeta) resultMeta.textContent = formatEatOptionMeta(item);
+      if (copyBtn) copyBtn.disabled = false;
+      if (shareBtn) shareBtn.disabled = false;
+      lastPickId = item.id;
+      saveTodayAsRecord(item.name);
+      syncYesterdayUI();
+    }
+
+    function reroll() {
+      const pool = filterEatOptions(
+        {
+          filter: currentFilter,
+          budget: currentBudget,
+          excludedCategories,
+          customOptions,
+        },
+        DEFAULT_EAT_OPTIONS
+      );
+      const next = pickRandomEatOption(pool, lastPickId, getExcludeName());
+      renderPick(next, pool.length);
+    }
+
+    // Wire filter chips
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = (btn.getAttribute('data-wte-filter') as EatFilter) || 'all';
+        syncChipGroup(filterButtons, 'data-wte-filter', currentFilter);
+        reroll();
+      });
+    });
+
+    budgetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentBudget = (btn.getAttribute('data-wte-budget') as EatBudget) || 'all';
+        syncChipGroup(budgetButtons, 'data-wte-budget', currentBudget);
+        reroll();
+      });
+    });
+
+    excludeBoxes.forEach((box) => {
+      box.addEventListener('change', () => {
+        excludedCategories = excludeBoxes
+          .filter((b) => b.checked)
+          .map((b) => b.value as EatCategory);
+        reroll();
+      });
+    });
+
+    if (rememberBox) {
+      let savedRemember = false;
+      try {
+        savedRemember = localStorage.getItem(REMEMBER_KEY) === '1';
+      } catch {}
+      rememberBox.checked = savedRemember;
+      rememberBox.addEventListener('change', () => {
+        const on = rememberBox.checked;
+        try {
+          if (on) {
+            localStorage.setItem(REMEMBER_KEY, '1');
+            if (currentPick) saveTodayAsRecord(currentPick.name);
+          } else {
+            localStorage.removeItem(REMEMBER_KEY);
+            localStorage.removeItem(YESTERDAY_KEY);
+          }
+        } catch {}
+        syncYesterdayUI();
+      });
+    }
+
+    if (clearYesterdayBtn) {
+      clearYesterdayBtn.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(YESTERDAY_KEY);
+        } catch {}
+        syncYesterdayUI();
+        showToast('已清除記錄');
+      });
+    }
+
+    if (addCustomBtn) {
+      addCustomBtn.addEventListener('click', () => {
+        const name = (customNameInput?.value || '').trim();
+        if (!name) {
+          if (customErr) {
+            customErr.textContent = '請先輸入自訂選擇名稱。';
+            customErr.hidden = false;
+          }
+          return;
+        }
+        if (customErr) customErr.hidden = true;
+        const entry: EatOption = {
+          id: `custom-${Date.now()}`,
+          name,
+          category: (customCatSelect?.value as EatCategory) || 'rice',
+          budget: (customBudgetSelect?.value as EatBudgetTier) || 'mid',
+          filling: customFillingSelect?.value === 'light' ? 'light' : 'full',
+          isCustom: true,
+        };
+        customOptions = [...customOptions, entry];
+        saveCustomOptions(customOptions);
+        if (customNameInput) customNameInput.value = '';
+        renderCustomList();
+        reroll();
+        showToast(`已加入「${name}」`);
+      });
+    }
+
+    if (rerollBtn) {
+      rerollBtn.addEventListener('click', reroll);
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        if (!currentPick) return;
+        const text = buildEatShareText(currentPick);
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('已複製結果');
+        } catch {
+          showToast('複製失敗，請手動選取');
+        }
+      });
+    }
+
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        if (!currentPick) return;
+        const text = buildEatShareText(currentPick);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: '今日食乜好｜852Kit', text });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('已複製分享內容');
+        } catch {
+          showToast('分享失敗，請手動複製');
+        }
+      });
+    }
+
+    // Init
+    customOptions = readCustomOptions();
+    renderCustomList();
+    syncYesterdayUI();
+    reroll();
+  </script>
+</ToolLayout>
+
+<style>
+  .wte-result-panel {
+    text-align: center;
+  }
+
+  .wte-hero-name {
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 6px 0 8px;
+    color: var(--text);
+  }
+
+  .wte-hero-meta {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    color: var(--text-muted);
+  }
+
+  .wte-pool-count {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+
+  .wte-reroll-btn {
+    min-height: 52px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    margin: 12px 0;
+    border-radius: 12px;
+  }
+
+  .wte-filter-card {
+    margin-bottom: 12px;
+  }
+
+  .wte-label {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .wte-empty-warn {
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .wte-adv-details {
+    margin-bottom: 12px;
+  }
+
+  .wte-adv-body {
+    margin-top: 12px;
+  }
+
+  .wte-check-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wte-check-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    min-height: 40px;
+  }
+
+  .wte-check-item input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .wte-yesterday-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .wte-yesterday-text {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .wte-mini-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.88rem;
+  }
+
+  .wte-custom-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wte-custom-row input,
+  .wte-custom-row select {
+    flex: 1 1 120px;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .wte-add-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    flex: 0 0 auto;
+  }
+
+  .wte-custom-err {
+    margin: 0 0 8px;
+    color: #b91c1c;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .wte-custom-list {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wte-custom-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    font-size: 0.92rem;
+  }
+
+  .wte-del-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 4px 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    min-height: 32px;
+  }
+
+  .wte-faq-card {
+    margin-top: 12px;
+  }
+</style>

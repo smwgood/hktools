@@ -36,6 +36,7 @@ const VALID_FOLD_KINDS = new Set(['dual', 'plain', 'how']);
 const EXPECTED_LOCKED_ORDER: readonly string[] = [
   'split-bill',
   'furniture-lift-check',
+  'what-to-eat-today',
   'job-package-compare',
   'big-text-card',
   'weight-converter',
@@ -337,7 +338,7 @@ describe('site-wide Copy/Share, Fold & Preset Chip strict audit (all ready tools
     expect(nextOrder[0]).toBe('split-bill');
     expect(nextOrder[1]).toBe('furniture-lift-check');
     expect(nextOrder[2]).toBe('future-demo-tool');
-    expect(nextOrder[3]).toBe('job-package-compare');
+    expect(nextOrder[3]).toBe('what-to-eat-today');
   });
 
   it('package.json enforces test-before-build gate for local and Cloudflare deploys', () => {
