@@ -132,12 +132,22 @@ describe('site skeleton: categories, tags, search, and PageHeader', () => {
       for (const ch of s) w += /[\u0000-\u00ff]/.test(ch) ? 0.55 : 1;
       return w;
     };
+    const exactCharCount = (s: string) => Array.from(s.replace(/\s+/g, '')).length;
+    // Legacy/verbatim exceptions explicitly kept unchanged unless owner asks to edit wording:
+    const SUBTITLE_CHAR_ALLOWANCE: Record<string, [number, number]> = {
+      'breathing-guide': [24, 31], // verbatim user wording (31 chars incl. digits/hyphens)
+      'hotpot-planner': [23, 30], // kept untouched (23 chars)
+      'festival-banquet': [23, 30], // kept untouched (23 chars)
+      'ring-size': [23, 30], // kept untouched (23 chars)
+    };
     for (const tool of TOOLS) {
       const displayTitle = tool.cardTitle ?? tool.title;
       expect(vw(displayTitle), `${tool.id} card title "${displayTitle}" too wide`).toBeLessThanOrEqual(11);
-      const minDesc = tool.id === 'job-package-compare' ? 19 : tool.id === 'big-text-card' ? 21 : 22;
-      expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too short`).toBeGreaterThanOrEqual(minDesc);
-      expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too long`).toBeLessThanOrEqual(29);
+      const len = exactCharCount(tool.shortDesc);
+      const [minLen, maxLen] = SUBTITLE_CHAR_ALLOWANCE[tool.id] ?? [24, 30];
+      expect(len, `${tool.id} shortDesc "${tool.shortDesc}" (${len} chars) below ${minLen}`).toBeGreaterThanOrEqual(minLen);
+      expect(len, `${tool.id} shortDesc "${tool.shortDesc}" (${len} chars) above ${maxLen}`).toBeLessThanOrEqual(maxLen);
+      expect(vw(tool.shortDesc), `${tool.id} desc "${tool.shortDesc}" too long visually`).toBeLessThanOrEqual(29);
     }
   });
 

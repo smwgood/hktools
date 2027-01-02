@@ -83,7 +83,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'job-package-compare',
     title: '轉工人工package比較',
-    shortDesc: '月薪高咗未必著數，連花紅工時交通一齊計',
+    shortDesc: '月薪高咗未必著數，連雙糧花紅工時交通試用期一齊計',
     seoTitle: '轉工人工package比較｜邊份工著數啲 | 852Kit',
     seoDesc: '比較兩份工月薪、雙糧、花紅、工時、交通同年假，計保證年薪、預期年薪同每小時收入。',
     category: 'utils',
@@ -103,7 +103,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'big-text-card',
     title: '大字溝通卡',
-    shortDesc: '打字變大字全屏俾人睇，聽唔到講唔到都溝通到',
+    shortDesc: '打字變大字全屏俾人睇，常用句一撳即出，聽唔到講唔到都溝通到',
     seoTitle: '大字溝通卡｜打字變大字俾人睇 | 852Kit',
     seoDesc: '打字即變大字全屏，茶餐廳落單、搭車、覆診常用句一撳顯示，文字只存本機。',
     category: 'utils',
@@ -475,7 +475,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'mens-size',
     title: '男裝尺碼換算',
-    shortDesc: '男裝日常、波衫(球迷/落場版)、籃球波衫及男裝鞋碼國際對照',
+    shortDesc: '男裝日常、波衫(球迷/落場版)、籃球衫及男裝鞋碼國際對照',
     seoTitle: '男裝尺碼換算｜男裝波衫鞋碼換算 | 852Kit',
     seoDesc: '男裝同波衫尺碼換算。',
     category: 'shopping',
@@ -495,7 +495,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'womens-size',
     title: '女裝尺碼換算',
-    shortDesc: '女裝上身、裙褲及鞋碼國際對照，含韓日尺碼差異',
+    shortDesc: '女裝上身、裙褲及鞋碼國際對照，含韓日尺碼差異提示',
     seoTitle: '女裝尺碼換算｜女裝韓日歐美對照 | 852Kit',
     seoDesc: '女裝尺碼換算,網購對照。',
     category: 'shopping',
@@ -933,7 +933,7 @@ export const TOOLS: ToolItem[] = [
     id: 'tree-planting-intervals',
     title: '數日子唔好數錯：幾多日、幾多晚？',
     cardTitle: '數日子幾多日幾多晚',
-    shortDesc: '數日子幾多日幾多晚，晾衫排隊剪段一次過搞清楚',
+    shortDesc: '數日子幾多日幾多晚，連頭連尾點計，晾衫排隊剪段一次過搞清楚',
     seoTitle: '數日子唔好數錯：幾多日、幾多晚？｜幾多日幾多晚晾衫排隊 | 852Kit',
     seoDesc: '數日子唔好數錯,日數晚數一次清。',
     category: 'utils',
@@ -1033,7 +1033,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'breathing-guide',
     title: '呼吸引導圓圈',
-    shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音並支援減少動態',
+    shortDesc: '支援4-7-8、方塊呼吸及吸4呼6模式，預設靜音，支援減少動態',
     seoTitle: '呼吸引導圓圈｜呼吸節奏引導 | 852Kit',
     seoDesc: '呼吸引導,跟住節奏唞吓。',
     category: 'relax',
@@ -1052,7 +1052,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'bubble-wrap',
     title: '撳泡泡紙',
-    shortDesc: '單手易撳氣泡網格，撳落去感覺清晰，一鍵重新開始',
+    shortDesc: '單手易撳氣泡網格，撳落去感覺清晰，舒壓一鍵重新開始',
     seoTitle: '撳泡泡紙｜撳泡泡紙舒壓 | 852Kit',
     seoDesc: '電子泡泡紙,撳吓舒壓。',
     category: 'relax',
@@ -1091,7 +1091,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: 'shoot-the-dragon-gate',
     title: '啤牌射龍門機會點計？',
-    shortDesc: '兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你',
+    shortDesc: '兩隻牌有幾闊，射入、中柱、出界機會一次過計畀你知',
     seoTitle: '啤牌射龍門機會點計？｜射入中柱出界機會 | 852Kit',
     seoDesc: '啤牌射龍門機會點計。',
     category: 'relax',
