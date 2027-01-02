@@ -99,7 +99,7 @@ export const TOOLS: ToolItem[] = [
     foldKind: 'dual',
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
-    visibility: 'unlisted',
+    visibility: 'published',
     toolKind: 'calculation',
   },
   {

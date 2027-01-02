@@ -71,22 +71,25 @@ describe('sic-bo-odds calculations & content boundaries', () => {
     expect(page).toContain('<th>買$100平均攞返</th>');
     expect(page).toContain('點睇呢個表？例如買大細，枱面賠1倍，但跟機會計應該賠約1.1倍；買$100，長期平均攞返約$97，即平均輸約$3。');
 
-    // Old academic labels must be gone from ALL user-visible copy/title/subtitle/FAQ/share
+    // Old academic labels and slash-style 總點 labels must be gone
+    const labelsText = SIC_BO_STANDARD_BETS.map((b) => b.label).join(' ');
+    expect(labelsText).not.toMatch(/總點\d+\/\d+/);
+    expect(combined).not.toMatch(/總點\d+\/\d+/);
     expect(combined).not.toMatch(/紙面賠率|機會對應|長期平均回報|真實機會/);
     // Forbidden terms must remain zero
     expect(combined).not.toMatch(/公平|唔公平|賭場|抵買|最伏|輸得最甘/);
     expect(page).not.toMatch(/https?:\/\/(?!www\.852kit\.com)/i);
   });
 
-  it('stays unlisted and isolated from published lists, signature list, and tag pages', () => {
+  it('is published and appears in published lists and tag pages', () => {
     const tool = TOOLS.find((t) => t.id === 'sic-bo-odds');
     expect(tool).toBeTruthy();
-    expect(tool!.visibility).toBe('unlisted');
+    expect(tool!.visibility).toBe('published');
     expect(tool!.toolKind).toBe('calculation');
     expect(tool!.foldKind).toBe('dual');
-    expect(getPublishedTools().some((t) => t.id === 'sic-bo-odds')).toBe(false);
+    expect(getPublishedTools().some((t) => t.id === 'sic-bo-odds')).toBe(true);
     expect(SIGNATURE_TOOL_IDS).not.toContain('sic-bo-odds');
-    expect(getTagPages().some((t) => t.label === '大細機會')).toBe(false);
-    expect(getTagPages().some((t) => t.label === '骰子遊戲')).toBe(false);
+    expect(getTagPages().some((t) => t.label === '大細機會')).toBe(true);
+    expect(getTagPages().some((t) => t.label === '骰子遊戲')).toBe(true);
   });
 });
