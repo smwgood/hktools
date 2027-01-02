@@ -68,8 +68,9 @@ const initialRes = calcParkingCost(defaultInput)!;
 
     <div class="pk-grid-2">
       <div class="field">
-        <label for="pkRate">每小時收費($)</label>
-        <input id="pkRate" type="number" inputmode="decimal" min="0" step="1" value="20" />
+        <label for="pkRate" id="pkRateLabel">每小時收費($)</label>
+        <input id="pkRate" type="number" inputmode="decimal" min="0" step="0.5" value="20" />
+        <p class="pk-meter-hint" id="pkMeterHint" hidden>例子價錢，實際以錶面顯示為準</p>
       </div>
       <div class="field">
         <label for="pkFree">免費分鐘(如有)</label>
@@ -80,6 +81,7 @@ const initialRes = calcParkingCost(defaultInput)!;
     <div class="field">
       <span class="pk-label">收費單位</span>
       <div class="chip-row" role="group" aria-label="收費單位" id="pkUnitGroup">
+        <button type="button" class="chip pk-unit-chip" data-pk-unit="15" aria-pressed="false">咪錶每15分鐘</button>
         <button type="button" class="chip pk-unit-chip" data-pk-unit="30" aria-pressed="false">每30分鐘</button>
         <button type="button" class="chip pk-unit-chip active" data-pk-unit="60" aria-pressed="true">每1小時</button>
       </div>
@@ -134,6 +136,10 @@ const initialRes = calcParkingCost(defaultInput)!;
       <summary>夜泊封頂跨午夜點計？</summary>
       <p>工具支援跨午夜時段(例如23:00至07:00)。當泊車時間重疊夜泊時段，夜泊部份會按夜泊封頂計算，日間部份照常按收費單位計。</p>
     </details>
+    <details>
+      <summary>街邊咪錶點計？</summary>
+      <p>喺上面收費單位揀「咪錶每15分鐘」，再照現場咪錶顯示入返每段15分鐘價錢就可以。工具唔會寫死任何地區嘅咪錶收費或者政策，價錢永遠由你自己輸入。</p>
+    </details>
   </section>
 
   <script>
@@ -160,6 +166,8 @@ const initialRes = calcParkingCost(defaultInput)!;
     const startInput = document.getElementById('pkStart') as HTMLInputElement | null;
     const endInput = document.getElementById('pkEnd') as HTMLInputElement | null;
     const rateInput = document.getElementById('pkRate') as HTMLInputElement | null;
+    const rateLabel = document.getElementById('pkRateLabel');
+    const meterHint = document.getElementById('pkMeterHint');
     const freeInput = document.getElementById('pkFree') as HTMLInputElement | null;
     const dailyCapInput = document.getElementById('pkDailyCap') as HTMLInputElement | null;
     const nightCapInput = document.getElementById('pkNightCap') as HTMLInputElement | null;
@@ -169,6 +177,8 @@ const initialRes = calcParkingCost(defaultInput)!;
     const unitBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pk-unit]'));
 
     let billingUnit: ParkingBillingUnit = 60;
+    let lastHourlyRate = '20';
+    let lastMeterRate = '2';
     let latestInput: ParkingInput | null = null;
     let latestRes: ParkingResult | null = null;
 
@@ -209,6 +219,7 @@ const initialRes = calcParkingCost(defaultInput)!;
         endTime,
         hourlyRate,
         billingUnit,
+        rateMode: billingUnit === 15 ? 'perUnit' : 'hourly',
         freeMinutes,
         dailyCap,
         nightCap,
@@ -245,7 +256,26 @@ const initialRes = calcParkingCost(defaultInput)!;
 
     unitBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        billingUnit = btn.getAttribute('data-pk-unit') === '30' ? 30 : 60;
+        const prevUnit = billingUnit;
+        const rawUnit = btn.getAttribute('data-pk-unit');
+        billingUnit = rawUnit === '15' ? 15 : rawUnit === '30' ? 30 : 60;
+
+        if (rateInput) {
+          if (prevUnit !== 15 && billingUnit === 15) {
+            if (rateInput.value !== '') lastHourlyRate = rateInput.value;
+            rateInput.value = lastMeterRate;
+          } else if (prevUnit === 15 && billingUnit !== 15) {
+            if (rateInput.value !== '') lastMeterRate = rateInput.value;
+            rateInput.value = lastHourlyRate;
+          }
+        }
+        if (rateLabel) {
+          rateLabel.textContent = billingUnit === 15 ? '每段15分鐘收費($)' : '每小時收費($)';
+        }
+        if (meterHint) {
+          meterHint.hidden = billingUnit !== 15;
+        }
+
         unitBtns.forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
@@ -253,6 +283,12 @@ const initialRes = calcParkingCost(defaultInput)!;
         });
         recalc();
       });
+    });
+
+    rateInput?.addEventListener('input', () => {
+      if (rateInput.value === '') return;
+      if (billingUnit === 15) lastMeterRate = rateInput.value;
+      else lastHourlyRate = rateInput.value;
     });
 
     [
@@ -282,7 +318,7 @@ const initialRes = calcParkingCost(defaultInput)!;
       const text = buildParkingShareText(latestInput, latestRes);
       if (navigator.share) {
         try {
-          await navigator.share({ title: '泊車幾錢幾點到期｜852Kit', text });
+          await navigator.share({ title: '泊車幾錢？幾點夠鐘？｜852Kit', text });
           return;
         } catch {}
       }
@@ -356,6 +392,13 @@ const initialRes = calcParkingCost(defaultInput)!;
     margin: 0;
     font-size: 0.85rem;
     color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .pk-meter-hint {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
     font-weight: 600;
   }
 

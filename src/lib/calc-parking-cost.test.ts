@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  buildParkingMathSteps,
+  buildParkingPlainSteps,
   buildParkingShareText,
   calcParkingCost,
   fmtParkingHKD,
@@ -103,5 +105,59 @@ describe('parking-cost calculations & unlisted isolation', () => {
     const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/parking-cost.astro'), 'utf8');
     expect(page).not.toContain('localStorage');
     expect(page).not.toContain('Notification');
+  });
+
+  it('supports 15-minute meter preset with per-segment rate and zero skipped steps', () => {
+    const input = {
+      startTime: '10:00',
+      endTime: '10:20',
+      hourlyRate: 2,
+      billingUnit: 15 as const,
+      rateMode: 'perUnit' as const,
+      freeMinutes: 0,
+    };
+    const res = calcParkingCost(input)!;
+    expect(res.elapsedMinutes).toBe(20);
+    expect(res.billableUnits).toBe(2);
+    expect(res.unitRate).toBe(2);
+    expect(res.finalFee).toBe(4);
+    expect(fmtParkingHKD(res.finalFee)).toBe('$4');
+    expect(res.nextJumpTime).toBe('10:30');
+    expect(res.leaveBeforeText).toBe('10:30前走唔加錢');
+
+    const plain = buildParkingPlainSteps(input, res);
+    expect(plain).toContain('咪錶每15分鐘');
+    expect(plain).toContain('每段15分鐘收$2');
+
+    const math = buildParkingMathSteps(input, res);
+    expect(math).toContain('收費單位：咪錶每15分鐘');
+    expect(math).toContain('計費單位=向上進位(20÷15)=2個單位');
+    expect(math).toContain('每段收費=$2');
+    expect(math).toContain('封頂前金額=2×$2=$4');
+  });
+
+  it('uses renamed title everywhere, has meter FAQ, and hardcodes no meter fee table', () => {
+    const oldTitle = '泊車幾錢幾點到期';
+    const newTitle = '泊車幾錢？幾點夠鐘？';
+    const tool = TOOLS.find((t) => t.id === 'parking-cost')!;
+    expect(tool.title).toBe(newTitle);
+    expect(tool.seoTitle).toBe('泊車幾錢？幾點夠鐘？｜停車場同咪錶收費點計 | 852Kit');
+
+    const files = [
+      'src/data/tools.ts',
+      'src/lib/calc-parking-cost.ts',
+      'src/lib/calc-steps-meta.ts',
+      'src/pages/tools/parking-cost.astro',
+    ];
+    for (const f of files) {
+      const content = readFileSync(resolve(process.cwd(), f), 'utf8');
+      expect(content).not.toContain(oldTitle);
+    }
+
+    const page = readFileSync(resolve(process.cwd(), 'src/pages/tools/parking-cost.astro'), 'utf8');
+    expect(page).toContain('咪錶每15分鐘');
+    expect(page).toContain('例子價錢，實際以錶面顯示為準');
+    expect(page).toContain('街邊咪錶點計？');
+    expect(page).not.toMatch(/中環咪錶|銅鑼灣咪錶|旺角咪錶|咪錶收費表/);
   });
 });

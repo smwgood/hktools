@@ -84,9 +84,9 @@ export const SIGNATURE_TOOL_IDS: string[] = [
 export const TOOLS: ToolItem[] = [
   {
     id: 'parking-cost',
-    title: '泊車幾錢幾點到期',
+    title: '泊車幾錢？幾點夠鐘？',
     shortDesc: '入泊車開始時間同每小時收費，即計欠幾多錢幾點到期',
-    seoTitle: '泊車幾錢幾點到期｜停車場收費點計 | 852Kit',
+    seoTitle: '泊車幾錢？幾點夠鐘？｜停車場同咪錶收費點計 | 852Kit',
     seoDesc: '入泊車開始時間、每小時收費同封頂金額，即計而家欠幾多、幾點前走唔使加錢。',
     category: 'utils',
     tags: ['泊車收費', '停車場'],
