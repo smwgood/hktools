@@ -33,6 +33,9 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
       ))}
     </div>
 
+    <div class="result-hero-label">建議送花場合</div>
+    <div class="result-hero-value" id="fggHeroOcc">{initialOcc.label}</div>
+
     <div class="fgg-summary-grid">
       <div class="fgg-box">
         <span class="fgg-box-label">適合花款</span>
@@ -192,6 +195,7 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
     const FORM_KEY = 'hktools:flower-form';
 
     const occBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fgg-occ]'));
+    const heroOccEl = document.getElementById('fggHeroOcc');
     const suitableEl = document.getElementById('fggSuitable');
     const avoidEl = document.getElementById('fggAvoid');
     const countEl = document.getElementById('fggCount');
@@ -255,6 +259,7 @@ const initialOrderMsg = buildFloristOrderMessage(initialOcc);
     function render() {
       const occ = getOccasion();
       const inputs = readInputs();
+      if (heroOccEl) heroOccEl.textContent = occ.label;
 
       occBtns.forEach((btn) => {
         const active = btn.getAttribute('data-fgg-occ') === occ.id;

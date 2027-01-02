@@ -222,7 +222,7 @@ export const TOOLS: ToolItem[] = [
     privacyNoticePlacement: 'input',
     visibility: 'published',
     toolKind: 'communication',
-    exception: '用戶自己文字唔入分享，結果框只設分享工具，唔設分享結果。',
+    exception: '用戶自己文字唔入分享，結果框只設分享工具，唔設分享結果。結果框即溝通展示卡本身，唔適用主結果大字規範。',
   },
   {
     id: 'split-bill',

@@ -25,7 +25,8 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
   <!-- 1. Pinned single-column result box ABOVE inputs -->
   <section class="result-panel sb-odds-result" id="sboResultPanel" aria-live="polite">
     <div class="result-hero-label">客觀組合數</div>
-    <p class="sbo-hero-text" id="sboHeroText">
+    <div class="result-hero-value" id="sboHeroVal">216個組合</div>
+    <p class="result-hero-sub" id="sboHeroText">
       3粒骰共有216個組合，大/細各105個中獎組合，圍骰6個兩邊都唔中。
     </p>
     <p class="sbo-err" id="sboErr" role="alert" hidden>
@@ -148,6 +149,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
       type SingleDieResult,
     } from '../../lib/calc-sic-bo-odds';
 
+    const resultPanel = document.getElementById('sboResultPanel');
     const errEl = document.getElementById('sboErr');
     const copyBtn = document.getElementById('sboCopyBtn') as HTMLButtonElement | null;
     const shareBtn = document.getElementById('sboShareBtn') as HTMLButtonElement | null;
@@ -212,6 +214,7 @@ const initialSingleDie = calcSingleDie(DEFAULT_SINGLE_DIE)!;
         sdReturnEl.textContent = `買$100平均攞返：${fmtReturn100(sdRes.returnPct)}(即平均差額約${word}$${Math.round(Math.abs(sdRes.diffPerDollar) * 100)})`;
       }
 
+      resultPanel?.classList.toggle('is-error', hasError);
       if (errEl) errEl.hidden = !hasError;
       if (copyBtn) copyBtn.disabled = hasError;
       if (shareBtn) shareBtn.disabled = hasError;

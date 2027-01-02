@@ -351,29 +351,55 @@ textarea:focus {
   border-color: var(--warn-border);
 }
 
-.result-hero-label {
-  font-size: 0.92rem;
+.result-hero-label,
+.result-sub-label {
+  font-size: 14px;
   color: var(--text-muted);
   font-weight: 600;
   text-align: left;
 }
 
 .result-hero-value {
-  font-size: 2.05rem;
+  font-size: 40px;
   line-height: 1.15;
   font-weight: 800;
-  color: var(--accent-text);
+  color: #0EA5E9;
   margin: 4px 0 2px;
   word-break: break-word;
   text-align: left;
 }
 
-.result-panel.is-warn .result-hero-value {
-  color: var(--warn-text);
+[data-theme='dark'] .result-hero-value {
+  color: #38bdf8;
+}
+
+@media (max-width: 480px) {
+  .result-hero-value {
+    font-size: 36px;
+  }
+}
+
+.result-sub-value {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.result-panel.is-warn .result-hero-value,
+.result-panel.is-error .result-hero-value,
+.result-hero-value.is-error {
+  color: #dc2626;
+}
+
+[data-theme='dark'] .result-panel.is-warn .result-hero-value,
+[data-theme='dark'] .result-panel.is-error .result-hero-value,
+[data-theme='dark'] .result-hero-value.is-error {
+  color: #f87171;
 }
 
 .result-hero-sub {
-  font-size: 0.95rem;
+  font-size: 14px;
   color: var(--text-muted);
   margin: 0;
   text-align: left;

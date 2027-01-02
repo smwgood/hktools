@@ -30,16 +30,16 @@ const initialRes = calcParkingCost(defaultInput)!;
   <!-- 1. Pinned single-column result box ABOVE inputs -->
   <section class="result-panel pk-result-panel" id="pkResultPanel" aria-live="polite">
     <div class="result-hero-label">預計應付</div>
-    <div class="result-hero-value pk-hero-val" id="pkFee">{fmtParkingHKD(initialRes.finalFee)}</div>
+    <div class="result-hero-value" id="pkFee">{fmtParkingHKD(initialRes.finalFee)}</div>
     <p class="result-hero-sub" id="pkLeaveBefore">{initialRes.leaveBeforeText}</p>
     <div class="pk-metrics">
       <div class="pk-metric">
-        <span class="pk-metric-label">已泊時間</span>
-        <strong id="pkElapsed">{formatDurationHK(initialRes.elapsedMinutes)}</strong>
+        <span class="result-sub-label">已泊時間</span>
+        <strong class="result-sub-value" id="pkElapsed">{formatDurationHK(initialRes.elapsedMinutes)}</strong>
       </div>
       <div class="pk-metric">
-        <span class="pk-metric-label">下個跳升時間</span>
-        <strong id="pkNextJump">{initialRes.nextJumpTime}</strong>
+        <span class="result-sub-label">下個跳升時間</span>
+        <strong class="result-sub-value" id="pkNextJump">{initialRes.nextJumpTime}</strong>
       </div>
     </div>
     <p class="pk-err" id="pkErr" role="alert" hidden>請輸入有效嘅時間(24小時制)同大過或等於0嘅收費數值。</p>
@@ -155,6 +155,7 @@ const initialRes = calcParkingCost(defaultInput)!;
       type ParkingResult,
     } from '../../lib/calc-parking-cost';
 
+    const resultPanel = document.getElementById('pkResultPanel');
     const feeEl = document.getElementById('pkFee');
     const leaveBeforeEl = document.getElementById('pkLeaveBefore');
     const elapsedEl = document.getElementById('pkElapsed');
@@ -231,6 +232,7 @@ const initialRes = calcParkingCost(defaultInput)!;
       if (!res) {
         latestInput = null;
         latestRes = null;
+        resultPanel?.classList.add('is-error');
         if (feeEl) feeEl.textContent = '—';
         if (leaveBeforeEl) leaveBeforeEl.textContent = '請檢查輸入時間同收費';
         if (elapsedEl) elapsedEl.textContent = '—';
@@ -244,6 +246,7 @@ const initialRes = calcParkingCost(defaultInput)!;
 
       latestInput = input;
       latestRes = res;
+      resultPanel?.classList.remove('is-error');
       if (errEl) errEl.hidden = true;
       if (copyBtn) copyBtn.disabled = false;
       if (shareBtn) shareBtn.disabled = false;
@@ -337,12 +340,6 @@ const initialRes = calcParkingCost(defaultInput)!;
 <style>
   .pk-result-panel {
     text-align: center;
-  }
-
-  .pk-hero-val {
-    font-size: clamp(2.2rem, 9vw, 3rem);
-    font-weight: 800;
-    color: var(--text);
   }
 
   .pk-metrics {
