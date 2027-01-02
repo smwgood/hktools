@@ -33,9 +33,9 @@ const categoryEntries: Array<{ id: EatCategory; label: string }> = [
     <p class="result-hero-sub wte-hero-meta" id="wteResultMeta">{initialMeta}</p>
     <p class="wte-pool-count" id="wtePoolCount">共36款候選</p>
     <div class="res-share-row">
-      <button id="wteCopyBtn" type="button" class="btn btn-primary">複製結果</button>
+      <button id="wteCopyBtn" type="button" class="btn btn-primary">📋 複製結果</button>
       {!isUnlisted && (
-        <button id="wteShareBtn" type="button" class="res-share-btn">分享結果</button>
+        <button id="wteShareBtn" type="button" class="res-share-btn">↗ 分享結果</button>
       )}
     </div>
   </section>
@@ -140,7 +140,7 @@ const categoryEntries: Array<{ id: EatCategory; label: string }> = [
   </details>
 
   <!-- 5. FAQ -->
-  <section class="card form-stack wte-faq-card">
+  <section class="card faq-section wte-faq-card">
     <h2>常見問題</h2>
     <details>
       <summary>揀唔啱心水點算？</summary>

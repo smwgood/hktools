@@ -693,6 +693,35 @@ details p {
   }
 }
 
+/* Shared FAQ card & boxed items (matches split-bill reference) */
+.faq-section h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.faq-section details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--surface-muted);
+  margin-top: 6px;
+}
+
+.faq-section summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.faq-section details p {
+  margin: 6px 0 2px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
 /* Scrollable bars */
 .h-scroll {
   display: flex;

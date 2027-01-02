@@ -1,4 +1,5 @@
 export type ToolVisibility = 'published' | 'unlisted';
+export type ToolKind = 'calculation' | 'estimation' | 'conversion' | 'random' | 'communication' | 'text' | 'game' | 'relaxation';
 export type CategoryId = 'food' | 'travel' | 'sports' | 'shopping' | 'home' | 'utils' | 'relax';
 
 export interface CategoryMeta {
@@ -27,6 +28,7 @@ export interface ToolItem {
   disclaimerKind: 'calculation' | 'tool';
   privacyNoticePlacement: 'input' | 'footer';
   visibility: ToolVisibility;
+  toolKind: ToolKind;
   exception?: string;
 }
 
@@ -98,6 +100,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'unlisted',
+    toolKind: 'random',
   },
   {
     id: 'job-package-compare',
@@ -117,6 +120,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'calculation',
     exception: '人工數字唔入分享，結果框同摺疊只設分享工具，唔設分享結果。',
   },
   {
@@ -137,6 +141,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'communication',
     exception: '用戶自己文字唔入分享，結果框只設分享工具，唔設分享結果。',
   },
   {
@@ -158,6 +163,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'team-balancer',
@@ -178,6 +184,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'random',
   },
   {
     id: 'unit-price',
@@ -198,6 +205,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'area-converter',
@@ -218,6 +226,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'whatsapp-link',
@@ -237,6 +246,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'text',
     exception: '私隱例外:唔包電話號碼,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
   {
@@ -258,6 +268,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'scoreboard',
@@ -277,6 +288,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'game',
   },
   {
     id: 'wedding-banquet',
@@ -296,6 +308,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'furniture-layout',
@@ -315,6 +328,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'game',
   },
   {
     id: 'amount-in-words',
@@ -334,6 +348,8 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'text',
+    exception: '文字類例外:雙摺疊,HK$固定兩位小數包括.00',
   },
   {
     id: 'hotpot-planner',
@@ -354,6 +370,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'festival-banquet',
@@ -373,6 +390,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'buffet-calc',
@@ -393,6 +411,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'cake-size',
@@ -412,6 +431,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'cha-chaan-teng-order',
@@ -432,6 +452,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'text',
   },
   {
     id: 'hk-food-calories',
@@ -451,6 +472,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'volumetric-weight',
@@ -471,6 +493,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'ring-size',
@@ -490,6 +513,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'mens-size',
@@ -510,6 +534,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'womens-size',
@@ -529,6 +554,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'run-pace',
@@ -548,6 +574,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'court-split',
@@ -568,6 +595,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'ac-btu',
@@ -587,6 +615,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'dehumidifier-size',
@@ -606,6 +635,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'recipe-scaler',
@@ -625,6 +655,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'world-clock',
@@ -645,6 +676,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'paint-tile',
@@ -665,6 +697,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'baggage-check',
@@ -684,6 +717,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'power-estimator',
@@ -705,6 +739,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'trip-budget',
@@ -725,6 +760,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'moving-box-calc',
@@ -745,6 +781,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'hotel-cost-calc',
@@ -766,6 +803,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'room-split-calc',
@@ -786,6 +824,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'discount-stack',
@@ -806,6 +845,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'skincare-calc',
@@ -826,6 +866,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'fx-calc',
@@ -846,6 +887,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'feet-inch-calc',
@@ -866,6 +908,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'furniture-lift-check',
@@ -886,6 +929,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'message-template-generator',
@@ -906,6 +950,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'text',
     exception: '私隱例外:唔包用戶文字,無結果分享只保留頁底分享工具,摺疊左複製說明右分享工具',
   },
   {
@@ -927,6 +972,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'random',
   },
   {
     id: 'lunar-calendar',
@@ -947,6 +993,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'conversion',
   },
   {
     id: 'tree-planting-intervals',
@@ -968,6 +1015,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
   {
     id: 'lai-see-budget',
@@ -988,6 +1036,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'estimation',
   },
   {
     id: 'salary-percent',
@@ -1007,6 +1056,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'input',
     visibility: 'published',
+    toolKind: 'calculation',
     exception: '私隱例外:結果框右掣分享連結唔包人工,摺疊內只保留複製',
   },
   {
@@ -1028,6 +1078,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'random',
   },
   {
     id: 'tau-ha-la',
@@ -1047,6 +1098,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'relaxation',
     exception: '分流頁例外:無結果框,保留置中分享掣',
   },
   {
@@ -1067,6 +1119,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'relaxation',
   },
   {
     id: 'bubble-wrap',
@@ -1086,6 +1139,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'relaxation',
   },
   {
     id: 'tap-counter',
@@ -1106,6 +1160,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'tool',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'relaxation',
   },
   {
     id: 'shoot-the-dragon-gate',
@@ -1125,6 +1180,7 @@ export const TOOLS: ToolItem[] = [
     disclaimerKind: 'calculation',
     privacyNoticePlacement: 'footer',
     visibility: 'published',
+    toolKind: 'calculation',
   },
 ];
 

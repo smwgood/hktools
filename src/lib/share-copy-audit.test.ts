@@ -19,6 +19,7 @@ const ALLOWED_EXCEPTIONS = new Set([
   'big-text-card',
   'job-package-compare',
   'tau-ha-la',
+  'amount-in-words',
 ]);
 
 const PRIVACY_NO_RESULT_SHARE = new Set([
