@@ -125,5 +125,5 @@
 ## 8.全站Header長期置頂規範
 1. **長期置頂、高度不變**：全站電腦版同手機版`.site-header`使用`position:sticky;top:0`，背景唔透明(`var(--header-bg)`)並加淺陰影區隔內容；`html, body`必須用`overflow-x:clip`(禁止`overflow-x:hidden`破壞sticky)，`html`設`scroll-padding-top:72px`防止錨點跳轉遮住標題。
 2. **禁止碌動收起或收窄**：唔准做碌落收起、碌上出現、收窄或縮細logo/字體動畫。分類下拉、桌面覆蓋式搜尋同手機抽屜menu必須用覆蓋層展開，唔推郁版面，亦唔令header消失或移位。全屏模式(如大字溝通卡、計分板)必須蓋過header(`z-index`高於header)。
-3. **手機menu固定安裝入口**：手機抽屜menu最底(聯絡我們下面)必須保留「安裝852Kit」按鈕(內嵌SVG下載圖示，唔用emoji或Unicode符號，唔加`href`)，電腦版header同footer唔加。`standalone`已安裝模式及觸發`appinstalled`後必須即時隱藏；iPhone/iPad Safari出「加入主畫面」教學框連「知道」掣；唔收集任何資料或加追蹤。以後修改menu唔准刪走呢行。
+3. **手機menu固定安裝入口**：手機抽屜menu最底(聯絡我們下面)必須保留「安裝852Kit」按鈕(內嵌SVG下載圖示，唔用emoji或Unicode符號，唔加`href`)，電腦版header同footer唔加。已安裝用戶(符合`standalone`模式、本機已安裝記錄`hktools:pwa-installed`或`getInstalledRelatedApps`查到已安裝其中一重)喺任何入口、任何theme(深色/淺色)、reload後都唔准再顯示安裝行；`appinstalled`事件觸發後必須記低本機已安裝狀態；用戶uninstall後如果`beforeinstallprompt`再出現，必須即刻清走本機已安裝記錄並重新顯示安裝行。`getInstalledRelatedApps`查唔到或者唔支援唔准當未安裝亂顯示。iPhone/iPad Safari出「加入主畫面」教學框連「知道」掣；唔收集任何資料或加追蹤。以後修改menu唔准刪走呢行。
 4. **唔記錄用戶用過邊啲工具**：全站禁止加入或寫入「最近用過」(`hktools:recent`)紀錄；首頁只保留用戶自己揀嘅「我的收藏」(如有)同「常用招牌」。載入頁面時自動清除舊有`hktools:recent`，但唔准郁「我的收藏」(`hktools:favorites`)、深淺色偏好(`hktools:theme`)同各工具本機設定。

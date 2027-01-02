@@ -512,6 +512,8 @@ const globalSearchItems = getPublishedTools().map((t) => ({
         var installOkBtn = document.getElementById('pwaInstallOkBtn');
         var installBackdrop = document.getElementById('pwaInstallBackdrop');
         var deferredInstallPrompt = null;
+        var INSTALLED_KEY = 'hktools:pwa-installed';
+        var relatedAppInstalled = false;
 
         var IOS_INSTALL_MSG = 'iPhone安裝方法：撳瀏覽器下面嘅分享掣，再揀『加入主畫面』，桌面就會多個852Kit圖示。';
         var FALLBACK_INSTALL_MSG = '呢個瀏覽器暫時唔支援直接安裝，可以用瀏覽器menu入面嘅『安裝應用程式』或者『加入主畫面』。';
@@ -525,6 +527,30 @@ const globalSearchItems = getPublishedTools().map((t) => ({
           return Boolean(window.navigator && window.navigator.standalone === true);
         }
 
+        function readInstalledFlag() {
+          try {
+            return localStorage.getItem(INSTALLED_KEY) === '1';
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function markInstalled() {
+          try {
+            localStorage.setItem(INSTALLED_KEY, '1');
+          } catch (e) {}
+        }
+
+        function clearInstalledFlag() {
+          try {
+            localStorage.removeItem(INSTALLED_KEY);
+          } catch (e) {}
+        }
+
+        function isPwaInstalled() {
+          return isStandaloneMode() || readInstalledFlag() || relatedAppInstalled;
+        }
+
         function isIosDevice() {
           var ua = (navigator.userAgent || '').toLowerCase();
           if (/iphone|ipad|ipod/.test(ua)) return true;
@@ -533,7 +559,26 @@ const globalSearchItems = getPublishedTools().map((t) => ({
 
         function syncInstallVisibility() {
           if (!installItem) return;
-          installItem.hidden = isStandaloneMode();
+          var hidden = isPwaInstalled();
+          installItem.hidden = hidden;
+          installItem.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+        }
+
+        function checkInstalledRelatedApps() {
+          if (!navigator || typeof navigator.getInstalledRelatedApps !== 'function') return;
+          try {
+            navigator
+              .getInstalledRelatedApps()
+              .then(function (apps) {
+                if (Array.isArray(apps) && apps.length > 0) {
+                  relatedAppInstalled = true;
+                  markInstalled();
+                  syncInstallVisibility();
+                }
+                // Empty result or unsupported API must not clear local installed record
+              })
+              .catch(function () {});
+          } catch (e) {}
         }
 
         function openInstallModal(msg) {
@@ -549,16 +594,31 @@ const globalSearchItems = getPublishedTools().map((t) => ({
         }
 
         syncInstallVisibility();
+        checkInstalledRelatedApps();
+
+        window.addEventListener('pageshow', syncInstallVisibility);
+        try {
+          if (window.matchMedia) {
+            var standaloneMq = window.matchMedia('(display-mode: standalone)');
+            if (typeof standaloneMq.addEventListener === 'function') {
+              standaloneMq.addEventListener('change', syncInstallVisibility);
+            }
+          }
+        } catch (e) {}
 
         window.addEventListener('beforeinstallprompt', function (e) {
           e.preventDefault();
           deferredInstallPrompt = e;
+          relatedAppInstalled = false;
+          clearInstalledFlag();
           syncInstallVisibility();
         });
 
         window.addEventListener('appinstalled', function () {
           deferredInstallPrompt = null;
-          if (installItem) installItem.hidden = true;
+          relatedAppInstalled = true;
+          markInstalled();
+          syncInstallVisibility();
           closeInstallModal();
           setDrawer(false);
         });
@@ -575,7 +635,9 @@ const globalSearchItems = getPublishedTools().map((t) => ({
                   choicePromise
                     .then(function (choice) {
                       if (choice && choice.outcome === 'accepted') {
-                        if (installItem) installItem.hidden = true;
+                        relatedAppInstalled = true;
+                        markInstalled();
+                        syncInstallVisibility();
                         setDrawer(false);
                       }
                     })
@@ -980,6 +1042,10 @@ const globalSearchItems = getPublishedTools().map((t) => ({
         margin-top: 4px;
         padding-top: 4px;
         border-top: 1px solid var(--border);
+      }
+
+      .global-nav-install-item[hidden] {
+        display: none !important;
       }
 
       .global-nav-install-btn {
